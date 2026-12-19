@@ -537,7 +537,6 @@ html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.notebook-open>.
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.notebook-open>.climber-book:is(.cb-entering,.cb-leaving) * { animation:none; }
   html[data-visual-theme="d3"] #game .climber-book .cb-orb { animation:none; }
   html[data-visual-theme="d3"] #game .climber-book :is(.cb-env-card,.cb-env-wax) { transition:none; }
-  html[data-visual-theme="d3"] #game .climber-book .cb-env-stage:has(.cb-env-btns .is-primary:is(:hover,:focus-visible)) .cb-env-card { transform:none; }
 }
 
 /* ================================================================ Ⅲ 인연 · 기록 */

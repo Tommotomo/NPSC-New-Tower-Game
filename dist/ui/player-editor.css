@@ -1,6 +1,6 @@
 /* Shared by registration, the character sidebar, its mobile dialog and the example. */
 .player-editor { display: grid; gap: 14px; min-width: 0; }
-.player-editor *, .player-profile-head * { box-sizing: border-box; }
+.player-editor * { box-sizing: border-box; }
 .player-editor :is(h3,p) { margin: 0; }
 .player-editor [hidden] { display: none !important; }
 .player-number-set, .creation-idea { display: grid; gap: 7px; min-width: 0; }
@@ -41,15 +41,12 @@ html[data-skin="field"] .player-editor .player-question textarea { resize: verti
 .player-number-set p { margin: 0; font-size: .86em; line-height: 1.6; color: var(--field-muted); }
 .player-numbers, .player-resources { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
 .player-resources { grid-template-columns: repeat(2,minmax(0,1fr)); }
-.player-editor-actions:not(.ds-btn-group), .player-profile-head { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.player-editor-actions:not(.ds-btn-group) { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
 .player-editor-actions { justify-content: end; padding-top: 10px; border-top: 1px solid var(--field-line); }
 .player-creation .player-editor-actions {
   position: sticky; bottom: 0; z-index: 2; padding-block: 8px;
   background: var(--field-panel);
 }
-.player-editor .vx-start { margin: 0; }
-.player-profile-head { justify-content: space-between; margin-bottom: 12px; }
-.player-profile-head h3 { flex: 1; margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .player-answer-group { border-bottom: 1px solid var(--field-line); }
 .player-answer-group summary { padding: 7px 0; cursor: pointer; color: var(--console-accent-text); font-weight: 700; }
 .player-answer-group[open] { padding-bottom: 7px; }
@@ -75,9 +72,6 @@ html[data-skin="field"] .vx-character .player-editor { gap: 10px; }
   border-inline-start: 3px solid var(--point, var(--field-accent));
   background: var(--bg-elevated, var(--field-panel));
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
-}
-html[data-theme="day"] .player-edit-bar {
-  box-shadow: 0 4px 10px rgba(15, 23, 34, 0.1);
 }
 .player-edit-bar-copy {
   display: flex;

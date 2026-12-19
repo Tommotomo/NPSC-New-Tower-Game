@@ -90,7 +90,7 @@ test('skeleton.css has balanced braces, theme tokens, and reduced-motion fallbac
   const opens = (css.match(/\{/g) || []).length;
   const closes = (css.match(/\}/g) || []).length;
   assert.equal(opens, closes, 'skeleton.css braces must be balanced');
-  assert.match(css, /html\[data-theme="day"\]/);
+  assert.doesNotMatch(css, /data-theme="day"/, 'v2.4: retired day theme rules are removed');
   assert.doesNotMatch(css, /html\[data-visual-theme="rpg"\]/);
   assert.match(css, /html\[data-skin="field"\]\[data-visual-theme="d3"\]/);
   assert.match(css, /img\[data-img-state="loading"\]/);

@@ -25,7 +25,7 @@ const ENFORCEMENT_LOCKS = Object.freeze({
   untaggedInlineUiSvg: 0,
   nonStandardTablists: 0,
   annotatedNonIconSvgMax: 19,
-  legacyCssRawHexMax: 1521,
+  legacyCssRawHexMax: 1298, // v2.4 묶음 5: 사장 테마·사장 클래스 규칙 정리, scene/ 포함 집계 (1521 → 1298)
   bannedShadowTokenRefs: 0,
 });
 
@@ -322,14 +322,19 @@ test('all feature UI screens respect zero-locked DS enforcement (0 UI inline SVG
     });
   }
 
-  const cssFiles = readdirSync(uiDir).filter(f => f.endsWith('.css')).sort();
+  // v2.4: scene/ 하위 스타일도 같은 래칫으로 센다.
+  const cssFiles = [
+    ...readdirSync(uiDir).filter(f => f.endsWith('.css')),
+    ...readdirSync(join(uiDir, 'scene')).filter(f => f.endsWith('.css')).map(f => join('scene', f)),
+  ].sort();
   let legacyCssRawHex = 0;
   const unbalancedCss = [];
   const shadowTokenHits = [];
   for (const file of cssFiles) {
     const cleaned = stripCssComments(readFileSync(join(uiDir, file), 'utf8'));
     legacyCssRawHex += (cleaned.match(/#[0-9a-fA-F]{3,8}\b/gu) || []).length;
-    const shadow = cleaned.match(/--(?:pn|gw|pet)-[a-z0-9-]+/gu);
+    // 사장 그림자 이름공간 + v2.4에서 걷은 1:1 재별칭(--tt-*, --kit-ready/rp/gold, --yard-* 의미 색)
+    const shadow = cleaned.match(/--(?:pn|gw|pet)-[a-z0-9-]+|--tt-(?:bg|ink|ink-sub|border|shadow)\b|--kit-(?:ready|rp|gold)\b[a-z-]*|--yard-(?:warn|ok|tool|gear|art|dish)\b[a-z-]*/gu);
     if (shadow) shadowTokenHits.push(`${file} (${shadow.length})`);
     const opens = (cleaned.match(/\{/gu) || []).length;
     const closes = (cleaned.match(/\}/gu) || []).length;
@@ -367,7 +372,7 @@ test('all feature UI screens respect zero-locked DS enforcement (0 UI inline SVG
   assert.equal(
     shadowTokenHits.length,
     ENFORCEMENT_LOCKS.bannedShadowTokenRefs,
-    `Retired shadow token namespaces (--pn-*, --gw-*, --pet-*) must stay at 0 (found: ${shadowTokenHits.join(', ')}). Use --ds-* semantic tokens.`
+    `Retired shadow token namespaces and 1:1 aliases (--pn-*, --gw-*, --pet-*, --tt-bg…, --kit-ready…, --yard-warn…) must stay at 0 (found: ${shadowTokenHits.join(', ')}). Use --ds-* semantic tokens.`
   );
 });
 
@@ -754,4 +759,38 @@ test('v2.4 accessibility contracts: tab ARIA links, menu keyboard, close-button 
   assert.match(intel, /function promoteToastHost/u);
   assert.match(intel, /querySelectorAll\(':popover-open'\)/u);
   assert.match(stripCssComments(readFileSync(join(uiDir, 'tactical-dossier.css'), 'utf8')), /\.dossier-toast-container:popover-open \{[^}]*inset: auto;[^}]*background: transparent;/u);
+});
+
+// v2.4 묶음 5 — 레거시 감축 잠금
+test('v2.4 legacy reduction: no retired themes, tokenised global layers, no size overrides on DS buttons', () => {
+  const files = [
+    ...readdirSync(uiDir).filter(f => f.endsWith('.css')),
+    ...readdirSync(join(uiDir, 'scene')).filter(f => f.endsWith('.css')).map(f => join('scene', f)),
+  ];
+  const deadTheme = [];
+  const hardLayers = [];
+  const sizeOverrides = [];
+  for (const file of files) {
+    const css = stripCssComments(readFileSync(join(uiDir, file), 'utf8'));
+    if (/\[data-theme="day"\]|:not\(\[data-visual-theme="d3"\]\)|\[data-visual-theme="(?:original|rpg)"\]|\[data-dark="true"\]|\[data-input-method=/u.test(css)) deadTheme.push(file);
+    for (const m of css.matchAll(/z-index\s*:\s*(\d+)/gu)) if (Number(m[1]) >= 500) hardLayers.push(`${file}:${m[1]}`);
+    for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/gu)) {
+      const [, sel, body] = m;
+      if (!/(?:^|;)\s*(?:min-)?(?:height|font-size|padding|font-family|letter-spacing)\s*:[^;]*!important/u.test(body)) continue;
+      for (const part of sel.split(/,(?![^(]*\))/u)) {
+        const subject = part.trim().split(/\s+|>|\+|~(?![^(]*\))/u).filter(Boolean).at(-1) || '';
+        if (/\.(?:tower-btn|cat-btn|kit-action|sb-job-button|ds-btn)\b/u.test(subject) && !/:not\([^)]*\.ds-btn/u.test(subject)) sizeOverrides.push(`${file}: ${part.trim().slice(-90)}`);
+      }
+    }
+  }
+  assert.deepEqual(deadTheme, [], 'single D-3 theme: day / original / rpg / non-d3 / never-set state blocks are gone');
+  assert.deepEqual(hardLayers, [], 'global stacking layers (>= 500) use --ds-z-* tokens');
+  assert.deepEqual(sizeOverrides, [], 'legacy co-classes must not force DS button size with !important (guard with :not(.ds-btn))');
+  // 직접 고르기 포인트도 폐기 테마 규칙을 만들지 않는다
+  const accentCustom = readFileSync(join(uiDir, 'accent-custom.js'), 'utf8');
+  assert.doesNotMatch(accentCustom, /data-visual-theme="(?:original|rpg)"|data-theme="day"/u);
+  // scene/ 정리: 사장 클래스 규칙 없이 작게 유지(이전 대화형 앱 잔재 645줄 → 장면 아이콘·셀렉트·서랍만)
+  const sceneDs = readFileSync(join(uiDir, 'scene', 'design-system.css'), 'utf8');
+  assert.ok(sceneDs.length < 8000, `scene/design-system.css should stay trimmed (now ${sceneDs.length} chars)`);
+  assert.doesNotMatch(sceneDs, /\.(?:bookmark|conversation-row|backup|extra-character|memory-floating|receipt-head)\b/u);
 });

@@ -12,13 +12,6 @@ html[data-skin="field"] {
   --stat-missing: #969096;
 }
 
-html[data-skin="field"][data-theme="day"] {
-  --play-grid-rgb: 33 24 33;
-  --stat-ink-limit: #151215;
-  --stat-label-base: #080709;
-  --stat-missing: #706a6e;
-}
-
 /* One full-page repeat, including the margins outside the desk's max-width.
    The sticky header repeats from the same horizontal origin. */
 html[data-skin="field"] :is(.app.tower-app, .tower-app > .topbar) {

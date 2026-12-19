@@ -233,12 +233,14 @@ test('every modal (windows, dialogs, scene popovers, shortcut help) fades in and
   const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
   // 모달 팝업은 모두 같은 등장: 창 · 대화 상자 · 장면 팝업(일정 · 둘러보기) · 단축키 안내
   const d3 = 'html\\[data-skin="field"\\]\\[data-visual-theme="d3"\\]';
-  assert.match(css, new RegExp(d3 + ' #play-windows \\.play-window,\\s+' + d3 + ' dialog\\[open\\],\\s+' + d3 + ' #game \\.scene-popover\\.is-open,\\s+' + d3 + ' #shortcut-help-popover:not\\(\\[hidden\\]\\) \\{ animation:d3-window-fade \\.28s ease-out backwards, d3-window-rise \\.44s cubic-bezier\\(\\.16,1,\\.3,1\\) backwards; \\}'));
+  // v2.4: 단축키 안내는 설정 창 안으로 옮겨져 #shortcut-help-popover 규칙은 사장 규칙으로 걷어 냈다.
+  assert.doesNotMatch(css, /#shortcut-help-popover/);
+  assert.match(css, new RegExp(d3 + ' #play-windows \\.play-window,\\s+' + d3 + ' dialog\\[open\\],\\s+' + d3 + ' #game \\.scene-popover\\.is-open \\{ animation:d3-window-fade \\.28s ease-out backwards, d3-window-rise \\.44s cubic-bezier\\(\\.16,1,\\.3,1\\) backwards; \\}'));
   // 뒤 어둠도 함께 옅게 깔린다
   assert.match(css, new RegExp(d3 + ' dialog\\[open\\]::backdrop,\\s+' + d3 + ' #game \\.scene-popover\\.is-open::backdrop \\{ animation:d3-window-fade \\.28s ease-out backwards; \\}'));
   assert.match(css, /@keyframes d3-window-fade \{ from \{ opacity:0; \} \}/);
   assert.match(css, /@keyframes d3-window-rise \{ from \{ translate:0 18px; \} \}/);
-  assert.match(css, /@media \(prefers-reduced-motion:reduce\) \{\s+html[^{]+#play-windows \.play-window,[^{]+dialog\[open\]::backdrop,[^{]+#shortcut-help-popover:not\(\[hidden\]\) \{ animation:none; \}/);
+  assert.match(css, /@media \(prefers-reduced-motion:reduce\) \{\s+html[^{]+#play-windows \.play-window,[^{]+dialog\[open\]::backdrop,[^{]+#game \.scene-popover\.is-open::backdrop \{ animation:none; \}/);
   assert.match(css, /#game \.play-tool>\.pathway-panel,\s+html[^{]+:is\(\.floor-map,\.explore-board\) \{[^}]*backdrop-filter:none !important; \}/);
 });
 

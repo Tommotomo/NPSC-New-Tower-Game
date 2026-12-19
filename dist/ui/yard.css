@@ -3,9 +3,7 @@
 /* 연구실 (ui/laboratory.js · 뒤뜰 A안 주방 통일형). 주방(.kx-*) · 멍냥이 방(--pet-*) 규칙을 그대로 이어받는다. */
 .lab-px { display: block; flex: none; image-rendering: pixelated; }
 .lab-px.x32 { width: 32px; height: 32px; }
-.lab-px.x36 { width: 36px; height: 36px; }
 .lab-px.x64 { width: 64px; height: 64px; }
-.lab-px.x72 { width: 72px; height: 72px; }
 .lab-workshop .yard-pane .yard-lab-scene .cat-nest-scroll { justify-content: flex-start; padding-inline-start: round(down, calc((100% - 552px) / 2), 1px); box-sizing: border-box; }
 .lab-workshop .yard-head, .lab-workshop .yard-head * { line-height: 20px; }
 .lab-workshop .cat-btn > span, .lab-workshop .cat-btn > small { line-height: 14px !important; }
@@ -166,25 +164,6 @@ button.lab-bench-card.is-empty:hover { border-color: var(--ds-border-strong); }
 .cat-btn.is-primary:not(.ds-btn):hover:not(:disabled) { background: var(--point, var(--ds-accent-default)); filter: brightness(1.1); }
 .cat-btn.is-primary:not(.ds-btn):disabled { border-color: var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-elevated, var(--ds-bg-elevated)); }
 .cat-btn.is-primary:not(.ds-btn):disabled > span, .cat-btn.is-primary:not(.ds-btn):disabled small { color: var(--ink-muted, var(--ds-ink-muted)); }
-.yard-lab-bubble {
-  position: absolute; left: 50%; top: 126px; z-index: 400; transform: translateX(-50%);
-  padding: 3px 10px 5px; border: 1px solid #d4a36a;
-  font: 700 11px/16px var(--field-type, inherit); color: #fbf0dc; white-space: nowrap;
-  background-color: rgba(24, 17, 13, .92);
-  background-image: linear-gradient(90deg, var(--d3-em, var(--point, var(--ds-accent-default))) var(--lab-progress, 0%), rgba(255, 232, 200, .14) var(--lab-progress, 0%));
-  background-repeat: no-repeat; background-position: left bottom; background-size: 100% 2px;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, .42); pointer-events: none;
-  animation: yard-lab-float 1600ms ease-in-out infinite;
-}
-.yard-lab-bubble::after {
-  content: ""; position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
-  border: 5px solid transparent; border-top-color: #d4a36a; border-bottom: 0;
-}
-.yard-lab-bubble[data-done="true"] {
-  background-color: #ffe49a; color: #33200a; border-color: #9e6318;
-  background-image: linear-gradient(90deg, var(--d3-em-pp, var(--point, var(--ds-accent-default))) 100%, transparent 100%);
-}
-.yard-lab-bubble[data-done="true"]::after { border-top-color: #9e6318; }
 @keyframes yard-lab-float {
   0%, 100% { transform: translate(-50%, 0); }
   50% { transform: translate(-50%, -3px); }
@@ -205,20 +184,14 @@ button.lab-bench-card.is-empty:hover { border-color: var(--ds-border-strong); }
 @keyframes yard-doze { 0%, 55% { opacity: 0; transform: translate(0, 4px); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(4px, -6px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .yard-bed-flag, .yard-lab-bubble, .cat-nest-cat::after { animation: none !important; opacity: 1; }
+  .yard-bed-flag, .cat-nest-cat::after { animation: none !important; opacity: 1; }
 }
 
 /* ================================================================ 뒤뜰 창 A안
    다른 창과 같은 바깥 여백(창 몸통 12px) 하나만 쓴다. 탭 → 상태 띠 → 장면 → 핵심 카드 → 목록. */
 .yard-window {
   display: flex; flex-direction: column; container-type: inline-size;
-  /* 밤 테마 기본값. 낮 테마는 아래에서 짙은 색으로 바꾼다. */
-  --yard-warn: #e3b45e; --yard-warn-bg: rgba(217, 180, 106, .14); --yard-ok: #8fd09a; --yard-ok-bg: rgba(125, 180, 96, .14);
-  --yard-tool: #8fd09a; --yard-gear: #8fbcd0; --yard-art: #e3b45e; --yard-dish: #c3a6e6;
-}
-html[data-theme="day"] .yard-window {
-  --yard-warn: #8a5a12; --yard-warn-bg: #fff8e8; --yard-ok: #2f6b3a; --yard-ok-bg: #eef8f0;
-  --yard-tool: #2f6b3a; --yard-gear: #3d6d84; --yard-art: #8a5a12; --yard-dish: #6a4c93;
+  /* 의미 색은 --ds-status-* · --ds-rarity-*를 직접 쓴다(v2.4 · 양피지에서도 대비 유지). */
 }
 .yard-window > .cat-window.yard-room { display: flex; flex-wrap: nowrap; gap: 0; padding: 0; }
 
@@ -228,8 +201,8 @@ html[data-theme="day"] .yard-window {
 }
 .yard-chip[data-tone="point"] { color: var(--point-text, var(--ds-accent-ink)); border-color: var(--point-border, rgba(214, 63, 36, .45)); }
 .yard-chip[data-tone="sub"] { color: var(--sub, var(--ds-status-info)); border-color: color-mix(in srgb, var(--sub, var(--ds-status-info)) 45%, transparent); }
-.yard-chip[data-tone="warn"] { color: var(--yard-warn); border-color: color-mix(in srgb, var(--yard-warn) 55%, transparent); background: var(--yard-warn-bg); }
-.yard-chip[data-tone="ok"] { color: var(--yard-ok); border-color: color-mix(in srgb, var(--yard-ok) 55%, transparent); background: var(--yard-ok-bg); }
+.yard-chip[data-tone="warn"] { color: var(--ds-status-warning); border-color: color-mix(in srgb, var(--ds-status-warning) 55%, transparent); background: var(--ds-status-warning-soft); }
+.yard-chip[data-tone="ok"] { color: var(--ds-status-success); border-color: color-mix(in srgb, var(--ds-status-success) 55%, transparent); background: var(--ds-status-success-soft); }
 
 .yard-room { display: flex; flex-direction: column; padding: 0; }
 .yard-status {
@@ -281,23 +254,10 @@ html[data-theme="day"] .yard-window {
   border: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-input, var(--ds-bg-surface));
 }
 .yard-hero.is-unknown:not(.yard-entity-card) { grid-template-columns: 72px minmax(0, 1fr); }
-.yard-hero-pic { width: 72px; height: 72px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 2px; box-sizing: border-box; overflow: hidden; background: var(--bg-elevated, var(--ds-bg-elevated)); }
-.yard-hero-pic.is-soil,
 .ds-thumb.yard-entity-thumb.is-soil { padding: 0; align-items: center; background: #85583a; box-shadow: inset 0 -14px 0 #6f4730; }
-.yard-hero-pic .yard-crop.is-big { background-color: transparent; box-shadow: none; }
-.yard-hero-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.yard-hero-info p { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--ink-secondary, var(--ds-ink-secondary)); }
-.yard-hero-info p.is-muted { font-size: 11px; color: var(--ink-muted, var(--ds-ink-muted)); }
-.yard-hero-name { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-.yard-hero-name strong { font-size: 16px; font-weight: 800; white-space: nowrap; }
-.yard-hero-name span { font-size: 11px; color: var(--ink-muted, var(--ds-ink-muted)); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.yard-chips { display: flex; gap: 4px; flex-wrap: wrap; }
 .yard-bond { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; margin-top: 1px; }
 .yard-bond i { height: 5px; background: var(--border-hair, var(--ds-border-subtle)); }
 .yard-bond i.is-on { background: var(--point, var(--ds-accent-default)); }
-.yard-hero-acts { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.yard-hero-acts .cat-btn { justify-content: center; }
-.yard-hero-acts .cat-btn small { display: none; }
 
 /* 텃밭 */
 .yard-plotbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -316,7 +276,6 @@ html[data-theme="day"] .yard-window {
 .yard-plotbar > button[aria-selected="true"] { border: 1px solid var(--point, var(--ds-accent-default)); background: var(--point-soft, rgba(214, 63, 36, .08)); }
 /* 고른 밭 칸 카드: 통합 DS 개체 카드(.yard-entity-card)를 사용하며 빈 칸 + 아이콘과 흙 배경만 보조한다. */
 .yard-hero.yard-plot:not(.yard-entity-card) { display: flex; flex-direction: column; gap: 10px; }
-.yard-plot-head { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: start; }
 .yard-plot-plus { display: inline-flex; align-items: center; justify-content: center; color: var(--ds-ink-on-accent); opacity: .82; }
 .yard-plot-acts:not(.ds-btn-group), .yard-plot-bulk:not(.yard-entity-aux):not(.ds-btn-group) { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .yard-plot-bulk .ds-btn.is-ripe:enabled { border-color: var(--ds-border-accent); color: var(--ds-accent-ink); }
@@ -352,60 +311,20 @@ html[data-theme="day"] .yard-window {
 /* 연구실 */
 .yard-bench { display: flex; flex-direction: column; gap: 6px; padding: 9px 10px; border: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-input, var(--ds-bg-surface)); }
 .yard-bench.is-empty { flex-direction: row; align-items: center; gap: 6px; flex-wrap: wrap; }
-.yard-bench-top { display: flex; align-items: center; gap: 6px; }
-.yard-bench-name { font-size: 15px; font-weight: 800; }
-.yard-bench-help { color: var(--point-text, var(--ds-accent-ink)); }
-.yard-bench-bar { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--ink-secondary, var(--ds-ink-secondary)); }
-.yard-bench-bar .yard-progress { flex: 1; }
-.yard-kind { --kind: var(--yard-gear); padding: 0 5px; border: 1px solid color-mix(in srgb, var(--kind) 55%, transparent); font: 800 10px/16px var(--field-type, inherit); color: var(--kind); white-space: nowrap; }
-.yard-kind[data-kind="tool"] { --kind: var(--yard-tool); }
+.yard-kind { --kind: var(--ds-status-info); padding: 0 5px; border: 1px solid color-mix(in srgb, var(--kind) 55%, transparent); font: 800 10px/16px var(--field-type, inherit); color: var(--kind); white-space: nowrap; }
+.yard-kind[data-kind="tool"] { --kind: var(--ds-status-success); }
 .yard-kind[data-kind="supply"] { --kind: #2b8a6e; }
 .yard-kind[data-kind="weapon"] { --kind: #b8422b; }
-.yard-kind[data-kind="artifact"] { --kind: var(--yard-art); }
-.yard-kind[data-kind="dish"] { --kind: var(--yard-dish); }
+.yard-kind[data-kind="artifact"] { --kind: var(--ds-rarity-legendary); }
+.yard-kind[data-kind="dish"] { --kind: var(--ds-rarity-epic); }
 /* 목장의 구역 · 종족 고르기 줄 */
-.yard-zones { display: flex; flex-wrap: wrap; gap: 4px; }
-.yard-zones > button {
-  min-height: 28px; padding: 0 9px; border: 1px solid var(--border-strong, rgba(24, 30, 36, .26)); background: var(--bg-elevated, var(--ds-bg-elevated));
-  font: 700 11px var(--field-type, inherit); color: var(--ink-primary, var(--ds-ink-primary)); cursor: pointer;
-}
-.yard-zones > button span { font-weight: 500; color: var(--ink-muted, var(--ds-ink-muted)); }
-.yard-zones > button[aria-selected="true"] { background: var(--point-soft, rgba(214, 63, 36, .1)); border-color: var(--point, var(--ds-accent-default)); color: var(--point-text, var(--ds-accent-ink)); }
-.yard-zones > button[aria-selected="true"] span { color: inherit; opacity: .7; }
+
 /* 구역 탐색: 걸러 보기 단추 + 구역 타일 */
-.yard-zone-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.yard-zone-grid > button {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 4px; min-width: 0; padding: 6px 8px; text-align: left; cursor: pointer;
-  border: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-input, var(--ds-bg-surface)); font: 12px/1.3 var(--field-type, inherit); color: var(--ink-primary, var(--ds-ink-primary));
-}
-.yard-zone-grid > button > b { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.yard-zone-grid > button > span { grid-column: 1 / -1; font-size: 10.5px; color: var(--ink-muted, var(--ds-ink-muted)); }
-.yard-zone-grid > button > .yard-dot { margin: 0; }
-.yard-zone-grid > button:hover { border-color: var(--point-border, rgba(214, 63, 36, .45)); }
-.yard-zone-grid > button[aria-selected="true"] { border-color: var(--point, var(--ds-accent-default)); background: var(--point-soft, rgba(214, 63, 36, .08)); }
-.yard-zone-grid > button.is-dim:not([aria-selected="true"]) { opacity: .45; }
+
 /* 고른 구역의 과제: 한 줄에 [그림 | 종류 · 이름 · 효과 · 재료 | 연구 / 만들기] */
-.yard-cards { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
-.yard-card {
-  display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; align-items: start; min-width: 0; padding: 8px;
-  border: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-input, var(--ds-bg-surface));
-}
-.yard-card[data-state="active"] { border-color: color-mix(in srgb, var(--yard-warn) 55%, transparent); background: var(--yard-warn-bg); }
-.yard-card[data-state="done"] { border-color: var(--point-border, rgba(214, 63, 36, .45)); }
+
 /* 16px 원본 아이콘을 2배(32px)로. 상자는 그대로 48px */
-.yard-card-ico { width: 32px; height: 32px; padding: 8px; box-sizing: content-box; background: var(--bg-elevated, var(--ds-bg-elevated)); image-rendering: pixelated; object-fit: contain; }
-.yard-card-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.yard-card-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.yard-card-top > b { font-size: 12.5px; line-height: 1.35; }
-.yard-card-body > small { font-size: 11px; line-height: 1.45; color: var(--ink-secondary, var(--ds-ink-secondary)); }
-.yard-needs { display: flex; flex-wrap: wrap; gap: 1px 8px; font-size: 10.5px; line-height: 1.45; }
-.yard-needs span[data-ok="true"] { color: var(--yard-ok); }
-.yard-needs span[data-ok="false"] { color: var(--point-text, var(--ds-accent-ink)); }
-.yard-own { font-size: 10.5px; color: var(--ink-muted, var(--ds-ink-muted)); }
-.yard-card-act { align-self: center; min-width: 72px; }
-.yard-card-act .cat-btn { width: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 38px; }
-.yard-card-act .cat-btn small { margin: 0; max-width: 100%; font-size: 10px; }
-.yard-card-state { display: block; text-align: center; font-size: 11px; font-weight: 800; color: var(--yard-warn); }
+
 
 /* ================================================================ 멍냥이 방 A안 (시안 pet-room-ui-mockup.html)
    상태 띠 → 좌측(552×336 맵 + 가로형 보유 카드) | 우측(다크 상세 카드 + 관리 팝오버 + 서브 탭 3개).
@@ -421,7 +340,6 @@ html[data-theme="day"] .yard-window {
 .yard-pet-status .yard-status-who .cat-sprite.is-icon { margin: 0; }
 .yard-pet-status button.yard-status-who:hover { border-color: var(--ds-accent-default); }
 .yard-pet-status button.yard-status-who:hover b { color: var(--ds-accent-hover); }
-.yard-status-sep { color: var(--ds-border-subtle); }
 .yard-status-stock b { font-weight: 700; color: var(--ds-accent-sub); }
 .yard-status-stock b[data-empty="true"] { color: var(--ds-ink-muted); }
 .yard-status-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -772,7 +690,7 @@ html[data-theme="day"] .yard-window {
 .yard-pet-subbody[hidden] { display: none !important; }
 
 /* 서브 탭 없이 목록만 담는 패널(연구실 과제 줄) */
-.yard-pet-subpanel.yard-lab-list { display: flex; flex-direction: column; gap: 10px; padding: 8px 0 0; border: 0; background: transparent; }
+
 /* 걸러 보기 단추 묶음(연구실 구역 탐색) · 빈 당번 칸(텃밭 도우미) */
 .yard-seg:not(:has(.ds-chip)) { display: inline-flex; border: 1px solid var(--border-strong, rgba(24, 30, 36, .26)); }
 .yard-seg:has(.ds-chip) { display: inline-flex; flex-wrap: wrap; gap: 4px; }
@@ -871,19 +789,13 @@ html[data-theme="day"] .yard-window {
 .yard-ranch .ranch-rename > summary { width: fit-content; max-width: 100%; min-height: 32px; box-sizing: border-box; padding: 7px 2px; font-size: 12px; font-weight: 600; color: var(--ink-primary, var(--ds-ink-primary)); cursor: pointer; }
 .yard-ranch .ranch-rename form { display: grid; gap: 6px; min-width: 0; margin: 6px 0 0; }
 .yard-ranch .ranch-rename label { font-size: 12px; font-weight: 600; color: var(--ink-primary, var(--ds-ink-primary)); }
-.yard-ranch .ranch-rename-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; }
 .yard-ranch .ranch-rename input {
   width: 100%; min-width: 0; min-height: 36px; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--border-strong, var(--ds-border-strong)); border-radius: 0;
   background: var(--bg-input, transparent); color: var(--ink-primary, var(--ds-ink-primary)); font: inherit; font-size: 13px;
 }
 .yard-ranch .ranch-rename input:disabled { cursor: not-allowed; opacity: .6; }
 .yard-ranch .ranch-rename .cat-btn { min-height: 36px; justify-content: center; }
-.yard-ranch .ranch-rename .ranch-rename-note { margin: 0; font-size: 11.5px; line-height: 1.6; color: var(--ink-secondary, var(--ds-ink-secondary)); word-break: keep-all; overflow-wrap: anywhere; }
 .yard-ranch .ranch-hero .ranch-rename :is(summary, input, button):focus-visible { outline: 2px solid var(--point, var(--ds-accent-default)) !important; outline-offset: 2px; }
-@container (max-width: 360px) {
-  .yard-ranch .ranch-rename-row { grid-template-columns: minmax(0, 1fr); }
-  .yard-ranch .ranch-rename-row > .cat-btn { justify-self: start; }
-}
 /* 납품 상자 */
 /* 16px 원본을 2배(32px)로. 차지하는 칸은 그대로 32px */
 .ranch-ship-ico { width: 32px; height: 32px; margin: 0; image-rendering: pixelated; object-fit: contain; }
@@ -911,7 +823,7 @@ html[data-theme="day"] .yard-window {
 .ranch-row-main small { color: var(--ink-muted, var(--ds-ink-muted)); }
 .ranch-reward-text { display: block; flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; word-break: keep-all; line-height: 1.6; }
 .ranch-row-side { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; flex: none; max-width: 60%; }
-.ranch-badge { padding: 1px 6px; cursor: pointer; border: 1px solid color-mix(in srgb, var(--yard-ok) 55%, transparent); background: var(--yard-ok-bg); color: var(--yard-ok); font: 700 10.5px/16px var(--field-type, inherit); }
+.ranch-badge { padding: 1px 6px; cursor: pointer; border: 1px solid color-mix(in srgb, var(--ds-status-success) 55%, transparent); background: var(--ds-status-success-soft); color: var(--ds-status-success); font: 700 10.5px/16px var(--field-type, inherit); }
 .ranch-badge:disabled { cursor: default; opacity: .6; }
 .ranch-recipes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
 .ranch-recipe {
@@ -920,7 +832,7 @@ html[data-theme="day"] .yard-window {
 }
 .ranch-recipe-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; }
 .ranch-recipe-head b { min-width: 0; }
-.ranch-recipe-price { flex: none; font-size: 10.5px; color: var(--point, var(--yard-warn)); white-space: nowrap; }
+.ranch-recipe-price { flex: none; font-size: 10.5px; color: var(--point, var(--ds-status-warning)); white-space: nowrap; }
 .ranch-recipe b, .ranch-recipe small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ranch-recipe small { font-size: 10.5px; color: var(--ink-muted, var(--ds-ink-muted)); }
 .ranch-recipe.is-empty { opacity: .65; }
@@ -935,10 +847,8 @@ html[data-theme="day"] .yard-window {
 
 /* 창을 좁히면 한 열로 접는다 */
 @container (max-width: 520px) {
-  .yard-hero:not(.yard-entity-card), .yard-plot-head { grid-template-columns: 64px minmax(0, 1fr); }
-  .yard-hero-acts.yard-plot-acts { grid-column: auto; }
-  .yard-hero-acts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .yard-zone-grid, .yard-tiles, .yard-pet-duty-group ul, .ranch-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .yard-hero:not(.yard-entity-card) { grid-template-columns: 64px minmax(0, 1fr); }
+  .yard-tiles, .yard-pet-duty-group ul, .ranch-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .yard-tab { flex-direction: column; gap: 2px; }
   .yard-status-acts { margin-left: 0; }
   .yard-pet-hero-top { gap: 10px; }
@@ -946,10 +856,7 @@ html[data-theme="day"] .yard-window {
 }
 
 /* ---- 목장 축산 · 출하 (가축 카드의 접는 칸) */
-.yard-ranch .ranch-husbandry > summary { display: flex; align-items: center; gap: 10px; width: auto; }
-.yard-ranch .ranch-husbandry .ranch-value { margin-left: auto; font-weight: 400; opacity: .8; }
-.yard-ranch .ranch-mates { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
-.yard-ranch .ranch-husbandry .ranch-rename-note { margin: 6px 0 0; }
+
 
 /* ── 함께 사는 사람(동거인) 띠: 뒤뜰 창 맨 아래 ── */
 .yard-home {
@@ -1594,7 +1501,7 @@ html[data-theme="day"] .yard-window {
   border: 1px solid var(--ds-border-subtle); border-radius: 0; background: transparent;
   color: var(--ds-ink-secondary); font-family: var(--ds-font-ui, var(--d3-ui, inherit)); font-size: 11px; font-weight: 600; line-height: 16px; white-space: nowrap; cursor: pointer;
 }
-.yard-pet-cozy-pill[data-tone="ok"] { border-color: var(--ds-status-success-border, var(--yard-ok)); color: var(--ds-status-success, var(--yard-ok)); background: var(--ds-status-success-soft, var(--yard-ok-bg)); }
+.yard-pet-cozy-pill[data-tone="ok"] { border-color: var(--ds-status-success-border, var(--ds-status-success)); color: var(--ds-status-success, var(--ds-status-success)); background: var(--ds-status-success-soft, var(--ds-status-success-soft)); }
 .yard-pet-cozy-pill:hover { border-color: var(--ds-accent-default); color: var(--ds-ink-primary); }
 .yard-pet-cozy-pill b { font-family: inherit; font-size: inherit; font-weight: 700; font-variant-numeric: tabular-nums; color: inherit; }
 .yard-pet-cozy-pill i { font-style: normal; font-size: inherit; font-weight: 600; color: inherit; }

@@ -141,11 +141,12 @@ test('all HTML entrypoints and CSS assets wire Paperlogy custom tooltips consist
 test('renewal skin: the tooltip uses DS warm ink semantic tokens, no raw hex slate blue or orange', async () => {
   const {readFileSync} = await import('node:fs');
   const css = readFileSync(new URL('../dist/ui/tooltip.css', import.meta.url), 'utf8');
-  assert.match(css, /--tt-bg:\s*var\(--ds-bg-surface\);/);
-  assert.match(css, /--tt-ink:\s*var\(--ds-ink-primary\);/);
-  assert.match(css, /--tt-ink-sub:\s*var\(--ds-ink-secondary\);/);
+  // v2.4: 1:1 재별칭(--tt-bg/ink/ink-sub/border/shadow)을 걷고 --ds-* 를 직접 쓴다. 톤마다 바뀌는 --tt-kicker · --tt-dot만 남는다.
+  assert.doesNotMatch(css, /--tt-(?:bg|ink|ink-sub|border|shadow)\s*:/);
+  assert.match(css, /background: var\(--ds-bg-surface\);/);
+  assert.match(css, /color: var\(--ds-ink-primary\);/);
+  assert.match(css, /border: 1px solid var\(--ds-border-strong\);/);
   assert.match(css, /--tt-kicker:\s*var\(--ds-ink-muted\);/);
-  assert.match(css, /--tt-border:\s*var\(--ds-border-strong\);/);
   assert.match(css, /\[data-tone="warn"\] \{\s*--tt-dot:\s*var\(--ds-status-warning\);\s*--tt-kicker:\s*var\(--ds-status-warning\);/);
   assert.match(css, /\[data-tone="buff"\] \{\s*--tt-dot:\s*var\(--ds-status-success\);\s*--tt-kicker:\s*var\(--ds-status-success\);/);
   assert.ok(!/FF6E20|1e222a/i.test(css));

@@ -31,9 +31,6 @@ html[data-skin="field"] .play-desk.is-reading-layout .stage-reading:has(.stage-e
   border-inline-start-width: 4px;
   background: linear-gradient(90deg, var(--point-soft, var(--ds-accent-soft)) 0%, color-mix(in srgb, var(--encounter-accent) 3%, transparent) 48%, transparent 100%);
 }
-html[data-theme="day"] .encounter-bar.is-zone-boss {
-  background: linear-gradient(90deg, var(--point-soft, var(--ds-accent-soft)) 0%, color-mix(in srgb, var(--encounter-accent) 2%, transparent) 50%, transparent 100%);
-}
 .encounter-bar.is-side {
   border-inline-start-color: var(--sub);
   padding: 7px 14px;

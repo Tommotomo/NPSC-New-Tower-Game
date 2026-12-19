@@ -26,9 +26,6 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .scene-bann
 }
 
 /* ── 2. 단일 통합 알림 배너 (.dossier-toast 확장) ── */
-.dossier-toast-container {
-  z-index: 1200;
-}
 .dossier-toast.is-openable {
   cursor: pointer;
 }

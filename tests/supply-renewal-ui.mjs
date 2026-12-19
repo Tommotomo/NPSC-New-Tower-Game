@@ -64,8 +64,8 @@ test('unified supply renewal renders Quest A without details accordion, fixed 4-
   const kitCss = fs.readFileSync(new URL('../dist/ui/field-kit.css', import.meta.url), 'utf8');
   const smithCss = fs.readFileSync(new URL('../dist/ui/blacksmith.css', import.meta.url), 'utf8');
   assert.match(kitCss, /grid-template-columns:\s*repeat\(4,\s*46px\)/);
-  assert.match(kitCss, /--kit-act-bg:\s*#ed5135/);
-  assert.match(kitCss, /--kit-act-bg:\s*#e04427/);
+  assert.match(kitCss, /--kit-act-bg:\s*var\(--d3-em\)/, 'kit action colour follows the accent (single D-3 theme)');
+  assert.doesNotMatch(kitCss, /data-theme="day"/, 'v2.4: retired day palette removed');
   assert.doesNotMatch(kitCss + smithCss, /#bc3f28|78%,\s*#000/);
   assert.doesNotMatch(kitCss, /\.kit-bag-dock\.is-open\[data-cat-tone/);
   assert.doesNotMatch(kitCss, /\.kit-shop-inspector\[data-cat-tone/);
@@ -77,7 +77,7 @@ test('unified supply renewal renders Quest A without details accordion, fixed 4-
     [kitCss, /\.kit-ico \.kit-quest-marker\.is-check\s*\{\s*width:\s*(\d+)px;\s*height:\s*(\d+)px/],
     [kitCss, /\.kit-tile-art\s*\{\s*width:\s*(\d+)px;\s*height:\s*(\d+)px/],
     [kitCss, /\.kit-item-art\s*\{\s*width:\s*(\d+)px;\s*height:\s*(\d+)px/],
-    [kitCss, /\.kit-slot-art\s*\{\s*width:\s*(\d+)px;\s*height:\s*(\d+)px/],
+    // .kit-slot-art는 화면에서 쓰지 않아 v2.4 사장 규칙 정리 때 걷어 냈다.
     [kitCss, /\.kit-dock-ico \.kit-tile-art\s*\{\s*width:\s*(\d+)px;\s*height:\s*(\d+)px/],
     [kitCss, /\.kit-launch-art\s*\{\s*width:\s*(\d+)px;\s*height:\s*(\d+)px/],
     [smithCss, /\.kit-blacksmith-icon img\s*\{[^}]*width:\s*(\d+)px;\s*height:\s*(\d+)px/],

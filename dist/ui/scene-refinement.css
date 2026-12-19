@@ -284,18 +284,13 @@ html[data-skin="field"] #game.tower-app .scene-refined .scene-popover {
   overflow-wrap: anywhere;
 }
 
-html[data-skin="field"] #game.tower-app .scene-refined .scene-explore-popover {
-  width: min(474px, calc(100vw - 24px));
-  container: scene-explore / inline-size;
-}
-
 html[data-skin="field"] #game.tower-app .scene-refined .scene-popover:popover-open {
   display: block;
 }
 
 html[data-skin="field"] #game.tower-app .scene-refined .scene-popover.is-open {
   display: block;
-  z-index: 2000;
+  z-index: var(--ds-z-popover);
 }
 
 /* Header and × come from the shared popup chrome (.popup-head / .popup-close). */
@@ -597,11 +592,6 @@ html[data-skin="field"] dialog.scene-travel-dialog {
   text-align: start;
   word-break: keep-all;
   overflow-wrap: anywhere;
-}
-
-html[data-skin="field"]:not([data-visual-theme="d3"]) dialog.scene-travel-dialog,
-html[data-skin="field"]:not([data-visual-theme="d3"]) dialog.scene-travel-dialog :is(h2, p, button, span) {
-  font-family: var(--scene-travel-font) !important;
 }
 
 html[data-skin="field"] dialog.scene-travel-dialog::backdrop {
@@ -1228,13 +1218,6 @@ html[data-skin="field"] #game.tower-app .scene-refined .scene-writer .vx-send:di
 
   html[data-skin="field"] #game.tower-app .scene-refined :is(.scene-schedule-action, .scene-schedule-details > summary, .scene-popover-close) {
     min-height: 44px;
-  }
-
-  html[data-skin="field"] #game.tower-app .scene-refined .scene-popover-close {
-    flex-basis: 44px;
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
   }
 
   html[data-skin="field"] #game.tower-app .scene-refined .scene-writer .scene-regenerate {

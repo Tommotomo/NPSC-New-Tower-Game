@@ -479,7 +479,7 @@ function renderFoundationSection() {
               <tbody>
                 <tr><td><strong>D-3 직각 크롬</strong></td><td><code class="guide-code-inline">--ds-control-radius: 0px</code></td><td>버튼, 탭, 입력창, 카드, 모달, 배지, 칩, 슬라이더 기본값</td></tr>
                 <tr><td><strong>원형 예외</strong></td><td><code class="guide-code-inline">--ds-radius-pill: 999px</code></td><td>오직 <code class="guide-code-inline">ds-badge--dot</code> 및 원형 아바타(<code class="guide-code-inline">.ds-thumb--circle</code>)만 허용</td></tr>
-                <tr><td><strong>Z-Index (--ds-z-*)</strong></td><td class="ds-num">base 0 · sticky 100 · topbar 200 · dropdown 400 · drawer 600 · modal 800 · popover 1000 · toast 1200 · tooltip 1400</td><td>모든 오버레이는 <code class="guide-code-inline">--ds-z-*</code> 토큰만 사용 (임의 숫자 금지)</td></tr>
+                <tr><td><strong>Z-Index (--ds-z-*)</strong></td><td class="ds-num">base 0 · sticky 100 · topbar 200 · dropdown 400 · drawer 600 · modal 800 · popover 1000 · toast 1200 · tooltip 1400</td><td>모든 오버레이는 <code class="guide-code-inline">--ds-z-*</code> 토큰만 사용 (임의 숫자 금지 · 500 이상 숫자는 감사 테스트가 막는다. 장면 안 스프라이트 겹침처럼 한 무대 안의 지역 순서만 작은 숫자 허용)</td></tr>
                 <tr><td><strong>이름표 윤곽선</strong></td><td><code class="guide-code-inline">--ds-name-outline</code> · <code class="guide-code-inline">.ds-name-outline</code></td><td>552×336 픽셀 맵 이름표 2px 검은 외곽선 단일 토큰</td></tr>
               </tbody>
             </table>

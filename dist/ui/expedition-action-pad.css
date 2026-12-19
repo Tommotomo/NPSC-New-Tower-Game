@@ -17,14 +17,6 @@
   border-top: 2px solid var(--expedition-accent);
   font-family: var(--dossier-font);
 }
-html[data-theme="day"] .expedition-action-pad {
-  --exp-ok: var(--ds-status-success);
-  --exp-ok-soft: var(--ds-status-success-soft);
-  --exp-ok-border: var(--ds-status-success-border);
-  --exp-warn: var(--ds-status-warning);
-  --exp-warn-soft: var(--ds-status-warning-soft);
-  --exp-warn-border: var(--ds-status-warning-border);
-}
 
 .expedition-pad-head {
   display: flex;

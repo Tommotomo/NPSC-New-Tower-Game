@@ -100,5 +100,3 @@ html[data-skin="field"] {
 .reply-actions button:not(.ds-btn) {border:0;background:none;color:var(--ds-accent-ink);font-size:.82rem;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
 html[data-skin="field"] .vx-send:disabled {background:#393638;color:#c4bab5;cursor:default}
 @media(max-width:720px){.reply-controls {margin-bottom:2px}}
-
-.turn-label .reply-model { font: inherit; opacity: .76; margin-inline-start: .35em; }

@@ -142,7 +142,7 @@
   white-space: nowrap;
 }
 .field-kit .kit-blacksmith-ok {
-  color: var(--kit-ready);
+  color: var(--ds-status-success);
   font-size: 11.5px;
   font-weight: 750;
 }

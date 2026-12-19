@@ -156,7 +156,6 @@ html[data-skin="field"] {
 
 @media(max-width:870px) {
   html[data-skin="field"] .explore-board {grid-template-columns:minmax(0,1.8fr) minmax(230px,.9fr);}
-  html[data-skin="field"] .field-survey {display:none;}
 }
 @media(max-width:720px) {
   html[data-skin="field"] {
@@ -198,7 +197,6 @@ html[data-skin="field"] {
 }
 @media(max-width:355px) {
   html[data-skin="field"] .floor-map__key {gap:5px;}
-  html[data-skin="field"] .field-visual {width:57px;height:54px;}
   html[data-skin="field"] .explore-dest {grid-template-columns:1fr 68px;}
 }
 

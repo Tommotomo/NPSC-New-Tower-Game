@@ -23,25 +23,6 @@ html[data-skin="field"] {
   --ui-scroll-thumb: #726c71;
   color-scheme: dark;
 }
-html[data-skin="field"][data-theme="day"] {
-  --field-black: #e5e3e0;
-  --field-panel: #faf9f6;
-  --field-faint: #edeae6;
-  --field-ink: #282527;
-  --field-muted: #615e60;
-  --field-line: #c9c4c2;
-  --console-header: #f3f2ef;
-  --console-well: #f1efec;
-  --console-border: #8a8384;
-  --console-secondary: #454144;
-  --console-accent-text: #a4301e;
-  --console-selected: #f9e5de;
-  --console-grid: #24212609;
-  --console-alert: #fae0d8;
-  --console-alert-ink: #6f251b;
-  --ui-scroll-thumb: #ada6a6;
-  color-scheme: light;
-}
 html[data-skin="field"] {
   & :is(.app.tower-app, #content) { --muted: var(--field-muted); --on-accent: var(--console-on-accent); }
   & :is(button,input,select,textarea,summary,[tabindex],a):focus-visible,
@@ -102,9 +83,6 @@ html[data-skin="field"] {
   & #peek .vx-facts dt, & .vx-facts dt, & .vx-visited small { color: var(--field-muted); }
   & :is(.vx-objective,.vx-move-hint button,.reply-actions button) { color: var(--console-accent-text); }
   & .vx-target option { background: var(--field-panel); color: var(--field-ink); }
-}
-html[data-skin="field"][data-theme="day"] {
-  & .mastmark img { filter: brightness(0) opacity(.82); }
 }
 
 html[data-skin="field"] {
@@ -326,8 +304,6 @@ html[data-skin="field"] .field-bag-summary {
   }
   html[data-skin="field"] .globalnav:has([data-id="field"]) .scene-icon { display: none; }
 }
-
-.stage-tools { display: flex; flex-wrap: wrap; justify-content: end; align-items: center; gap: 4px; }
 html[data-skin="field"] .stay-toggle[aria-pressed="true"] {
   color: var(--console-accent-text); border-color: var(--field-accent); background: var(--console-selected);
   box-shadow: inset 0 -2px var(--field-accent);

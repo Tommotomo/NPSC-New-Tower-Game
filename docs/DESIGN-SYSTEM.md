@@ -171,6 +171,7 @@ D-3 리뉴얼의 시각 언어는 **정교한 직각(`0px`) 크롬**이다. 둥�
 - **그림자**: `--ds-shadow-sm` (`0 2px 8px rgba(0,0,0,.22)`), `--ds-shadow-md` (`0 10px 28px rgba(0,0,0,.38)`), `--ds-shadow-lg` (`0 20px 52px rgba(0,0,0,.55)`).
 - **Z-Index 레이어 (`--ds-z-*`)**: 주요 오버레이·팝오버·드롭다운·토스트·툴팁은 임의 숫자 대신 반드시 시맨틱 Z-Index 토큰을 사용한다.
   - `--ds-z-base: 0` · `--ds-z-sticky: 100` · `--ds-z-topbar: 200` · `--ds-z-dropdown: 400` (`.ds-dropdown__menu`, `.ds-menu`, `.rp-command-menu`) · `--ds-z-drawer: 600` · `--ds-z-modal: 800` · `--ds-z-popover: 1000` (`.pn-panel`, `.mp-panel`) · `--ds-z-toast: 1200` (`.ds-toast-stack`, `.dossier-toast-container`) · `--ds-z-tooltip: 1400` (`.npsc-tooltip`, 플로팅 드롭다운).
+  - **v2.4 잠금**: 레거시 CSS도 전역 겹침(500 이상)은 숫자를 쓰지 않는다 — 층 들어서기 표제는 `--ds-z-modal`, 장면 팝업 대체 표시는 `--ds-z-popover`. 한 무대 안의 지역 순서(지도 스프라이트·말풍선 등)만 작은 숫자를 쓴다. 상단 레이어(`<dialog>` 모달·`popover`) 위에는 z-index로 올라갈 수 없으므로 툴팁·알림은 묶음 3의 상단 레이어 범위 규칙을 따른다.
 
 ### 2-4. 박스 & 보더 계층 규칙 (Container Depth & Padding Contract)
 모달 내부에서 상자 안에 또 상자, 그 안에 또 보더가 중첩되는 "박스 지옥(Box-in-Box-in-Box)"과 `padding: 0`으로 글자가 테두리에 들러붙는 현상을 원천 금지한다.
@@ -531,3 +532,13 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - **상단 레이어**: 툴팁이 열린 팝오버 안의 트리거를 따라가고, 화면 알림 스택이 열린 팝오버 위로 올라간다.
 - **닫기 단추 크기**: `.popup-close`에 덮어쓰던 34px·32px·28px 크기와 `!important` 색을 걷어 DS `.ds-btn--icon.ds-btn--sm`(30px) 규격으로 통일. 내 거처 그림 위 닫기는 반투명 바탕만 남긴다.
 - 잠금: 모든 `role="tab"`의 `aria-controls`, 모든 `role="tabpanel"`의 `aria-labelledby`, 메뉴 키보드 동작 단위 테스트, `.popup-close` 크기·`!important` 덮어쓰기 0건, 툴팁·알림 상단 레이어 범위.
+
+### 묶음 5 · 레거시 감축
+- **단일 D-3 테마 정리**: `theme-init.js`가 항상 `data-visual-theme="d3"` · `data-theme="night"`를 강제하므로 `[data-theme="day"]` · `:not([data-visual-theme="d3"])` · `original`/`rpg` 규칙 40여 개를 삭제했다. 직접 고르기 포인트(`accent-custom.js`)도 폐기 테마 규칙을 더는 만들지 않는다.
+- **사장 클래스 규칙 정리**: 저장소의 JS·HTML·JSON 어디에도 없는 클래스·id만 겨냥하던 규칙 약 520개를 걷었다(동적 접두어 `prefix-${…}`로 만드는 클래스는 보존). 옛 종루 게시판(`.wev-card`·`.wev-board`), 옛 장면 기록(`.vx-turn`·`.vx-log`), 설정 창으로 옮긴 단축키 안내(`#shortcut-help-popover`) 등.
+- **scene/ 정리**: 이전 대화형 앱 잔재(북마크·대화 목록·백업·추가 인물·방 테마)를 걷어 `scene/design-system.css`를 50KB → 4KB로. 원시 hex·비직각 모서리·z-index 0건. `--ui-tooltip-*` · `--ui-shadow-panel` 미사용 토큰 제거.
+- **z-index**: 500 이상 숫자 0건(`--ds-z-modal` · `--ds-z-popover`로), 안내 모아보기의 알림 z-index 중복 선언 제거.
+- **재별칭 해제**: `--tt-bg/ink/ink-sub/border/shadow`, `--kit-ready/rp/gold(-soft/-bd)`, `--yard-warn/ok/tool/gear/art/dish` → `--ds-status-*` · `--ds-rarity-*` · `--ds-*` 직접 참조(양피지에서도 대비 유지). 톤마다 바뀌는 `--tt-kicker` · `--tt-dot`, 포인트를 따르는 `--kit-act-*`만 남는다.
+- **DS 버튼 덮어쓰기**: `ds-btn`과 함께 붙는 레거시 클래스(`tower-btn`·`cat-btn`·`kit-action`)에 크기·글꼴을 `!important`로 강제하던 규칙에 `:not(.ds-btn)` 가드. 수첩 시트의 주 버튼 채움은 `--ds-accent-solid`/`--ds-ink-on-accent`로 바꿔 D1(양피지 짙은 포인트 + 밝은 글자)이 적용된다.
+- 래칫: 레거시 원시 hex 1,521 → **1,298**(scene/ 포함 집계).
+- 잠금: 폐기 테마·미설정 상태 속성 0건, 전역 z-index 숫자 0건, 재별칭 이름공간 0건, DS 버튼 크기 `!important` 0건, scene/ 크기 상한.

@@ -4,7 +4,6 @@
 .app.tower-app .account-page .tower-btn:not(.ds-btn){min-height:44px;height:auto;font-size:.9375rem;padding:10px 16px}
 .app.tower-app .account-form input{font-size:1rem}
 .d3-chapter.account-loading{cursor:wait}
-html:not([data-visual-theme="d3"]) .account-loading{--d3-gb:#0C0A08;--d3-t1:#EFE6D6;--d3-t3:#A69782;--d3-em:#FF6E20;--d3-t1-rgb:239,230,214;--d3-em-rgb:255,110,32}
 @media(max-width:600px){.account-page{width:calc(100% - 32px);margin-top:28px}.account-heading,.account-toolbar{flex-direction:column;gap:14px}.account-character{gap:12px}.app.tower-app .account-character>button{padding:10px}.account-local-record{align-items:flex-start;flex-direction:column}.account-nav-label{max-width:90px}.account-heading h1{margin-bottom:8px}}
 
 /* Google brand icon from the official Sign in with Google asset pack. */

@@ -22,7 +22,7 @@ html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout > .
   --sky-sx:50%; --sky-sy:6%; --sky-mx:50%; --sky-my:6%; --sky-so:0; --sky-mo:0;
 }
 .d3-sky { display:none; }
-.d3-sky > i, .d3-sky > canvas, .d3-sky > .d3-sky-orb, .d3-sky-orbit { position:absolute; inset:0; display:block; pointer-events:none; }
+.d3-sky > i, .d3-sky > canvas, .d3-sky > .d3-sky-orb { position:absolute; inset:0; display:block; pointer-events:none; }
 .d3-sky > canvas { width:100%; height:100%; mix-blend-mode:screen; }
 .d3-sky-base {
   background:
@@ -107,7 +107,6 @@ html[data-skin="field"][data-visual-theme="d3"] .top-d3-sun::after { content:"";
 html[data-skin="field"][data-visual-theme="d3"] .top-d3-sun > i { position:absolute; left:var(--sun-x); top:var(--sun-y); width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:rgb(255,240,208); }
 html[data-skin="field"][data-visual-theme="d3"] .top-d3-sun[data-tone="dawn"] > i { background:rgb(217,184,232); }
 html[data-skin="field"][data-visual-theme="d3"] .top-d3-sun[data-tone="moon"] > i { background:rgb(201,212,255); }
-html:not([data-visual-theme="d3"]) .top-d3-sun { display:none; }
 
 @media (prefers-reduced-motion: reduce) {
   html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.has-daylight::before,

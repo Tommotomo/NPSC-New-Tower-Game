@@ -1,9 +1,6 @@
 /* Scene's interface scale. Reading preferences remain separate --general-size, etc. */
 :root {
-  /* Neutral tooltips and light-surface scrollbars. */
-  --ui-tooltip-background: rgb(24 26 25 / 90%);
-  --ui-tooltip-text: #f6f7f6;
-  --ui-tooltip-border: rgb(8 10 9 / 16%);
+  /* Light-surface scrollbars (D-3 테마가 다시 정의한다). */
   --ui-scroll-thumb: rgb(24 26 25 / 14%);
   --ui-scroll-thumb-active: rgb(24 26 25 / 48%);
   scrollbar-color: var(--ui-scroll-thumb) transparent;
@@ -42,17 +39,11 @@
   --ui-space-6: var(--ds-space-6, 24px);
 }
 
-.app[data-dark="true"] {
-  --ui-scroll-thumb: rgb(244 246 245 / 52%);
-  --ui-scroll-thumb-active: rgb(244 246 245 / 76%);
-}
-
 .app {
   --ui-font: var(--scene-font), sans-serif;
   --ui-text-secondary: color-mix(in srgb, var(--muted) 80%, var(--ink));
   --ui-accent-text: color-mix(in srgb, var(--accent) 72%, var(--ink));
   --ui-action-border: var(--line);
-  --ui-shadow-panel: 0 10px 32px #00000018, 0 2px 6px #00000008;
   --wa-font-family-body: var(--ui-font);
   --wa-font-family-heading: var(--ui-font);
   --wa-font-size-small: var(--ui-type-label);

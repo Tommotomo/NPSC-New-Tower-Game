@@ -120,9 +120,6 @@ export function customAccentCSS(value) {
     `--d3-t1:${d.t1};--d3-t2:${d.t2};--d3-t3:${d.t3};`,
     `--d3-gp:${d.gp};--d3-gb:${d.gb};--d3-dash:${d.dash};--d3-nb:${d.nb};--d3-deep:${d.deep};`,
     `--d3-g0-rgb:${rgbText(d.g0)};--d3-g1-rgb:${rgbText(d.g1)};--d3-deep-rgb:${rgbText(d.deep)};--d3-t1-rgb:${rgbText(d.t1)};--d3-ln-rgb:${rgbText(d.ln)};--d3-back-rgb:${rgbText(d.back)};}`,
-    `html[data-skin="field"][data-visual-theme="original"]${sel}{--point:${p.em};--point-soft:rgba(${rgbText(p.em)},.14);--point-border:rgba(${rgbText(p.em)},.55);--point-text:${p.emHi};--console-alert:rgba(${rgbText(p.em)},.22);--console-on-accent:${p.onEm};}`,
-    `html[data-skin="field"][data-visual-theme="original"][data-theme="day"]${sel}{--point:${p.emPp};--point-soft:rgba(${rgbText(p.emPp)},.10);--point-border:rgba(${rgbText(p.emPp)},.45);--point-text:${p.emInk};--console-alert:rgba(${rgbText(p.emPp)},.14);--console-alert-ink:${p.emInk};--console-on-accent:#ffffff;}`,
-    `html[data-skin="field"][data-visual-theme="rpg"]${sel}{--point:${p.emInk};}`,
   ].join('');
 }
 

@@ -175,7 +175,9 @@ test('custom accent: a picked color builds a full theme set and is restored befo
   assert.match(pal.dark.g0, /^#[0-9A-F]{6}$/);
   const css = customAccentCSS('#74D4FF');
   for (const name of ['em','em-pp','on-em','g0','g1','g2','ls','ln','t1','t2','t3','gp','deep','g0-rgb','back-rgb']) assert.match(css, new RegExp(`--d3-${name}:`));
-  assert.match(css, /data-visual-theme="original"\]\[data-accent-theme="custom"\]\{--point:/);
+  // v2.4: 단일 D-3 테마 — 폐기된 original·rpg·낮 테마 규칙은 만들지 않는다.
+  assert.match(css, /^html\[data-skin="field"\]\[data-visual-theme="d3"\]\[data-accent-theme="custom"\]\{--d3-em:/);
+  assert.doesNotMatch(css, /data-visual-theme="(?:original|rpg)"|data-theme="day"/);
   assert.ok(!/[<>@]/.test(css));
   // 설정에 컬러피커가 있다
   const html = gameSettingsView({state:null,visualTheme:'d3',accentTheme:'custom'});

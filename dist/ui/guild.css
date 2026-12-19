@@ -4,7 +4,6 @@
   display:flex; flex-direction:column; min-height:100%; color:var(--ds-ink-primary); font-size:var(--ds-text-body); line-height:1.55;
 }
 .guild-window button:not(.ds-btn):not(.ds-tab):not(.ds-chip):not(.ds-segmented__item) { font:inherit; color:inherit; }
-.guild-away { margin:0; color:var(--ds-ink-secondary); }
 
 /* 갈피 줄: 왼쪽 갈피, 도장을 받기 전이면 오른쪽에 「등반패 내밀기」 */
 .guild-bar { display:flex; align-items:center; gap:12px; position:relative; border-bottom:1px solid var(--ds-border-subtle, var(--ds-border-subtle)); }
@@ -50,7 +49,6 @@
 /* .guild-kind badges unified in ds/components.css (.ds-badge--status) */
 .guild-face { width:30px; height:30px; object-fit:cover; object-position:50% 12%; border:1px solid var(--ds-border-strong); display:block; flex:none; }
 .guild-mini { width:22px; height:22px; object-fit:cover; object-position:50% 12%; border:1px solid var(--ds-border-strong); display:inline-block; vertical-align:middle; flex:none; }
-.guild-regulars { display:flex; flex-wrap:wrap; gap:8px 14px; padding-bottom:10px; border-bottom:1px solid var(--ds-border-subtle); }
 .guild-regular { display:inline-flex; align-items:center; gap:8px; }
 .guild-regular b { display:block; font-size:var(--ds-text-body); font-weight:600; line-height:1.25; }
 .guild-regular small { display:block; font-size:var(--ds-text-meta); color:var(--ds-ink-muted); line-height:1.25; }
@@ -117,7 +115,6 @@
 .guild-lines.is-dark li { border-top-color:var(--ds-border-subtle); color:var(--ds-ink-primary); }
 .guild-lines.is-dark li:first-child { border-top:0; padding-top:2px; }
 .guild-lines.is-dark li small { color:var(--ds-ink-secondary); }
-.guild-gazette-wait { margin:0; }
 
 /* 장면: 알림·단계 띠·구조 행동 */
 .guild-banner svg { vertical-align:-2px; }
@@ -240,7 +237,6 @@
 .guild-gazette-toolbar { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding-bottom:4px; border-bottom:1px solid var(--ds-border-subtle); }
 .guild-gazette-status { font-size:var(--ds-text-label); font-weight:600; color:var(--ds-ink-secondary); font-variant-numeric:tabular-nums; }
 .guild-gazette-mode { margin-left:auto; flex:none; }
-.guild-gazette .guild-gazette-wait { margin:0; }
 .guild-gazette-first { margin:0; font-size:var(--ds-text-body); color:var(--ds-ink-secondary); }
 .guild-gazette-first b { font-family:var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); color:var(--ds-ink-primary); font-weight:600; margin-right:4px; }
 .guild-gazette-read { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; align-items:start; }
@@ -488,15 +484,6 @@
 .guild-mini-facts > span { display:flex; flex-direction:column; gap:2px; padding:8px 10px; border:1px solid var(--ds-border-default, var(--ds-border-subtle)); }
 .guild-mini-facts small { font-size:var(--ds-text-meta); color:var(--ds-ink-muted, var(--ds-ink-muted)); }
 .guild-mini-facts b { font-size:var(--ds-text-body); font-weight:600; font-variant-numeric:tabular-nums; }
-
-.guild-role-pills { display:flex; flex-wrap:wrap; gap:6px; }
-.guild-role-pill { padding:4px 8px; border:1px solid var(--ds-border-subtle, var(--ds-border-subtle)); font-size:var(--ds-text-label); color:var(--ds-ink-muted, var(--ds-ink-muted)); }
-.guild-role-pill.is-on { border-color:var(--ds-border-default, var(--ds-border-strong)); color:var(--ds-ink-primary, var(--ds-ink-primary)); }
-.guild-role-pill b { font-weight:600; margin-left:3px; }
-
-.guild-rank-bar-wrap { display:flex; flex-direction:column; gap:5px; }
-.guild-rank-bar-labels { display:flex; justify-content:space-between; font-size:var(--ds-text-label); font-variant-numeric:tabular-nums; }
-.guild-rank-bar-labels span { color:var(--ds-ink-muted, var(--ds-ink-muted)); font-size:var(--ds-text-label); }
 /* .guild-rank-track unified in ds/components.css (.ds-progress) */
 
 /* 우측 컬럼 내부 배치 (2열 회관 안에서 기존 게시판·장부·회보 컴팩트 적층 정렬) */
@@ -619,7 +606,6 @@ button.guild-radar-who:hover b { color:var(--ds-accent-default); }
 .guild-sim-card { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) auto; align-items:center; gap:10px; padding:8px 12px; border:1px solid var(--ds-border-default); font-size:var(--ds-text-body); font-variant-numeric:tabular-nums; }
 .guild-sim-who { display:inline-flex; align-items:center; gap:6px; min-width:0; }
 .guild-sim-who small { color:var(--ds-ink-muted); font-size:var(--ds-text-meta); }
-.guild-sim-skill { color:var(--ds-ink-secondary); font-size:var(--ds-text-label); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .guild-sim-val { color:var(--ds-ink-primary); white-space:nowrap; }
 .guild-stat-kv { padding-top:4px; border-top:1px solid var(--ds-border-subtle); }
 
@@ -627,8 +613,6 @@ button.guild-radar-who:hover b { color:var(--ds-accent-default); }
 .guild-pair-chip { display:inline-flex; align-items:center; gap:7px; padding:5px 9px; border:1px solid var(--ds-border-default); font-size:var(--ds-text-label); }
 .guild-pair-chip b { display:block; font-size:var(--ds-text-label); line-height:1.2; }
 .guild-pair-chip small { display:block; font-size:var(--ds-text-meta); color:var(--ds-ink-muted); line-height:1.2; }
-.guild-peer-block { padding-top:8px; border-top:1px solid var(--ds-border-subtle); display:flex; flex-direction:column; gap:4px; }
-.guild-peer-head { margin:0; font-family:var(--ds-font-ui); font-size:var(--ds-text-body); font-weight:600; color:var(--ds-ink-secondary); }
 
 /* 사진관 (1:1 정배율 552×336 도트 캔버스 + 클릭 배치 + 선택 인물 2줄 편집기) */
 .guild-photo-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
@@ -697,15 +681,6 @@ button.guild-radar-who:hover b { color:var(--ds-accent-default); }
 .guild-mini-facts > span { display:flex; flex-direction:column; gap:2px; padding:8px 10px; border:1px solid var(--ds-border-default, var(--ds-border-subtle)); }
 .guild-mini-facts small { font-size:var(--ds-text-meta); color:var(--ds-ink-muted, var(--ds-ink-muted)); }
 .guild-mini-facts b { font-size:var(--ds-text-body); font-weight:600; font-variant-numeric:tabular-nums; }
-
-.guild-role-pills { display:flex; flex-wrap:wrap; gap:6px; }
-.guild-role-pill { padding:4px 8px; border:1px solid var(--ds-border-subtle, var(--ds-border-subtle)); font-size:var(--ds-text-label); color:var(--ds-ink-muted, var(--ds-ink-muted)); }
-.guild-role-pill.is-on { border-color:var(--ds-border-default, var(--ds-border-strong)); color:var(--ds-ink-primary, var(--ds-ink-primary)); }
-.guild-role-pill b { font-weight:600; margin-left:3px; }
-
-.guild-rank-bar-wrap { display:flex; flex-direction:column; gap:5px; }
-.guild-rank-bar-labels { display:flex; justify-content:space-between; font-size:var(--ds-text-label); font-variant-numeric:tabular-nums; }
-.guild-rank-bar-labels span { color:var(--ds-ink-muted, var(--ds-ink-muted)); font-size:var(--ds-text-label); }
 /* .guild-rank-track unified in ds/components.css (.ds-progress) */
 
 /* 우측 컬럼 내부 배치 (2열 회관 안에서 기존 게시판·장부·회보 컴팩트 적층 정렬) */
@@ -828,7 +803,6 @@ button.guild-radar-who:hover b { color:var(--ds-accent-default); }
 .guild-sim-card { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) auto; align-items:center; gap:10px; padding:8px 12px; border:1px solid var(--ds-border-default); font-size:var(--ds-text-body); font-variant-numeric:tabular-nums; }
 .guild-sim-who { display:inline-flex; align-items:center; gap:6px; min-width:0; }
 .guild-sim-who small { color:var(--ds-ink-muted); font-size:var(--ds-text-meta); }
-.guild-sim-skill { color:var(--ds-ink-secondary); font-size:var(--ds-text-label); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .guild-sim-val { color:var(--ds-ink-primary); white-space:nowrap; }
 .guild-stat-kv { padding-top:4px; border-top:1px solid var(--ds-border-subtle); }
 
@@ -836,8 +810,6 @@ button.guild-radar-who:hover b { color:var(--ds-accent-default); }
 .guild-pair-chip { display:inline-flex; align-items:center; gap:7px; padding:5px 9px; border:1px solid var(--ds-border-default); font-size:var(--ds-text-label); }
 .guild-pair-chip b { display:block; font-size:var(--ds-text-label); line-height:1.2; }
 .guild-pair-chip small { display:block; font-size:var(--ds-text-meta); color:var(--ds-ink-muted); line-height:1.2; }
-.guild-peer-block { padding-top:8px; border-top:1px solid var(--ds-border-subtle); display:flex; flex-direction:column; gap:4px; }
-.guild-peer-head { margin:0; font-family:var(--ds-font-ui); font-size:var(--ds-text-body); font-weight:600; color:var(--ds-ink-secondary); }
 
 /* 사진관 (1:1 정배율 552×336 도트 캔버스 + 클릭 배치 + 선택 인물 2줄 편집기) */
 .guild-photo-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
@@ -888,13 +860,7 @@ button.guild-radar-who:hover b { color:var(--ds-accent-default); }
 
 /* ── 길드 회관 재구성 (2026-12-19, GUILD-HALL-REDESIGN-1219) ─────────────────────────
    왼쪽 칸 = 지도 + 양피지 인스펙터, 오른쪽 칸 = L3 세그먼트(또는 필터 칩) + 본문. */
-.guild-inspector { display:flex; flex-direction:column; gap:var(--ds-space-3); min-width:0; }
-.guild-inspector > .guild-stage-roster { border-top:0; padding-top:0; }
-.guild-inspector .guild-focus-card,
-.guild-inspector .guild-detail { margin:0; background:var(--ds-bg-parchment); border-color:var(--ds-border-parchment); }
-.guild-inspector .guild-focus-card.ds-card { padding:var(--ds-space-4); gap:var(--ds-space-3); }
-.guild-inspector .ds-card__footer { padding-top:var(--ds-space-3); border-top:1px solid var(--ds-border-parchment-subtle); }
-.guild-inspector .ds-kv { margin:0; }
+
 .guild-sub-tabs.ds-tabs--segmented { width:100%; }
 .guild-cast-chips { display:flex; flex-wrap:wrap; gap:var(--ds-space-2); }
 

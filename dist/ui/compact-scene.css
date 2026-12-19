@@ -82,37 +82,6 @@ html[data-skin="field"] .play-stage .is-compact-banner .vx-turn-count {
   font: 700 .8125rem/1.4 var(--field-pixel);
   white-space: nowrap;
 }
-html[data-skin="field"] .is-reading-layout .vx-scene-meta {
-  flex-wrap: wrap;
-  gap: 4px 9px;
-  min-height: 32px;
-  padding: 3px 8px;
-  margin-bottom: 6px;
-  background: var(--field-panel);
-  box-shadow: none;
-}
-html[data-skin="field"] .is-reading-layout .vx-scene-meta .vx-scene-exits {
-  position: static;
-  max-width: 100%;
-  margin-inline-start: auto;
-  gap: 4px;
-}
-html[data-skin="field"] .is-reading-layout .vx-scene-meta .vx-scene-exits .tower-btn {
-  color: var(--field-ink);
-  background: var(--field-faint);
-  border-color: var(--field-line);
-  box-shadow: none;
-}
-html[data-skin="field"] .is-reading-layout .vx-scene-meta .vx-scene-exits .tower-entry {
-  color: var(--console-accent-text);
-  background: var(--console-selected);
-}
-html[data-skin="field"] .is-reading-layout .vx-scene-meta .vx-scene-exits button:enabled:hover {
-  border-color: var(--field-accent);
-}
-html[data-skin="field"] .is-reading-layout .vx-scene-meta .vx-scene-exits button:disabled {
-  opacity: .55;
-}
 html[data-skin="field"] .is-reading-layout .stage-prose {
   padding: clamp(12px, 1.6vw, 24px) var(--scene-prose-gutter);
   line-height: 1.84;

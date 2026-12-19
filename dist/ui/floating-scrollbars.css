@@ -15,7 +15,7 @@
 .floating-scroll-layer {
   position: fixed;
   inset: 0;
-  z-index: 118; /* Above #play-windows (115), below toasts (120). */
+  z-index: 118; /* #play-windows(115) 위. 알림·툴팁은 --ds-z-toast · --ds-z-tooltip. */
   margin: 0;
   padding: 0;
   border: 0;

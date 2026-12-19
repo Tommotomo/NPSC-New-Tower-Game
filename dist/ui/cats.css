@@ -112,11 +112,6 @@
 
 /* ---------------------------------------------------------------- 상단 메뉴 */
 .top-cat-btn { position: relative; }
-.top-cat-badge {
-  min-width: 16px; height: 16px; margin-left: 4px; padding: 0 4px; box-sizing: border-box;
-  border-radius: 8px; background: var(--point, var(--ds-accent-default)); color: #fff;
-  font-size: 10px; line-height: 16px; text-align: center;
-}
 
 /* ---------------------------------------------------------------- 고양이 창 */
 .cat-window { display: flex; flex-wrap: wrap; gap: 14px; padding: 12px; }
@@ -175,7 +170,7 @@
 .cat-actions > .cat-section-title { margin: 0; }
 .cat-act-group { --group: var(--point, var(--ds-accent-default)); padding: 8px 10px 10px; border: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); border-left: 3px solid var(--group); background: var(--bg-panel, var(--ds-bg-surface)); }
 .cat-act-group[data-group="talent"] { --group: var(--sub, var(--ds-status-info)); }
-.cat-act-group[data-group="recruit"] { --group: var(--kit-gold, #c9a043); }
+.cat-act-group[data-group="recruit"] { --group: var(--ds-rarity-legendary); }
 .cat-act-group[data-group="nest"] { --group: var(--border-strong, rgba(24, 30, 36, .3)); }
 .cat-act-group h4 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 6px; font-size: 12px; font-weight: 800; color: var(--ink-primary, var(--ds-ink-primary)); }
 .cat-act-group h4 i { align-self: center; width: 7px; height: 7px; background: var(--group); }
@@ -334,10 +329,6 @@ body:has(#game .play-desk.notebook-open) #page-cat-menu { opacity: 0; pointer-ev
   --animal-text:var(--ink-primary, var(--ds-ink-primary)); --animal-muted:var(--ink-secondary, var(--ds-ink-secondary));
 }
 .yard-room .yard-animal-note { margin:0; font-size:12px; line-height:1.6; color:var(--animal-muted); word-break:keep-all; overflow-wrap:anywhere; }
-.yard-room .yard-hero-name { flex-wrap:wrap; align-items:flex-start; }
-.yard-room .yard-hero-name strong { max-width:100%; white-space:normal; overflow-wrap:anywhere; line-height:1.35; }
-.yard-room .yard-hero-name > span { flex-basis:100%; white-space:normal; word-break:keep-all; overflow-wrap:anywhere; }
-.yard-room .yard-hero-info p { overflow-wrap:anywhere; }
 .yard-room .yard-rehome > p { margin-bottom:12px; }
 .yard-room .yard-recipient-form, .yard-room .yard-breed-form { display:grid; gap:10px; min-width:0; margin:0; }
 .yard-room .yard-recipient-fields { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; min-width:0; }

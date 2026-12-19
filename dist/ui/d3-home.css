@@ -258,7 +258,6 @@
     html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-item { min-height:38px; padding:4px 4px 4px 10px; }
     html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-page { height:25px; }
     html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-pages { padding-bottom:6px; }
-    html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-scene-poster-desc,
     html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .scene-poster-desc { -webkit-line-clamp:3; }
     html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-party { padding-top:14px; gap:12px; }
   }
@@ -405,8 +404,7 @@ html[data-skin="field"][data-visual-theme="d3"] .floor-map__key .key-dot.is-visi
    등반자 수첩은 화면 전체를 넘기는 고유한 전환이 있어 여기에 넣지 않는다. */
 html[data-skin="field"][data-visual-theme="d3"] #play-windows .play-window,
 html[data-skin="field"][data-visual-theme="d3"] dialog[open],
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover.is-open,
-html[data-skin="field"][data-visual-theme="d3"] #shortcut-help-popover:not([hidden]) { animation:d3-window-fade .28s ease-out backwards, d3-window-rise .44s cubic-bezier(.16,1,.3,1) backwards; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover.is-open { animation:d3-window-fade .28s ease-out backwards, d3-window-rise .44s cubic-bezier(.16,1,.3,1) backwards; }
 html[data-skin="field"][data-visual-theme="d3"] dialog[open]::backdrop,
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover.is-open::backdrop { animation:d3-window-fade .28s ease-out backwards; }
 @keyframes d3-window-fade { from { opacity:0; } }
@@ -416,8 +414,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover.is-open::ba
   html[data-skin="field"][data-visual-theme="d3"] dialog[open],
   html[data-skin="field"][data-visual-theme="d3"] dialog[open]::backdrop,
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover.is-open,
-  html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover.is-open::backdrop,
-  html[data-skin="field"][data-visual-theme="d3"] #shortcut-help-popover:not([hidden]) { animation:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover.is-open::backdrop { animation:none; }
 }
 
 /* ── 전투 지휘줄(전투 시안 1안 · 종이 아래 지휘줄)을 시안과 다시 맞춘다 ──
@@ -467,8 +464,6 @@ html[data-skin="field"][data-visual-theme="d3"]:has(dialog.campfire-dialog:not(.
 html[data-skin="field"][data-visual-theme="d3"]:has(.play-window[data-panel="guild"]) #game.tower-app .scene-refined .scene-banner-navigation .linked-action-btn.guild-open { border-color:transparent !important; border-bottom-color:var(--d3-em-pp) !important; background:none !important; box-shadow:none !important; color:var(--d3-em-pp) !important; }
 html[data-skin="field"][data-visual-theme="d3"]:has(dialog.campfire-dialog[open]) #game.tower-app .scene-refined .scene-banner-navigation .linked-action-btn:is(.inn-open,.campfire-open) :is(svg,.scene-icon,span),
 html[data-skin="field"][data-visual-theme="d3"]:has(.play-window[data-panel="guild"]) #game.tower-app .scene-refined .scene-banner-navigation .linked-action-btn.guild-open :is(svg,.scene-icon,span) { color:inherit !important; }
-html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined .preview-field-controls .linked-action-btn:is(:active,[aria-expanded="true"]),
-html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined .preview-field-controls .scene-popup-trigger:is(:active,[aria-expanded="true"]) { border-color:var(--d3-em) !important; background:none !important; box-shadow:none !important; color:var(--d3-em) !important; }
 html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined :is(.scene-banner-navigation,.preview-field-controls) :is(.linked-action-btn,.scene-popup-trigger):is(:active,[aria-expanded="true"]) :is(svg,.scene-icon,span) { color:inherit !important; }
 
 /* 레이아웃 너비를 좁게(1200px) 또는 보통(1400px)으로 줄였을 때도 전투 지휘줄과 입력 칸이 겹치지 않게 맞춘다. */
