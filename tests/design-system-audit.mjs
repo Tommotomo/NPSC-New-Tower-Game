@@ -951,3 +951,43 @@ test('v2.4 three-way sync: documented tokens exist, guide speaks v2.4 in Korean,
   }
   assert.deepEqual(missingIcons, [], 'dsIcon() names must exist in scene/icons.mjs');
 });
+
+// v2.5 묶음 A — 기반 레이아웃 잠금
+test('v2.5 layout foundation: window anatomy, stage-aside split, breakpoint allowlist', async () => {
+  const comp = stripCssComments(readFileSync(join(dsDir, 'components.css'), 'utf8'));
+  assert.match(comp, /\[data-ds-window\] \{[^}]*container: ds-window \/ inline-size;/u);
+  assert.match(comp, /\[data-ds-window\] > \[data-ds-window-part="footer"\] \{[^}]*margin-top: auto;/u);
+  assert.match(comp, /\[data-ds-split\] > :not\(\[data-ds-split-part\]\) \{[^}]*grid-column: 1 \/ -1;/u, 'non-part children (notices) span the first row');
+  assert.match(comp, /@container ds-window \(min-width: 960px\) \{[\s\S]*?\[data-ds-split="stage-aside"\] \{[^}]*grid-template-columns: var\(--ds-split-stage\) minmax\(var\(--ds-split-aside-min\), 1fr\);/u);
+  // 뒤뜰·안채 2열 화면 6종은 DS 분할을 쓰고, 레거시가 2열 틀을 다시 덮지 않는다
+  for (const file of ['cats.js', 'kitchen.js', 'laboratory.js', 'ranch.js', 'wardrobe.js', 'yard.js']) {
+    const src = readFileSync(join(uiDir, file), 'utf8');
+    assert.match(src, /class="yard-pane is-pet-layout[^"]*" data-ds-split="stage-aside"/u, file);
+    assert.match(src, /class="yard-pet-left" data-ds-split-part="main"/u, file);
+    assert.match(src, /class="yard-pet-right" data-ds-split-part="aside"/u, file);
+  }
+  assert.match(readFileSync(join(uiDir, 'yard.js'), 'utf8'), /class="yard-window" data-ds-window>/u);
+  const d3 = stripCssComments(readFileSync(join(uiDir, 'd3-theme.css'), 'utf8'));
+  assert.doesNotMatch(d3, /\.yard-pane\.is-pet-layout[^{]*\{[^}]*grid-(?:row|template-columns)/u);
+  assert.doesNotMatch(d3, /\.yard-pane \{\s*display:grid !important/u, 'generic yard-pane grid must exclude [data-ds-split] panes');
+  // 기준점 허용 목록: @media 480 · 960/961, @container 380(부품) · 480 · 720 · 960. 레거시 밖 값은 래칫(늘리지 않는다).
+  const mediaAllowed = new Set(['480', '960', '961']);
+  const containerAllowed = new Set(['380', '480', '720', '960']);
+  let mediaOutside = 0, containerOutside = 0;
+  for (const file of readdirSync(uiDir).filter(f => f.endsWith('.css'))) {
+    const css = stripCssComments(readFileSync(join(uiDir, file), 'utf8'));
+    for (const m of css.matchAll(/@(media|container)[^{]*/gu)) {
+      const vals = [...m[0].matchAll(/width\s*:\s*([\d.]+)px/gu)].map(x => x[1]);
+      if (!vals.length) continue;
+      const allowed = m[1] === 'media' ? mediaAllowed : containerAllowed;
+      if (vals.some(v => !allowed.has(v))) m[1] === 'media' ? mediaOutside++ : containerOutside++;
+    }
+  }
+  for (const m of comp.matchAll(/@(media|container)[^{]*/gu)) {
+    for (const v of [...m[0].matchAll(/width\s*:\s*([\d.]+)px/gu)].map(x => x[1])) {
+      assert.ok((m[1] === 'media' ? mediaAllowed : containerAllowed).has(v), `DS components use only allowed breakpoints: ${m[0].trim()}`);
+    }
+  }
+  assert.ok(mediaOutside <= 98, `@media widths outside the allowlist must not grow (now ${mediaOutside}, ceiling 98)`);
+  assert.ok(containerOutside <= 36, `@container widths outside the allowlist must not grow (now ${containerOutside}, ceiling 36)`);
+});

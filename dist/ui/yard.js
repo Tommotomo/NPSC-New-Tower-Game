@@ -507,9 +507,9 @@ function gardenView(state,selected,sub='seeds') {
       <span class="yard-status-gap"></span>
       ${apiaryBtn || fetchBtn ? `<div class="ds-btn-group" data-layout="hug">${apiaryBtn}${fetchBtn}</div>` : ''}
     </div>
-    <div class="yard-pane is-pet-layout is-garden-layout">
+    <div class="yard-pane is-pet-layout is-garden-layout" data-ds-split="stage-aside">
       ${block ? `<p class="ds-alert yard-notice" data-tone="accent" data-kind="blocked" role="status">${h(block)}</p>` : ''}
-      <div class="yard-pet-left">
+      <div class="yard-pet-left" data-ds-split-part="main">
         <section class="cat-nest yard-field yard-garden-scene" aria-label="텃밭">
           <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${ART}garden.png')">
             ${plots.map(plot=>bedMarkup(plot,pick)).join('')}${Array.from({length:Math.max(0,YARD_MAX_PLOTS-plots.length)},(_,i)=>lockedBedMarkup(plots.length+i)).join('')}
@@ -524,7 +524,7 @@ function gardenView(state,selected,sub='seeds') {
         ${log.length ? `<details class="ds-disclosure yard-block yard-log"><summary><b>뒤뜰 일지</b> <span>· ${h(log[0])}</span></summary><ul>${log.map(line=>`<li>${h(line)}</li>`).join('')}</ul></details>` : ''}
         <p class="yard-foot">${tendingRemotely(state) ? '탑 밖이라 뒤뜰 관리인에게 맡긴다' : (state.place === 'tower0' ? '0층 뒤뜰에서 직접 돌본다' : '내 집 뒤뜰에서 직접 돌본다')} · 턴과 시간은 들지 않는다</p>
       </div>
-      <div class="yard-pet-right">
+      <div class="yard-pet-right" data-ds-split-part="aside">
         ${plotDetail(state,plots[pick],block,{waterable,ready})}
         <section class="yard-pet-subpanel yard-garden-sub" aria-label="씨앗 주머니와 텃밭 도우미와 증축">
           <div class="yard-pet-subtabs is-three" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="텃밭 보조 정보">
@@ -644,7 +644,7 @@ function homeBar(state) {
   const note=home.mate ? `나와 ${josa(home.mate,'이','가')} 안채 「우리 방」에서 함께 지내고, 안채와 뒤뜰(고양이 방 · 강아지 방 · 목장 · 연구실) 가운데 어딘가를 돌아다닌다. 뒤뜰용 그림이 없는 사람은 보이지 않는다.`+missing
     : home.solo ? '내 캐릭터가 안채와 뒤뜰(고양이 방 · 강아지 방 · 목장 · 연구실) 가운데 어딘가를 돌아다닌다.'+missing
       : '동거인을 정하면 나와 동거인이 안채·뒤뜰 맵에 나타난다. 신뢰와 상관없이 누구든 고를 수 있다.';
-  return `<div class="yard-home" role="group" aria-label="함께 사는 사람">
+  return `<div class="yard-home" role="group" aria-label="함께 사는 사람" data-ds-window-part="footer">
     <label class="yard-home-field"><span>동거인</span><select class="ds-select ds-select--sm" data-yard-mate aria-label="동거인">${options}</select></label>
     <label class="yard-home-check"><input type="checkbox" class="ds-checkbox-native ds-checkbox--sm" data-yard-solo${home.solo ? ' checked' : ''}><span>동거인이 없어도 돌아다니기</span></label>
     <small class="yard-home-note">${h(note)}</small>
@@ -652,10 +652,10 @@ function homeBar(state) {
 }
 
 export function houseWindowView(state,{tab='kitchen',laboratory={},kitchen={},wardrobe={}}={}) {
-  if (!catNestState(state).open) return `<div class="yard-window is-house-window">${labView(state,laboratory)}</div>`;
+  if (!catNestState(state).open) return `<div class="yard-window is-house-window" data-ds-window>${labView(state,laboratory)}</div>`;
   const effectiveTab=HOUSE_TABS.includes(tab) ? tab : 'kitchen';
   const body=effectiveTab==='lab' ? labView(state,laboratory) : effectiveTab==='wardrobe' ? wardrobeView(state,wardrobe) : kitchenView(state,kitchen);
-  return `<div class="yard-window is-house-window">${houseTabs(state,effectiveTab)}${asTabPanel(body,'house-room-panel','house-tab-'+effectiveTab)}${homeBar(state)}</div>`;
+  return `<div class="yard-window is-house-window" data-ds-window>${houseTabs(state,effectiveTab)}${asTabPanel(body,'house-room-panel','house-tab-'+effectiveTab)}${homeBar(state)}</div>`;
 }
 
 export function backyardWindowView(state,{tab='cats',selected=null,list='owned',plot=0,zone=null,more=null,ranchMore=null,catSub='family',gardenSub='seeds',laboratory={},ranchSub='crew',ranchCodex='chicken',ranchPicked=[],ranchFacility='coop',ranchSelected=null,kitchen={},gate={}}={}) {
@@ -666,5 +666,5 @@ export function backyardWindowView(state,{tab='cats',selected=null,list='owned',
     : effectiveTab==='ranch' ? ranchView(state,{sub:ranchSub,codexSpecies:ranchCodex,pickedPets:ranchPicked,facility:ranchFacility,selected:ranchSelected,more:ranchMore})
       : effectiveTab==='gate' ? gateView(state,gate)
         : catWindowView(state,{selected,tab:list,species:effectiveTab==='dogs' ? 'dog' : 'cat',more,sub:catSub});
-  return `<div class="yard-window">${tabs(state,effectiveTab)}${asTabPanel(body,'yard-room-panel','yard-tab-'+effectiveTab)}${homeBar(state)}</div>`;
+  return `<div class="yard-window" data-ds-window>${tabs(state,effectiveTab)}${asTabPanel(body,'yard-room-panel','yard-tab-'+effectiveTab)}${homeBar(state)}</div>`;
 }

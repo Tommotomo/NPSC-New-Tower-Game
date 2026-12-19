@@ -2201,13 +2201,14 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:not(.ds-btn):disabled { background:transparent; border-color:var(--d3-ls); color:var(--d3-t3); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:not(.ds-btn):disabled > span { color:inherit; }
 @media (min-width:961px) {
-  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane {
+  /* 옛 단일 칸 뒤뜰 판(2열 DS 분할이 아닌 것)만 — [data-ds-split] 판은 DS 좌우 분할이 맡는다(v2.5). */
+  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane:not([data-ds-split]) {
     display:grid !important; grid-template-columns:minmax(0,1fr) 340px; grid-auto-flow:row dense; gap:14px 22px; align-items:start;
   }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane>* { grid-column:1; margin:0 !important; min-width:0; }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane>:is(.yard-hero,.yard-pair,.yard-foot) { grid-column:2; }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane:has(.yard-garden-scene)>.yard-block { grid-column:2; }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane>.cat-nest { grid-row:1 / span 2; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane:not([data-ds-split])>* { grid-column:1; margin:0 !important; min-width:0; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane:not([data-ds-split])>:is(.yard-hero,.yard-pair,.yard-foot) { grid-column:2; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane:not([data-ds-split]):has(.yard-garden-scene)>.yard-block { grid-column:2; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane:not([data-ds-split])>.cat-nest { grid-row:1 / span 2; }
 }
 /* 디오라마 액자 */
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-nest {
@@ -2307,8 +2308,6 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat
   html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane>:is(.yard-hero,.yard-bench) { grid-row:1; }
 }
 /* 텃밭 A안 (멍냥이 방과 같은 2열): 왼쪽 텃밭 장면 · 밭 칸 타일 · 일지 | 오른쪽 고른 칸 양피지 카드 · [씨앗 주머니 | 텃밭 도우미] */
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane.is-pet-layout>.yard-notice { grid-column:1 / -1 !important; grid-row:1 !important; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane.is-pet-layout:has(>.yard-notice)>:is(.yard-pet-left,.yard-pet-right) { grid-row:2 !important; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero.yard-plot:not(.yard-entity-card) { gap:14px; padding:20px !important; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot .yard-plot-plus { color:#E9DFC8; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot:not(.yard-entity-card)>:is(.yard-plot-acts,.yard-plot-bulk) { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
@@ -3776,16 +3775,7 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-room[data-species] .cat-btn.is-mini:not(.yard-pet-care-btn):not(.ds-btn--xs):not(.ds-btn--sm) { height:30px; min-height:30px; padding:0 10px; font-family:var(--d3-ui); font-size:12px; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-room[data-species] .cat-btn.is-play:not(:disabled) { border-color:rgba(var(--d3-em-rgb),.6); color:var(--d3-em-hi); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-room[data-species] .cat-btn:not(.ds-btn):disabled { border-color:var(--ds-border-subtle); color:var(--ds-ink-muted); background:transparent; }
-/* 2열 공통 틀(멍냥이 방 · 텃밭 · 연구실): 좌측은 맵 폭, 우측이 남은 폭. 창을 좁히면(컨테이너 900 미만) 한 열. */
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane.is-pet-layout { display:grid !important; grid-template-columns:minmax(0,1fr); gap:20px; align-items:start; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane.is-pet-layout>:is(.yard-pet-left,.yard-pet-right) { grid-column:auto; grid-row:auto; }
-/* 안내문(.yard-notice)이 첫 줄을 차지할 때: 한 열이면 좌 → 우 순서로 쌓고, 두 열이면 둘 다 둘째 줄 */
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane.is-pet-layout:has(>.yard-notice)>.yard-pet-right { grid-row:3 !important; }
-@container (min-width:900px) {
-  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane.is-pet-layout { grid-template-columns:554px minmax(0,1fr); }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane.is-pet-layout>.yard-pet-left { position:sticky; top:12px; align-self:start; }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane.is-pet-layout:has(>.yard-notice)>.yard-pet-right { grid-row:2 !important; }
-}
+/* 2열 공통 틀은 v2.5 DS 좌우 분할([data-ds-split="stage-aside"])이 맡는다 — 여기서 덮지 않는다. */
 /* 맵 액자(2열 틀 공통): 시안처럼 1px 테두리만(552×336 그대로). 모서리 장식과 안쪽 여백은 뺀다. */
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .is-pet-layout .cat-nest { padding:0; border:1px solid var(--d3-ln) !important; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .is-pet-layout .cat-nest::before,

@@ -191,6 +191,7 @@ button.lab-bench-card.is-empty:hover { border-color: var(--ds-border-strong); }
    다른 창과 같은 바깥 여백(창 몸통 12px) 하나만 쓴다. 탭 → 상태 띠 → 장면 → 핵심 카드 → 목록. */
 .yard-window {
   display: flex; flex-direction: column; container-type: inline-size;
+  --ds-window-gap: 0px; /* v2.5: 탭·방·바닥 띠 사이 간격은 기존 여백 규칙이 맡는다 */
   /* 의미 색은 --ds-status-* · --ds-rarity-*를 직접 쓴다(v2.4 · 양피지에서도 대비 유지). */
 }
 .yard-window > .cat-window.yard-room { display: flex; flex-wrap: nowrap; gap: 0; padding: 0; }
@@ -355,14 +356,9 @@ button.lab-bench-card.is-empty:hover { border-color: var(--ds-border-strong); }
 .yard-room[data-species] .cat-btn.is-mini.is-primary { font-weight: 700; }
 .yard-room[data-species] .cat-btn.is-play:not(:disabled) { border-color: color-mix(in srgb, var(--ds-accent-default) 60%, transparent); color: var(--ds-accent-hover); }
 
-/* 2열 공통 틀(멍냥이 방 · 텃밭 · 목장 · 주방 · 의상실 · 연구실): 좌측은 맵 폭(552 + 테두리)에 고정, 우측이 남은 폭을 쓴다. 창이 좁으면 한 열. */
-.yard-pane.is-pet-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; padding: 0 0 4px; }
-.yard-pet-left, .yard-pet-right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.yard-pane.is-pet-layout > .yard-notice { grid-column: 1 / -1; }
-@container (min-width: 900px) {
-  .yard-pane.is-pet-layout { grid-template-columns: 554px minmax(0, 1fr); }
-  .yard-pane.is-pet-layout > .yard-pet-left { position: sticky; top: 12px; align-self: start; }
-}
+/* 2열 공통 틀(멍냥이 방 · 텃밭 · 목장 · 주방 · 의상실 · 연구실) — v2.5: DS 좌우 분할 [data-ds-split="stage-aside"]이 맡는다.
+   여기서는 장면 칸 폭(맵 552 + 테두리)만 넘긴다. 창(컨테이너) 960 미만이면 한 열, 안내문은 DS가 첫 줄 전체로 둔다. */
+.yard-pane.is-pet-layout { --ds-split-stage: 554px; padding: 0 0 4px; }
 .is-pet-layout .cat-nest { flex: none; align-self: center; width: 100%; max-width: 554px; box-sizing: border-box; padding: 0; border: 1px solid var(--ds-border-strong, var(--ds-border-strong)); }
 .is-pet-layout .cat-nest .cat-nest-scroll { border: 0; }
 .is-pet-layout .cat-nest-note {

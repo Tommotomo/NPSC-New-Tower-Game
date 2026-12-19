@@ -431,6 +431,64 @@
     border-bottom-color: transparent;
   }
 
+  /* ---------------------------------------------------------------------------
+     v2.5 L1 · 창 해부 계약 ([data-ds-window]) — 탭 → 상태 띠 → 본문 → 바닥 띠.
+     창 몸통을 이름 있는 컨테이너(ds-window)로 만들어 안쪽 레이아웃이 창 폭(사용자가 바꾸는 크기)을 기준으로 반응한다.
+     --------------------------------------------------------------------------- */
+  [data-ds-window] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-window-gap);
+    min-width: 0;
+    container: ds-window / inline-size;
+  }
+
+  /* 바닥 띠는 남은 높이 아래로 밀린다. 테두리·여백은 화면이 정한다(창마다 구분 방식이 달라 강제하지 않음). */
+  [data-ds-window] > [data-ds-window-part="footer"] {
+    margin-top: auto;
+  }
+
+  /* v2.5 L2 · 좌우 분할 ([data-ds-split]) — stage-aside: 장면 + 오른쪽 칸 · list-detail: 목록 + 상세 칸.
+     좁은 창(ds-window 960 미만)에서는 한 열. 칸이 아닌 직계 자식(안내문 등)은 첫 줄 전체를 쓴다. */
+  [data-ds-split] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ds-space-5);
+    align-items: start;
+    min-width: 0;
+  }
+
+  [data-ds-split] > :not([data-ds-split-part]) {
+    grid-column: 1 / -1;
+  }
+
+  [data-ds-split] > [data-ds-split-part] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-3);
+    min-width: 0;
+  }
+
+  /* 오른쪽 칸 넘침 계약: 칸 안의 긴 글자·표가 칸 밖으로 밀어내지 않는다(가로 스크롤은 안쪽 요소가 직접). */
+  [data-ds-split] > [data-ds-split-part="aside"] {
+    overflow-wrap: anywhere;
+  }
+
+  @container ds-window (min-width: 960px) {
+    [data-ds-split="stage-aside"] {
+      grid-template-columns: var(--ds-split-stage) minmax(var(--ds-split-aside-min), 1fr);
+    }
+
+    [data-ds-split="stage-aside"] > [data-ds-split-part="main"] {
+      position: sticky;
+      top: var(--ds-space-3);
+    }
+
+    [data-ds-split="list-detail"] {
+      grid-template-columns: minmax(0, 1fr) minmax(var(--ds-split-detail-min), var(--ds-split-detail-max));
+    }
+  }
+
   /* L3: Segmented Tabs (.ds-tabs--segmented) & Segmented Toggle Group (.ds-segmented) */
   .ds-tabs--segmented,
   .ds-segmented {

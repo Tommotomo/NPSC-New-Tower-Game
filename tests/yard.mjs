@@ -333,10 +333,12 @@ test('the garden follows the two-column layout: map, plot tiles and log on the l
   assert.match(app,/action === 'yard-sub'[\s\S]{0,80}gardenSub = \['helpers','upgrades'\]\.includes\(id\) \? id : 'seeds'/u);
   assert.match(app,/catSub,gardenSub,/u);
   const css=readFileSync(new URL('../dist/ui/yard.css',import.meta.url),'utf8');
-  assert.match(css,/\.yard-pane\.is-pet-layout > \.yard-notice \{ grid-column: 1 \/ -1; \}/u);
+  // v2.5: 2열 틀은 DS 좌우 분할 — 안내문(칸이 아닌 직계 자식)은 DS가 첫 줄 전체로 둔다.
+  assert.match(css,/\.yard-pane\.is-pet-layout \{ --ds-split-stage: 554px;/u);
+  assert.match(garden,/class="yard-pane is-pet-layout is-garden-layout" data-ds-split="stage-aside"/u);
   assert.match(css,/\.ds-card\.yard-entity-card \{/u);
   const d3=readFileSync(new URL('../dist/ui/d3-theme.css',import.meta.url),'utf8');
-  assert.match(d3,/\.yard-pane\.is-pet-layout:has\(>\.yard-notice\)>:is\(\.yard-pet-left,\.yard-pet-right\) \{ grid-row:2 !important; \}/u);
+  assert.doesNotMatch(d3,/\.yard-pane\.is-pet-layout[^{]*\{[^}]*grid-(?:row|template-columns)/u, '2열 틀을 레거시가 다시 덮지 않는다');
   assert.match(d3,/\.yard-plots \.yard-plotbar>button\[aria-selected="true"\] \{ border-color:var\(--d3-em\) !important;/u);
 });
 

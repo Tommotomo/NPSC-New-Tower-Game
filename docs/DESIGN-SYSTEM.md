@@ -1,6 +1,6 @@
 # NPSC-New-Tower-Game 공식 디자인 시스템 명세서 (DESIGN-SYSTEM)
 
-> **버전**: v2.4 (대비 재보정 · 동작 계약 보강 · 레거시 감축 · 모션 통일 — 변경 기록은 6장)
+> **버전**: v2.5 (레이아웃 계약 · 정보 표시 · 진행 상태 부품 신설 — v2.4 변경 기록은 6장, v2.5는 7장)
 > **적용 범위**: `dist/ui/ds/`, `dist/ui/scene/icons.mjs`, `dist/design-system.html` 및 전 게임 UI 화면
 > **벤치마크 원칙**: LINE Design System (LDSM — 2단 계층 구조, Anatomy/Variants/Sizes/States 규격, LAICON 광학 아이콘 체계, Fixed vs Scrollable Tabs) + Gmarket Design System (GDS — 3계층 토큰 체계, Button/Chip/Badge/KV 정보 경계, Do/Don't 가이드)
 > **기술 제약**: 순수 HTML / CSS / Vanilla ES Modules (외부 UI 프레임워크 없음). D-3 리뉴얼(`data-visual-theme="d3"`) 단일 테마 설계.
@@ -484,6 +484,12 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 
 ---
 
+### 4-6. 레이아웃 계약 (v2.5)
+- **창 해부 `[data-ds-window]`**: 창 몸통은 **탭 → 상태 띠 → 본문 → 바닥 띠(`data-ds-window-part="footer"`)** 순서. 몸통이 이름 있는 컨테이너 `ds-window`가 되어, 안쪽 레이아웃은 화면 폭이 아니라 **창 폭**(사용자가 바꾸는 크기)으로 반응한다. 칸 사이 간격은 `--ds-window-gap`(기본 `--ds-space-3`, 기존 여백 규칙이 있는 화면은 0으로), 바닥 띠는 남은 높이 아래로 밀린다(테두리·여백은 화면이 정한다).
+- **좌우 분할 `[data-ds-split]`**: `stage-aside`(장면 + 오른쪽 칸) · `list-detail`(목록 + 상세 칸). 칸은 `data-ds-split-part="main|aside"`. 칸이 아닌 직계 자식(안내문 등)은 첫 줄 전체. 창(`ds-window`) **960px 이상**에서만 두 열 — `stage-aside`는 `--ds-split-stage`(장면 폭, 뒤뜰은 맵 554px) + 오른쪽 칸 최소 `--ds-split-aside-min`(380px), `list-detail`은 상세 칸 `--ds-split-detail-min/max`(320–380px). 두 열일 때 장면 칸은 위에 붙어 따라온다(sticky). 오른쪽 칸은 긴 글자가 칸을 밀어내지 않게 줄바꿈한다.
+- **적용**: 멍냥이·강아지 방, 텃밭, 목장, 주방, 의상실, 연구실(뒤뜰·안채 창). 옛 `.yard-pane.is-pet-layout` 그리드 규칙과 `!important` 줄 배치는 걷었다.
+- **기준점 허용 목록**: `@media`는 480 · 960/961(앱 셸), `@container`는 380(부품 내부) · 480 · 720 · 960. DS 부품은 이 값만 쓰고, 레거시의 목록 밖 값은 늘리지 않는다(래칫 `@media` 98 · `@container` 36).
+
 ### 4-5. 공용 UI 헬퍼 및 렌더러 계약 (Single Source of Truth)
 
 동일한 UI 포맷·렌더러·DOM 유틸리티를 파일마다 복사 선언하지 않고 아래 공용 진입점을 재사용한다.
@@ -573,3 +579,13 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - **리빙 가이드**: 판 표기 v2.4(머리글·배지·소개·판 기록 표), 한국어 목차, 표면 전환을 `.ds-segmented`로, 체크·스위치·라디오 설명을 프리미티브가 받는 `description`으로(사라지던 설명 3곳 복구), 메뉴 트리거·L1/L2 슬라이딩·대화상자 제어기 데모, `--ds-border-control` 견본, 변경 처리기 `ReferenceError` 제거(묶음 3).
 - **잠금**: 문서에 적힌 `--ds-*` 토큰(계열 표기 포함)이 실제 선언에 있는지 교차 검사, 가이드 v2.4·한국어 목차·세그먼트·`description`, `dsIcon('이름')` 등록 여부.
 - **남은 과제(정직 기록)**: ① 768/390 미리보기는 여전히 무대 폭만 줄인다(미디어 쿼리는 창 폭 기준 — 실폭 `iframe` 미리보기는 다음 판) ② 레거시 `!important` 전반의 `@layer legacy` 편입(P2-07)과 동일 hex 기계 치환(P2-09)은 시각 검증 범위가 커서 보류(래칫 1,298 유지) ③ 손글씨 글꼴 원격 CORS(P1-24)는 운영 화면 네트워크 확인 필요 ④ 설정 토글·우편 개수 토글·쓰기 방식 탭 DS화(묶음 4 남은 것).
+
+## 7. v2.5 변경 기록 (2026-12-19 · `claude/DS-V25-PROPOSAL-1219.md` 후속, 결정 D4~D7 모두 A)
+
+### 묶음 A · 기반 레이아웃
+- `[data-ds-window]` 창 해부 계약과 `[data-ds-split]` 좌우 분할(4-6). 뒤뜰·안채 2열 화면 6종을 DS 분할로 옮기고 레거시 2열 규칙·`!important` 줄 배치를 걷었다.
+- 두 열 전환 기준을 창 폭 900 → **960**(허용 기준점)으로 맞췄다. 창 내용 폭 900–960 사이는 이제 한 열(오른쪽 칸이 326–356px로 좁아 탭 라벨이 잘리던 구간). 960 이상과 900 미만은 이전과 같은 배치(화면 조각 기하 비교로 확인).
+- 레이아웃 토큰 `--ds-window-gap` · `--ds-split-stage` · `--ds-split-aside-min` · `--ds-split-detail-min/max`.
+- 잠금: 창·분할 규칙, 6화면 마크업, 레거시 재정의 0건, 기준점 허용 목록과 래칫.
+- 정정: 제안서 D-3(오른쪽 칸 단추가 칸 끝에서 잘림)은 캡처를 창 경계에서 자른 착시였다. 실제 문제는 900–960 구간의 좁은 오른쪽 칸이었고 위 기준 조정으로 처리했다.
+

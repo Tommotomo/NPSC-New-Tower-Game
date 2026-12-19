@@ -266,6 +266,12 @@
     --ds-btn-h-xs: 24px;
     --ds-btn-h-sm: 30px;
     --ds-btn-h-md: 36px;
+    /* v2.5 레이아웃 계약(창 해부 · 좌우 분할) */
+    --ds-window-gap: var(--ds-space-3);
+    --ds-split-stage: minmax(0, 1fr);
+    --ds-split-aside-min: 380px;
+    --ds-split-detail-min: 320px;
+    --ds-split-detail-max: 380px;
     --ds-btn-h-lg: 44px;
 
     --ds-btn-px-xs: 8px;

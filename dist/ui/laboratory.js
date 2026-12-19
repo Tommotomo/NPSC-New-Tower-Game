@@ -528,14 +528,14 @@ export function laboratoryView(state,ui={},scene='') {
       <span class="yard-status-gap"></span>
       <span class="yard-status-muted lab-status-money">${renderMoney(model.coins)}</span>
     </div>
-    <div class="yard-pane is-pet-layout is-lab-layout">
+    <div class="yard-pane is-pet-layout is-lab-layout" data-ds-split="stage-aside">
       ${block ? `<p class="ds-alert yard-notice" data-tone="accent" data-kind="blocked" role="status">${h(block)}</p>` : ''}
-      <div class="yard-pet-left">
+      <div class="yard-pet-left" data-ds-split-part="main">
         ${scene}
         ${benchStrip(state,sel,benches,researchBlock)}
         ${helperBanner(state)}
       </div>
-      <div class="yard-pet-right" id="lab-workbench-panel" role="region" aria-label="${h(bench.name)}">
+      <div class="yard-pet-right" data-ds-split-part="aside" id="lab-workbench-panel" role="region" aria-label="${h(bench.name)}">
         ${hero}
         <section class="yard-pet-subpanel kx-subpanel lab-subpanel" aria-label="${h(bench.name)} 작업">
           <div class="lab-subhead">

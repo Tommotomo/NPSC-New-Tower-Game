@@ -1007,13 +1007,13 @@ export function ranchView(state,{sub='crew',codexSpecies='chicken',pickedPets=[]
       </div>
       <span class="yard-status-muted">${renderMoney(coins, {all: true, balance: true})}</span>
     </div>
-    <div class="yard-pane is-pet-layout is-ranch-layout">
+    <div class="yard-pane is-pet-layout is-ranch-layout" data-ds-split="stage-aside">
       ${view.blocked ? `<p class="ds-alert yard-notice" data-tone="accent" data-kind="blocked" role="status">${h(view.blocked)}</p>` : ''}
-      <div class="yard-pet-left">
+      <div class="yard-pet-left" data-ds-split-part="main">
         ${pastureScene(state,view,facilityKey,list,pick?.uid)}
         ${herdSection(state,view,facilityKey,pick?.uid,list,mounts)}
       </div>
-      <div class="yard-pet-right">
+      <div class="yard-pet-right" data-ds-split-part="aside">
         ${animalCard(state,view,pick,mounts,more)}
         <section class="yard-pet-subpanel ranch-sub" aria-label="당번 · 가공 · 납품 · 도감">
           <div class="yard-pet-subtabs is-four" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="목장 보조 정보">

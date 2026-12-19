@@ -842,14 +842,14 @@ export function wardrobeView(state,ui={}) {
   const sewChip=codex.job ? chip(codex.job.done ? '재봉 완료 · '+codex.job.outfit.name : '재봉 중 · '+span(codex.job.left)+' 남음',codex.job.done ? 'point' : '') : '';
   return `<div class="yard-room yard-wardrobe kx-root wd-root" data-sub="${sub}" data-wd-bg="${wardrobeBackdrop(ui).id}">
     <div class="yard-status">${chip(worn.on ? '의상실 차림' : profileSprite(state) ? '통짜 그림 차림' : '차림 없음',worn.on ? 'point' : '')}${chip('의상 도감 '+codex.count+' / '+codex.total)}${chip('마네킹 '+filled+' / '+count)}${sewChip}<span class="yard-status-gap"></span><span class="yard-status-muted">${renderMoney(state.field?.coins ?? 0,{all:true})}</span></div>
-    <div class="yard-pane is-pet-layout is-kitchen-layout">
+    <div class="yard-pane is-pet-layout is-kitchen-layout" data-ds-split="stage-aside">
       ${block ? `<p class="ds-alert yard-notice" data-tone="accent" data-kind="blocked" role="status">${h(block)}</p>` : ''}
-      <div class="yard-pet-left">
+      <div class="yard-pet-left" data-ds-split-part="main">
         ${scene(state,sub,ui,codex,crew)}
         ${mannequinStrip(state,sub,ui)}
         ${effectBar(state,codex)}
       </div>
-      <div class="yard-pet-right">
+      <div class="yard-pet-right" data-ds-split-part="aside">
         ${hero}
         <section class="yard-pet-subpanel kx-subpanel" aria-label="의상실 작업">
           <div class="yard-pet-subtabs is-four" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="의상실 메뉴">${tabs}</div>

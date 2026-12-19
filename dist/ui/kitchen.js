@@ -420,14 +420,14 @@ export function kitchenView(state,{sub='cook',kind='all',filter='known',pick=nul
 
   return `<div class="yard-room yard-kitchen kx-root">
     <div class="yard-status">${chip('요리 수첩 '+knownAll.length+' / '+all.length)}${chip('요리책 '+kitchenBooks(state).length)}${chip('화덕 '+used+' / '+stoves.length)}${mealChip}<span class="yard-status-gap"></span><span class="yard-status-muted">${local ? h(local.name)+' · ' : ''}${renderMoney(state.field?.coins ?? 0,{all:true})}</span></div>
-    <div class="yard-pane is-pet-layout is-kitchen-layout">
+    <div class="yard-pane is-pet-layout is-kitchen-layout" data-ds-split="stage-aside">
       ${block ? `<p class="ds-alert yard-notice" data-tone="accent" data-kind="blocked" role="status">${h(block)}</p>` : ''}
-      <div class="yard-pet-left">
+      <div class="yard-pet-left" data-ds-split-part="main">
         ${sceneView(stoves,table,local,subId)}
         ${stoveStrip(state,stoves,block)}
         ${mealBanner(state,meal,table.length>0)}
       </div>
-      <div class="yard-pet-right">
+      <div class="yard-pet-right" data-ds-split-part="aside">
         ${hero}
         <section class="yard-pet-subpanel kx-subpanel" aria-label="주방 작업">
           <div class="yard-pet-subtabs is-three" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="주방 메뉴">

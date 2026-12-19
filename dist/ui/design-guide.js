@@ -224,7 +224,7 @@ function renderOverviewSection() {
   const el = document.getElementById('overview');
   el.innerHTML = `
     <header class="guide-sec-head">
-      <span class="guide-sec-kicker">01 · 개요 · v2.4</span>
+      <span class="guide-sec-kicker">01 · 개요 · v2.5</span>
       <h1 id="sec-overview">NPSC 공식 디자인 시스템</h1>
       <p class="guide-sec-desc">
         LINE Design System(LDSM)의 <strong>2단 계층 구조 · 광학 아이콘 규격</strong>과
@@ -276,6 +276,12 @@ function renderOverviewSection() {
             <td>전역 높이·색·상태·키보드 계약 강제, <code class="guide-code-inline">shared.js</code>에서 단일 재export</td>
           </tr>
           <tr>
+            <td><strong>Tier 2C · Layout</strong> (v2.5)</td>
+            <td>창 해부(탭 → 상태 띠 → 본문 → 바닥 띠) · 좌우 분할(장면 + 오른쪽 칸 / 목록 + 상세) · 기준점 허용 목록</td>
+            <td><code class="guide-code-inline">[data-ds-window]</code> · <code class="guide-code-inline">[data-ds-split]</code></td>
+            <td>창(<code class="guide-code-inline">ds-window</code> 컨테이너) 960px 이상에서만 두 열, 칸이 아닌 직계 자식은 첫 줄 전체</td>
+          </tr>
+          <tr>
             <td><strong>Tier 2B · Domain</strong></td>
             <td>전역 셸·장면·전투·지도·수첩·보급·뒤뜰·길드·은행·소식/안내·음악 (v2.4 전 화면 완료)</td>
             <td><code class="guide-code-inline">dist/ui/*.css</code> · <code class="guide-code-inline">dist/ui/*.js</code></td>
@@ -283,6 +289,21 @@ function renderOverviewSection() {
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <div class="ds-card guide-layout-demo">
+      ${dsSectionHead({kicker: 'LAYOUT · v2.5', title: '창 해부 · 좌우 분할 (오른쪽 아래 모서리를 끌어 창 폭을 바꿔 보세요)'})}
+      <div class="ds-card__body">
+        <div data-ds-window style="resize: horizontal; overflow: auto; width: 100%; max-width: 100%; min-width: 320px; border: 1px solid var(--ds-border-default); padding: var(--ds-space-3)">
+          <div class="ds-alert" data-tone="info">안내문은 칸이 아니라서 첫 줄 전체를 씁니다.</div>
+          <div data-ds-split="stage-aside" style="--ds-split-stage: minmax(0, 1.4fr)">
+            <div class="ds-alert" data-tone="neutral">창 폭 960px 미만이면 장면과 오른쪽 칸이 위아래로 쌓입니다.</div>
+            <div data-ds-split-part="main"><div style="min-height: 160px; border: 1px dashed var(--ds-border-strong); display: grid; place-items: center; color: var(--ds-ink-muted)">장면 칸 (main)</div></div>
+            <div data-ds-split-part="aside"><div style="min-height: 160px; border: 1px dashed var(--ds-border-accent); display: grid; place-items: center; color: var(--ds-ink-muted)">오른쪽 칸 (aside · 최소 380px)</div></div>
+          </div>
+          <div data-ds-window-part="footer" style="border-top: 1px solid var(--ds-border-subtle); padding-top: var(--ds-space-2); color: var(--ds-ink-muted); font-size: var(--ds-text-meta)">바닥 띠 (footer)</div>
+        </div>
+      </div>
     </div>
 
     <div class="guide-table-wrap">

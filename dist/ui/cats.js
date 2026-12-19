@@ -991,12 +991,12 @@ export function catWindowView(state,{selected=null,tab='owned',species='cat',mor
   const subBody=(id,html)=>`<div class="yard-pet-subbody" role="tabpanel" id="cat-subpanel-${id}" aria-labelledby="cat-subtab-${id}"${subKey===id ? '' : ' hidden'}>${html}</div>`;
   return `<div class="cat-window yard-room" data-species="${species}">
     ${statusStrip(state,species,options,decor)}
-    <div class="yard-pane is-pet-layout">
-      <div class="yard-pet-left">
+    <div class="yard-pane is-pet-layout" data-ds-split="stage-aside">
+      <div class="yard-pet-left" data-ds-split-part="main">
         ${nestRoom(state,rows,nest,pick?.id,species,decor,subKey==='decor')}
         ${rosterSection(state,rows,pick?.id,tab,species)}
       </div>
-      <div class="yard-pet-right">
+      <div class="yard-pet-right" data-ds-split-part="aside">
         ${heroCard(state,pick,options,more,family)}
         <section class="yard-pet-subpanel" aria-label="방문·가족, 방 꾸미기, 뒤뜰·목장 일, 명부">
           <div class="yard-pet-subtabs" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="멍냥이 방 보조 정보">
