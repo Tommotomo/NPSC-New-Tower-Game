@@ -18,7 +18,7 @@ const stripCssComments = css => css.replace(/\/\*[\s\S]*?\*\//gu, '');
  * - UI inline <svg> violations: LOCKED AT 0 (every non-icon SVG must declare data-ds-svg="artwork|chart|brand|defs").
  * - Non-standard tablist violations: LOCKED AT 0 (every role="tablist" must use .ds-tabs or data-ds-tabs="...").
  * - Annotated permanent artwork/chart/brand/defs SVGs: bounded at 19.
- * - Legacy theme/artwork CSS raw hex ceiling: ratcheted down to 2123 (isolated original/rpg themes & D-3 palette definitions).
+ * - Legacy theme/artwork CSS raw hex ceiling: see ENFORCEMENT_LOCKS.legacyCssRawHexMax (ratchet; only ever lowered).
  */
 const ALLOWED_SVG_ROLES = new Set(['artwork', 'chart', 'brand', 'defs']);
 const ENFORCEMENT_LOCKS = Object.freeze({
@@ -422,5 +422,175 @@ test('small modal footers and ds-btn-group rows are never broken by unlayered di
       pattern,
       `${file} must not override .ds-btn-group / .ds-btn layout or bleed .scene-travel-actions outside the modal`
     );
+  }
+});
+
+// ---------------------------------------------------------------------------
+// v2.4 Contrast Matrix — tokens.css + d3-theme.css (+ custom accent CSS) are
+// resolved like the browser does (custom properties resolve on the element that
+// declares them, then inherit) and every text pair must keep WCAG AA (4.5:1),
+// every state-bearing non-text fill 3:1, on both dark chrome and parchment.
+// ---------------------------------------------------------------------------
+function cssBlocks(css) {
+  const out = [];
+  const stack = [];
+  let selStart = 0;
+  for (let i = 0; i < css.length; i += 1) {
+    const ch = css[i];
+    if (ch === '{') { stack.push({at: i, sel: css.slice(selStart, i).trim()}); selStart = i + 1; }
+    else if (ch === '}') {
+      const open = stack.pop();
+      if (open) {
+        const body = css.slice(open.at + 1, i);
+        if (!body.includes('{')) out.push({sel: open.sel.replace(/\s+/gu, ' '), body});
+      }
+      selStart = i + 1;
+    } else if (ch === ';' && !stack.length) selStart = i + 1;
+  }
+  return out;
+}
+function declsOf(body) {
+  const decls = {};
+  for (const m of body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);?/gu)) decls[m[1]] = m[2].trim();
+  return decls;
+}
+function splitArgs(text) {
+  const args = [];
+  let depth = 0, cur = '';
+  for (const ch of text) {
+    if (ch === '(') depth += 1;
+    if (ch === ')') depth -= 1;
+    if (ch === ',' && depth === 0) { args.push(cur.trim()); cur = ''; } else cur += ch;
+  }
+  if (cur.trim()) args.push(cur.trim());
+  return args;
+}
+function makeEnv(decls, parent = null) {
+  const memo = new Map();
+  const env = {
+    get(name) {
+      if (Object.hasOwn(decls, name)) {
+        if (!memo.has(name)) { memo.set(name, null); memo.set(name, evaluate(decls[name], env)); }
+        return memo.get(name);
+      }
+      return parent ? parent.get(name) : null;
+    },
+  };
+  return env;
+}
+function evaluate(raw, env) {
+  const v = String(raw).trim();
+  if (v === 'transparent') return [0, 0, 0, 0];
+  let m = v.match(/^#([0-9a-f]{3,8})$/iu);
+  if (m) {
+    let hx = m[1];
+    if (hx.length === 3) hx = [...hx].map(c => c + c).join('');
+    const n = hx.match(/../gu).map(x => parseInt(x, 16));
+    return [n[0], n[1], n[2], n.length > 3 ? n[3] / 255 : 1];
+  }
+  m = v.match(/^rgba?\(([^)]*)\)$/iu);
+  if (m) {
+    const p = m[1].split(/[\s,/]+/u).filter(Boolean).map(Number);
+    return [p[0], p[1], p[2], p[3] ?? 1];
+  }
+  m = v.match(/^var\((.*)\)$/su);
+  if (m) {
+    const [name, ...fb] = splitArgs(m[1]);
+    const got = env.get(name);
+    if (got !== null && got !== undefined) return got;
+    return fb.length ? evaluate(fb.join(','), env) : null;
+  }
+  m = v.match(/^color-mix\(in srgb,(.*)\)$/su);
+  if (m) {
+    const [a, b] = splitArgs(m[1]);
+    const pa = a.match(/^(.*?)\s+([\d.]+)%$/su);
+    const pb = b.match(/^(.*?)\s+([\d.]+)%$/su);
+    const ca = evaluate(pa ? pa[1] : a, env), cb = evaluate(pb ? pb[1] : b, env);
+    if (!ca || !cb) return null;
+    let wa = pa ? Number(pa[2]) / 100 : null, wb = pb ? Number(pb[2]) / 100 : null;
+    if (wa === null) wa = 1 - (wb ?? 0.5);
+    if (wb === null) wb = 1 - wa;
+    const alpha = ca[3] * wa + cb[3] * wb;
+    if (alpha === 0) return [0, 0, 0, 0];
+    return [0, 1, 2].map(i => (ca[i] * ca[3] * wa + cb[i] * cb[3] * wb) / alpha).concat(alpha);
+  }
+  return v;
+}
+const over = (top, bottom) => {
+  const a = top[3] + bottom[3] * (1 - top[3]);
+  return [0, 1, 2].map(i => (top[i] * top[3] + bottom[i] * bottom[3] * (1 - top[3])) / a).concat(a);
+};
+const luminanceOf = c => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+function lin(v) { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }
+const contrastOf = (fg, bg) => {
+  const f = fg[3] < 1 ? over(fg, bg) : fg;
+  const a = luminanceOf(f), b = luminanceOf(bg);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+};
+
+test('v2.4 contrast matrix: 7 accents x dark/parchment keep AA text and 3:1 state fills', async () => {
+  const tokens = stripCssComments(readFileSync(join(dsDir, 'tokens.css'), 'utf8'));
+  const d3 = stripCssComments(readFileSync(join(uiDir, 'd3-theme.css'), 'utf8'));
+  const tb = cssBlocks(tokens);
+  const db = cssBlocks(d3);
+  const root = declsOf(tb.find(b => b.sel === ':root').body);
+  const crimsonTokens = declsOf(tb.find(b => /data-accent-theme="crimson"/u.test(b.sel)).body);
+  const parchment = declsOf(tb.find(b => b.sel.startsWith('[data-surface="parchment"]')).body);
+  const darkReset = declsOf(tb.find(b => b.sel === '[data-surface="dark"]').body);
+  const d3Base = declsOf(db.find(b => b.sel === 'html[data-skin="field"][data-visual-theme="d3"]').body);
+  const accentBlock = id => declsOf(db.find(b => b.sel === `html[data-skin="field"][data-visual-theme="d3"][data-accent-theme="${id}"]`)?.body || '');
+  const {customAccentCSS} = await import('../dist/ui/accent-custom.js');
+
+  const cases = ['ember', 'sky', 'jade', 'crimson', 'violet', 'gold'].map(id => [id, id === 'ember' ? {} : accentBlock(id)]);
+  for (const hex of ['#4FB3A8', '#3355FF', '#FFE14D', '#9B9B9B', '#C2185B', '#7FDBFF']) {
+    const css = customAccentCSS(hex);
+    const block = cssBlocks(css).find(b => /data-visual-theme="d3"\]\[data-accent-theme="custom"\]$/u.test(b.sel));
+    cases.push([`custom ${hex}`, declsOf(block.body)]);
+  }
+
+  const failures = [];
+  const need = (label, fg, bg, min) => {
+    const ratio = contrastOf(fg, bg);
+    if (!(ratio >= min)) failures.push(`${label}: ${ratio.toFixed(2)} < ${min}`);
+  };
+  for (const [id, accent] of cases) {
+    const html = makeEnv({...root, ...d3Base, ...accent, ...(id === 'crimson' ? crimsonTokens : {})});
+    const surfaces = [
+      ['dark', html],
+      ['parchment', makeEnv(parchment, html)],
+      ['dark-in-parchment', makeEnv(darkReset, makeEnv(parchment, html))],
+    ];
+    for (const [surface, env] of surfaces) {
+      const t = name => env.get(name);
+      const bg = t('--ds-bg-surface');
+      const tag = `${id}/${surface}`;
+      assert.ok(Array.isArray(bg), `${tag}: --ds-bg-surface must resolve to a color`);
+      need(`${tag} ink-on-accent / accent-solid`, t('--ds-ink-on-accent'), t('--ds-accent-solid'), 4.5);
+      need(`${tag} ink-on-accent / accent-hover`, t('--ds-ink-on-accent'), t('--ds-accent-hover'), 4.5);
+      need(`${tag} accent-ink / surface`, t('--ds-accent-ink'), bg, 4.5);
+      need(`${tag} accent-ink / accent-soft`, t('--ds-accent-ink'), over(t('--ds-accent-soft'), bg), 4.5);
+      need(`${tag} accent-default (focus ring) / surface`, t('--ds-accent-default'), bg, 3);
+      need(`${tag} accent-solid (state fill) / surface`, t('--ds-accent-solid'), bg, 3);
+      for (const ink of ['primary', 'secondary', 'muted']) need(`${tag} ink-${ink}`, t(`--ds-ink-${ink}`), bg, 4.5);
+      for (const tone of ['success', 'warning', 'danger', 'info']) {
+        need(`${tag} status-${tone} / own tint`, t(`--ds-status-${tone}`), over(t(`--ds-status-${tone}-soft`), bg), 4.5);
+      }
+      need(`${tag} danger-ink / danger fill`, t('--ds-status-danger-ink'), t('--ds-status-danger'), 4.5);
+      for (const rarity of ['common', 'uncommon', 'rare', 'epic', 'legendary']) {
+        const color = t(`--ds-rarity-${rarity}`);
+        need(`${tag} rarity-${rarity} / own 14% tint`, color, over([...color.slice(0, 3), 0.14], bg), 4.5);
+      }
+    }
+  }
+  assert.deepEqual(failures, [], `Contrast regressions:\n${failures.join('\n')}`);
+
+  // Selected tab counts sit on an accent tint already: never stack a second tint.
+  const comp = stripCssComments(readFileSync(join(dsDir, 'components.css'), 'utf8'));
+  assert.match(comp, /\[role="tab"\]\[aria-selected="true"\] :is\(\.ds-badge--count, \[data-ds-badge="count"\]\):not\(\[data-tone="rose"\]\) \{[^}]*background: transparent;/u);
+  // Legacy hover fills carrying --d3-on-em text must use the AA-safe --d3-em-hover.
+  assert.doesNotMatch(d3, /background:\s*var\(--d3-em-hi\)/u, 'hover fills must use var(--d3-em-hover)');
+  // The low-contrast parchment grey #8E7F68 is tokenized (text → --ds-ink-on-parchment-muted, borders → --ds-border-parchment-strong).
+  for (const file of readdirSync(uiDir).filter(f => f.endsWith('.css'))) {
+    assert.doesNotMatch(readFileSync(join(uiDir, file), 'utf8'), /#8e7f68/iu, `${file} must not hardcode #8E7F68`);
   }
 });

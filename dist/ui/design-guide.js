@@ -400,18 +400,19 @@ function renderFoundationSection() {
 
   probe.remove();
 
+  // v2.4: 양피지 열은 AA 보정된 --d3-em-pp 기준 (맨 양피지 / 자기 14% 틴트 위 / 짙은 채움 위 밝은 글자).
   const accentRows = [
-    ['ember', '노을 주황', '#1B1512', '#FF6E20', '5.99:1 (AA)', '6.45:1 (AA)', '6.49:1 (AA)'],
-    ['sky', '구름 하늘', '#141619', '#74D4FF', '10.15:1 (AAA)', '10.47:1 (AAA)', '5.09:1 (AA)'],
-    ['jade', '숲이끼 비취', '#141917', '#3CC49A', '7.46:1 (AAA)', '7.83:1 (AAA)', '6.48:1 (AA)'],
-    ['crimson', '연지 다홍', '#191415', '#E85468 / #C93B50', '4.80:1 (AA)', '4.74:1 (AA)', '7.55:1 (AAA)'],
-    ['violet', '별빛 제비꽃', '#161419', '#A67BF5', '5.54:1 (AA)', '5.94:1 (AA)', '7.94:1 (AAA)'],
-    ['gold', '꿀빛 노랑', '#191714', '#F7B832', '9.30:1 (AAA)', '10.20:1 (AAA)', '5.02:1 (AA)'],
-    ['custom', '직접 고르기', '동적 HSL', state.customHex, '≥ 4.5:1 (AA)', '≥ 4.5:1 (AA)', '≥ 5.0:1 (AA)'],
-  ].map(([id, name, bg, em, c1, c2, c3]) =>
+    ['ember', '노을 주황', '#1B1512', '#FF6E20', '5.99:1', '6.45:1', '#893D12', '5.77 / 4.71', '6.49:1'],
+    ['sky', '구름 하늘', '#141619', '#74D4FF', '10.15:1', '10.47:1', '#215A79', '5.68 / 4.66', '6.39:1'],
+    ['jade', '숲이끼 비취', '#141917', '#3CC49A', '7.46:1', '7.83:1', '#1E5F49', '5.67 / 4.65', '6.38:1'],
+    ['crimson', '연지 다홍', '#191415', '#E85468 · 글자 #EE6A7C · 채움 #C93B50 · 올림 #B5334A', '틴트 위 4.80:1', '4.74 · 올림 5.66:1', '#982D3C', '5.70 / 4.62', '6.41:1'],
+    ['violet', '별빛 제비꽃', '#161419', '#A67BF5', '5.54:1', '5.94:1', '#663EA4', '5.67 / 4.64', '6.38:1'],
+    ['gold', '꿀빛 노랑', '#191714', '#F7B832', '9.30:1', '10.20:1', '#744D10', '5.66 / 4.66', '6.37:1'],
+    ['custom', '직접 고르기', '동적 HSL', state.customHex, '≥ 4.6:1 (틴트 위 포함)', '≥ 4.6:1', '자동 보정', '≥ 5.0 / ≥ 4.6', '≥ 6.0:1'],
+  ].map(([id, name, bg, em, c1, c2, pp, c3, c4]) =>
     `<tr><td><strong>${h(name)}</strong> <code class="guide-code-inline">${id}</code>${state.accent === id ? ' ' + dsBadge({variant: 'status', tone: 'accent', label: '적용 중'}) : ''}</td>` +
     `<td><code class="guide-code-inline">${h(bg)}</code></td><td><code class="guide-code-inline">${h(em)}</code></td>` +
-    `<td class="ds-num">${h(c1)}</td><td class="ds-num">${h(c2)}</td><td class="ds-num">${h(c3)}</td></tr>`
+    `<td class="ds-num">${h(c1)}</td><td class="ds-num">${h(c2)}</td><td><code class="guide-code-inline">${h(pp)}</code></td><td class="ds-num">${h(c3)}</td><td class="ds-num">${h(c4)}</td></tr>`
   ).join('');
 
   const typeSpecs = [
@@ -440,6 +441,7 @@ function renderFoundationSection() {
       <p class="guide-sec-desc">
         모든 색상은 <strong>Primitive → Semantic → Component</strong> 3단계를 거칩니다.
         컨테이너에 <code class="guide-code-inline">data-surface="parchment"</code>를 선언하면 하위 모든 텍스트·테두리·포인트·상태·레어리티 색상이 WCAG AA(≥ 4.5:1)로 자동 전환됩니다.
+        v2.4부터 양피지 위 포인트는 짙은 종이 포인트 한 색이 글자·채움·포커스를 모두 맡고(채움 위 글자는 밝은 종이색), 양피지 안의 <code class="guide-code-inline">data-surface="dark"</code>는 다크 크롬으로 되돌아갑니다. 7종 × 3표면 대비는 <code class="guide-code-inline">tests/design-system-audit.mjs</code>가 매 실행 계산해 잠급니다.
       </p>
     </header>
 
@@ -448,7 +450,7 @@ function renderFoundationSection() {
     <h3 class="guide-subhead">7종 포인트 컬러 × 이중 표면 WCAG AA 명도 대비 매핑표</h3>
     <div class="guide-table-wrap">
       <table class="guide-table">
-        <thead><tr><th>포인트 테마</th><th>다크 바탕</th><th>다크 포인트</th><th>다크 대비 (em/g1)</th><th>버튼 대비 (on/solid)</th><th>양피지 대비 (ink/pp)</th></tr></thead>
+        <thead><tr><th>포인트 테마</th><th>다크 바탕</th><th>다크 포인트</th><th>다크 대비 (em/g1)</th><th>버튼 대비 (on/solid)</th><th>양피지 종이 포인트</th><th>양피지 대비 (맨 종이 / 틴트 위)</th><th>양피지 채움 위 글자</th></tr></thead>
         <tbody>${accentRows}</tbody>
       </table>
     </div>

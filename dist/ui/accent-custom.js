@@ -57,22 +57,54 @@ const DARK_BASE = {
   t1: [0.888, 0.439 * 0.55], t2: [0.718, 0.25 * 0.55], t3: [0.580, 0.168 * 0.55],
 };
 
+// 대비 보정(v2.4): 어두운 바탕 위 포인트 ≥ 4.6:1(틴트 위 포함), 채움 위 글자 ≥ 4.6:1, 양피지 위 종이 포인트 ≥ 5:1(틴트 위 4.6:1).
+const PAPER = '#E9DFC8', PAPER_ELEVATED = '#E2D7BE';
+function contrast(a, b) {
+  const la = luminance(a), lb = luminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+function mixHex(a, b, weight) {
+  const A = hexToRgb(a), B = hexToRgb(b);
+  return '#' + A.map((v, i) => Math.round(v * weight + B[i] * (1 - weight)).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+function shiftUntil(h, s, l, step, ok, min = 0.04, max = 0.94) {
+  let light = l;
+  let hex = hslToHex(h, s, light);
+  while (!ok(hex) && light + step >= min && light + step <= max) {
+    light += step;
+    hex = hslToHex(h, s, light);
+  }
+  return {hex, light};
+}
+
 export function customAccentPalette(value) {
   const hex = normalizeHex(value) || DEFAULT_CUSTOM_ACCENT;
   const [h, s0, l0] = rgbToHsl(hexToRgb(hex));
   const s = s0 < 0.08 ? s0 : clamp(s0, 0.35, 0.95);
-  const em = hslToHex(h, s, clamp(l0, 0.5, 0.74));
-  const pal = {
+  const dark = Object.fromEntries(Object.entries(DARK_BASE).map(([k, [l, sat]]) => [k, hslToHex(h, s0 < 0.08 ? 0 : sat * 0.5, l)]));
+  const {hex: em, light: emLight} = shiftUntil(h, s, clamp(l0, 0.5, 0.74), 0.01,
+    c => contrast(c, dark.g1) >= 4.6 && contrast(c, mixHex(c, dark.g1, 0.14)) >= 4.6);
+  const darkInk = hslToHex(h, 0.1, 0.09);
+  const onEm = contrast(darkInk, em) >= contrast('#FFF8F6', em) ? darkInk : '#FFF8F6';
+  const emHi = hslToHex(h, s, Math.min(0.92, emLight + 0.1));
+  const emHover = contrast(onEm, emHi) >= 4.6
+    ? emHi
+    : shiftUntil(h, s, emLight, onEm === darkInk ? 0.01 : -0.01, c => contrast(onEm, c) >= 4.6).hex;
+  const emInk = shiftUntil(h, Math.min(s, 0.8), 0.38, -0.01,
+    c => contrast(c, PAPER) >= 4.6 && contrast(c, PAPER_ELEVATED) >= 4.5).hex;
+  const emPp = shiftUntil(h, Math.min(s, 0.78), 0.46, -0.01,
+    c => contrast(c, PAPER) >= 5 && contrast(c, PAPER_ELEVATED) >= 4.6 && contrast(c, mixHex(c, PAPER, 0.14)) >= 4.6).hex;
+  return {
     hex,
     em,
-    emHi: hslToHex(h, s, clamp(l0, 0.5, 0.74) + 0.1),
-    emInk: hslToHex(h, Math.min(s, 0.8), 0.38),
-    emPp: hslToHex(h, Math.min(s, 0.78), 0.46),
+    emHi,
+    emHover,
+    emInk,
+    emPp,
     sub: hslToHex(h, s * 0.7, 0.8),
+    onEm,
+    dark,
   };
-  pal.onEm = luminance(em) > 0.32 ? hslToHex(h, 0.1, 0.09) : '#FFF8F6';
-  pal.dark = Object.fromEntries(Object.entries(DARK_BASE).map(([k, [l, sat]]) => [k, hslToHex(h, s0 < 0.08 ? 0 : sat * 0.5, l)]));
-  return pal;
 }
 
 export function customAccentCSS(value) {
@@ -81,7 +113,7 @@ export function customAccentCSS(value) {
   const sel = '[data-accent-theme="custom"]';
   return [
     `html[data-skin="field"][data-visual-theme="d3"]${sel}{`,
-    `--d3-em:${p.em};--d3-em-hi:${p.emHi};--d3-em-rgb:${rgbText(p.em)};`,
+    `--d3-em:${p.em};--d3-em-hi:${p.emHi};--d3-em-hover:${p.emHover};--d3-em-text:${p.em};--d3-em-rgb:${rgbText(p.em)};`,
     `--d3-em-ink:${p.emInk};--d3-em-ink-rgb:${rgbText(p.emInk)};--d3-em-pp:${p.emPp};--d3-em-pp-rgb:${rgbText(p.emPp)};`,
     `--d3-sub:${p.sub};--d3-sub-rgb:${rgbText(p.sub)};--d3-on-em:${p.onEm};`,
     `--d3-g0:${d.g0};--d3-g1:${d.g1};--d3-g2:${d.g2};--d3-ls:${d.ls};--d3-ln:${d.ln};`,

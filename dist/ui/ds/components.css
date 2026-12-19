@@ -877,17 +877,23 @@
     font-variant-numeric: tabular-nums;
   }
 
-  :is(.ds-tabs, [data-ds-tabs]):not(.ds-tabs--segmented) > [role="tab"][aria-selected="true"] :is(.ds-badge--count, [data-ds-badge="count"]):not([data-tone="rose"]),
   :is(.ds-tabs, [data-ds-tabs]):not(.ds-tabs--segmented) > [role="tab"] :is(.ds-badge--count, [data-ds-badge="count"]):is([data-tone="accent"], [data-tone="point"], [data-tone="success"]) {
     border-color: var(--ds-border-accent);
     background: var(--ds-accent-soft);
     color: var(--ds-accent-ink);
   }
 
+  /* v2.4: 선택된 탭은 이미 --ds-accent-soft 바탕이므로 카운트는 틴트를 겹치지 않는다(이중 틴트 대비 저하 방지). */
+  :is(.ds-tabs, [data-ds-tabs]):not(.ds-tabs--segmented) > [role="tab"][aria-selected="true"] :is(.ds-badge--count, [data-ds-badge="count"]):not([data-tone="rose"]) {
+    border-color: var(--ds-border-accent);
+    background: transparent;
+    color: var(--ds-accent-ink);
+  }
+
   .ds-tabs--segmented > .ds-tab[aria-selected="true"] :is(.ds-badge--count, [data-ds-badge="count"]),
   .ds-segmented > button:is([aria-pressed="true"], [aria-selected="true"]) :is(.ds-badge--count, [data-ds-badge="count"]) {
     border-color: color-mix(in srgb, var(--ds-ink-on-accent) 38%, transparent);
-    background: color-mix(in srgb, var(--ds-ink-on-accent) 12%, transparent);
+    background: transparent;
     color: var(--ds-ink-on-accent);
   }
 

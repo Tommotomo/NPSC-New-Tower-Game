@@ -42,6 +42,7 @@
     --ds-p-ink-700: rgb(76 64 50);
     --ds-p-ink-500: rgb(97 84 67);
     --ds-p-ink-400: rgb(107 94 76);
+    --ds-p-parchment-500: rgb(142 127 104);
 
     /* Status spectrum primitives (WCAG AA verified on Dark g1 & Parchment) */
     --ds-p-success-dark: rgb(140 192 138);
@@ -49,10 +50,11 @@
     --ds-p-danger-dark: rgb(235 122 114);
     --ds-p-info-dark: rgb(127 194 222);
 
-    --ds-p-success-paper: rgb(43 106 55);
-    --ds-p-warning-paper: rgb(135 87 11);
-    --ds-p-danger-paper: rgb(163 45 42);
-    --ds-p-info-paper: rgb(27 94 130);
+    /* v2.4: 자기 색 13~14% 틴트 위에서도 4.6:1 이상 (양피지 상태 배지·알림) */
+    --ds-p-success-paper: rgb(42 95 51);
+    --ds-p-warning-paper: rgb(117 76 13);
+    --ds-p-danger-paper: rgb(153 44 40);
+    --ds-p-info-paper: rgb(28 90 124);
 
     /* Domain vitals & currency primitives */
     --ds-p-hp-dark: rgb(140 192 138);
@@ -79,10 +81,10 @@
     --ds-p-rarity-legendary-dark: rgb(240 188 94);
 
     --ds-p-rarity-common-paper: rgb(76 64 50);
-    --ds-p-rarity-uncommon-paper: rgb(36 102 54);
-    --ds-p-rarity-rare-paper: rgb(27 90 140);
+    --ds-p-rarity-uncommon-paper: rgb(36 96 52);
+    --ds-p-rarity-rare-paper: rgb(27 88 135);
     --ds-p-rarity-epic-paper: rgb(91 53 158);
-    --ds-p-rarity-legendary-paper: rgb(138 87 7);
+    --ds-p-rarity-legendary-paper: rgb(118 75 10);
 
     /* -------------------------------------------------------------------------
        Tier 1: Typography, Spacing (4px base), Radius, Elevation, Z-Index, Icons
@@ -201,6 +203,7 @@
     --ds-ink-on-parchment: var(--d3-pp-ink, var(--ds-p-ink-900));
     --ds-ink-on-parchment-secondary: var(--ds-p-ink-700);
     --ds-ink-on-parchment-muted: var(--ds-p-ink-400);
+    --ds-ink-on-parchment-disabled: var(--ds-p-parchment-500);
 
     --ds-border-subtle: var(--d3-ls, var(--ds-p-dark-line-subtle));
     --ds-border-default: color-mix(in srgb, var(--d3-ln, var(--ds-p-dark-line-strong)) 72%, var(--d3-ls, var(--ds-p-dark-line-subtle)));
@@ -208,13 +211,15 @@
     --ds-border-accent: color-mix(in srgb, var(--ds-accent-default) 65%, transparent);
     --ds-border-parchment-subtle: var(--ds-p-parchment-300);
     --ds-border-parchment: var(--ds-p-parchment-400);
+    --ds-border-parchment-strong: var(--ds-p-parchment-500);
 
     --ds-accent-default: var(--d3-em, var(--ds-p-accent-ember));
     --ds-accent-solid-fill: var(--d3-em, var(--ds-p-accent-ember));
     --ds-accent-solid: var(--ds-accent-solid-fill);
-    --ds-accent-hover: var(--d3-em-hi, var(--ds-p-accent-ember-hi));
+    /* --d3-em-hover: 채움 위 글자와 AA를 지키는 올림 채움(다홍은 어둡게) · --d3-em-text: 어두운 바탕·틴트 위 포인트 글자(다홍은 밝게) */
+    --ds-accent-hover: var(--d3-em-hover, var(--d3-em-hi, var(--ds-p-accent-ember-hi)));
     --ds-accent-soft: color-mix(in srgb, var(--ds-accent-default) 14%, transparent);
-    --ds-accent-ink: var(--d3-em, var(--ds-p-accent-ember));
+    --ds-accent-ink: var(--d3-em-text, var(--d3-em, var(--ds-p-accent-ember)));
     --ds-accent-sub: var(--d3-sub, var(--ds-p-accent-ember-sub));
     --ds-accent-on-parchment: var(--d3-em-pp, var(--ds-p-accent-ember-ink));
 
@@ -348,15 +353,17 @@
     --ds-ink-primary: var(--ds-p-ink-900);
     --ds-ink-secondary: var(--ds-p-ink-700);
     --ds-ink-muted: var(--ds-p-ink-500);
-    --ds-ink-on-accent: var(--d3-on-em, var(--ds-p-dark-0));
+    --ds-ink-on-accent: var(--ds-p-parchment-50);
 
     --ds-border-subtle: var(--ds-p-parchment-300);
     --ds-border-default: var(--ds-p-parchment-400);
     --ds-border-strong: color-mix(in srgb, var(--ds-p-ink-700) 58%, var(--ds-p-parchment-400));
 
+    /* v2.4 D1: 양피지 위 포인트는 AA 보정된 짙은 종이 포인트(--d3-em-pp) 한 색으로 글자·채움·포커스를 모두 맡고,
+       채움 위 글자는 밝은 종이색이다. (틴트 위 글자 ≥ 4.6:1 · 채움↔양피지 ≥ 5.6:1 · 채움 위 글자 ≥ 6.3:1) */
     --ds-accent-default: var(--ds-accent-on-parchment);
-    --ds-accent-solid: var(--ds-accent-solid-fill);
-    --ds-accent-hover: var(--d3-em-hi, var(--ds-p-accent-ember-hi));
+    --ds-accent-solid: var(--ds-accent-on-parchment);
+    --ds-accent-hover: color-mix(in srgb, var(--ds-accent-on-parchment) 84%, var(--ds-p-ink-900));
     --ds-accent-soft: color-mix(in srgb, var(--ds-accent-on-parchment) 14%, transparent);
     --ds-accent-ink: var(--ds-accent-on-parchment);
     --ds-border-accent: color-mix(in srgb, var(--ds-accent-on-parchment) 68%, transparent);
@@ -366,6 +373,15 @@
     --ds-status-danger: var(--ds-p-danger-paper);
     --ds-status-danger-ink: var(--ds-p-parchment-50);
     --ds-status-info: var(--ds-p-info-paper);
+    /* 커스텀 속성은 선언한 요소에서 var()가 풀린 뒤 상속되므로, :root의 다크 틴트를 그대로 물려받지 않게 다시 계산한다. */
+    --ds-status-success-soft: color-mix(in srgb, var(--ds-status-success) 13%, transparent);
+    --ds-status-success-border: color-mix(in srgb, var(--ds-status-success) 44%, transparent);
+    --ds-status-warning-soft: color-mix(in srgb, var(--ds-status-warning) 13%, transparent);
+    --ds-status-warning-border: color-mix(in srgb, var(--ds-status-warning) 44%, transparent);
+    --ds-status-danger-soft: color-mix(in srgb, var(--ds-status-danger) 13%, transparent);
+    --ds-status-danger-border: color-mix(in srgb, var(--ds-status-danger) 44%, transparent);
+    --ds-status-info-soft: color-mix(in srgb, var(--ds-status-info) 13%, transparent);
+    --ds-status-info-border: color-mix(in srgb, var(--ds-status-info) 44%, transparent);
 
     --ds-vital-hp: var(--ds-p-hp-paper);
     --ds-vital-mp: var(--ds-p-mp-paper);
@@ -384,5 +400,61 @@
     --ds-shadow-sm: 0 2px 8px color-mix(in srgb, var(--ds-p-ink-900) 12%, transparent);
     --ds-shadow-md: 0 10px 28px color-mix(in srgb, var(--ds-p-ink-900) 18%, transparent);
     color-scheme: light;
+  }
+
+  /* ---------------------------------------------------------------------------
+     Dual Surface Context: explicit Dark Chrome inside a parchment ancestor.
+     Re-declares every dark semantic role so [data-surface="dark"] never inherits
+     parchment ink, tints or accents from a paper panel around it.
+     --------------------------------------------------------------------------- */
+  [data-surface="dark"] {
+    --ds-bg-canvas: var(--d3-g0, var(--ds-p-dark-0));
+    --ds-bg-surface: var(--d3-g1, var(--ds-p-dark-1));
+    --ds-bg-elevated: var(--d3-g2, var(--ds-p-dark-2));
+    --ds-bg-deep: var(--d3-deep, var(--ds-p-dark-deep));
+
+    --ds-ink-primary: var(--d3-t1, var(--ds-p-dark-ink-1));
+    --ds-ink-secondary: var(--d3-t2, var(--ds-p-dark-ink-2));
+    --ds-ink-muted: var(--d3-t3, var(--ds-p-dark-ink-3));
+    --ds-ink-on-accent: var(--d3-on-em, var(--ds-p-dark-0));
+
+    --ds-border-subtle: var(--d3-ls, var(--ds-p-dark-line-subtle));
+    --ds-border-default: color-mix(in srgb, var(--d3-ln, var(--ds-p-dark-line-strong)) 72%, var(--d3-ls, var(--ds-p-dark-line-subtle)));
+    --ds-border-strong: var(--d3-ln, var(--ds-p-dark-line-strong));
+
+    --ds-accent-default: var(--d3-em, var(--ds-p-accent-ember));
+    --ds-accent-solid: var(--ds-accent-solid-fill);
+    --ds-accent-hover: var(--d3-em-hover, var(--d3-em-hi, var(--ds-p-accent-ember-hi)));
+    --ds-accent-soft: color-mix(in srgb, var(--ds-accent-default) 14%, transparent);
+    --ds-accent-ink: var(--d3-em-text, var(--d3-em, var(--ds-p-accent-ember)));
+    --ds-border-accent: color-mix(in srgb, var(--ds-accent-default) 65%, transparent);
+
+    --ds-status-success: var(--ds-p-success-dark);
+    --ds-status-warning: var(--ds-p-warning-dark);
+    --ds-status-danger: var(--ds-p-danger-dark);
+    --ds-status-danger-ink: var(--ds-p-dark-0);
+    --ds-status-info: var(--ds-p-info-dark);
+    --ds-status-success-soft: color-mix(in srgb, var(--ds-status-success) 14%, transparent);
+    --ds-status-success-border: color-mix(in srgb, var(--ds-status-success) 48%, transparent);
+    --ds-status-warning-soft: color-mix(in srgb, var(--ds-status-warning) 14%, transparent);
+    --ds-status-warning-border: color-mix(in srgb, var(--ds-status-warning) 48%, transparent);
+    --ds-status-danger-soft: color-mix(in srgb, var(--ds-status-danger) 14%, transparent);
+    --ds-status-danger-border: color-mix(in srgb, var(--ds-status-danger) 48%, transparent);
+    --ds-status-info-soft: color-mix(in srgb, var(--ds-status-info) 14%, transparent);
+    --ds-status-info-border: color-mix(in srgb, var(--ds-status-info) 48%, transparent);
+
+    --ds-vital-hp: var(--ds-p-hp-dark);
+    --ds-vital-mp: var(--ds-p-mp-dark);
+    --ds-vital-stamina: var(--ds-p-stamina-dark);
+
+    --ds-rarity-common: var(--ds-p-rarity-common-dark);
+    --ds-rarity-uncommon: var(--ds-p-rarity-uncommon-dark);
+    --ds-rarity-rare: var(--ds-p-rarity-rare-dark);
+    --ds-rarity-epic: var(--ds-p-rarity-epic-dark);
+    --ds-rarity-legendary: var(--ds-p-rarity-legendary-dark);
+
+    --ds-shadow-sm: 0 2px 8px color-mix(in srgb, var(--ds-p-black-shadow) 22%, transparent);
+    --ds-shadow-md: 0 10px 28px color-mix(in srgb, var(--ds-p-black-shadow) 38%, transparent);
+    color-scheme: dark;
   }
 }

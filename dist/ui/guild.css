@@ -360,7 +360,7 @@
 .guild-window .guild-desk-card h4 { margin:0; font-family:var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size:var(--ds-text-section); font-weight:600; }
 .guild-desk-card > .guild-kind { align-self:flex-start; }
 .guild-desk-card.is-done { opacity:.88; }
-.guild-desk-card.is-draft { padding:0; border-color:#8E7F68; background:var(--ds-bg-parchment); color:var(--ds-ink-on-parchment); }
+.guild-desk-card.is-draft { padding:0; border-color:var(--ds-border-parchment-strong); background:var(--ds-bg-parchment); color:var(--ds-ink-on-parchment); }
 .guild-desk-person { display:flex; align-items:center; gap:10px; padding:6px 0; border-top:1px solid var(--ds-border-subtle); }
 .guild-desk-person > span { flex:1; display:flex; flex-direction:column; min-width:0; }
 .guild-desk-person small { font-size:var(--ds-text-label); color:var(--ds-ink-muted); }

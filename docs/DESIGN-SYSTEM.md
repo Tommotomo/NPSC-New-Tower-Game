@@ -1,6 +1,6 @@
 # NPSC-New-Tower-Game 공식 디자인 시스템 명세서 (DESIGN-SYSTEM)
 
-> **버전**: v2.3 (Foundation + Complete Common Primitives + Full-Site Coverage & Token Governance)
+> **버전**: v2.4 (대비 재보정 · 동작 계약 보강 · 레거시 감축 · 모션 통일 — 변경 기록은 6장)
 > **적용 범위**: `dist/ui/ds/`, `dist/ui/scene/icons.mjs`, `dist/design-system.html` 및 전 게임 UI 화면
 > **벤치마크 원칙**: LINE Design System (LDSM — 2단 계층 구조, Anatomy/Variants/Sizes/States 규격, LAICON 광학 아이콘 체계, Fixed vs Scrollable Tabs) + Gmarket Design System (GDS — 3계층 토큰 체계, Button/Chip/Badge/KV 정보 경계, Do/Don't 가이드)
 > **기술 제약**: 순수 HTML / CSS / Vanilla ES Modules (외부 UI 프레임워크 없음). D-3 리뉴얼(`data-visual-theme="d3"`) 단일 테마 설계.
@@ -39,21 +39,22 @@ GDS의 **Primitive → Semantic → Component** 3계층을 따른다.
 
 #### Tier 1: Primitive Palette (`--ds-p-*`)
 원시 색상 값은 `dist/ui/ds/tokens.css`의 `:root` 내부에만 존재하며, 컴포넌트 CSS나 기능 CSS에서 직접 참조하지 않는다.
-- **Parchment Neutrals**: `--ds-p-parchment-50` (`#F3ECDC`), `--ds-p-parchment-100` (`#E9DFC8`), `--ds-p-parchment-200` (`#E2D7BE`), `--ds-p-parchment-300` (`#CBBFA6`), `--ds-p-parchment-400` (`#B5A78E`), `--ds-p-ink-900` (`#241C17`), `--ds-p-ink-700` (`#4C4032`), `--ds-p-ink-500` (`#615443`)
+- **Parchment Neutrals**: `--ds-p-parchment-50` (`#F3ECDC`), `--ds-p-parchment-100` (`#E9DFC8`), `--ds-p-parchment-200` (`#E2D7BE`), `--ds-p-parchment-300` (`#CBBFA6`), `--ds-p-parchment-400` (`#B5A78E`), `--ds-p-parchment-500` (`#8E7F68`, **테두리·비활성 전용** — 글자 대비 2.94:1이라 본문 글자 금지), `--ds-p-ink-900` (`#241C17`), `--ds-p-ink-700` (`#4C4032`), `--ds-p-ink-500` (`#615443`), `--ds-p-ink-400` (`#6B5E4C`)
 - **Status Spectrum (Dark / Parchment 쌍)**:
-  - Success: `#8CC08A` (dark) / `#2B6A37` (parchment)
-  - Warning: `#E5B567` (dark) / `#87570B` (parchment)
-  - Danger: `#EB7A72` (dark) / `#A32D2A` (parchment)
-  - Info: `#7FC2DE` (dark) / `#1B5E82` (parchment)
+  - Success: `#8CC08A` (dark) / `#2A5F33` (parchment)
+  - Warning: `#E5B567` (dark) / `#754C0D` (parchment)
+  - Danger: `#EB7A72` (dark) / `#992C28` (parchment)
+  - Info: `#7FC2DE` (dark) / `#1C5A7C` (parchment)
+  - v2.4: 양피지 값은 **자기 색 13~14% 틴트 위에서도 4.6:1 이상**이 되도록 어둡게 다시 잡았다(배지·틴트 알림이 늘 틴트 위에 놓이므로).
 - **Domain Vitals & Currency**:
   - HP `#8CC08A` / `#2B6A37`, MP `#7FB6C9` / `#1B5E82`, Stamina `#E2B86B` / `#87570B`
   - Gold `#F0BC5E` / `#8A5707`, Silver `#CBD4DC` / `#4E5A65`, Copper `#D98D5F` / `#8A4519`
 - **Rarity Spectrum (5단계 고정)**:
   - Common (`일반`): `#C9BBA5` / `#4C4032`
-  - Uncommon (`고급`): `#7CC48A` / `#246636`
-  - Rare (`희귀`): `#73B8EC` / `#1B5A8C`
+  - Uncommon (`고급`): `#7CC48A` / `#246034`
+  - Rare (`희귀`): `#73B8EC` / `#1B5887`
   - Epic (`영웅`): `#B894F6` / `#5B359E`
-  - Legendary (`전설`): `#F0BC5E` / `#8A5707`
+  - Legendary (`전설`): `#F0BC5E` / `#764B0A`
 
 #### Tier 2: Semantic Tokens (`--ds-*`)
 모든 UI 표면은 **다크 크롬(`data-surface="dark"`, 기본값)** 또는 **양피지 본문(`data-surface="parchment"`)** 중 하나에 속한다. 컨테이너에 `data-surface="parchment"`만 선언하면 하위 모든 `.ds-*` 컴포넌트의 텍스트·테두리·포인트·상태·레어리티 색상이 WCAG AA(≥ 4.5:1) 기준으로 자동 전환된다.
@@ -68,34 +69,42 @@ GDS의 **Primitive → Semantic → Component** 3계층을 따른다.
 | **Ink** | `--ds-ink-primary` | `var(--d3-t1)` (~13:1) | `var(--ds-p-ink-900)` (12.65:1) |
 | | `--ds-ink-secondary` | `var(--d3-t2)` (~8.4:1) | `var(--ds-p-ink-700)` (7.60:1) |
 | | `--ds-ink-muted` | `var(--d3-t3)` (~5.5:1) | `var(--ds-p-ink-500)` (5.55:1) |
-| | `--ds-ink-on-accent` | `var(--d3-on-em)` | `var(--d3-on-em)` (단, 양피지 버튼에도 동일 대비 보장) |
+| | `--ds-ink-on-accent` | `var(--d3-on-em)` | `var(--ds-p-parchment-50)` (짙은 종이 포인트 채움 위 밝은 글자, ≥ 6.3:1) |
 | | `--ds-ink-on-parchment` | `var(--ds-p-ink-900)` | `var(--ds-p-ink-900)` |
 | **Border** | `--ds-border-subtle` | `var(--d3-ls)` | `var(--ds-p-parchment-300)` |
 | | `--ds-border-default` | `color-mix(in srgb, var(--d3-ln) 72%, var(--d3-ls))` | `var(--ds-p-parchment-400)` |
 | | `--ds-border-strong` | `var(--d3-ln)` | `color-mix(in srgb, var(--ds-p-ink-700) 58%, var(--ds-p-parchment-400))` |
-| | `--ds-border-accent` | `rgba(var(--d3-em-rgb), .65)` | `color-mix(in srgb, var(--ds-accent-ink) 68%, transparent)` |
-| **Accent** | `--ds-accent-default` | `var(--d3-em)` | `var(--ds-accent-on-parchment)` |
-| | `--ds-accent-solid` | `var(--d3-em)` (`crimson`은 `#C93B50`로 AA 4.74:1 보정) | `var(--ds-accent-on-parchment)` |
-| | `--ds-accent-hover` | `var(--d3-em-hi)` | `color-mix(in srgb, var(--ds-accent-on-parchment) 84%, var(--ds-p-ink-900))` |
-| | `--ds-accent-soft` | `rgba(var(--d3-em-rgb), .14)` | `color-mix(in srgb, var(--ds-accent-on-parchment) 13%, transparent)` |
-| | `--ds-accent-ink` | `var(--d3-em)` (4.80~10.15:1) | `color-mix(in srgb, var(--d3-em-ink) 78%, var(--ds-p-ink-900))` (5.02~7.94:1) |
+| | `--ds-border-parchment-strong` | — | `var(--ds-p-parchment-500)` (양피지 위 강한 테두리 전용) |
+| | `--ds-border-accent` | `color-mix(in srgb, var(--ds-accent-default) 65%, transparent)` | `color-mix(in srgb, var(--ds-accent-on-parchment) 68%, transparent)` |
+| **Accent** | `--ds-accent-on-parchment` | — | `var(--d3-em-pp)` — **AA 보정된 짙은 종이 포인트**(맨 종이 ≥ 5.6:1 · 자기 틴트 위 ≥ 4.6:1) |
+| | `--ds-accent-default` | `var(--d3-em)` | `var(--ds-accent-on-parchment)` |
+| | `--ds-accent-solid` | `var(--d3-em)` (`crimson`은 `#C93B50`로 AA 4.74:1 보정) | `var(--ds-accent-on-parchment)` (**D1: 짙은 채움** — 세그먼트 썸·체크·스위치·range·주 버튼, 채움↔양피지 ≥ 5.6:1) |
+| | `--ds-accent-hover` | `var(--d3-em-hover)` (= `--d3-em-hi`, `crimson`만 `#B5334A` — 흰 글자 5.66:1) | `color-mix(in srgb, var(--ds-accent-on-parchment) 84%, var(--ds-p-ink-900))` |
+| | `--ds-accent-soft` | `color-mix(in srgb, var(--ds-accent-default) 14%, transparent)` | `color-mix(in srgb, var(--ds-accent-on-parchment) 14%, transparent)` |
+| | `--ds-accent-ink` | `var(--d3-em-text)` (= `--d3-em`, `crimson`만 `#EE6A7C` — 자기 틴트 위 4.80:1) | `var(--ds-accent-on-parchment)` (맨 종이 5.66~5.77 / 틴트 위 4.62~4.71:1) |
 | **Status** | `--ds-status-{success,warning,danger,info}` | Dark spectrum (6.03~8.88:1) | Parchment spectrum (4.67~5.35:1) |
-| | `--ds-status-*-soft` / `*-border` | `color-mix(..., 14% / 48%, transparent)` | `color-mix(..., 13% / 44%, transparent)` |
-| **Vitals** | `--ds-vital-{hp,mp,stamina}` | `#8CC08A` / `#7FB6C9` / `#E2B86B` | `#2B6A37` / `#1B5E82` / `#87570B` |
+| | `--ds-status-*-soft` / `*-border` | `color-mix(..., 14% / 48%, transparent)` | `color-mix(..., 13% / 44%, transparent)` — **양피지 블록에서 다시 계산**(아래 주의) |
+| **Vitals** | `--ds-vital-{hp,mp,stamina}` | `#8CC08A` / `#7FB6C9` / `#E2B86B` | `#2B6A37` / `#1B5E82` / `#87570B` (막대 채움 전용) |
 | **Currency** | `--ds-currency-{gold,silver,copper}` | `#F0BC5E` / `#CBD4DC` / `#D98D5F` | `#8A5707` / `#4E5A65` / `#8A4519` |
-| **Rarity** | `--ds-rarity-{common,uncommon,rare,epic,legendary}` | Dark 5단계 (6.86~9.62:1) | Parchment 5단계 (4.60~7.60:1) |
+| **Rarity** | `--ds-rarity-{common,uncommon,rare,epic,legendary}` | Dark 5단계 (6.86~9.62:1) | Parchment 5단계 (자기 14% 틴트 위 4.6:1 이상) |
+
+> **커스텀 속성 해석 주의 (v2.4)**: `var()`는 **선언한 요소에서 먼저 풀린 뒤** 그 결과가 상속된다. 그래서 `:root`에서 `color-mix(…var(--ds-status-success)…)`로 만든 틴트는 양피지 컨테이너가 `--ds-status-success`만 바꿔도 다크 값으로 남는다. 다른 토큰을 참조하는 파생 토큰(틴트·테두리·포인트)은 **표면 블록마다 다시 선언**한다.
+>
+> **다크 복귀 (`[data-surface="dark"]`)**: 양피지 패널 안에서 다크 크롬 조각이 필요하면 `data-surface="dark"`를 선언한다. 토큰 파일이 다크 시맨틱 전부(틴트 포함)를 다시 선언해 양피지 값을 물려받지 않는다.
+>
+> **D-3 팔레트의 대비 보조 변수**: `--d3-em-hover`(채움 위 `--d3-on-em` 글자와 AA를 지키는 올림 채움 — 레거시 `.tower-btn` 등 올림 채움도 이것만 쓴다), `--d3-em-text`(어두운 바탕·틴트 위 포인트 글자). 직접 고르기(`accent-custom.js`)는 고른 색에서 이 값들과 `--d3-em-pp`·`--d3-em-ink`를 계산할 때 위 대비 하한을 스스로 맞춘다.
 
 #### 7종 포인트 컬러 × 이중 표면(다크/양피지) WCAG AA 매핑표
 
-| 포인트 테마 (`data-accent-theme`) | 한국어 명칭 | 다크 캔버스 (`--d3-g0`) | 다크 표면 (`--d3-g1`) | 다크 포인트 (`--ds-accent-default`) | 다크 대비 (`em / g1`) | 버튼 전경 (`--ds-ink-on-accent`) | 버튼 대비 (`on / solid`) | 양피지 잉크 (`--ds-accent-on-parchment`) | 양피지 대비 (`ink / #E9DFC8`) |
+| 포인트 테마 (`data-accent-theme`) | 한국어 명칭 | 다크 캔버스 (`--d3-g0`) | 다크 표면 (`--d3-g1`) | 다크 포인트 (`--ds-accent-default`) | 다크 대비 (`em / g1`) | 버튼 전경 (`--ds-ink-on-accent`) | 버튼 대비 (`on / solid`) | 양피지 종이 포인트 (`--d3-em-pp`) | 양피지 대비 (`맨 종이 / 틴트 위 / 채움 위 글자`) |
 |---|---|---|---|---|---|---|---|---|---|
-| `ember` (기본) | 노을 주황 | `#1B1512` | `#241C17` | `#FF6E20` | **5.99:1** (AA) | `#1B1512` | **6.45:1** (AA) | `mix(#96400A, 78%)` ≈ `#7D380D` | **6.49:1** (AA) |
-| `sky` | 구름 하늘 | `#141619` | `#1A1D21` | `#74D4FF` | **10.15:1** (AAA) | `#101B24` | **10.47:1** (AAA) | `mix(#1874A8, 78%)` ≈ `#1B6188` | **5.09:1** (AA) |
-| `jade` | 숲이끼 비취 | `#141917` | `#1A211F` | `#3CC49A` | **7.46:1** (AAA) | `#0F1E19` | **7.83:1** (AAA) | `mix(#14664D, 78%)` ≈ `#185641` | **6.48:1** (AA) |
-| `crimson` | 연지 다홍 | `#191415` | `#211A1B` | `#E85468` (Solid `#C93B50`) | **4.80:1** (AA) | `#FFF8F6` | **4.74:1** (AA) | `mix(#942336, 78%)` ≈ `#7B212F` | **7.55:1** (AAA) |
-| `violet` | 별빛 제비꽃 | `#161419` | `#1D1A21` | `#A67BF5` | **5.54:1** (AA) | `#161124` | **5.94:1** (AA) | `mix(#59329C, 78%)` ≈ `#4D2D7F` | **7.94:1** (AAA) |
-| `gold` | 꿀빛 노랑 | `#191714` | `#211F1A` | `#F7B832` | **9.30:1** (AAA) | `#1B1512` | **10.20:1** (AAA) | `mix(#9A6204, 78%)` ≈ `#805308` | **5.02:1** (AA) |
-| `custom` | 직접 고르기 | 동적 HSL (`accent-custom.js`) | 동적 HSL | 동적 `L∈[0.50,0.74]` | **≥ 4.5:1** | 휘도 분기(`>0.32` 암색) | **≥ 4.5:1** | `mix(--d3-em-ink, 78%)` | **≥ 5.0:1** (AA) |
+| `ember` (기본) | 노을 주황 | `#1B1512` | `#241C17` | `#FF6E20` | **5.99:1** (AA) | `#1B1512` | **6.45:1** (AA) | `#893D12` | **5.77 / 4.71 / 6.49** |
+| `sky` | 구름 하늘 | `#141619` | `#1A1D21` | `#74D4FF` | **10.15:1** (AAA) | `#101B24` | **10.47:1** (AAA) | `#215A79` | **5.68 / 4.66 / 6.39** |
+| `jade` | 숲이끼 비취 | `#141917` | `#1A211F` | `#3CC49A` | **7.46:1** (AAA) | `#0F1E19` | **7.83:1** (AAA) | `#1E5F49` | **5.67 / 4.65 / 6.38** |
+| `crimson` | 연지 다홍 | `#191415` | `#211A1B` | `#E85468` (Solid `#C93B50` · 올림 `#B5334A` · 글자 `#EE6A7C`) | **4.80:1** (틴트 위, 글자) | `#FFF8F6` | **4.74 / 올림 5.66** (AA) | `#982D3C` | **5.70 / 4.62 / 6.41** |
+| `violet` | 별빛 제비꽃 | `#161419` | `#1D1A21` | `#A67BF5` | **5.54:1** (AA) | `#161124` | **5.94:1** (AA) | `#663EA4` | **5.67 / 4.64 / 6.38** |
+| `gold` | 꿀빛 노랑 | `#191714` | `#211F1A` | `#F7B832` | **9.30:1** (AAA) | `#1B1512` | **10.20:1** (AAA) | `#744D10` | **5.66 / 4.66 / 6.37** |
+| `custom` | 직접 고르기 | 동적 HSL (`accent-custom.js`) | 동적 HSL | 동적, 바탕·틴트 위 ≥ 4.6:1이 될 때까지 명도 보정 | **≥ 4.6:1** | 두 후보 중 대비가 큰 쪽 | **≥ 4.6:1** (올림 포함) | 동적, 하한 충족까지 어둡게 | **≥ 5.0 / ≥ 4.6 / ≥ 6.0** |
 
 > **도메인별 그림자 토큰 별칭 금지 (Shadow Alias Zero-Lock)**: 모든 기능 CSS는 `--ds-*` 시맨틱 토큰을 직접 참조한다. `--pet-*`, `--gw-*`, `--pn-*`, `--mp-*` 색상 재별칭처럼 `--ds-*`를 도메인 접두사로 1:1 재선언하는 그림자 토큰 계층은 금지한다(`tests/design-system-audit.mjs`에서 `--pn-*`, `--gw-*`, `--pet-*` 0건 자동 검증). 단, 상태에 따라 동적으로 변하는 도메인 의미 변수(`--od-tone`, `--wev-cat`)와 순수 레이아웃 폭 변수(`--mp-col`)는 허용하며, 기본값은 반드시 `--ds-*` 시맨틱 토큰에 바인딩한다.
 >
@@ -481,3 +490,18 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 1. **`dist/ui/ds/` 무결성**: `components.css` 내 원시 `#hex`/`rgba(...)` 하드코딩 `0건` (토큰 선언부 `tokens.css`의 Primitive 섹션 제외), 금지 폰트 `0건`, `!important` 남용 금지.
 2. **아이콘 레지스트리 규격**: `dist/ui/scene/icons.mjs` 내 모든 SVG가 `viewBox="0 0 24 24"`, `stroke-linecap="round"`, `stroke-linejoin="round"`, `--ds-icon-stroke` 연동 규칙과 허용 Solid 목록을 준수하는지 검증.
 3. **Zero-Lock 자동 잠금**: 미등록 인라인 UI `<svg>` `0건`, 비표준 `role="tablist"` `0건`, 폐지된 도메인 그림자 토큰 별칭(`--pn-*`, `--gw-*`, `--pet-*`) `0건`, `tokens.css` 내 퇴역 `original`/`rpg` 블록 `0건`, 전 CSS 파일 중괄호 균형 검사, `scene/design-system.css`의 `non-scaling-stroke` 금지, 레거시 CSS 원시 hex 상한선(`1521` 래칫 잠금)을 매 실행 시 자동 강제한다.
+
+---
+
+## 6. v2.4 변경 기록 (2026-12-19 독립 감사 후속 — `claude/DS-V24-AUDIT-1219.md`)
+
+### 묶음 1 · 대비·토큰 보정
+- **양피지 포인트(D1)**: `--d3-em-pp`를 7종 모두 AA로 다시 잡고(맨 종이 ≥ 5.6:1 · 자기 틴트 위 ≥ 4.6:1), 양피지 `--ds-accent-solid`도 이 짙은 종이 포인트로 바꿨다. 채움 위 글자는 `--ds-p-parchment-50`. 세그먼트 썸·체크·스위치·range 노브·주 버튼·포커스 테두리가 양피지에서 3:1 이상을 지킨다.
+- `--d3-em-ink`: 하늘 `#1A648E` · 노랑 `#825408`(레거시 양피지 글자 4.6:1 이상).
+- **다홍**: 올림 채움 `--d3-em-hover: #B5334A`(흰 글자 5.66:1), 다크 포인트 글자 `--d3-em-text: #EE6A7C`(자기 틴트 위 4.80:1). 레거시 올림 채움 8곳도 `--d3-em-hover`로.
+- **상태·레어리티**: 양피지 블록에서 틴트·테두리를 다시 계산하고, 양피지 원시색을 틴트 위 4.6:1로 어둡게.
+- 선택 탭 안 카운트 배지는 틴트를 겹치지 않는다(바탕 `transparent`).
+- `#8E7F68` 글자 → `--ds-ink-on-parchment-muted`, 비활성 → `--ds-ink-on-parchment-disabled`, 테두리 → `--ds-border-parchment-strong`.
+- `[data-surface="dark"]` 다크 복귀 블록 신설.
+- 직접 고르기: 어두운 바탕·틴트·채움 위 글자·양피지 하한을 계산 단계에서 보정.
+- 잠금: `tests/design-system-audit.mjs` 「v2.4 contrast matrix」 — 6종 + 직접 고르기 6색 × (다크 · 양피지 · 양피지 안 다크) × 핵심 쌍을 매 실행 계산한다.

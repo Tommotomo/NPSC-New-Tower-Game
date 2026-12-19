@@ -92,7 +92,7 @@ button.lab-bench-card.is-empty:hover { border-color: var(--ds-border-strong); }
   border: 1px solid var(--border-strong, var(--ds-border-strong)); background: rgba(255, 255, 255, .36); color: var(--ink-primary, var(--ds-ink-primary));
 }
 .lab-fuse-result.is-ready {
-  border-color: color-mix(in srgb, var(--d3-em-pp, var(--point, var(--ds-accent-default))) 55%, #8e7f68);
+  border-color: color-mix(in srgb, var(--d3-em-pp, var(--point, var(--ds-accent-default))) 55%, var(--ds-border-parchment-strong));
   background: color-mix(in srgb, var(--d3-em-pp, var(--point, var(--ds-accent-default))) 9%, rgba(255, 255, 255, .48));
 }
 .lab-fuse-result.is-empty { border-style: dashed; background: rgba(255, 255, 255, .16); color: var(--ink-secondary, var(--ds-ink-secondary)); font-size: 11.5px; }
