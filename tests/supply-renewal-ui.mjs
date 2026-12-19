@@ -118,9 +118,9 @@ test('unified D-3 supply renewal aligns tab order, 2-row bag filter tray, 4-col 
 
     const shopHtml = fieldKitPanel(state, 'shop', {shopId: 'general'});
     assert.match(shopHtml, /class="kit-shop-shelf-wrap"/);
-    assert.match(shopHtml, /class="kit-tile-head"/);
-    assert.match(shopHtml, /class="kit-tile-copy"/);
-    assert.match(shopHtml, /class="kit-tile-sub"/);
+    assert.match(shopHtml, /class="ds-tile__head"/);
+    assert.match(shopHtml, /class="ds-tile__body"/);
+    assert.match(shopHtml, /class="ds-tile__sub"/);
     assert.match(shopHtml, /<span class="sr-only">보유 <\/span>×<b>/);
 
     const supplyHtml = fieldKitPanel(state, 'craft');

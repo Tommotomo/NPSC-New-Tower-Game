@@ -1,6 +1,6 @@
 // 뒤뜰 창(고양이 방 · 강아지 방 · 텃밭 · 목장 · 평상)과 안채 창(주방 · 연구실)을 그린다.
 // A안 공통 틀: 상태 띠 + [왼쪽 552×336 장면과 고르는 타일 | 오른쪽 집중 카드와 서브 탭]. 멍냥이 방은 cats.js가 그린다.
-import {dsIcon, dsStatusChip, escapeHTML as h, formatDuration} from './shared.js';
+import {dsIcon, dsStatusBar, dsStatusChip, escapeHTML as h, formatDuration} from './shared.js';
 import {animalIcon,catSprite,catWindowView,setAnimalPose} from './cats.js';
 import {catDuties,catNestState,catRoster,CAT_FAMILIES,DUTY_TEXT,josa} from '../game/cats.js';
 import {resolveItemIcon} from '../game/icon-db.js';
@@ -466,7 +466,7 @@ function seedPanel(state,plots,plot,block) {
   const list=bag.length ? `<div class="yard-seeds">${bag.map(({crop,count})=>`<button type="button" class="yard-seed" data-act="yard-plant" data-id="${target ? target.index : (plot?.index ?? 0)}" data-seed="${h(crop.seedId)}"${canPlant ? '' : ` disabled title="${h(block || hint)}"`}>
       ${cropSprite(crop,'item','is-small')}<span><b>${h(crop.name)} ×${count}</b><small>${h(span(crop.grow)+' · '+crop.use)}</small></span></button>`).join('')}</div>`
     : '<p class="ds-empty ds-empty--compact yard-empty">씨앗이 없다 · 탑의 층 첫 공략과 채집에서 줍는다.</p>';
-  return {count:bag.length,html:`<p class="yard-sub-note">${h(hint)}</p>${list}`};
+  return {count:bag.length,html:`<p class="ds-hint">${h(hint)}</p>${list}`};
 }
 
 // 서브 탭 2 · 텃밭 도우미. 방 동물 가운데 네 성향을 맡은 아이와 그 효과.
@@ -480,7 +480,7 @@ function helperPanel(state) {
       <span><b>${h(CAT_FAMILIES[family].label)} <em>${h(cat ? cat.name : '비어 있음')}</em></b><small>${h(effect)}</small></span>
     </li>`;
   }).join('');
-  return {filled,html:`<p class="yard-sub-note">성향마다 정이 가장 높은 방 동물이 맡는다</p><ul class="yard-helpers">${cells}</ul>`};
+  return {filled,html:`<p class="ds-hint">성향마다 정이 가장 높은 방 동물이 맡는다</p><ul class="yard-helpers">${cells}</ul>`};
 }
 
 function gardenView(state,selected,sub='seeds') {
@@ -502,11 +502,9 @@ function gardenView(state,selected,sub='seeds') {
     : '';
   const fetchBtn=fetch.hidden ? '' : `<span class="yard-status-fetch">${animalIcon(fetch.duty.sheet,{size:16})}<button type="button" class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini" data-act="yard-fetch"${fetch.ok ? '' : ` disabled title="${h(fetch.reason)}"`}><span>${h(josa(fetch.duty.name,'이','가'))} 물어 온 씨앗</span></button></span>`;
   return `<div class="yard-room yard-garden">
-    <div class="yard-status">
-      ${seasonal ? chip('제철 '+seasonal,'point') : ''}${ready-seasonal ? chip('다 자람 '+(ready-seasonal),'point') : ''}${growing.length-ready ? chip('자라는 중 '+(growing.length-ready),'sub') : ''}${plots.length-growing.length ? chip('빈 칸 '+(plots.length-growing.length)) : ''}${wellChip}${glassChip}
-      <span class="yard-status-gap"></span>
-      ${apiaryBtn || fetchBtn ? `<div class="ds-btn-group" data-layout="hug">${apiaryBtn}${fetchBtn}</div>` : ''}
-    </div>
+    ${dsStatusBar({className:'yard-status',
+      start:`${seasonal ? chip('제철 '+seasonal,'point') : ''}${ready-seasonal ? chip('다 자람 '+(ready-seasonal),'point') : ''}${growing.length-ready ? chip('자라는 중 '+(growing.length-ready),'sub') : ''}${plots.length-growing.length ? chip('빈 칸 '+(plots.length-growing.length)) : ''}${wellChip}${glassChip}`,
+      end:apiaryBtn || fetchBtn ? `<div class="ds-btn-group" data-layout="hug">${apiaryBtn}${fetchBtn}</div>` : ''})}
     <div class="yard-pane is-pet-layout is-garden-layout" data-ds-split="stage-aside">
       ${block ? `<p class="ds-alert yard-notice" data-tone="accent" data-kind="blocked" role="status">${h(block)}</p>` : ''}
       <div class="yard-pet-left" data-ds-split-part="main">
@@ -518,7 +516,7 @@ function gardenView(state,selected,sub='seeds') {
           </div></div>
         </section>
         <section class="yard-block yard-plots" aria-label="밭 칸 현황">
-          <h3 class="yard-head">밭 칸 현황 ${chip(plots.length+'칸')}<span class="yard-head-note">· ${(()=>{const nxt=yardNextExpand(state);return nxt ? `Lv.${nxt.level}에 ${nxt.plots}칸 확장` : '최대 확장';})()}</span></h3>
+          <div class="ds-section-head"><h3 class="ds-section-head__title">밭 칸 현황</h3>${chip(plots.length+'칸')}<span class="ds-section-head__meta">· ${(()=>{const nxt=yardNextExpand(state);return nxt ? `Lv.${nxt.level}에 ${nxt.plots}칸 확장` : '최대 확장';})()}</span></div>
           ${plotBar(plots,pick)}
         </section>
         ${log.length ? `<details class="ds-disclosure yard-block yard-log"><summary><b>뒤뜰 일지</b> <span>· ${h(log[0])}</span></summary><ul>${log.map(line=>`<li>${h(line)}</li>`).join('')}</ul></details>` : ''}
@@ -534,7 +532,7 @@ function gardenView(state,selected,sub='seeds') {
           </div>
           <div class="yard-pet-subbody" role="tabpanel" id="garden-subpanel-seeds" aria-labelledby="garden-subtab-seeds"${subKey==='seeds' ? '' : ' hidden'}>${seeds.html}</div>
           <div class="yard-pet-subbody" role="tabpanel" id="garden-subpanel-helpers" aria-labelledby="garden-subtab-helpers"${subKey==='helpers' ? '' : ' hidden'}>${helpers.html}</div>
-          <div class="yard-pet-subbody" role="tabpanel" id="garden-subpanel-upgrades" aria-labelledby="garden-subtab-upgrades"${subKey==='upgrades' ? '' : ' hidden'}><p class="yard-sub-note">뒤뜰 수익을 텃밭 편의 설비에 재투자한다</p>${upgs.html}</div>
+          <div class="yard-pet-subbody" role="tabpanel" id="garden-subpanel-upgrades" aria-labelledby="garden-subtab-upgrades"${subKey==='upgrades' ? '' : ' hidden'}><p class="ds-hint">뒤뜰 수익을 텃밭 편의 설비에 재투자한다</p>${upgs.html}</div>
         </section>
       </div>
     </div>

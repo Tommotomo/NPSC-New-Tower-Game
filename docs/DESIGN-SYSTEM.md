@@ -149,7 +149,9 @@ GDS의 **Primitive → Semantic → Component** 3계층을 따른다.
 #### Spacing Scale (`4px` 기반)
 | 토큰 | 값 | 주요 용도 |
 |---|---|---|
+| `--ds-space-0-5` | `2px` | (v2.5) 제목-보조 줄 사이, 타일 몸 안쪽 간격 |
 | `--ds-space-1` | `4px` | 아이콘-텍스트 최소 간격, 배지 내부 패딩 |
+| `--ds-space-1-5` | `6px` | (v2.5) 상태 띠 · 배지 묶음 · 칸 나뉜 목록 행 사이 간격 |
 | `--ds-space-2` | `8px` | **인접 버튼 그룹 기본 간격**, 칩 간격, 폼 라벨-필드 간격 |
 | `--ds-space-3` | `12px` | 카드/행 내부 기본 패딩, 섹션 소단위 간격 |
 | `--ds-space-4` | `16px` | 패널 본문 패딩, 카드 그리드 간격 |
@@ -405,6 +407,7 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 #### 3. Card & List Row (`.ds-card`, `.ds-list-row`)
 - **`.ds-card`**: 표면 `transparent`(Depth 2 투명 원칙 · 바깥 표면을 그대로 비침, 양피지 확장 시 `data-surface="parchment"`), 테두리 `1px solid var(--ds-border-subtle)`, 패딩 `var(--ds-space-4)`. 선택/강조 상태는 `border-color: var(--ds-border-accent)` 또는 좌측 `3px solid var(--ds-accent-default)`.
 - **`.ds-list-row`**: `[ .ds-thumb / .ds-icon ]` + `[ .ds-list-row__body (제목 + 보조 메타) ]` + `[ .ds-list-row__trail (수치·배지·액션 버튼) ]`. 최소 높이 `48px`, `gap: var(--ds-space-3)`, 하단 `1px solid var(--ds-border-subtle)` 구분선.
+  - (v2.5) **행 단추** `.ds-list-row--interactive`: `<li class="ds-list-item">` 안의 `<button aria-pressed>`로 행 전체를 누른다(키보드 · 포커스 링 · 선택 배경 `--ds-accent-soft`). **칸 나뉜 목록** `.ds-list--boxed` + `.ds-list-row--boxed`(행마다 테두리, 행 사이 `--ds-space-1-5`, 선택 시 강조 테두리). 그림 칸 `__media`(`--ds-list-row-media` 44px), 제목 줄 `__head`(제목 + 태그, 제목은 한 줄 말줄임), 메타는 한 줄 말줄임.
 
 #### 4. Tooltip & Popover
 - **Tooltip**: 기존 `dist/ui/tooltip.css` + `tooltip.js`의 Warm Ink Note(`--d3-gp`, 직각 `0px`, Paperlogy) 규격을 공식 표준으로 채택한다. 단축키·보조 설명 전용이며 내부에 클릭 가능한 버튼을 두지 않는다.
@@ -489,6 +492,14 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - **좌우 분할 `[data-ds-split]`**: `stage-aside`(장면 + 오른쪽 칸) · `list-detail`(목록 + 상세 칸). 칸은 `data-ds-split-part="main|aside"`. 칸이 아닌 직계 자식(안내문 등)은 첫 줄 전체. 창(`ds-window`) **960px 이상**에서만 두 열 — `stage-aside`는 `--ds-split-stage`(장면 폭, 뒤뜰은 맵 554px) + 오른쪽 칸 최소 `--ds-split-aside-min`(380px), `list-detail`은 상세 칸 `--ds-split-detail-min/max`(320–380px). 두 열일 때 장면 칸은 위에 붙어 따라온다(sticky). 오른쪽 칸은 긴 글자가 칸을 밀어내지 않게 줄바꿈한다.
 - **적용**: 멍냥이·강아지 방, 텃밭, 목장, 주방, 의상실, 연구실(뒤뜰·안채 창). 옛 `.yard-pane.is-pet-layout` 그리드 규칙과 `!important` 줄 배치는 걷었다.
 - **기준점 허용 목록**: `@media`는 480 · 960/961(앱 셸), `@container`는 380(부품 내부) · 480 · 720 · 960. DS 부품은 이 값만 쓰고, 레거시의 목록 밖 값은 늘리지 않는다(래칫 `@media` 98 · `@container` 36).
+
+### 4-7. 정보 표시 계약 (v2.5)
+- **상태 띠 `.ds-status-bar` · `dsStatusBar({start, end})`**: 창 몸통 첫 줄. 왼쪽 상태 배지 묶음, 오른쪽 끝 칸 `__end`(재화 · 짧은 행동 **2개까지**, 더 많으면 메뉴). 높이 `--ds-status-bar-h`(38px), 간격 `--ds-space-1-5`, 메타 크기 · `tabular-nums`. 넘치면 배지가 먼저 줄을 바꾸고 끝 칸은 한 덩어리로 다음 줄 오른쪽에 붙는다. 뒤뜰 · 안채 7화면(멍냥이 · 강아지 · 텃밭 · 목장 · 평상 · 주방 · 의상실 · 연구실)이 쓴다.
+- **머리줄 `.ds-section-head`**: 칸 제목 + 개수 칩 + 메타(`__meta`) + 끝 칸(`__trail`). 제목 안에 단추를 넣지 않는다(시설 이동 같은 도구 줄은 머리줄 + 끝 칸으로). 뒤뜰 · 안채의 옛 `.yard-head` 17곳을 옮겼다.
+- **보조 설명 `.ds-hint` · `dsHint()`**: 메타 크기(11px) · 흐린 글자 · `word-break: keep-all`. 두 줄을 넘기면 `data-clamp="2"`로 자르고 `title`에 전문을 둔다. 더 긴 안내는 `.ds-alert`. 옛 `.yard-sub-note` · `.kx-hero-note` · `.kit-hint`(34곳)를 옮겼다. 화면이 색을 바꿔야 하면(막힘 사유 등) `.ds-hint.화면-클래스`로 덧붙인다.
+- **선택 타일 `.ds-tile` · `dsTile()`**: 누르는 카드. 머리(`__media` 38px 그림 · `__badges`) / 몸(`__title` > `__name` 한 줄 말줄임 · `__sub`) / 바닥(`__foot` 구분선 위 `__value` 값 · `__count` 수량). 높이 `--ds-tile-h`(124px)로 격자를 맞추고, 상태는 `aria-pressed`(선택 = 강조 테두리 + 안쪽 1px 링 + `--ds-accent-soft`). 막힌 타일은 흐리게, 고른 채로 막힌 타일은 그대로. 보급 상점 · 마고 수레 · 되팔기 · 마력석 합성 선반이 쓴다(옛 3겹 레거시 규칙 제거).
+- **인스펙터 `.ds-inspector` · `dsInspector()`**: 고른 것의 상세. `__top`(그림 `__media` `--ds-inspector-media` 78px + `__head`) → 본문 → `__foot`(수량 결합 · 주 버튼 하나, 남은 높이 아래로). 이름 `__name`은 `--ds-text-panel`(18px) 굵게, 메타 `__meta`. 표면은 감싼 쪽이 정한다(뒤뜰 · 안채는 `.yard-bench[data-surface="parchment"]`). 비었을 때는 `--empty` + `.ds-empty`. 주방 · 연구실 · 의상실 집중 카드 19종이 쓴다.
+- **잠금**: 위 부품 규칙 · 채택 마크업, 옮긴 옛 클래스 0건(`yard-head` · `yard-sub-note` · `kx-hero-note` · `kit-hint` · `kit-tile-*` 틀), 화면별 클래스 수 래칫(늘리지 않는다): 머리줄 101 · 보조 설명 84 · 상태 띠 30 · 상세 칸 28 · 타일/카드 45종(v2.4 끝 103 · 88 · 30 · 28 · 45).
 
 ### 4-5. 공용 UI 헬퍼 및 렌더러 계약 (Single Source of Truth)
 
@@ -588,4 +599,11 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - 레이아웃 토큰 `--ds-window-gap` · `--ds-split-stage` · `--ds-split-aside-min` · `--ds-split-detail-min/max`.
 - 잠금: 창·분할 규칙, 6화면 마크업, 레거시 재정의 0건, 기준점 허용 목록과 래칫.
 - 정정: 제안서 D-3(오른쪽 칸 단추가 칸 끝에서 잘림)은 캡처를 창 경계에서 자른 착시였다. 실제 문제는 900–960 구간의 좁은 오른쪽 칸이었고 위 기준 조정으로 처리했다.
+
+### 묶음 B · 정보 표시
+- 신설: `.ds-status-bar`(C1) · `.ds-inspector`(C2) · `.ds-tile`(C3) · `.ds-hint`(C5) + 헬퍼 `dsStatusBar` · `dsInspector` · `dsTile` · `dsHint`. `.ds-list-row`를 단추로 쓸 수 있게 보강(C4: `--interactive`가 `<button>`, `--boxed`, `__media` · `__head`, 선택 · 막힘 상태), `dsListRow({interactive, boxed, selected, mediaHTML, titleExtraHTML})`.
+- 간격 반 칸 토큰 `--ds-space-0-5`(2px) · `--ds-space-1-5`(6px)을 결정 D6(A)대로 앞당겨 넣었다(묶음 F 계획분). 부품 토큰 `--ds-status-bar-h` · `--ds-tile-h` · `--ds-tile-media` · `--ds-list-row-media` · `--ds-inspector-media`.
+- 채택: 상태 띠 7화면, 머리줄 17곳, 보조 설명 34곳, 상점 타일 3종(일반 · 합성대 · 마력석), 행 단추 6종(주방 요리 · 연구 · 합성 · 재봉 · 마네킹 칸 · 동료 장비 본문), 인스펙터 19종(주방 · 연구실 · 의상실).
+- 레거시 제거: `.yard-status` 상자 규칙(yard.css + d3 덮어쓰기), `.yard-head` 계열 9규칙, `.kit-shop-tile` 3겹(field-kit.css 기본 · d3 961px · d3 창 안 `!important` 블록), `.kx-row` 틀 · `.kx-hero` 틀(`padding !important` 포함).
+- 화면 차이(픽셀 비교): 상태 띠는 1000px 창에서 픽셀 동일, 좁은 창에서는 끝 칸이 다음 줄 오른쪽으로(계약). 머리줄 제목 14.5 → 14px, 타일 안쪽 여백 좌우 10 → 12px · 이름 12.5 → 13px · 「입고」 배지가 레거시 주황 덮어쓰기 대신 원래 지정한 정보 톤, 목록 행 높이 63 → 62px, 인스펙터 이름 16 → 18px, 보조 설명 11.5/12 → 11px.
 

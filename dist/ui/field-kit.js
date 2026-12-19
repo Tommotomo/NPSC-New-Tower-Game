@@ -275,7 +275,7 @@ function questCard(quest, revision) {
     '<div class="kit-quest-box"><div class="kit-quest-next"><b>'+nextLabel+'</b><span>'+h(next)+'</span>'+count+'</div>' + fullObjective + checklist + rpChoiceNotes + '</div>' +
     (sceneLink ? '<div class="kit-quest-source">' + sceneLink + '</div>' : '') +
     '<footer class="kit-settle"><span class="kit-quest-rewards"><small>보상</small>' + rewardHTML + '</span>' + actions + '</footer>' +
-    (hint ? '<p class="kit-hint">' + h(hint) + '</p>' : '') + '</div></article>';
+    (hint ? '<p class="ds-hint">' + h(hint) + '</p>' : '') + '</div></article>';
 }
 
 function questList(model, place, category) {
@@ -384,35 +384,26 @@ function shopTile(item, selectedId, {selling = false, mago = false, stocked = fa
     ? `<s class="kit-price-orig dossier-mono">${h(formatCompactMoney(item.basePrice))}</s>`
     : '';
   const priceHTML = item.price > 0
-    ? `<div class="kit-price">${origPriceHTML}${renderMoney(item.price)}</div>`
-    : `<div class="kit-price is-blocked">판매 불가</div>`;
+    ? `<span class="ds-tile__value kit-price">${origPriceHTML}${renderMoney(item.price)}</span>`
+    : `<span class="ds-tile__value kit-price is-blocked">판매 불가</span>`;
   // 우상단은 1줄 상태 뱃지만(할인/입고/특산/흥정), 등급·강화는 이름 앞뒤에 인라인 배치해 가방과 높이를 맞춘다.
   const badges = [];
   if (!selling && !mago && !stocked && item.priceDiscount > 0) badges.push(`<span class="ds-badge ds-badge--status kit-inv-badge is-ready kit-perk-tag dossier-mono" data-tone="success">−${h(Math.round(item.discountRate * 100))}%</span>`);
-  else if (!selling && !mago && !stocked && item.daily) badges.push('<span class="ds-badge ds-badge--status kit-inv-badge is-daily kit-tile-daily" data-tone="info">입고</span>');
+  else if (!selling && !mago && !stocked && item.daily) badges.push('<span class="ds-badge ds-badge--status kit-inv-badge is-daily" data-tone="info">입고</span>');
   if (selling && item.specialtyBonus) badges.push('<span class="ds-badge ds-badge--status kit-inv-badge is-tier kit-specialty-tag dossier-mono" data-tone="warning">특산' + dsIcon('chevron-up',{size:'xs'}) + '</span>');
   else if (selling && item.sellBonus > 0) badges.push(`<span class="ds-badge ds-badge--status kit-inv-badge is-ready kit-perk-tag dossier-mono" data-tone="success">흥정 +${h(Math.round(item.sellBonusRate * 100))}%</span>`);
-  const badgeHTML = badges.length ? `<span class="kit-tile-badges">${badges.join('')}</span>` : '';
+  const badgeHTML = badges.length ? `<span class="ds-tile__badges">${badges.join('')}</span>` : '';
   const tierPrefix = item.gearTier ? `<span class="kit-name-tier">${h(item.gearTier)}</span>` : '';
   const enhSuffix = item.enhancement?.level ? `<span class="kit-name-enh dossier-mono">+${h(item.enhancement.level)}</span>` : '';
   const ownHTML = (mago || stocked)
-    ? `<span class="kit-tile-own dossier-mono">${item.stock > 0 ? '재고 <b>' + h(item.stock) + '</b>' : '품절'} · ×<b>${h(item.owned || 0)}</b></span>`
-    : `<span class="kit-tile-own dossier-mono"><span class="sr-only">보유 </span>×<b>${gameNumber('item:' + item.id, item.owned)}</b></span>`;
+    ? `<span class="ds-tile__count">${item.stock > 0 ? '재고 <b>' + h(item.stock) + '</b>' : '품절'} · ×<b>${h(item.owned || 0)}</b></span>`
+    : `<span class="ds-tile__count"><span class="sr-only">보유 </span>×<b>${gameNumber('item:' + item.id, item.owned)}</b></span>`;
   const sub = itemSubcategoryLabel(item, item.subcategory || item.category || item.usageLabel || '');
   const tileTitle = weaponTypeLabel(item) ? `${item.name} (${sub})` : item.name;
-  return `<button type="button" class="kit-shop-tile kit-item${isSelected ? ' is-selected' : ''}" data-act="kit-shop-item" data-id="${h(item.id)}" data-cat-id="${h(item.categoryId || '')}" data-cat-tone="${h(item.categoryTone || '')}" aria-pressed="${isSelected}" title="${h(tileTitle)}">
-    <div class="kit-tile-head">
-      <span class="kit-tile-ico">${pixel(item.icon, 'kit-tile-art', 32)}</span>
-      ${badgeHTML}
-    </div>
-    <div class="kit-tile-copy">
-      <span class="kit-tile-title">${tierPrefix}<span class="kit-tile-name">${h(item.name)}</span>${enhSuffix}</span>
-      <span class="kit-tile-sub">${h(sub)}</span>
-    </div>
-    <div class="kit-tile-bottom">
-      ${priceHTML}
-      <span class="kit-tile-meta">${ownHTML}</span>
-    </div>
+  return `<button type="button" class="ds-tile kit-shop-tile" data-act="kit-shop-item" data-id="${h(item.id)}" data-cat-id="${h(item.categoryId || '')}" data-cat-tone="${h(item.categoryTone || '')}" aria-pressed="${isSelected}" title="${h(tileTitle)}">
+    <span class="ds-tile__head"><span class="ds-tile__media">${pixel(item.icon, 'kit-tile-art', 32)}</span>${badgeHTML}</span>
+    <span class="ds-tile__body"><span class="ds-tile__title">${tierPrefix}<span class="ds-tile__name">${h(item.name)}</span>${enhSuffix}</span><span class="ds-tile__sub">${h(sub)}</span></span>
+    <span class="ds-tile__foot">${priceHTML}${ownHTML}</span>
   </button>`;
 }
 
@@ -473,7 +464,7 @@ function shopBuyInspector(model, item, {tradeAttrs = '', actionLabel = null, qua
         ${item.price > 0 ? `<span class="kit-inspector-price" data-shop-total-price>${origPriceHTML}${renderMoney(item.price * qty)}</span>` : ''}
       </div>
       ${actionControl}
-      ${canShowReason ? `<p class="kit-hint">${h(item.blocked)}</p>` : ''}
+      ${canShowReason ? `<p class="ds-hint">${h(item.blocked)}</p>` : ''}
     </div>
   </aside>`;
 }
@@ -483,7 +474,7 @@ function magoInspector(model, item) {
   const {day, requested} = model.mago;
   const payment = (type, label, cost, blocked) => {
     const attrs = `data-command="${type}" data-id="${h(item.id)}" data-revision="${h(model.revision)}" data-trade-day="${h(day)}" aria-label="${h(item.name + ' · ' + label)}"${blocked ? ' disabled' : ''}`;
-    return `<div class="mago-method"><span class="mago-cost">${cost}</span>${actionButton(label, 'field-action', '', 'ds-btn ds-btn--primary ds-btn--sm tower-btn kit-action', attrs)}${blocked ? `<p class="kit-hint">${h(blocked)}</p>` : ''}</div>`;
+    return `<div class="mago-method"><span class="mago-cost">${cost}</span>${actionButton(label, 'field-action', '', 'ds-btn ds-btn--primary ds-btn--sm tower-btn kit-action', attrs)}${blocked ? `<p class="ds-hint">${h(blocked)}</p>` : ''}</div>`;
   };
   const cost = item.barterCost > 0 ? h(requested.name) + ' ×' + h(item.barterCost) : '교환 불가';
   return `<aside class="kit-shop-inspector mago-offer"${renewal() ? ' data-surface="parchment"' : ''} data-mago-offer="${h(item.id)}" data-cat-id="${h(item.categoryId || '')}" aria-label="${h(item.name)} 거래 정보">
@@ -539,7 +530,7 @@ function sellInspector(model, item, tradeAttrs) {
         ${priceHTML}
       </div>
       <div class="ds-btn-group kit-inspector-actions" data-layout="${allBtn && oneBtn ? 'equal' : 'hug'}">${allBtn}${oneBtn}</div>
-      ${item.blocked ? `<p class="kit-hint">${h(item.blocked)}</p>` : ''}
+      ${item.blocked ? `<p class="ds-hint">${h(item.blocked)}</p>` : ''}
     </div>
   </aside>`;
 }
@@ -661,12 +652,12 @@ function magoStock(model, mode = 'buy', selectedCategory = 'all', selectedShopIt
   let reserved = '';
   if (reservation) {
     const attrs = `data-command="mago-collect" data-id="${h(reservation.itemId)}" data-revision="${h(model.revision)}" data-trade-day="${h(day)}"${reservation.blocked ? ' disabled' : ''}`;
-    reserved = `<div class="kit-mago-reserve"><span>예약 · <b>${h(reservation.itemName)}</b> (${h(reservation.floor)}층 · ${renderMoney(reservation.price)})</span>${actionButton('수령','field-action','','ds-btn ds-btn--primary ds-btn--sm tower-btn kit-action',attrs)}${reservation.blocked ? `<p class="kit-hint">${h(reservation.blocked)}</p>` : ''}</div>`;
+    reserved = `<div class="kit-mago-reserve"><span>예약 · <b>${h(reservation.itemName)}</b> (${h(reservation.floor)}층 · ${renderMoney(reservation.price)})</span>${actionButton('수령','field-action','','ds-btn ds-btn--primary ds-btn--sm tower-btn kit-action',attrs)}${reservation.blocked ? `<p class="ds-hint">${h(reservation.blocked)}</p>` : ''}</div>`;
   }
   const page = itemPage('field-mago',offers,{filter:[model.shopPlace,day,mode],selectedId:selectedShopItem,label:'마고의 물품'});
   const active = (selectedShopItem && offers.find(item => item.id === selectedShopItem)) || page.items[0] || null;
   const tiles = page.items.map(item => shopTile(item, active?.id, {mago: true})).join('') + page.controls;
-  const visitNote = porch ? '<p class="kit-hint">명품·특주 장비 3점과 상급 마력석 2점 · 각 1개 한정. 물품은 다음 방문에 새로 골라 와.</p>' : '';
+  const visitNote = porch ? '<p class="ds-hint">명품·특주 장비 3점과 상급 마력석 2점 · 각 1개 한정. 물품은 다음 방문에 새로 골라 와.</p>' : '';
   return toolbar + visitNote + reserved +
     `<div class="kit-shop-split${porch ? ' kit-porch-market' : ''}" aria-label="마고의 거래 물품"><div class="kit-shop-shelf-wrap"><div class="kit-shop-shelf">${tiles}</div></div>${magoInspector(model, active)}</div>`;
 }
@@ -712,7 +703,7 @@ function dotomStock(model, selectedShopItem, {search = '', sort = 'default', sho
   const active=visible.find(item=>item.id===selectedShopItem) || page.items.find(item=>!item.blocked) || page.items[0];
   const tiles=page.items.map(item=>shopTile(item,active?.id,{stocked:true})).join('') || '<p class="ds-empty ds-empty--compact kit-empty">검색 조건과 일치하는 식재료가 없어.</p>';
   return `<div class="kit-shop-toolbar">${townStoreTabs(model,'dotom')}</div>
-    <p class="kit-hint">다른 마을에서 가져온 요리 재료 12종 · 품목마다 10개 · 현지 정가로 팔아. 다음 방문에는 새로운 재료를 골라 와.</p>`+
+    <p class="ds-hint">다른 마을에서 가져온 요리 재료 12종 · 품목마다 10개 · 현지 정가로 팔아. 다음 방문에는 새로운 재료를 골라 와.</p>`+
     itemSearchToolbar({search,sort,isShop:true})+
     `<div class="kit-shop-split kit-porch-market" aria-label="도톰의 식재료"><div class="kit-shop-shelf-wrap"><div class="kit-shop-shelf">${tiles}${page.controls}</div></div>${shopBuyInspector(model,active,{tradeAttrs:` data-trade-day="${h(market.day)}"`,actionLabel:'1개 구매',quantity:shopQty})}</div>`;
 }
@@ -753,19 +744,19 @@ const fuseShort = name => String(name).replace(/의 마력석$/u, '');
 const fuseTierName = {dim:'맑은', clear:'영롱한', luminous:'찬란한'};
 
 function fuseTile(active) {
-  return `<button type="button" class="kit-shop-tile kit-item kit-fuse-tile${active ? ' is-selected' : ''}" data-act="kit-shop-item" data-id="${STONE_FUSE_TILE}" aria-pressed="${active}" title="마력석 합성대 · 같은 등급 셋을 윗등급 하나로">
-    <div class="kit-tile-head"><span class="kit-tile-ico kit-fuse-ico">${FUSE_ICON}</span><span class="kit-tile-badges"><span class="kit-inv-badge is-daily">합성</span></span></div>
-    <div class="kit-tile-copy"><span class="kit-tile-name">합성대</span><span class="kit-tile-sub">같은 등급 셋 → 윗등급 하나</span></div>
-    <div class="kit-tile-bottom"><span class="kit-tile-meta"><span class="kit-tile-own">마력석 합성</span></span></div>
+  return `<button type="button" class="ds-tile kit-shop-tile kit-fuse-tile" data-act="kit-shop-item" data-id="${STONE_FUSE_TILE}" aria-pressed="${active}" title="마력석 합성대 · 같은 등급 셋을 윗등급 하나로">
+    <span class="ds-tile__head"><span class="ds-tile__media kit-fuse-ico">${FUSE_ICON}</span><span class="ds-tile__badges"><span class="kit-inv-badge is-daily">합성</span></span></span>
+    <span class="ds-tile__body"><span class="ds-tile__title"><span class="ds-tile__name">합성대</span></span><span class="ds-tile__sub">같은 등급 셋 → 윗등급 하나</span></span>
+    <span class="ds-tile__foot"><span class="ds-tile__count">마력석 합성</span></span>
   </button>`;
 }
 
 function fuseStoneTile(stone) {
   const state = stone.inTray ? stone.inTray + '개 담음' : stone.note || stone.statWord + ' +' + stone.bonus;
-  return `<button type="button" class="kit-shop-tile kit-item kit-fuse-stone${stone.inTray ? ' is-selected' : ''}" data-act="kit-fuse-add" data-id="${h(stone.id)}" aria-pressed="${Boolean(stone.inTray)}"${stone.canAdd ? '' : ' disabled'} aria-label="${h(stone.name)} · 합성대에 담기${stone.note ? ' · ' + h(stone.note) : ''}" title="${h(stone.name)} · ${h(stone.statWord)} +${h(stone.bonus)}">
-    <div class="kit-tile-head"><span class="kit-tile-ico">${pixel(stone.icon, 'kit-tile-art', 32)}</span>${stone.inTray ? `<span class="kit-tile-badges"><span class="kit-inv-badge is-eq">${h(stone.inTray)}개</span></span>` : ''}</div>
-    <div class="kit-tile-copy"><span class="kit-tile-name">${h(stone.name)}</span><span class="kit-tile-sub">${h(state)}</span></div>
-    <div class="kit-tile-bottom"><span class="kit-fuse-state${stone.inTray ? ' is-in' : ''}">${h(stone.statWord)} +${h(stone.bonus)}</span><span class="kit-tile-meta"><span class="kit-tile-own dossier-mono">×<b>${h(stone.owned)}</b></span></span></div>
+  return `<button type="button" class="ds-tile kit-shop-tile kit-fuse-stone" data-act="kit-fuse-add" data-id="${h(stone.id)}" aria-pressed="${Boolean(stone.inTray)}"${stone.canAdd ? '' : ' disabled'} aria-label="${h(stone.name)} · 합성대에 담기${stone.note ? ' · ' + h(stone.note) : ''}" title="${h(stone.name)} · ${h(stone.statWord)} +${h(stone.bonus)}">
+    <span class="ds-tile__head"><span class="ds-tile__media">${pixel(stone.icon, 'kit-tile-art', 32)}</span>${stone.inTray ? `<span class="ds-tile__badges"><span class="kit-inv-badge is-eq">${h(stone.inTray)}개</span></span>` : ''}</span>
+    <span class="ds-tile__body"><span class="ds-tile__title"><span class="ds-tile__name">${h(stone.name)}</span></span><span class="ds-tile__sub">${h(state)}</span></span>
+    <span class="ds-tile__foot"><span class="ds-tile__value kit-fuse-state${stone.inTray ? ' is-in' : ''}">${h(stone.statWord)} +${h(stone.bonus)}</span><span class="ds-tile__count">×<b>${h(stone.owned)}</b></span></span>
   </button>`;
 }
 
@@ -802,7 +793,7 @@ function fuseInspector(model, view) {
     <div class="kit-inspector-foot">
       <div class="kit-inspector-row"><span class="kit-inspector-own">수수료</span><span class="kit-inspector-price kit-fuse-fee">${fee}</span></div>
       <div class="ds-btn-group kit-inspector-actions" data-layout="equal">${clear}${go}</div>
-      ${view.full && view.blocked ? `<p class="kit-hint">${h(view.blocked)}</p>` : ''}
+      ${view.full && view.blocked ? `<p class="ds-hint">${h(view.blocked)}</p>` : ''}
     </div>
   </aside>`;
 }
@@ -1027,7 +1018,7 @@ function dismantleInspector(model, row) {
       <dt>재료의 쓰임</dt><dd>${uses}</dd>
     </dl>
     <div class="kit-inspector-foot">
-      <p class="kit-hint">분해하면 층 보상은 사라진다. 팔 때의 값은 분해하는 쪽이 ${worth}.${row.buying ? ' 이번 이레에는 길드가 이 층 보상을 ' + h(formatCompactMoney(row.buying)) + '에 사들인다.' : ''}</p>
+      <p class="ds-hint">분해하면 층 보상은 사라진다. 팔 때의 값은 분해하는 쪽이 ${worth}.${row.buying ? ' 이번 이레에는 길드가 이 층 보상을 ' + h(formatCompactMoney(row.buying)) + '에 사들인다.' : ''}</p>
       <div class="ds-btn-group kit-inspector-actions" data-layout="hug">${actionButton('분해하기', 'field-action', '', 'ds-btn ds-btn--primary ds-btn--sm tower-btn kit-action kit-dismantle-go',
         `data-command="floor-dismantle" data-id="${h(row.id)}" data-revision="${h(model.revision)}"${model.busy ? ' disabled' : ''}`)}</div>
     </div>

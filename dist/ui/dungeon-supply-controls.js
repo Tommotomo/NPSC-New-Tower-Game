@@ -11,7 +11,7 @@ export function supplyChoiceControls(item, model) {
   }
   if (item.supplyChoice !== 'crow') return '';
   const offers = model.crowOffers || [];
-  if (!offers.length) return '<p class="kit-hint">보낼 수 있는 전리품이 없어.</p>';
+  if (!offers.length) return '<p class="ds-hint">보낼 수 있는 전리품이 없어.</p>';
   const rows = offers.map(offer => `<label class="supply-cargo-row">
       <span>${h(offer.name)} <small>개당 ${renderMoney(offer.price)} · 최대 ${h(offer.sellableQuantity)}개</small></span>
       <input type="number" class="ds-input ds-input--sm" min="0" max="${h(offer.sellableQuantity)}" step="1" value="0" inputmode="numeric" aria-label="${h(offer.name)} 발송 수량"

@@ -2201,24 +2201,103 @@
     border-top: 1px solid var(--ds-border-subtle);
   }
 
+  .ds-list-item {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+  }
+
   .ds-list-row {
     display: flex;
     align-items: center;
     gap: var(--ds-space-3);
+    box-sizing: border-box;
     min-height: 48px;
+    min-width: 0;
     padding: var(--ds-space-2) var(--ds-space-3);
+    border: 0;
     border-bottom: 1px solid var(--ds-border-subtle);
+    border-radius: 0;
     background: transparent;
     color: var(--ds-ink-primary);
-    transition: background-color var(--ds-motion-fast) var(--ds-ease-standard);
+    transition:
+      background-color var(--ds-motion-fast) var(--ds-ease-standard),
+      border-color var(--ds-motion-fast) var(--ds-ease-standard);
   }
 
+  /* v2.5 C4: 행 전체가 단추. <li> 안의 <button class="ds-list-row ds-list-row--interactive" aria-pressed>로 쓴다. */
   .ds-list-row--interactive {
+    width: 100%;
+    margin: 0;
+    font: inherit;
+    text-align: start;
     cursor: pointer;
   }
 
-  .ds-list-row--interactive:hover {
+  .ds-list-row--interactive:hover:not(:disabled) {
     background: color-mix(in srgb, var(--ds-ink-primary) 5%, transparent);
+  }
+
+  .ds-list-row--interactive:focus-visible {
+    outline: 2px solid var(--ds-accent-default);
+    outline-offset: -2px;
+  }
+
+  .ds-list-row:is([aria-pressed="true"], [aria-selected="true"]) {
+    background: var(--ds-accent-soft);
+  }
+
+  .ds-list-row--interactive:disabled {
+    cursor: not-allowed;
+  }
+
+  .ds-list-row--interactive:disabled:not([aria-pressed="true"], [aria-selected="true"]) {
+    opacity: 0.5;
+  }
+
+  /* 칸 나뉜 목록: 행마다 테두리, 행 사이 간격 */
+  .ds-list--boxed {
+    gap: var(--ds-space-1-5);
+    border-top: 0;
+  }
+
+  .ds-list-row--boxed {
+    border: 1px solid var(--ds-border-subtle);
+  }
+
+  .ds-list-row--boxed.ds-list-row--interactive:hover:not(:disabled) {
+    border-color: var(--ds-border-strong);
+    background: transparent;
+  }
+
+  .ds-list-row--boxed:is([aria-pressed="true"], [aria-selected="true"]),
+  .ds-list-row--boxed.ds-list-row--interactive:is([aria-pressed="true"], [aria-selected="true"]):hover:not(:disabled) {
+    border-color: var(--ds-accent-default);
+    background: var(--ds-accent-soft);
+  }
+
+  .ds-list-row__media {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--ds-list-row-media);
+    height: var(--ds-list-row-media);
+    background: var(--ds-bg-elevated);
+  }
+
+  .ds-list-row__head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--ds-space-1-5);
+    min-width: 0;
+  }
+
+  .ds-list-row__head > .ds-list-row__title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .ds-list-row__body {
@@ -2238,9 +2317,14 @@
   }
 
   .ds-list-row__meta {
+    min-width: 0;
+    overflow: hidden;
     color: var(--ds-ink-muted);
+    font-family: var(--ds-font-ui);
     font-size: var(--ds-text-meta);
     line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .ds-list-row__trail {
@@ -3314,6 +3398,300 @@
     display: inline-flex;
     align-items: center;
     gap: var(--ds-space-2);
+  }
+
+  /* ---------------------------------------------------------------------------
+     v2.5 정보 표시: 상태 띠 · 보조 설명 · 선택 타일 · 인스펙터
+     --------------------------------------------------------------------------- */
+
+  /* C1: 상태 띠 — 창 몸통 첫 줄. 왼쪽 상태 배지 묶음, 오른쪽 끝 칸(재화 · 짧은 행동 2개까지).
+     넘치면 배지가 먼저 줄을 바꾸고, 끝 칸은 한 덩어리로 다음 줄 오른쪽에 붙는다. */
+  .ds-status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ds-space-1-5);
+    min-width: 0;
+    min-height: var(--ds-status-bar-h);
+    color: var(--ds-ink-secondary);
+    font-family: var(--ds-font-ui);
+    font-size: var(--ds-text-meta);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ds-status-bar__end {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--ds-space-1-5);
+    min-width: 0;
+    margin-inline-start: auto;
+  }
+
+  /* C5: 보조 설명 한 줄 — 메타 크기 · 흐린 글자. 두 줄을 넘기면 data-clamp="2"로 자르고 title에 전문을 둔다. */
+  .ds-hint {
+    margin: 0;
+    color: var(--ds-ink-muted);
+    font-family: var(--ds-font-ui);
+    font-size: var(--ds-text-meta);
+    font-weight: var(--ds-weight-regular);
+    line-height: var(--ds-leading-meta);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  .ds-hint[data-clamp="2"] {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  /* C3: 선택 타일 — 누르는 카드. 머리(그림 · 배지) / 몸(이름 · 보조 줄) / 바닥(값 · 수량). 높이 고정으로 격자를 맞춘다. */
+  .ds-tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: stretch;
+    gap: var(--ds-space-1-5);
+    box-sizing: border-box;
+    width: 100%;
+    height: var(--ds-tile-h);
+    min-width: 0;
+    margin: 0;
+    padding: var(--ds-space-2) var(--ds-space-3);
+    overflow: hidden;
+    border: 1px solid var(--ds-border-subtle);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ds-ink-primary);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition:
+      border-color var(--ds-motion-fast) var(--ds-ease-standard),
+      background-color var(--ds-motion-fast) var(--ds-ease-standard);
+  }
+
+  .ds-tile:hover:not(:disabled) {
+    border-color: var(--ds-border-strong);
+    background: var(--ds-bg-elevated);
+  }
+
+  .ds-tile:focus-visible {
+    outline: 2px solid var(--ds-accent-default);
+    outline-offset: 2px;
+  }
+
+  .ds-tile:is([aria-pressed="true"], [aria-selected="true"]),
+  .ds-tile:is([aria-pressed="true"], [aria-selected="true"]):hover:not(:disabled) {
+    border-color: var(--ds-accent-default);
+    background: var(--ds-accent-soft);
+    box-shadow: inset 0 0 0 1px var(--ds-accent-default);
+  }
+
+  /* 고른 채로 막힌 타일(예: 이미 담은 돌)은 흐리게 하지 않는다. */
+  .ds-tile:disabled {
+    cursor: not-allowed;
+  }
+
+  .ds-tile:disabled:not([aria-pressed="true"], [aria-selected="true"]) {
+    opacity: 0.5;
+  }
+
+  .ds-tile__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--ds-space-1-5);
+    flex: none;
+    height: var(--ds-tile-media);
+    min-width: 0;
+  }
+
+  .ds-tile__media {
+    display: grid;
+    place-items: center;
+    flex: none;
+    box-sizing: border-box;
+    width: var(--ds-tile-media);
+    height: var(--ds-tile-media);
+    border: 1px solid var(--ds-border-subtle);
+    background: transparent;
+  }
+
+  .ds-tile__badges {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--ds-space-1);
+    min-width: 0;
+  }
+
+  .ds-tile__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-0-5);
+    flex: none;
+    min-width: 0;
+  }
+
+  .ds-tile__title {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: baseline;
+    gap: var(--ds-space-1);
+    min-width: 0;
+  }
+
+  .ds-tile__name {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ds-ink-primary);
+    font-family: var(--ds-font-ui);
+    font-size: var(--ds-text-body);
+    font-weight: var(--ds-weight-semibold);
+    line-height: var(--ds-leading-title);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ds-tile__sub {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ds-ink-muted);
+    font-family: var(--ds-font-ui);
+    font-size: var(--ds-text-meta);
+    line-height: var(--ds-leading-meta);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ds-tile__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-1);
+    min-width: 0;
+    margin-top: auto;
+    padding-top: var(--ds-space-1-5);
+    border-top: 1px solid var(--ds-border-subtle);
+    font-family: var(--ds-font-ui);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ds-tile__value {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ds-ink-secondary);
+    font-size: var(--ds-text-meta);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ds-tile__value .ds-currency {
+    flex-wrap: nowrap;
+    gap: var(--ds-space-1-5);
+    font-size: var(--ds-text-meta);
+  }
+
+  .ds-tile__value .ds-currency__unit > b {
+    font-size: var(--ds-text-label);
+  }
+
+  .ds-tile__count {
+    flex: none;
+    margin-inline-start: auto;
+    color: var(--ds-ink-primary);
+    font-size: var(--ds-text-label);
+    font-weight: var(--ds-weight-bold);
+    white-space: nowrap;
+  }
+
+  .ds-tile__count b {
+    font-weight: inherit;
+  }
+
+  /* C2: 인스펙터 — 고른 것의 상세. 그림 + 머리(이름 · 메타) / 본문 / 바닥 행동 칸(수량 결합 · 주 버튼 하나).
+     표면은 감싼 쪽이 정한다(data-surface="parchment" 등). 비었을 때는 --empty + .ds-empty. */
+  .ds-inspector {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-3);
+    box-sizing: border-box;
+    min-width: 0;
+    padding: var(--ds-space-4);
+  }
+
+  .ds-inspector--empty {
+    align-items: flex-start;
+    gap: var(--ds-space-1);
+  }
+
+  .ds-inspector__top {
+    display: grid;
+    grid-template-columns: var(--ds-inspector-media) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--ds-space-3);
+    min-width: 0;
+  }
+
+  .ds-inspector__media {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: var(--ds-inspector-media);
+    height: var(--ds-inspector-media);
+    padding: var(--ds-space-0-5);
+    border: 1px solid var(--ds-border-strong);
+    background: color-mix(in srgb, var(--ds-ink-primary) 8%, transparent);
+  }
+
+  .ds-inspector__head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-1);
+    min-width: 0;
+  }
+
+  .ds-inspector__title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--ds-space-1-5);
+    min-width: 0;
+    margin: 0;
+  }
+
+  .ds-inspector__name {
+    min-width: 0;
+    color: var(--ds-ink-primary);
+    font-family: var(--ds-font-ui);
+    font-size: var(--ds-text-panel);
+    font-weight: var(--ds-weight-bold);
+    line-height: var(--ds-leading-title);
+  }
+
+  .ds-inspector__meta {
+    color: var(--ds-ink-muted);
+    font-family: var(--ds-font-ui);
+    font-size: var(--ds-text-meta);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ds-inspector__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ds-space-2);
+    min-width: 0;
+    margin-top: auto;
   }
 
   .ds-scroll {

@@ -2,7 +2,7 @@
 // [상태 띠] → [왼쪽: 평상 552×212 + 찻상 · 평상 차림 패널 | 오른쪽: 요청함 588×214 + 손님/흔적/펼친 쪽지 패널] → [아래: 방명록 · 인연 · 일지]
 // 요청함은 제공 원본에서 최종 표시 크기로 추출한 그림을 1배로 쓴다. 종이의 기울기는 원본에 포함되어 있다.
 // 화면 글자는 페이퍼로지, 펼친 쪽지 본문은 발신인별 손글씨.
-import {dsBadge, dsIcon, dsStatusChip, escapeHTML as h, formatDuration} from './shared.js';
+import {dsBadge, dsIcon, dsStatusBar, dsStatusChip, escapeHTML as h, formatDuration} from './shared.js';
 import {dsButton, dsQtyAction} from './ds/primitives.js';
 import {handwritingAttr} from './handwriting-map.js';
 import {
@@ -149,10 +149,8 @@ function statusBar(view) {
     : guest ? `${josa(guest.unmet ? '손님' : guest.person,'이','가')} 평상에 들렀어.`
     : view.notes.some(n=>n.canGive) ? '가방에서 넣을 수 있는 부탁이 있어.'
     : '평상은 지금 조용해.';
-  return `<div class="yard-status yard-pet-status gate-status">
-    <span class="gate-lead"><i class="gate-lead-dot" aria-hidden="true"></i><span>${h(lead)}</span></span>
-    ${view.frequency==='끔' ? chip('방문 끔') : ''}
-  </div>`;
+  return dsStatusBar({className:'yard-status yard-pet-status gate-status',
+    start:`<span class="gate-lead"><i class="gate-lead-dot" aria-hidden="true"></i><span>${h(lead)}</span></span>${view.frequency==='끔' ? chip('방문 끔') : ''}`});
 }
 
 // ------------------------------------------------------------------ 왼쪽 위: 평상 장면

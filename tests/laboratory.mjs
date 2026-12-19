@@ -135,7 +135,7 @@ test('independent completion vacates workbench slots immediately, unlocks each r
   assert.equal(labBenches(s).filter(row=>row.project).length,0,'all completed benches clear without crafting');
   for(const id of ids)assert.ok(labResearched(s,id));
   const emptyView=backyardWindowView(s,{tab:'lab',laboratory:{bench:'medicine',mode:'craft'}});
-  assert.match(emptyView,/작업대 현황 <span class="ds-badge ds-badge--status yard-chip" data-tone="neutral">0 \/ 3칸<\/span>/);
+  assert.match(emptyView,/<div class="ds-section-head"><h3 class="ds-section-head__title">작업대 현황<\/h3><span class="ds-badge ds-badge--status yard-chip" data-tone="neutral">0 \/ 3칸<\/span>/);
   assert.doesNotMatch(emptyView,/연구 완료!/);
   assert.equal((emptyView.match(/class="kx-stove-card lab-bench-card is-empty/gu) || []).length,3);
   startResearch(s,'lab.orban-spear');
@@ -236,11 +236,11 @@ test('laboratory tab shares the kitchen unified layout: 3-bench strip, parchment
     assert.match(html,/class="kx-stove-strip lab-bench-strip"/);
     assert.equal((html.match(/class="kx-stove-card lab-bench-card/gu) || []).length,3,'all three benches appear below the map');
     assert.match(html,/class="kx-meal-bar lab-helper-bar/);
-    assert.match(html,/class="yard-bench kx-hero lab-hero"/);
+    assert.match(html,/class="yard-bench ds-inspector kx-hero lab-hero"/);
     assert.match(html,/class="yard-pet-subpanel kx-subpanel lab-subpanel"/);
     assert.match(html,/class="yard-seg"/);
-    assert.match(html,/class="kx-list lab-list"/);
-    assert.ok(html.indexOf('class="yard-bench kx-hero lab-hero"')<html.indexOf('class="yard-pet-subpanel kx-subpanel lab-subpanel"'),'parchment hero sits above the subpanel like kitchen');
+    assert.match(html,/class="ds-list ds-list--boxed kx-list lab-list"/);
+    assert.ok(html.indexOf('class="yard-bench ds-inspector kx-hero lab-hero"')<html.indexOf('class="yard-pet-subpanel kx-subpanel lab-subpanel"'),'parchment hero sits above the subpanel like kitchen');
     for (const m of html.matchAll(/<img class="lab-px x(\d+)" src="([^"]+)" width="(\d+)" height="(\d+)"/gu)) {
       const size=Number(m[1]);
       assert.equal(size,Number(m[3]));

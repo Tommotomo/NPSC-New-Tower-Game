@@ -132,7 +132,7 @@ test('shop and bag project the same actual coin and quantity counters while unit
   }
   assert.ok(bag().includes(gameNumber('bag:kinds',1)));
   assert.ok(bag().includes(gameNumber('bag:total',2)));
-  const prices=shop().match(/class="kit-price">[\s\S]*?(?=<button|<\/div>)/g);
+  const prices=shop().match(/class="ds-tile__value kit-price">[\s\S]*?(?=<span class="ds-tile__count")/g);
   assert.equal(prices.length,fieldView(state).shop.length);
   assert.ok(prices.every(markup=>!markup.includes('data-game-number')));
   move(state,'hall');

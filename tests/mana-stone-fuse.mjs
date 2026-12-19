@@ -88,7 +88,7 @@ test('마력석 합성: 수수료가 모자라거나 마석상이 없는 곳에�
 test('마력석 합성: 던전 상시상점 선반에 합성대 칸이 있고, 고르면 가진 돌과 합성대가 펼쳐진다', () => {
   const s = atEntrance({[CLEAR('strength')]:2, [CLEAR('vitality')]:1, [DIM('agility')]:4});
   const shelf = fieldKitPanel(s, 'shop', {shopId:'dungeon'});
-  assert.match(shelf, /class="kit-shop-tile kit-item kit-fuse-tile" data-act="kit-shop-item" data-id="stone-fuse"/u);
+  assert.match(shelf, /class="ds-tile kit-shop-tile kit-fuse-tile" data-act="kit-shop-item" data-id="stone-fuse"/u);
   assert.ok(!shelf.includes('kit-fuse-head'), '합성대를 고르기 전에는 가진 돌을 펼치지 않는다');
   const tray = [CLEAR('strength'), CLEAR('strength'), CLEAR('vitality')];
   const open = fieldKitPanel(s, 'shop', {shopId:'dungeon', selectedShopItem:'stone-fuse', fuseTray:tray});

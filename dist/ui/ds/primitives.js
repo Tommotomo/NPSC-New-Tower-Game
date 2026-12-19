@@ -472,19 +472,29 @@ export function dsCard({
 
 export function dsListRow({
   leadingHTML = '',
+  mediaHTML = '',
   title = '',
+  titleExtraHTML = '',
   meta = '',
   trailingHTML = '',
   interactive = false,
+  selected = false,
+  boxed = false,
   className = '',
   attrs = '',
 } = {}) {
-  const cls = joinClasses('ds-list-row', interactive ? 'ds-list-row--interactive' : '', className);
-  return `<li class="${h(cls)}"${attrs ? ' ' + attrs : ''}>` +
-    leadingHTML +
-    `<div class="ds-list-row__body"><span class="ds-list-row__title">${h(title)}</span>${meta ? `<span class="ds-list-row__meta">${h(meta)}</span>` : ''}</div>` +
-    (trailingHTML ? `<div class="ds-list-row__trail">${trailingHTML}</div>` : '') +
-    '</li>';
+  const cls = joinClasses('ds-list-row', interactive ? 'ds-list-row--interactive' : '', boxed ? 'ds-list-row--boxed' : '', className);
+  const media = mediaHTML ? `<span class="ds-list-row__media">${mediaHTML}</span>` : '';
+  const titleHTML = `<span class="ds-list-row__title">${h(title)}</span>`;
+  const body = `<span class="ds-list-row__body">${titleExtraHTML ? `<span class="ds-list-row__head">${titleHTML}${titleExtraHTML}</span>` : titleHTML}${meta ? `<span class="ds-list-row__meta">${h(meta)}</span>` : ''}</span>`;
+  const trail = trailingHTML ? `<span class="ds-list-row__trail">${trailingHTML}</span>` : '';
+  const extra = attrs ? ' ' + attrs : '';
+  // v2.5 C4: 행 전체가 단추일 때는 <li> 안에 <button>을 두어 키보드 · 선택 상태(aria-pressed)를 갖게 한다.
+  if (interactive) {
+    return `<li class="ds-list-item"><button type="button" class="${h(cls)}" aria-pressed="${selected ? 'true' : 'false'}"${extra}>` +
+      leadingHTML + media + body + trail + '</button></li>';
+  }
+  return `<li class="${h(cls)}"${extra}>` + leadingHTML + media + body + trail + '</li>';
 }
 
 export function dsModal({
@@ -1369,6 +1379,68 @@ export function dsTable({caption = '', columns = [], rows = [], className = '', 
     return `<td${isNum ? ' class="is-num"' : ''}>${html}</td>`;
   }).join('')}</tr>`).join('');
   return `<div class="ds-table-wrap"><table class="${h(cls)}"${caption ? ` aria-label="${h(caption)}"` : ''}${attrs ? ' ' + attrs : ''}><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+// v2.5 C1: 상태 띠. start = 왼쪽 상태 배지 HTML, end = 오른쪽 끝 칸(재화 · 짧은 행동 2개까지) HTML.
+export function dsStatusBar({start = '', end = '', label = '', className = ''} = {}) {
+  const cls = joinClasses('ds-status-bar', className);
+  const role = label ? ` role="group" aria-label="${h(label)}"` : '';
+  return `<div class="${h(cls)}"${role}>${start}${end ? `<div class="ds-status-bar__end">${end}</div>` : ''}</div>`;
+}
+
+// v2.5 C5: 보조 설명 한 줄. clamp=true면 두 줄에서 자르고 title에 전문을 둔다.
+export function dsHint(text = '', {tag = 'p', clamp = false, className = ''} = {}) {
+  const safeTag = ['p', 'span', 'small', 'div'].includes(tag) ? tag : 'p';
+  const cls = joinClasses('ds-hint', className);
+  const clampAttrs = clamp ? ` data-clamp="2" title="${h(text)}"` : '';
+  return `<${safeTag} class="${h(cls)}"${clampAttrs}>${h(text)}</${safeTag}>`;
+}
+
+// v2.5 C3: 선택 타일. mediaHTML · badgesHTML · valueHTML · countHTML은 이미 안전한 HTML, name · sub는 글자.
+export function dsTile({
+  mediaHTML = '',
+  badgesHTML = '',
+  name = '',
+  nameHTML = '',
+  sub = '',
+  valueHTML = '',
+  countHTML = '',
+  selected = false,
+  disabled = false,
+  className = '',
+  attrs = '',
+} = {}) {
+  const cls = joinClasses('ds-tile', className);
+  const foot = valueHTML || countHTML
+    ? `<span class="ds-tile__foot">${valueHTML ? `<span class="ds-tile__value">${valueHTML}</span>` : ''}${countHTML ? `<span class="ds-tile__count">${countHTML}</span>` : ''}</span>`
+    : '';
+  return `<button type="button" class="${h(cls)}" aria-pressed="${selected ? 'true' : 'false'}"${disabled ? ' disabled' : ''}${attrs ? ' ' + attrs : ''}>` +
+    `<span class="ds-tile__head"><span class="ds-tile__media">${mediaHTML}</span>${badgesHTML ? `<span class="ds-tile__badges">${badgesHTML}</span>` : ''}</span>` +
+    `<span class="ds-tile__body"><span class="ds-tile__title">${nameHTML || `<span class="ds-tile__name">${h(name)}</span>`}</span>${sub ? `<span class="ds-tile__sub">${h(sub)}</span>` : ''}</span>` +
+    foot + '</button>';
+}
+
+// v2.5 C2: 인스펙터. 비었으면 emptyText만 받아 .ds-empty를 넣는다.
+export function dsInspector({
+  mediaHTML = '',
+  name = '',
+  titleExtraHTML = '',
+  meta = '',
+  bodyHTML = '',
+  footHTML = '',
+  emptyText = '',
+  label = '',
+  className = '',
+  attrs = '',
+} = {}) {
+  const aria = label ? ` aria-label="${h(label)}"` : '';
+  const extra = attrs ? ' ' + attrs : '';
+  if (emptyText) {
+    return `<section class="${h(joinClasses('ds-inspector ds-inspector--empty', className))}"${aria}${extra}><p class="ds-empty ds-empty--compact">${h(emptyText)}</p></section>`;
+  }
+  const head = `<div class="ds-inspector__head"><div class="ds-inspector__title"><strong class="ds-inspector__name">${h(name)}</strong>${titleExtraHTML}</div>${meta ? `<span class="ds-inspector__meta">${h(meta)}</span>` : ''}</div>`;
+  const top = mediaHTML ? `<div class="ds-inspector__top"><div class="ds-inspector__media">${mediaHTML}</div>${head}</div>` : head;
+  return `<section class="${h(joinClasses('ds-inspector', className))}"${aria}${extra}>${top}${bodyHTML}${footHTML ? `<div class="ds-inspector__foot">${footHTML}</div>` : ''}</section>`;
 }
 
 export function dsSectionHead({kicker = '', title = '', meta = '', badgeHTML = '', trailHTML = '', tag = 'h3', className = ''} = {}) {

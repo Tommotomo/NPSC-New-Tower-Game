@@ -206,7 +206,7 @@ test('shop, field bag, and status notebook render compact split shop, continuous
   assert.match(shopAll, /kit-shop-inspector/);
   assert.doesNotMatch(shopAll, /kit-cat-groups/);
   assert.doesNotMatch(shopAll, /kit-cat-banner/);
-  assert.equal((shopAll.match(/class="kit-shop-tile kit-item/g) || []).length, 8);
+  assert.equal((shopAll.match(/class="ds-tile kit-shop-tile[" ]/g) || []).length, 8);
   assert.match(shopAll, /<h4>탁본 두루마리<\/h4>/);
   assert.match(shopAll, /조사·기록용/);
 
@@ -214,7 +214,7 @@ test('shop, field bag, and status notebook render compact split shop, continuous
   assert.match(shopTools, /세공 망치/);
   assert.match(shopTools, /신호 방울/);
   assert.doesNotMatch(shopTools, /data-id="item\.field\.ore"/);
-  assert.equal((shopTools.match(/class="kit-shop-tile kit-item/g) || []).length, 2);
+  assert.equal((shopTools.match(/class="ds-tile kit-shop-tile[" ]/g) || []).length, 2);
   assert.match(shopTools, /data-act="kit-shop-item" data-id="item\.field\.hammer"[^>]*aria-pressed="true"/);
   assert.match(shopTools, /<h4>세공 망치<\/h4>/);
   assert.match(shopTools, /공예·수리/);

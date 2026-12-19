@@ -47,13 +47,13 @@ test('field and notebook render at most forty items, search the entire inventory
   html=fieldKitPanel(state,'bag',{search:selected.name});assert.equal(count(html,/class="kit-inventory-row"/g),1);assert.ok(html.includes(selected.name));
   html=renderStatusNotebook(state,'bag',{activeOnly:true});assert.equal(count(html,/class="sb-bag-slot"/g),40);
   stepItemPage('notebook-bag',1);html=renderStatusNotebook(state,'bag',{activeOnly:true});assert.match(html,/41–60 \/ 60/);
-  html=fieldKitPanel(state,'shop',{shopId:'general',tradeMode:'sell'});assert.equal(count(html,/class="kit-shop-tile kit-item/g),40);
+  html=fieldKitPanel(state,'shop',{shopId:'general',tradeMode:'sell'});assert.equal(count(html,/class="ds-tile kit-shop-tile[" ]/g),40);
   stepItemPage('field-sell',1);
   let model=fieldView(state);const offer=model.sellOffers[45];
   html=fieldKitPanel(state,'shop',{shopId:'general',tradeMode:'sell',selectedShopItem:offer.id});assert.match(html,/41–60 \/ 60/);
   performFieldAction(state,{type:'town-sell',id:offer.id,shopId:'general',shopPlace:model.shopPlace,tradeDay:model.tradeDay,expectedRevision:model.revision});
   html=fieldKitPanel(state,'shop',{shopId:'general',tradeMode:'sell',selectedShopItem:offer.id});
-  assert.match(html,/41–60 \/ 60/);assert.equal(count(html,/class="kit-shop-tile kit-item/g),20);
+  assert.match(html,/41–60 \/ 60/);assert.equal(count(html,/class="ds-tile kit-shop-tile[" ]/g),20);
 });
 
 test('pagination renders prev, at most 5 page numbers with ellipsis, direct jump, and next',()=>{

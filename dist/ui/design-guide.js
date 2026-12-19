@@ -25,8 +25,10 @@ import {
   dsEmpty,
   dsEntity,
   dsField,
+  dsHint,
   dsIcon,
   dsKbd,
+  dsInspector,
   dsKv,
   dsListRow,
   dsMenu,
@@ -43,12 +45,14 @@ import {
   dsSetActiveTab,
   dsSigil,
   dsSkeleton,
+  dsStatusBar,
   dsStepper,
   dsSwitch,
   dsTable,
   dsTabs,
   dsTabsKeydown,
   dsThumb,
+  dsTile,
   dsToast,
   dsToggleDropdown,
   escapeHTML as h,
@@ -229,7 +233,7 @@ function renderOverviewSection() {
       <p class="guide-sec-desc">
         LINE Design System(LDSM)의 <strong>2단 계층 구조 · 광학 아이콘 규격</strong>과
         Gmarket Design System(GDS)의 <strong>3계층 토큰 · 정보 표현 경계 · Do/Don't</strong> 원칙을
-        순수 Vanilla ES Modules + CSS 아키텍처로 구현한 <strong>v2.4 리빙 가이드</strong>입니다.
+        순수 Vanilla ES Modules + CSS 아키텍처로 구현한 <strong>v2.5 리빙 가이드</strong>입니다.
         상단 툴바에서 <strong>7종 포인트 컬러</strong>와 <strong>다크 크롬 / 양피지 표면</strong>을 실시간으로 전환하며 모든 공통 프리미티브를 직접 점검할 수 있습니다.
       </p>
     </header>
@@ -283,7 +287,7 @@ function renderOverviewSection() {
           </tr>
           <tr>
             <td><strong>Tier 2B · Domain</strong></td>
-            <td>전역 셸·장면·전투·지도·수첩·보급·뒤뜰·길드·은행·소식/안내·음악 (v2.4 전 화면 완료)</td>
+            <td>전역 셸·장면·전투·지도·수첩·보급·뒤뜰·길드·은행·소식/안내·음악 (v2.4 전 화면 완료 · v2.5 레이아웃 · 정보 표시 채택 중)</td>
             <td><code class="guide-code-inline">dist/ui/*.css</code> · <code class="guide-code-inline">dist/ui/*.js</code></td>
             <td><code class="guide-code-inline">tests/design-system-audit.mjs</code> Zero-Lock 상시 검증 (인라인 UI SVG 0 · 비표준 탭 0 · 그림자 별칭 0 · 중괄호 균형)</td>
           </tr>
@@ -340,7 +344,13 @@ function renderOverviewSection() {
             <td><strong>v2.4 · 독립 감사 후속</strong></td>
             <td>양피지·다홍 대비 재보정, 프리미티브 결함, 메뉴·탭 접근성, 레거시 감축, 화면 이관, 모션·인터렉션</td>
             <td><code class="guide-code-inline">--ds-border-control</code> · <code class="guide-code-inline">dsBindMenus</code> · <code class="guide-code-inline">dsOpenDialog</code> · <code class="guide-code-inline">data-ds-tabs-slide</code> · <code class="guide-code-inline">normalizeCurrencyText</code></td>
-            <td>${dsBadge({variant: 'status', tone: 'accent', label: '최신 v2.4', icon: 'spark'})}</td>
+            <td>${dsBadge({variant: 'status', tone: 'success', label: '잠금됨', icon: 'lock'})}</td>
+          </tr>
+          <tr>
+            <td><strong>v2.5 · 레이아웃 · 정보 표시</strong></td>
+            <td>창 해부 · 좌우 분할 · 기준점 허용 목록, 상태 띠 · 선택 타일 · 행 단추 · 인스펙터 · 보조 설명 · 머리줄 채택</td>
+            <td><code class="guide-code-inline">[data-ds-window]</code> · <code class="guide-code-inline">[data-ds-split]</code> · <code class="guide-code-inline">.ds-status-bar</code> · <code class="guide-code-inline">.ds-tile</code> · <code class="guide-code-inline">.ds-inspector</code> · <code class="guide-code-inline">.ds-list-row--interactive</code> · <code class="guide-code-inline">.ds-hint</code> · <code class="guide-code-inline">--ds-space-0-5/1-5</code></td>
+            <td>${dsBadge({variant: 'status', tone: 'accent', label: '최신 v2.5', icon: 'spark'})}</td>
           </tr>
         </tbody>
       </table>
@@ -442,8 +452,9 @@ function renderFoundationSection() {
     `<tr><td><strong>${h(role)}</strong><br><code class="guide-code-inline">${h(family)}</code></td><td class="ds-num">${h(spec)}</td><td><span style="${style}">${h(sample)}</span></td></tr>`
   ).join('');
 
-  const spacingHTML = [1, 2, 3, 4, 5, 6, 7, 8].map(n => {
-    const px = n * 4;
+  // v2.5: 반 칸 단계 0-5(2px) · 1-5(6px)는 배지 안쪽 · 촘촘한 묶음 간격 전용.
+  const spacingHTML = ['0-5', 1, '1-5', 2, 3, 4, 5, 6, 7, 8].map(n => {
+    const px = typeof n === 'number' ? n * 4 : Number(String(n).replace('-', '.')) * 4;
     return `<div class="guide-space-row"><code class="guide-code-inline">--ds-space-${n}</code><span class="ds-num">${px}px</span><div class="guide-space-bar" style="--bar-w:${px * 4}px"></div></div>`;
   }).join('');
 
@@ -480,7 +491,7 @@ function renderFoundationSection() {
       </div>
       <div class="guide-stack">
         <div>
-          <h3 class="guide-subhead">4px 기반 간격 스케일 (--ds-space-1 ~ 8)</h3>
+          <h3 class="guide-subhead">4px 기반 간격 스케일 (--ds-space-0-5 ~ 8)</h3>
           <div class="ds-card" style="margin-top:8px"><div class="guide-space-list">${spacingHTML}</div></div>
         </div>
         <div>
@@ -1493,6 +1504,43 @@ function renderOverlaysFormsSection() {
                 ['16일차', '원정 출금', '−250동', '2,235동'],
               ],
             })}
+          </div>
+        </div>
+
+        <div class="ds-card guide-info-demo">
+          ${dsSectionHead({kicker: 'v2.5 · 정보 표시', title: '상태 띠 · 선택 타일 · 행 단추 · 인스펙터 · 보조 설명'})}
+          <div class="ds-card__body guide-stack" style="gap:16px">
+            ${dsStatusBar({
+              start: dsBadge({variant: 'status', tone: 'neutral', label: '화덕 1 / 2'}) + dsBadge({variant: 'status', tone: 'accent', label: '완료 1'}),
+              end: renderMoney(1250, {all: true}) + dsButtonGroup({layout: 'hug', size: 'xs', buttons: [{label: '모두 꺼내기', variant: 'secondary'}]}),
+            })}
+            ${dsHint('상태 띠: 왼쪽 상태 배지, 오른쪽 끝 칸(재화 · 짧은 행동 2개까지). 넘치면 끝 칸이 한 덩어리로 다음 줄 오른쪽에 붙는다.')}
+            <div data-ds-split="list-detail" class="guide-info-split">
+              <div data-ds-split-part="main">
+                <div class="guide-tile-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:var(--ds-space-1-5)">
+                  ${dsTile({mediaHTML: dsIcon('flame', {size: 'lg'}), name: '작은 체력 포션', sub: '물약 · 비약', valueHTML: renderMoney(3), countHTML: '×<b>2</b>', selected: true})}
+                  ${dsTile({mediaHTML: dsIcon('book', {size: 'lg'}), badgesHTML: dsBadge({variant: 'status', tone: 'info', label: '입고'}), name: '귀환 두루마리', sub: '도구 · 이동', valueHTML: renderMoney(40), countHTML: '×<b>0</b>'})}
+                  ${dsTile({mediaHTML: dsIcon('diamond', {size: 'lg'}), name: '맑은 마력석', sub: '판매 불가', valueHTML: '판매 불가', countHTML: '×<b>1</b>', disabled: true})}
+                </div>
+                <ul class="ds-list ds-list--boxed" style="margin-top:var(--ds-space-3)">
+                  ${dsListRow({interactive: true, boxed: true, selected: true, mediaHTML: dsIcon('leaf', {size: 'lg'}), title: '원정 비상식', titleExtraHTML: dsBadge({variant: 'status', tone: 'neutral', label: '간식'}), meta: 'HP 8 · 마나 1칸 회복 · 30분', trailingHTML: dsBadge({variant: 'status', tone: 'success', label: '조리 가능'})})}
+                  ${dsListRow({interactive: true, boxed: true, mediaHTML: dsIcon('cup', {size: 'lg'}), title: '향기로운 원정 차 세트', titleExtraHTML: dsBadge({variant: 'status', tone: 'neutral', label: '차'}), meta: '마나 1칸 회복 + 집중(+1) · 20분', trailingHTML: dsBadge({variant: 'status', tone: 'neutral', label: '재료 부족'})})}
+                </ul>
+              </div>
+              <div data-ds-split-part="aside">
+                <div class="ds-card--parchment" data-surface="parchment">
+                  ${dsInspector({
+                    mediaHTML: dsIcon('flame', {size: 'xl'}),
+                    name: '작은 체력 포션',
+                    titleExtraHTML: dsBadge({variant: 'status', tone: 'neutral', label: '물약'}),
+                    meta: '보유 2 · 재고 8',
+                    bodyHTML: dsHint('HP를 30 회복한다. 전투 중에도 쓸 수 있다.'),
+                    footHTML: dsQtyAction({size: 'sm', stepper: {id: 'guide-inspector-qty', value: 1, min: 1, max: 8, label: '살 개수'}, button: {label: '사기'}}),
+                    label: '작은 체력 포션 상세',
+                  })}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 

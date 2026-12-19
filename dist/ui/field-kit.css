@@ -283,7 +283,7 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
 .field-kit .kit-settle > span { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .field-kit .kit-settle small { flex: none; font: 700 10.5px/1.4 var(--field-type); color: var(--ink-muted, var(--field-muted)); }
 .field-kit .kit-settle strong { font: 750 11.5px/1.4 var(--field-type); color: var(--ink-primary, var(--field-ink)); }
-.field-kit .kit-hint { margin: 0; font: 550 var(--ui-type-meta)/1.45 var(--field-type); color: var(--ink-muted, var(--field-muted)); }
+/* v2.5: 보조 설명(.kit-hint)은 DS .ds-hint로 옮겼다. */
 
 /* ============================================================================
    TAB 1: QUESTS — PROPOSAL A (Always-visible full card, clean uniform border)
@@ -514,83 +514,8 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
   overflow-y: auto;
   padding-inline-end: 2px;
 }
-.field-kit .kit-shop-tile {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 6px;
-  width: 100%;
-  min-width: 0;
-  padding: 8px;
-  text-align: left;
-  border: 1px solid var(--border-strong, var(--field-line));
-  border-radius: 0;
-  background: var(--bg-input, var(--console-well));
-  color: var(--ink-primary, var(--field-ink));
-  cursor: pointer;
-  transition: border-color 110ms ease, background-color 110ms ease;
-}
-.field-kit .kit-shop-tile:hover {
-  background: var(--bg-elevated, var(--field-faint));
-}
-.field-kit .kit-shop-tile:focus-visible {
-  outline: 2px solid var(--kit-act-bd);
-  outline-offset: -2px;
-}
-.field-kit .kit-shop-tile.is-selected,
-.field-kit .kit-shop-tile[aria-pressed="true"] {
-  background: var(--kit-act-soft);
-  border-color: var(--kit-act-bd);
-  box-shadow: inset 0 0 0 1px var(--kit-act-bd);
-}
-.field-kit .kit-tile-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; width: 100%; min-width: 0; }
-.field-kit .kit-tile-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; min-width: 0; }
-.field-kit .kit-tile-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; width: 100%; }
-.field-kit .kit-tile-title { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 4px; min-width: 0; width: 100%; }
-.field-kit .kit-tile-sub { font-size: 11px; line-height: 1.35; color: var(--ink-muted, var(--field-muted)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.field-kit .kit-tile-ico {
-  width: 38px;
-  height: 38px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  background: var(--bg-elevated, var(--field-panel));
-  border: 1px solid var(--border-hair, var(--field-line));
-}
+/* v2.5: 상점 타일 틀(머리 · 몸 · 바닥 · 선택 · 높이)은 DS .ds-tile이 맡는다. 그림 크기만 남긴다. */
 .field-kit .kit-tile-art { width: 32px; height: 32px; }
-.field-kit .kit-tile-name {
-  font: 750 11.5px/1.3 var(--field-type);
-  color: var(--ink-primary, var(--field-ink));
-  min-width: 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.field-kit .kit-tile-bottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  min-width: 0;
-  padding-top: 5px;
-  border-top: 1px solid var(--border-hair, var(--field-line));
-}
-.field-kit .kit-shop-tile .kit-price { font-size: 11px; min-width: 0; white-space: nowrap; }
-.field-kit .kit-shop-tile .kit-price.is-blocked { color: var(--ink-muted, var(--field-muted)); font-weight: 700; }
-.field-kit .kit-shop-tile .kit-price .tower-money { flex-wrap: nowrap; gap: 6px; }
-.field-kit .kit-shop-tile .kit-price .money-part { gap: 3px; font-size: 11px; }
-.field-kit .kit-shop-tile .kit-price .money-name { font-size: 10.5px; font-weight: 600; }
-.field-kit .kit-tile-meta { display: inline-flex; align-items: center; gap: 3px; flex: none; margin-inline-start: auto; }
-.field-kit .kit-tile-daily {
-  padding: 1px 4px;
-  background: var(--sub-soft, var(--console-selected));
-  border: 1px solid var(--sub-border, var(--field-accent));
-  color: var(--sub, var(--console-accent-text));
-  font-size: 9.5px;
-  font-weight: 800;
-  line-height: 1.3;
-}
 .field-kit .kit-tile-own { font-size: 10px; color: var(--ink-muted, var(--field-muted)); white-space: nowrap; }
 .field-kit .kit-tile-own b { color: var(--ink-secondary, var(--field-ink)); font-weight: 800; }
 
@@ -679,7 +604,7 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
 }
 .field-kit .kit-shop-inspector .mago-cost { font-size: 11px; color: var(--ink-secondary, var(--console-secondary)); min-width: 0; }
 .field-kit .kit-shop-inspector .mago-method .kit-action:not(.ds-btn) { min-height: 27px !important; padding: 3px 9px !important; font-size: 11px !important; }
-.field-kit .kit-shop-inspector .mago-method .kit-hint { grid-column: 1 / -1; margin: 0; font-size: 10.5px; }
+.field-kit .kit-shop-inspector .mago-method .ds-hint { grid-column: 1 / -1; }
 
 /* ============================================================================
    TAB 3: BAG — Fixed 46x46px 4-col grid + clean uniform right inspector
@@ -1136,8 +1061,6 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
 .field-kit .kit-fuse-head > span { color: var(--ink-muted, var(--field-muted)); }
 .field-kit .kit-fuse-head > em { margin-inline-start: auto; font-style: normal; white-space: nowrap; }
 .field-kit .kit-fuse-empty { grid-column: 1 / -1; }
-.field-kit .kit-fuse-stone:disabled { opacity: .5; cursor: default; }
-.field-kit .kit-fuse-stone.is-selected:disabled { opacity: 1; }
 .field-kit .kit-fuse-state { font-size: 11px; color: var(--ink-muted, var(--field-muted)); }
 .field-kit .kit-fuse-state.is-in { color: var(--d3-em, var(--accent, inherit)); font-weight: 700; }
 .field-kit .kit-fuse-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }

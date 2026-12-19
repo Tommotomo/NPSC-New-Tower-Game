@@ -935,13 +935,13 @@ test('v2.4 three-way sync: documented tokens exist, guide speaks v2.4 in Korean,
   // 리빙 가이드: 판 표기 v2.4, 한국어 목차, 표면 전환은 세그먼트, 프리미티브가 받는 이름(description)만 넘긴다
   const html = readFileSync(join(root, 'dist', 'design-system.html'), 'utf8');
   assert.doesNotMatch(html, /v2\.3/u);
-  assert.match(html, /디자인 시스템 v2\.4/u);
+  assert.match(html, /디자인 시스템 v2\.5/u);
   assert.doesNotMatch(html.match(/<nav class="guide-nav"[\s\S]*?<\/nav>/u)[0], /Overview|Foundation|Iconography|Data Representation|Do &amp; Don't/u);
   const guide = readFileSync(join(uiDir, 'design-guide.js'), 'utf8');
   assert.doesNotMatch(guide, /ds(?:Checkbox|Switch)\(\{[^}]*\bhint:/u, 'dsCheckbox/dsSwitch take description, not hint');
   assert.doesNotMatch(guide, /\{value: '[a-z]+', label: '[^']*', hint:/u, 'radio options take description, not hint');
   assert.match(guide, /class="ds-segmented ds-segmented--sm" role="group" aria-label="미리보기 표면"/u);
-  assert.match(guide, /최신 v2\.4/u);
+  assert.match(guide, /최신 v2\.5/u);
   // dsIcon('이름') 문자열은 모두 등록된 LAICON 이름
   const names = new Set(ICON_NAMES);
   const missingIcons = [];
@@ -990,4 +990,57 @@ test('v2.5 layout foundation: window anatomy, stage-aside split, breakpoint allo
   }
   assert.ok(mediaOutside <= 98, `@media widths outside the allowlist must not grow (now ${mediaOutside}, ceiling 98)`);
   assert.ok(containerOutside <= 36, `@container widths outside the allowlist must not grow (now ${containerOutside}, ceiling 36)`);
+});
+
+// v2.5 묶음 B — 정보 표시 잠금
+test('v2.5 info display: status bar, hint, tile, inspector, interactive list row adopted on reference screens', async () => {
+  const comp = stripCssComments(readFileSync(join(dsDir, 'components.css'), 'utf8'));
+  const tokens = readFileSync(join(dsDir, 'tokens.css'), 'utf8');
+  for (const t of ['--ds-space-0-5: 2px', '--ds-space-1-5: 6px', '--ds-status-bar-h: 38px', '--ds-tile-h: 124px', '--ds-tile-media: 38px', '--ds-list-row-media: 44px', '--ds-inspector-media: 78px']) assert.ok(tokens.includes(t), t);
+  assert.match(comp, /\.ds-status-bar \{[^}]*flex-wrap: wrap;[^}]*min-height: var\(--ds-status-bar-h\);/u);
+  assert.match(comp, /\.ds-status-bar__end \{[^}]*margin-inline-start: auto;/u);
+  assert.match(comp, /\.ds-hint \{[^}]*font-size: var\(--ds-text-meta\);/u);
+  assert.match(comp, /\.ds-tile \{[^}]*height: var\(--ds-tile-h\);/u);
+  assert.match(comp, /\.ds-tile:is\(\[aria-pressed="true"\], \[aria-selected="true"\]\)/u);
+  assert.match(comp, /\.ds-inspector__top \{[^}]*grid-template-columns: var\(--ds-inspector-media\) minmax\(0, 1fr\);/u);
+  assert.match(comp, /\.ds-list-row--interactive \{[^}]*width: 100%;/u);
+  assert.match(comp, /\.ds-list-row \{[^}]*border: 0;/u, 'list row must reset native button borders');
+  assert.match(shared.dsStatusBar({start: 'a', end: 'b'}), /^<div class="ds-status-bar">a<div class="ds-status-bar__end">b<\/div><\/div>$/u);
+  assert.match(shared.dsTile({name: '가', selected: true}), /<button type="button" class="ds-tile" aria-pressed="true">/u);
+  assert.match(shared.dsListRow({interactive: true, title: '가'}), /^<li class="ds-list-item"><button type="button" class="ds-list-row ds-list-row--interactive" aria-pressed="false">/u);
+  assert.match(shared.dsInspector({emptyText: '비었다'}), /class="ds-inspector ds-inspector--empty"[\s\S]*class="ds-empty ds-empty--compact"/u);
+  assert.match(shared.dsHint('긴 설명', {clamp: true}), /data-clamp="2" title="긴 설명"/u);
+  // 채택 화면
+  const src = f => readFileSync(join(uiDir, f), 'utf8');
+  for (const f of ['cats.js', 'yard.js', 'kitchen.js', 'laboratory.js', 'ranch.js', 'wardrobe.js', 'yard-gate.js']) {
+    assert.match(src(f), /dsStatusBar\(\{className:'yard-status/u, `${f} status strip uses dsStatusBar`);
+  }
+  for (const f of ['kitchen.js', 'laboratory.js', 'wardrobe.js']) {
+    assert.match(src(f), /class="yard-bench ds-inspector kx-hero/u, `${f} hero uses ds-inspector`);
+    assert.match(src(f), /class="ds-list-row ds-list-row--interactive ds-list-row--boxed kx-row/u, `${f} rows are DS row buttons`);
+  }
+  assert.match(src('field-kit.js'), /class="ds-tile kit-shop-tile"/u);
+  assert.match(src('ranch.js'), /class="ds-section-head ranch-facility-bar"/u);
+  // 옮긴 옛 클래스는 다시 쓰지 않는다
+  const legacy = /class="[^"]*\b(?:yard-head|yard-head-note|yard-sub-note|kx-hero-note|kit-hint|kit-tile-(?:head|copy|title|name|sub|bottom|meta|badges|ico)|kx-row-body|kx-row-top|kx-hero-(?:top|info|title|meta|acts)|yard-status-acts)\b/u;
+  const offenders = readdirSync(uiDir).filter(f => f.endsWith('.js') && legacy.test(readFileSync(join(uiDir, f), 'utf8')));
+  assert.deepEqual(offenders, [], 'migrated legacy info-display classes must stay at 0');
+  const legacyCss = readdirSync(uiDir).filter(f => f.endsWith('.css')).map(f => stripCssComments(readFileSync(join(uiDir, f), 'utf8'))).join('\n');
+  assert.doesNotMatch(legacyCss, /\.kit-shop-tile/u, 'shop tile frame belongs to .ds-tile');
+  assert.doesNotMatch(legacyCss, /\.yard-head\b|\.kx-hero-(?:top|info|title|meta|acts)\b|\.kx-row-(?:body|top)\b/u);
+  assert.doesNotMatch(legacyCss, /\.yard-status \{[^}]*(?:border|background|min-height)/u, 'status strip box belongs to .ds-status-bar');
+  // 화면별 정보 표시 클래스 래칫(늘리지 않는다)
+  const fam = {head: [/-(?:head|header)$/u, 101], note: [/-(?:note|hint|foot)$/u, 84], status: [/-(?:status|strip)$/u, 30], inspector: [/-(?:inspector|detail|hero|focus-card)$/u, 28], tile: [/-(?:tile|card)$/u, 45]};
+  for (const [name, [re, ceiling]] of Object.entries(fam)) {
+    const names = new Set();
+    for (const f of readdirSync(uiDir).filter(x => x.endsWith('.js') && !x.startsWith('design-guide'))) {
+      const s = readFileSync(join(uiDir, f), 'utf8');
+      const lists = [...s.matchAll(/class="([^"]*)"/gu), ...s.matchAll(/className\s*:\s*'([^']*)'/gu)].map(m => m[1]);
+      for (const list of lists) for (const c of list.split(/\s+/u)) {
+        const base = c.split('$')[0];
+        if (base && !base.startsWith('ds-') && re.test(base)) names.add(base);
+      }
+    }
+    assert.ok(names.size <= ceiling, `custom ${name} classes must not grow (now ${names.size}, ceiling ${ceiling})`);
+  }
 });

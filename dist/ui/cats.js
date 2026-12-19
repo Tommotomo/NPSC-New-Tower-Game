@@ -1,5 +1,5 @@
 // 고양이·강아지 화면. 동물 방 창과 페이지 바깥 동행을 그린다. 그림은 32px 프레임 시트를 CSS로 잘라 쓴다.
-import {escapeHTML as h, actionButton, dsEmpty, dsIcon, formatDuration, dsStatusChip} from './shared.js';
+import {escapeHTML as h, actionButton, dsEmpty, dsIcon, dsStatusBar, formatDuration, dsStatusChip} from './shared.js';
 import {formatCompactMoney} from './money.js';
 import {sfx} from './sfx.js';
 import {cityActions} from '../game/city-exploration.js';
@@ -186,12 +186,9 @@ function statusStrip(state,species,options,decor) {
   const feedAllButton=`<button type="button" class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini" data-act="cat-feed-all" data-id="${species}"${feedAll.ok ? ` title="오늘 안 먹은 ${h(SPECIES[species].label)}에게 한 번에 먹이 주기 · 턴을 쓰지 않음"` : ` disabled title="${h(feedAll.reason)}"`}><span>${h(feedAllLabel)}</span></button>`;
   const playLabel=(play.duty ? josa(play.duty.name,'과','와')+' 놀기' : '놀기')+' · 정 +'+(play.gain || 1);
   const playButton=`<button type="button" class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini is-play" data-act="cat-nest-play"${play.ok ? ' title="하루 한 번 · 턴을 쓰지 않음"' : ` disabled title="${h(play.reason)}"`}><span>${h(playLabel)}</span></button>`;
-  return `<div class="yard-status yard-pet-status">
-    ${who}${cozyPill}
-    <span class="yard-chip yard-status-stock">${h(snack.name)} <b data-empty="${count===0}">${count}</b> · 수제 간식 <b data-empty="${treats===0}">${treats}</b></span>
-    <span class="yard-status-gap"></span>
-    <div class="yard-status-acts">${buyGroup}<div class="ds-btn-group" data-layout="hug">${feedAllButton}${playButton}</div></div>
-  </div>`;
+  return dsStatusBar({className:'yard-status yard-pet-status',
+    start:`${who}${cozyPill}<span class="yard-chip yard-status-stock">${h(snack.name)} <b data-empty="${count===0}">${count}</b> · 수제 간식 <b data-empty="${treats===0}">${treats}</b></span>`,
+    end:`${buyGroup}<div class="ds-btn-group" data-layout="hug">${feedAllButton}${playButton}</div>`});
 }
 
 // 고른 동물과 동행하거나, 곁에 있는 동물을 방으로 돌려보낸다. 턴을 쓰지 않는다.

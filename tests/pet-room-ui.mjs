@@ -32,7 +32,7 @@ test('the backyard keeps its tab bar and the pet room keeps the parts the map-pr
   for (const tab of ['cats', 'dogs']) {
     const html = backyardWindowView(state, {tab});
     assert.ok(count(html, /class="yard-tab" role="tab"/gu) >= 5);
-    for (const part of ['class="yard-tabs"', 'class="yard-status yard-pet-status"', 'class="yard-roster yard-pet-roster"',
+    for (const part of ['class="yard-tabs"', 'class="ds-status-bar yard-status yard-pet-status"', 'class="yard-roster yard-pet-roster"',
       'class="yard-pet-left"', 'class="yard-pet-right"', 'class="yard-pane is-pet-layout"']) assert.ok(html.includes(part), tab + ' ' + part);
     assert.match(html, new RegExp(`class="cat-window yard-room" data-species="${tab === 'dogs' ? 'dog' : 'cat'}"`, 'u'));
     assert.match(html, new RegExp(`class="cat-nest" data-species="${tab === 'dogs' ? 'dog' : 'cat'}"`, 'u'));
@@ -371,7 +371,7 @@ test('all backyard tabs unify top status strip height, borderless bar, chip sizi
   }
 
   const gardenHtml = backyardWindowView(state, {tab: 'garden'});
-  const gardenStrip = gardenHtml.slice(gardenHtml.indexOf('class="yard-status"'), gardenHtml.indexOf('yard-pane is-pet-layout'));
+  const gardenStrip = gardenHtml.slice(gardenHtml.indexOf('class="ds-status-bar yard-status"'), gardenHtml.indexOf('yard-pane is-pet-layout'));
   assert.match(gardenStrip, /class="ds-btn ds-btn--(?:primary is-primary|secondary) ds-btn--xs cat-btn is-mini" data-act="yard-apiary"/u);
   assert.match(gardenStrip, /class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini" data-act="yard-fetch"/u);
 

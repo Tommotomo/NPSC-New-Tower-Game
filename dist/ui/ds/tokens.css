@@ -118,7 +118,9 @@
     --ds-tracking-label: 0.01em;
     --ds-tracking-meta: 0.02em;
 
+    --ds-space-0-5: 2px;
     --ds-space-1: 4px;
+    --ds-space-1-5: 6px;
     --ds-space-2: 8px;
     --ds-space-3: 12px;
     --ds-space-4: 16px;
@@ -272,6 +274,11 @@
     --ds-split-aside-min: 380px;
     --ds-split-detail-min: 320px;
     --ds-split-detail-max: 380px;
+    --ds-status-bar-h: 38px;
+    --ds-tile-h: 124px;
+    --ds-tile-media: 38px;
+    --ds-list-row-media: 44px;
+    --ds-inspector-media: 78px;
     --ds-btn-h-lg: 44px;
 
     --ds-btn-px-xs: 8px;

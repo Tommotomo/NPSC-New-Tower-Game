@@ -1,6 +1,6 @@
 // 뒤뜰 연구실 탭 (뒤뜰 A안 · 주방 탭 통일 집중형).
 // [왼쪽: 클릭 가능한 연구실 맵(552×336) · 작업대 3칸 현황 바 · 도우미/안내 1줄 | 오른쪽: 양피지 집중 카드 · 작업 모드 서브탭(제작 · 연구 · 강화)]
-import {dsIcon, dsStatusChip, escapeHTML as h, formatDuration} from './shared.js';
+import {dsIcon, dsStatusBar, dsStatusChip, escapeHTML as h, formatDuration} from './shared.js';
 import {formatCompactMoney, renderMoney} from './money.js';
 import {fieldView} from '../game/field-kit.js';
 import {LAB_WORKBENCHES,labWorkbenchForItem} from '../game/lab-data.js';
@@ -147,7 +147,7 @@ function benchStrip(state,sel,benches,researchBlock) {
   }).join('');
   return `<section class="kx-stove-strip lab-bench-strip" aria-label="작업대 현황">
     <div class="kx-strip-head">
-      <h3 class="yard-head">작업대 현황 ${chip(used+' / 3칸')}${ready ? chip('완료 '+ready,'point') : ''}</h3>
+      <div class="ds-section-head"><h3 class="ds-section-head__title">작업대 현황</h3>${chip(used+' / 3칸')}${ready ? chip('완료 '+ready,'point') : ''}</div>
       <span class="yard-status-gap"></span>
       <span class="lab-strip-hint">${h(activeBench.name)} · ${h(activeBench.description)}</span>
     </div>
@@ -189,9 +189,9 @@ function ingredientSource(model,ids) {
 }
 
 function emptyHero(bench,mode) {
-  return `<section class="yard-bench kx-hero lab-hero is-empty" data-surface="parchment" aria-label="${h(bench.name)} 상세">
+  return `<section class="yard-bench ds-inspector ds-inspector--empty kx-hero lab-hero" data-surface="parchment" aria-label="${h(bench.name)} 상세">
     <span class="yard-label">${h(bench.name)} · ${h(modes[mode])}</span>
-    <p class="kx-hero-note">아래 목록에서 항목을 고르면 재료와 효과를 확인하고 바로 작업할 수 있다.</p>
+    <p class="ds-hint">아래 목록에서 항목을 고르면 재료와 효과를 확인하고 바로 작업할 수 있다.</p>
   </section>`;
 }
 
@@ -215,15 +215,15 @@ function craftHero(state,model,row,sel,block) {
   const canUp=qty<maxQty && recipe.maxCraftable>1;
   const enhanceJump=(recipe.result.wearSlot || wearSlot(recipe.result)) && recipe.ownedResult
     ? `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn is-mini" data-act="lab-enhance" data-id="${h(recipe.result.id)}"><span>강화하기</span></button>` : '';
-  return `<section class="yard-bench kx-hero lab-hero" data-surface="parchment" aria-label="${h(row.item.name)} 상세">
-    <div class="kx-hero-top">
-      <div class="kx-hero-pic">${art(row.item,'lg')}</div>
-      <div class="kx-hero-info">
-        <div class="kx-hero-title">
-          <strong>${h(row.item.name)}</strong>
+  return `<section class="yard-bench ds-inspector kx-hero lab-hero" data-surface="parchment" aria-label="${h(row.item.name)} 상세">
+    <div class="ds-inspector__top">
+      <div class="ds-inspector__media kx-hero-pic">${art(row.item,'lg')}</div>
+      <div class="ds-inspector__head">
+        <div class="ds-inspector__title">
+          <strong class="ds-inspector__name">${h(row.item.name)}</strong>
           <span class="ds-badge ds-badge--status yard-kind" data-kind="${kindTone(row.item)}">${h(row.kindLabel || row.kind)}</span>
           <span class="yard-status-gap"></span>
-          <span class="kx-hero-meta dossier-mono">보유 ${row.owned}</span>
+          <span class="ds-inspector__meta dossier-mono">보유 ${row.owned}</span>
         </div>
         ${desc ? `<p class="kx-hero-line">${h(desc)}</p>` : ''}
         <p class="kx-hero-line lab-cost-line"><em>제작비</em> ${renderMoney(recipe.coins*qty)}<span class="lab-dot-sep">·</span><em>획득</em> <strong>${qty+bonus}개</strong>${bonus ? ` <strong class="kx-hero-accent">(보너스 +${bonus})</strong>` : ''}</p>
@@ -231,20 +231,20 @@ function craftHero(state,model,row,sel,block) {
       </div>
     </div>
     <div class="kx-hero-needs">${needChips}</div>
-    ${missingSources.length ? `<p class="kx-hero-note lab-sources"><em>입수처</em> ${missingSources.map(([lbl,src])=>`${h(lbl)}: ${h(src)}`).join(' · ')}</p>` : ''}
-    <div class="kx-hero-acts">
+    ${missingSources.length ? `<p class="ds-hint lab-sources"><em>입수처</em> ${missingSources.map(([lbl,src])=>`${h(lbl)}: ${h(src)}`).join(' · ')}</p>` : ''}
+    <div class="ds-inspector__foot">
       <span class="ds-stepper ds-stepper--sm ds-stepper--auto kx-qty" role="group" aria-label="제작 수량">
         <button type="button" class="ds-stepper__btn ds-stepper__dec" data-act="lab-quantity" data-id="${Math.max(1,qty-1)}"${qty<=1 ? ' disabled' : ''} aria-label="제작 수량 줄이기">${dsIcon('minus', {size: 'xs'})}</button>
         <span class="ds-stepper__readout ds-num">${qty}개</span>
         <button type="button" class="ds-stepper__btn ds-stepper__inc" data-act="lab-quantity" data-id="${Math.min(maxQty,qty+1)}"${!canUp ? ' disabled' : ''} aria-label="제작 수량 늘리기">${dsIcon('plus', {size: 'xs'})}</button>
       </span>
       ${recipe.maxCraftable>=5 ? `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn is-mini lab-qty-quick" data-act="lab-quantity" data-id="5"${qty===5 ? ' aria-pressed="true"' : ''}><span>5개</span></button>` : ''}
-      ${recipe.maxCraftable>1 ? `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn is-mini lab-qty-quick" data-act="lab-quantity" data-id="${maxQty}"${qty===maxQty ? ' aria-pressed="true"' : ''}><span>최대 ${maxQty}</span></button>` : `<span class="kx-hero-meta">최대 ${recipe.maxCraftable}개</span>`}
+      ${recipe.maxCraftable>1 ? `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn is-mini lab-qty-quick" data-act="lab-quantity" data-id="${maxQty}"${qty===maxQty ? ' aria-pressed="true"' : ''}><span>최대 ${maxQty}</span></button>` : `<span class="ds-inspector__meta">최대 ${recipe.maxCraftable}개</span>`}
       <span class="yard-status-gap"></span>
       ${enhanceJump}
       <button type="button" class="ds-btn ds-btn--primary ds-btn--sm cat-btn is-primary" data-act="field-action" data-id="${h(recipe.id)}" data-command="craft" data-quantity="${qty}" data-revision="${model.revision}"${disabled(reason)}><span>${qty}개 제작</span></button>
     </div>
-    ${reason ? `<p class="kx-hero-note lab-hero-block" role="status">${h(reason)}</p>` : ''}
+    ${reason ? `<p class="ds-hint lab-hero-block" role="status">${h(reason)}</p>` : ''}
   </section>`;
 }
 
@@ -258,25 +258,25 @@ function researchHero(state,row,block) {
     : source.active
       ? `<span class="kx-need" data-ok="true"><span>이 작업대에서 연구 중</span></span>`
       : `<button type="button" class="ds-btn ds-btn--primary ds-btn--sm cat-btn is-primary" data-act="yard-research" data-id="${h(project.id)}"${disabled(reason)}><span>연구 시작 · ${h(duration(source.minutes))}</span></button>`;
-  return `<section class="yard-bench kx-hero lab-hero" data-surface="parchment" aria-label="${h(row.item.name)} 상세">
-    <div class="kx-hero-top">
-      <div class="kx-hero-pic">${art(row.item,'lg')}</div>
-      <div class="kx-hero-info">
-        <div class="kx-hero-title">
-          <strong>${h(row.item.name)}</strong>
+  return `<section class="yard-bench ds-inspector kx-hero lab-hero" data-surface="parchment" aria-label="${h(row.item.name)} 상세">
+    <div class="ds-inspector__top">
+      <div class="ds-inspector__media kx-hero-pic">${art(row.item,'lg')}</div>
+      <div class="ds-inspector__head">
+        <div class="ds-inspector__title">
+          <strong class="ds-inspector__name">${h(row.item.name)}</strong>
           <span class="ds-badge ds-badge--status yard-kind" data-kind="${kindTone(row.item)}">${h(row.kindLabel || row.kind)}</span>
-          ${project.zoneName ? `<span class="kx-hero-meta">${h(project.zoneName)}</span>` : ''}
+          ${project.zoneName ? `<span class="ds-inspector__meta">${h(project.zoneName)}</span>` : ''}
           <span class="yard-status-gap"></span>
-          <span class="kx-hero-meta dossier-mono">${source.done ? '연구 완료' : source.active ? '연구 중' : h(duration(source.minutes))}</span>
+          <span class="ds-inspector__meta dossier-mono">${source.done ? '연구 완료' : source.active ? '연구 중' : h(duration(source.minutes))}</span>
         </div>
         ${desc ? `<p class="kx-hero-line">${h(desc)}</p>` : ''}
         <p class="kx-hero-line lab-cost-line"><em>연구비</em> ${renderMoney(project.coins)}<span class="lab-dot-sep">·</span><em>소요</em> ${h(duration(source.minutes))}</p>
       </div>
     </div>
     <div class="kx-hero-needs">${needChips}</div>
-    <p class="kx-hero-note">본보기는 갖고만 있으면 된다 · 연구해도 소모되지 않는다</p>
-    <div class="kx-hero-acts">
-      ${reason ? `<span class="kx-hero-note lab-hero-block" role="status">${h(reason)}</span>` : ''}
+    <p class="ds-hint">본보기는 갖고만 있으면 된다 · 연구해도 소모되지 않는다</p>
+    <div class="ds-inspector__foot">
+      ${reason ? `<span class="ds-hint lab-hero-block" role="status">${h(reason)}</span>` : ''}
       <span class="yard-status-gap"></span>
       ${action}
     </div>
@@ -298,16 +298,16 @@ function enhanceHero(state,model,row,sel,block) {
   const discountNames=[...new Set([model.guildFacilities.some(f=>f.id==='private-bench') && '전용 작업대',option.discountBy?.name].filter(Boolean))].join(' · ');
   const desc=manaRecoveryDescription(state,item.description || gear.baseStatsSummary || '');
   const oreButtons=gear.options.map(opt=>`<button type="button" data-act="lab-tier" data-id="${h(opt.tierId)}" aria-pressed="${opt===option}">${h(opt.label)}</button>`).join('');
-  return `<section class="yard-bench kx-hero lab-hero" data-surface="parchment" aria-label="${h(row.item.name)} 상세">
-    <div class="kx-hero-top">
-      <div class="kx-hero-pic">${art(row.item,'lg')}${level>0 ? `<span class="kx-hero-badge lab-enh-badge">+${level}</span>` : ''}</div>
-      <div class="kx-hero-info">
-        <div class="kx-hero-title">
-          <strong>${h(row.item.name)}</strong>
+  return `<section class="yard-bench ds-inspector kx-hero lab-hero" data-surface="parchment" aria-label="${h(row.item.name)} 상세">
+    <div class="ds-inspector__top">
+      <div class="ds-inspector__media kx-hero-pic">${art(row.item,'lg')}${level>0 ? `<span class="kx-hero-badge lab-enh-badge">+${level}</span>` : ''}</div>
+      <div class="ds-inspector__head">
+        <div class="ds-inspector__title">
+          <strong class="ds-inspector__name">${h(row.item.name)}</strong>
           <span class="ds-badge ds-badge--status yard-kind" data-kind="${kindTone(row.item)}">${h(row.kindLabel || row.kind)}</span>
           ${gear.equipped ? '<span class="ds-badge ds-badge--status yard-kind" data-kind="weapon">장착 중</span>' : ''}
           <span class="yard-status-gap"></span>
-          <span class="kx-hero-meta dossier-mono">강화 +${level} / +5</span>
+          <span class="ds-inspector__meta dossier-mono">강화 +${level} / +5</span>
         </div>
         ${desc ? `<p class="kx-hero-line">${h(desc)}</p>` : ''}
         ${statChips ? `<div class="lab-stat-strip" aria-label="장비 능력치 변화">${statChips}</div>` : ''}
@@ -318,12 +318,12 @@ function enhanceHero(state,model,row,sel,block) {
       <span class="lab-ore-seg" role="group" aria-label="강화 광석">${oreButtons}</span>
       <span class="kx-need" data-ok="${option.materialOwned>0}"><span>${dsIcon(option.materialOwned>0 ? 'check' : 'x', {size: 'xs'})} ${h(option.materialName)} ${option.materialOwned}/1</span></span>
     </div>
-    <div class="kx-hero-acts">
+    <div class="ds-inspector__foot">
       <span class="lab-hero-cost"><em>공임</em> ${option.coinDiscount ? `<del class="lab-orig-cost">${renderMoney(option.baseCoins)}</del> ` : ''}${renderMoney(option.coins)}</span>
       <span class="yard-status-gap"></span>
       <button type="button" class="ds-btn ds-btn--primary ds-btn--sm cat-btn is-primary" data-act="field-action" data-id="${h(gear.id)}" data-command="enhance" data-tier-id="${h(option.tierId)}" data-revision="${model.revision}"${disabled(reason)}><span>강화하기${canAdvance ? ` (+${option.nextLevel})` : ''}</span></button>
     </div>
-    ${reason ? `<p class="kx-hero-note lab-hero-block" role="status">${h(reason)}</p>` : ''}
+    ${reason ? `<p class="ds-hint lab-hero-block" role="status">${h(reason)}</p>` : ''}
   </section>`;
 }
 
@@ -347,27 +347,27 @@ function fuseHero(state,model,view,block) {
   const reason=block || (view.full ? view.blocked : '');
   const ready=view.full && !reason;
   const goDisabled=ready ? '' : (reason || '같은 등급의 마력석 셋을 담아 줘.');
-  return `<section class="yard-bench kx-hero lab-hero lab-fuse-hero" data-surface="parchment" aria-label="마력석 합성 상세">
-    <div class="kx-hero-title">
-      <strong>마력석 합성</strong>
+  return `<section class="yard-bench ds-inspector kx-hero lab-hero lab-fuse-hero" data-surface="parchment" aria-label="마력석 합성 상세">
+    <div class="ds-inspector__title">
+      <strong class="ds-inspector__name">마력석 합성</strong>
       <span class="ds-badge ds-badge--status yard-kind" data-kind="artifact">마력석</span>
       <span class="yard-status-gap"></span>
-      <span class="kx-hero-meta dossier-mono">담은 돌 ${view.tray.length} / ${view.count}</span>
+      <span class="ds-inspector__meta dossier-mono">담은 돌 ${view.tray.length} / ${view.count}</span>
     </div>
     <div class="lab-fuse-stage">
       <div class="lab-fuse-slots" role="group" aria-label="합성대에 담은 마력석">${slotsHtml}</div>
       <span class="lab-fuse-arrow" aria-hidden="true">→</span>
       ${resultHtml}
     </div>
-    <p class="kx-hero-note">${h(rule)}</p>
-    ${hasEnhancedInTray ? '<p class="kx-hero-note lab-hero-block">강화된 마력석의 강화 수치는 상위 등급으로 이어지지 않는다.</p>' : ''}
-    <div class="kx-hero-acts">
+    <p class="ds-hint">${h(rule)}</p>
+    ${hasEnhancedInTray ? '<p class="ds-hint lab-hero-block">강화된 마력석의 강화 수치는 상위 등급으로 이어지지 않는다.</p>' : ''}
+    <div class="ds-inspector__foot">
       <span class="lab-hero-cost"><em>합성비</em> ${feeHtml}</span>
       <span class="yard-status-gap"></span>
       <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn is-mini" data-act="lab-fuse-clear"${view.tray.length ? '' : ' disabled'}><span>비우기</span></button>
       <button type="button" class="ds-btn ds-btn--primary ds-btn--sm cat-btn is-primary" data-act="field-action" data-command="stone-fuse" data-source="lab" data-id="${h(view.trayIds.join('|'))}" data-revision="${model.revision}"${disabled(goDisabled)}><span>합성하기</span></button>
     </div>
-    ${reason ? `<p class="kx-hero-note lab-hero-block" role="status">${h(reason)}</p>` : ''}
+    ${reason ? `<p class="ds-hint lab-hero-block" role="status">${h(reason)}</p>` : ''}
   </section>`;
 }
 
@@ -377,31 +377,31 @@ function fuseListRow(row,fuseView) {
   const stone=row.source;
   const remain=STONE_FUSE_COUNT-fuseView.tray.length;
   const canFill=stone.canAdd && remain>=2 && (stone.spare-stone.inTray)>=remain;
-  return `<li class="kx-list-item lab-fuse-item"><button type="button" class="kx-row lab-row lab-fuse-row${stone.inTray ? ' is-selected' : ''}" data-act="lab-fuse-add" data-id="${h(stone.id)}" aria-pressed="${stone.inTray>0}"${stone.canAdd ? '' : ' disabled'} aria-label="${h(stone.name)} · 합성대에 담기${stone.note ? ' · '+h(stone.note) : ''}">
-    <span class="kx-row-ico">${art(stone,'sm')}</span>
-    <span class="kx-row-body">
-      <span class="kx-row-top">
-        <b>${h(stone.name)}</b>
+  return `<li class="ds-list-item kx-list-item lab-fuse-item"><button type="button" class="ds-list-row ds-list-row--interactive ds-list-row--boxed kx-row lab-row lab-fuse-row" data-act="lab-fuse-add" data-id="${h(stone.id)}" aria-pressed="${stone.inTray>0}"${stone.canAdd ? '' : ' disabled'} aria-label="${h(stone.name)} · 합성대에 담기${stone.note ? ' · '+h(stone.note) : ''}">
+    <span class="ds-list-row__media kx-row-ico">${art(stone,'sm')}</span>
+    <span class="ds-list-row__body">
+      <span class="ds-list-row__head">
+        <b class="ds-list-row__title">${h(stone.name)}</b>
         <span class="kx-row-tag">${h(stone.gearTier)}</span>
         ${stone.enhancedLevel ? `<span class="kx-row-buff">+${stone.enhancedLevel}</span>` : ''}
         ${stone.inTray ? `<span class="kx-row-buff">${stone.inTray}개 담음</span>` : ''}
       </span>
-      <small>${h(row.meta)}</small>
+      <small class="ds-list-row__meta">${h(row.meta)}</small>
     </span>
     <span class="kx-row-state ${row.tone}">${h(row.status)}</span>
   </button>${canFill ? `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn is-mini lab-fuse-fill" data-act="lab-fuse-fill" data-id="${h(stone.id)}" title="${h(stone.name)} ${remain}개를 한 번에 담기"><span>×${remain}</span></button>` : ''}</li>`;
 }
 
 function listRow(row,selected) {
-  return `<li class="kx-list-item"><button type="button" class="kx-row lab-row${selected ? ' is-selected' : ''}" data-act="lab-pick" data-id="${h(row.id)}" aria-pressed="${selected}">
-    <span class="kx-row-ico">${art(row.item,'sm')}</span>
-    <span class="kx-row-body">
-      <span class="kx-row-top">
-        <b>${h(row.item.name)}</b>
+  return `<li class="ds-list-item kx-list-item"><button type="button" class="ds-list-row ds-list-row--interactive ds-list-row--boxed kx-row lab-row" data-act="lab-pick" data-id="${h(row.id)}" aria-pressed="${selected}">
+    <span class="ds-list-row__media kx-row-ico">${art(row.item,'sm')}</span>
+    <span class="ds-list-row__body">
+      <span class="ds-list-row__head">
+        <b class="ds-list-row__title">${h(row.item.name)}</b>
         <span class="kx-row-tag">${h(row.kindLabel || row.kind)}</span>
         ${row.badge ? `<span class="kx-row-buff">${h(row.badge)}</span>` : ''}
       </span>
-      <small>${h(row.meta)}</small>
+      <small class="ds-list-row__meta">${h(row.meta)}</small>
     </span>
     <span class="kx-row-state ${row.tone}">${h(row.status)}</span>
   </button></li>`;
@@ -508,7 +508,7 @@ export function laboratoryView(state,ui={},scene='') {
     ? '가진 마력석이 없다. 던전 보스·곁방 상자·떠돌이 마석상·마력석 세공에서 얻을 수 있다.'
     : '조건에 맞는 항목이 없다. 검색어나 필터를 바꿔 본다.';
   const listHtml=visible.length
-    ? `<ul class="kx-list lab-list" data-list-key="${h([sel.bench,sel.mode,sel.search,sel.kind,filterId,sel.zone,page].join('|'))}" aria-label="${modes[sel.mode]} 목록">${visible.map(row=>sel.mode==='fuse' ? fuseListRow(row,fuseView) : listRow(row,row===selected)).join('')}</ul>`
+    ? `<ul class="ds-list ds-list--boxed kx-list lab-list" data-list-key="${h([sel.bench,sel.mode,sel.search,sel.kind,filterId,sel.zone,page].join('|'))}" aria-label="${modes[sel.mode]} 목록">${visible.map(row=>sel.mode==='fuse' ? fuseListRow(row,fuseView) : listRow(row,row===selected)).join('')}</ul>`
     : `<p class="ds-empty ds-empty--compact yard-empty lab-empty">${h(emptyMessage)}</p>`;
 
   const pager=pages>1
@@ -520,14 +520,9 @@ export function laboratoryView(state,ui={},scene='') {
   const curious=catDuties(state).curious;
 
   return `<div class="yard-room yard-lab lab-workshop">
-    <div class="yard-status">
-      ${chip('연구 완료 '+doneCount+' / '+LAB_RESEARCH_TOTAL)}
-      ${chip('작업대 '+busyCount+' / 3')}
-      ${readyCount ? chip('완료 '+readyCount,'point') : ''}
-      ${curious && labOpen(state) ? chip('호기심꾼 · '+curious.name,'sub') : ''}
-      <span class="yard-status-gap"></span>
-      <span class="yard-status-muted lab-status-money">${renderMoney(model.coins)}</span>
-    </div>
+    ${dsStatusBar({className:'yard-status',
+      start:`${chip('연구 완료 '+doneCount+' / '+LAB_RESEARCH_TOTAL)}${chip('작업대 '+busyCount+' / 3')}${readyCount ? chip('완료 '+readyCount,'point') : ''}${curious && labOpen(state) ? chip('호기심꾼 · '+curious.name,'sub') : ''}`,
+      end:`<span class="yard-status-muted lab-status-money">${renderMoney(model.coins)}</span>`})}
     <div class="yard-pane is-pet-layout is-lab-layout" data-ds-split="stage-aside">
       ${block ? `<p class="ds-alert yard-notice" data-tone="accent" data-kind="blocked" role="status">${h(block)}</p>` : ''}
       <div class="yard-pet-left" data-ds-split-part="main">
@@ -546,7 +541,7 @@ export function laboratoryView(state,ui={},scene='') {
           </div>
           <div class="yard-pet-subtabs${modeEntries.length===3 ? ' is-three' : ''}" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="${h(bench.name)} 메뉴">${subtabs}</div>
           <div class="yard-pet-subbody kx-subbody" role="tabpanel" id="lab-subpanel" aria-labelledby="lab-subtab-${h(sel.mode)}">
-            ${sel.mode==='research' && researchBlock ? `<p class="yard-sub-note lab-sub-warn" role="status">${h(researchBlock)}</p>` : ''}
+            ${sel.mode==='research' && researchBlock ? `<p class="ds-hint lab-sub-warn" role="status">${h(researchBlock)}</p>` : ''}
             <div class="kx-controls lab-controls">
               <span class="yard-seg" role="group" aria-label="항목 걸러 보기">${filterButtons}</span>
               ${kindSelect || zoneSelect ? `<span class="kx-selects">${kindSelect}${zoneSelect}</span>` : ''}

@@ -44,7 +44,7 @@ test('shop tiles, buy inspector, sell tab, and blacksmith show weapon categories
 
   // Town special shop (성운석 길드 명검 -> 무기 · 한손검)
   const specialHtml = fieldKitPanel(s, 'shop', {shopId: 'special', selectedShopItem: 'item.gear.nebula-blade'});
-  assert.match(specialHtml, /class="kit-tile-sub">무기 · 한손검<\/span>/);
+  assert.match(specialHtml, /class="ds-tile__sub">무기 · 한손검<\/span>/);
   assert.match(specialHtml, /class="kit-inspector-meta"><span>장비 · 무기 · 한손검<\/span>/);
 
   // Town equipment shop (fixed weapon + daily weapons)
@@ -52,16 +52,16 @@ test('shop tiles, buy inspector, sell tab, and blacksmith show weapon categories
   const equipOffers = fieldView(s).townShops.find(shop => shop.id === 'equipment').offers;
   for (const offer of equipOffers.filter(item => wearSlot(item) === 'weapon')) {
     const type = weaponTypeLabel(offer);
-    assert.ok(equipHtml.includes(`class="kit-tile-sub">무기 · ${type}</span>`), `shop tile missing ${type} for ${offer.name}`);
+    assert.ok(equipHtml.includes(`class="ds-tile__sub">무기 · ${type}</span>`), `shop tile missing ${type} for ${offer.name}`);
   }
 
   // Shop sell tab shows weapon categories on tiles & sell inspector
   const sellOrbHtml = fieldKitPanel(s, 'shop', {shopId: 'equipment', tradeMode: 'sell', selectedShopItem: 'item.weapon.rare.수정구'});
-  assert.match(sellOrbHtml, /class="kit-tile-sub">무기 · 수정구<\/span>/);
+  assert.match(sellOrbHtml, /class="ds-tile__sub">무기 · 수정구<\/span>/);
   assert.match(sellOrbHtml, /class="kit-inspector-meta"><span>무기 · 수정구 · 보유 1개<\/span>/);
 
   const sellSwordHtml = fieldKitPanel(s, 'shop', {shopId: 'equipment', tradeMode: 'sell', selectedShopItem: longsword.id});
-  assert.match(sellSwordHtml, /class="kit-tile-sub">무기 · 장검<\/span>/);
+  assert.match(sellSwordHtml, /class="ds-tile__sub">무기 · 장검<\/span>/);
   assert.match(sellSwordHtml, /class="kit-inspector-meta"><span>무기 · 장검 · 보유 1개<\/span>/);
 
   // Blacksmith inside shop tab
@@ -141,6 +141,6 @@ test('porch Mago cart displays weapon categories for rare/special weapons', () =
   const type = weaponTypeLabel(weaponOffer);
   assert.ok(type);
   const html = fieldKitPanel(s, 'shop', {shopId: 'mago', selectedShopItem: weaponOffer.id});
-  assert.match(html, new RegExp(`class="kit-tile-sub">무기 · ${type}</span>`));
+  assert.match(html, new RegExp(`class="ds-tile__sub">무기 · ${type}</span>`));
   assert.match(html, new RegExp(`class="kit-inspector-meta"><span>장비 · 무기 · ${type}</span>`));
 });
