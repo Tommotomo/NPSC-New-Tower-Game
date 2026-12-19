@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createGame} from '../dist/game/engine.js';
 import {
-  LIGHT_KEYS, ORBIT, SUN_ORBIT_KEY, arcPoint, daylightApplies, daylightHour, lightPhase, moonT, sampleLight,
-  sunDialHTML, sunOrbitPrefs, sunT, weatherLight,
+  DAYLIGHT_KEY, LIGHT_KEYS, ORBIT, SUN_ORBIT_KEY, arcPoint, daylightApplies, daylightHour, lightPhase, moonT, sampleLight,
+  daylightPrefs, sunDialHTML, sunOrbitPrefs, sunT, topClockMarkHTML, weatherLight,
 } from '../dist/ui/daylight.js';
 
 const memory = () => {
@@ -96,14 +96,32 @@ test('the top clock carries a small orbit: warm sun by day, violet at dawn, pale
   assert.match(sunDialHTML(23), /data-tone="moon"/);
   assert.ok(!/<svg/.test(sunDialHTML(12)), '그림 상한이 있는 인라인 SVG는 쓰지 않는다');
   const app = readFileSync(new URL('../dist/game-app.js', import.meta.url), 'utf8');
-  assert.match(app, /<span class="top-d3-clock" aria-label="지금 시각과 날씨">\$\{sunDialHTML\(daylightHour\(state\)\)\}/);
+  assert.match(app, /<span class="top-d3-clock" aria-label="지금 시각과 날씨">\$\{topClockMarkHTML\(daylightHour\(state\)\)\}/);
+  // 빛 연출을 끄면 예전 장식선
+  assert.equal(topClockMarkHTML(12, false), '<span class="top-d3-line" aria-hidden="true"></span>');
+  assert.match(topClockMarkHTML(12, true), /top-d3-sun/);
+  assert.match(app, /event\.target\.matches\?\.\('\[data-daylight\]'\)/);
   assert.match(app, /daylight\.sync\(playing\(\) \? state : null\)/);
   assert.match(app, /event\.target\.matches\?\.\('\[data-sun-orbit\]'\)/);
 });
 
-test('settings › screen offers the sun orbit switch', () => {
+test('settings › screen offers the whole time-of-day background switch and, under it, the sun orbit switch', () => {
   const settings = readFileSync(new URL('../dist/ui/game-settings.js', import.meta.url), 'utf8');
-  assert.match(settings, /dsSwitch\(\{label:'해의 궤도 표시',[^}]*attrs:'data-sun-orbit'\}\)/);
+  assert.match(settings, /dsSwitch\(\{label:'시간대에 따라 바탕 바꾸기',[^}]*attrs:'data-daylight'\}\)/);
+  assert.match(settings, /dsSwitch\(\{label:'해의 궤도 표시',[^}]*disabled:!daylightPrefs\.get\(\),attrs:'data-sun-orbit'\}\)/);
+  assert.ok(settings.indexOf("data-daylight") < settings.indexOf("data-sun-orbit"), '전체 스위치가 위');
+});
+
+test('the whole switch is on by default and remembers off', () => {
+  const store = memory();
+  assert.equal(daylightPrefs.get(store), true);
+  daylightPrefs.set(false, store);
+  assert.equal(store.getItem(DAYLIGHT_KEY), 'off');
+  assert.equal(daylightPrefs.get(store), false);
+  // 끄면 화면 쪽은 책상에서 .d3-sky를 떼고 has-daylight를 지운다(예전 ::after가 돌아온다)
+  const js = readFileSync(new URL('../dist/ui/daylight.js', import.meta.url), 'utf8');
+  assert.match(js, /const on = Boolean\(enabled && state && nextDesk/);
+  assert.match(js, /desk\?\.classList\.remove\('has-daylight'\);[\s\S]*sky\?\.remove\(\);/);
 });
 
 test('the sky layer sits between the place art and the grain, and replaces the orange corner light while on', () => {

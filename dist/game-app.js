@@ -97,7 +97,7 @@ import {captureWindowView, createPlayWindows, restoreWindowView} from './ui/play
 import './ui/d3-modal.js';
 import './ui/d3-motion.js';
 import './ui/d3-home.js';
-import {createDaylight, daylightHour, sunDialHTML, sunOrbitPrefs} from './ui/daylight.js';
+import {createDaylight, daylightHour, daylightPrefs, sunOrbitPrefs, topClockMarkHTML} from './ui/daylight.js';
 import {openingSkeletonMarkup} from './ui/skeleton.js';
 import {catNavBadge, catNavVisible, flashNestPetHeart, patchPetRoomSurface, resetPetRoomPreview, startCatNest, syncPageCat} from './ui/cats.js';
 import {addFullSheet, fullSheets, removeFullSheet, renameFullSheet, takeOffLook, wearFullSheet, wearLook} from './game/wardrobe.js';
@@ -1944,7 +1944,7 @@ function header() {
     const activeObjective = isRpFocusMode(state) ? `롤플레잉 집중 · ${here.name}` : objective(state);
     const weather = worldWeather(state).label;
     targetBar = `
-      <span class="top-d3-clock" aria-label="지금 시각과 날씨">${sunDialHTML(daylightHour(state))}${h(formatWorldClock(state).replace(' · ',' ('+worldWeekday(state)+') · '))} · ${h(weather)}</span>
+      <span class="top-d3-clock" aria-label="지금 시각과 날씨">${topClockMarkHTML(daylightHour(state))}${h(formatWorldClock(state).replace(' · ',' ('+worldWeekday(state)+') · '))} · ${h(weather)}</span>
       <button type="button" class="top-objective-bar" data-act="focus-objective" title="지도에서 목표 지점 포커스">
         <span class="diamond top-obj-diamond" aria-hidden="true"></span>
         <span class="dossier-mono top-obj-k">${themeLabel('TARGET','목적지')}</span>
@@ -6571,6 +6571,15 @@ document.addEventListener('change',async event => {
       rerender(key === 'body' ? {...look, body:url, own:true, copy:''} : {...look, [key]:url});
     }
     sfx.play('click');
+    return;
+  }
+  if (event.target.matches?.('[data-daylight]')) {
+    const on = daylightPrefs.set(event.target.checked);
+    for (const orbit of document.querySelectorAll('[data-sun-orbit]')) orbit.disabled = !on;
+    daylight.setEnabled(on, playing() ? state : null);
+    if (playing()) header();
+    sfx.play('click');
+    showToast('SKY', `시간대에 따라 바탕 바꾸기: ${on ? '켜짐' : '꺼짐'}`);
     return;
   }
   if (event.target.matches?.('[data-sun-orbit]')) {

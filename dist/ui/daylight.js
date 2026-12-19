@@ -8,16 +8,29 @@
 //   켜져 있을 때는 책상의 ::after(주황 모서리 빛 · 궤도 원)를 끄고, 같은 먹색 그라데이션을 .d3-sky 맨 아래에 둔다.
 // - 탑 층(1층 이상) · 실내(대기실 · 중앙 홀 · 관문) · 바깥 던전에서는 끈다. 해가 보일 곳이 아니다.
 // - 시각이 바뀌면 지난 시각 → 새 시각으로 미끄러진다(움직임 줄이기면 바로). 매 프레임 바뀌는 것은 불투명도와 캔버스뿐이다.
-// - 「해의 궤도 표시」(설정 › 화면 · 소리 › 외관): 궤도선 · 해 · 달 · 렌즈 잔광만 숨긴다. 빛은 그대로 바뀐다.
+// - 설정 › 화면 · 소리 › 외관: 「시간대에 따라 바탕 바꾸기」(전체, 끄면 예전 바탕)와
+//   「해의 궤도 표시」(궤도선 · 해 · 달 · 렌즈 잔광만 숨김, 빛은 그대로 바뀜).
 
 import {placeById} from '../game/data.js';
 import {worldEpochMinutes, worldTime, worldWeather} from '../game/world-clock.js';
 
+export const DAYLIGHT_KEY = 'npsc:tower:daylight:v1';
 export const SUN_ORBIT_KEY = 'npsc:tower:sun-orbit:v1';
 
 function storage() {
   try { return globalThis.localStorage || null; } catch { return null; }
 }
+
+/* 「시간대에 따라 바탕 바꾸기」 전체 스위치. 끄면 예전 바탕(주황 모서리 빛 · 궤도 원)과 윗줄 장식선으로 돌아간다. */
+export const daylightPrefs = {
+  get(store = storage()) {
+    try { return store?.getItem(DAYLIGHT_KEY) !== 'off'; } catch { return true; }
+  },
+  set(on, store = storage()) {
+    try { store?.setItem(DAYLIGHT_KEY, on ? 'on' : 'off'); } catch {}
+    return Boolean(on);
+  },
+};
 
 export const sunOrbitPrefs = {
   get(store = storage()) {
@@ -130,6 +143,11 @@ export function daylightHour(state) {
   return t.hour + t.minute / 60;
 }
 
+/* 윗줄 시각 앞 장식: 빛 연출이 켜져 있으면 작은 궤도, 꺼져 있으면 예전 장식선. */
+export function topClockMarkHTML(hour, on = daylightPrefs.get()) {
+  return on ? sunDialHTML(hour) : '<span class="top-d3-line" aria-hidden="true"></span>';
+}
+
 /* 윗줄 시각 앞의 작은 궤도(30×17). 반원 · 지평선은 CSS, 점의 자리와 색만 여기서 준다.
    해는 따뜻한 흰빛, 새벽은 연보라, 달은 푸른 흰빛. */
 export function sunDialHTML(hour) {
@@ -161,7 +179,7 @@ function seeded(seed) {
 }
 
 export function createDaylight({doc = globalThis.document, win = globalThis.window} = {}) {
-  if (!doc || !win) return {sync() {}, setOrbit() {}, stop() {}};
+  if (!doc || !win) return {sync() {}, setOrbit() {}, setEnabled() {}, stop() {}};
   const reduceQuery = win.matchMedia?.('(prefers-reduced-motion: reduce)');
   const rnd = seeded(20261219);
   const range = (a, b) => a + rnd() * (b - a);
@@ -179,7 +197,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
   let W = 0, H = 0, ptScale = 1, cum = [], orbitN = 140;
   let light = null, hourNow = null, sun = {x:0, y:0, up:false}, rayOrigin = null, beamNow = [];
   let lastEpoch = null, tween = 0, raf = 0, lastFrame = 0, lastT = 0, meteor = null, nextMeteor = 6;
-  let orbitOn = sunOrbitPrefs.get(), active = false, weatherId = '', deskVarsKey = '';
+  let orbitOn = sunOrbitPrefs.get(), enabled = daylightPrefs.get(), active = false, weatherId = '', deskVarsKey = '';
 
   const reduced = () => Boolean(reduceQuery?.matches);
 
@@ -542,7 +560,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
 
   function sync(state) {
     const nextDesk = doc.querySelector('#game .play-desk.is-reading-layout');
-    const on = Boolean(state && nextDesk && themeOn() && !nextDesk.classList.contains('is-outer-dungeon') && daylightApplies(state));
+    const on = Boolean(enabled && state && nextDesk && themeOn() && !nextDesk.classList.contains('is-outer-dungeon') && daylightApplies(state));
     if (!on) { deactivate(); return; }
     if (!sky) build();
     if (desk !== nextDesk) {
@@ -579,6 +597,11 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     startLoop();
   }
 
+  function setEnabled(on, state) {
+    enabled = Boolean(on);
+    sync(state);
+  }
+
   function setOrbit(on) {
     orbitOn = Boolean(on);
     if (sky) sky.dataset.orbit = orbitOn ? 'on' : 'off';
@@ -591,5 +614,5 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     startLoop();
   });
 
-  return {sync, setOrbit, stop:deactivate};
+  return {sync, setOrbit, setEnabled, stop:deactivate};
 }
