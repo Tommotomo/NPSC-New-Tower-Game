@@ -24,9 +24,36 @@ const TOAST_CLOSE_ICON = dsIcon('x', {size: 'xs'});
 
 // A modal <dialog> sits in the browser's top layer, so page-level toasts would hide behind it.
 // While one is open, toasts go into a stack inside that dialog instead.
+// 상단 레이어 팝오버(안내 모아보기·장면 허브 등 popover="manual")가 열려 있으면 화면 알림 스택도
+// 상단 레이어로 올려 그 위에 보이게 한다(v2.4). 팝오버가 없으면 평소 자리로 돌아간다.
+function openTopLayerPopover() {
+  try {
+    return [...document.querySelectorAll(':popover-open')]
+      .some(el => el.id !== 'toast-container' && el.id !== 'npsc-custom-tooltip' && !el.classList.contains('ds-dropdown__menu'));
+  } catch {
+    return false;
+  }
+}
+
+function promoteToastHost(host) {
+  if (!host || typeof host.showPopover !== 'function') return host;
+  const want = openTopLayerPopover();
+  try {
+    if (want) {
+      if (!host.hasAttribute('popover')) host.setAttribute('popover', 'manual');
+      if (host.matches(':popover-open')) host.hidePopover();
+      host.showPopover();
+    } else if (host.hasAttribute('popover')) {
+      if (host.matches(':popover-open')) host.hidePopover();
+      host.removeAttribute('popover');
+    }
+  } catch { /* 팝오버를 지원하지 않으면 평소 자리 그대로 */ }
+  return host;
+}
+
 function toastContainer() {
   const modal = [...document.querySelectorAll('dialog[open]')].pop();
-  if (!modal) return document.getElementById('toast-container');
+  if (!modal) return promoteToastHost(document.getElementById('toast-container'));
   let host = modal.querySelector(':scope > .dossier-toast-container');
   if (!host) {
     host = document.createElement('div');

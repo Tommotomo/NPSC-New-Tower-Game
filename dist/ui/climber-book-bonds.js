@@ -711,7 +711,7 @@ function recordSection(state, person, loreTab) {
   const activeTab = tabs.find(t => t.id === loreTab) || tabs[0] || null;
   const loreSwitch = tabs.length > 1
     ? `<div class="ds-tabs ds-tabs--segmented cb-lore-tabs" role="tablist" aria-label="${h(name)} 인물 기록 분류">${tabs.map(t =>
-        `<button type="button" class="ds-tab" role="tab" data-act="book-person-lore" data-id="${h(t.id)}" aria-selected="${t.id === activeTab.id}" tabindex="${t.id === activeTab.id ? 0 : -1}"><span class="ds-tab__label">${h(t.label)}</span>${t.count ? `<span class="ds-badge ds-badge--count">${h(t.count)}</span>` : ''}</button>`
+        `<button type="button" id="cb-lore-tab-${h(t.id)}" aria-controls="cb-lore-panel" class="ds-tab" role="tab" data-act="book-person-lore" data-id="${h(t.id)}" aria-selected="${t.id === activeTab.id}" tabindex="${t.id === activeTab.id ? 0 : -1}"><span class="ds-tab__label">${h(t.label)}</span>${t.count ? `<span class="ds-badge ds-badge--count">${h(t.count)}</span>` : ''}</button>`
       ).join('')}</div>`
     : '';
 
@@ -729,7 +729,7 @@ function recordSection(state, person, loreTab) {
     ${quoteHTML}
     ${summaryCols.length ? `<div class="cb-summary-cols${summaryCols.length === 1 ? ' is-single' : ''}">${summaryCols.join('')}</div>` : ''}
     ${loreSwitch}
-    ${activeTab ? `<div class="cb-lore-body">${activeTab.body}</div>` : ''}
+    ${activeTab ? `<div class="cb-lore-body"${loreSwitch ? ` role="tabpanel" id="cb-lore-panel" aria-labelledby="cb-lore-tab-${h(activeTab.id)}"` : ''}>${activeTab.body}</div>` : ''}
   </section>`;
 }
 

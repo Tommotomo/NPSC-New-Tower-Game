@@ -227,10 +227,10 @@ function renderLeftColumn(state, mail, ctx, ui, inboxAll) {
     </div>
 
     <div class="ds-tabs ds-tabs--panel cb-mail-boxes" role="tablist" aria-label="보관함 구분" data-layout="fixed">
-      <button type="button" class="ds-tab cb-mail-box-tab" role="tab" aria-selected="${ui.box === 'inbox'}" tabindex="${ui.box === 'inbox' ? 0 : -1}" data-act="mail-box" data-id="inbox">
+      <button type="button" id="cb-mail-box-tab-inbox" aria-controls="cb-mail-rows" class="ds-tab cb-mail-box-tab" role="tab" aria-selected="${ui.box === 'inbox'}" tabindex="${ui.box === 'inbox' ? 0 : -1}" data-act="mail-box" data-id="inbox">
         <span class="ds-tab__label">받은 편지</span> <b class="ds-badge ds-badge--count" data-tone="${ui.box === 'inbox' ? 'accent' : 'neutral'}">${inboxAll.length}</b>${unreadCount ? '<span class="ds-badge ds-badge--dot cb-dot" role="img" aria-label="안 뜯은 편지 있음"></span>' : ''}
       </button>
-      <button type="button" class="ds-tab cb-mail-box-tab" role="tab" aria-selected="${ui.box === 'outbox'}" tabindex="${ui.box === 'outbox' ? 0 : -1}" data-act="mail-box" data-id="outbox">
+      <button type="button" id="cb-mail-box-tab-outbox" aria-controls="cb-mail-rows" class="ds-tab cb-mail-box-tab" role="tab" aria-selected="${ui.box === 'outbox'}" tabindex="${ui.box === 'outbox' ? 0 : -1}" data-act="mail-box" data-id="outbox">
         <span class="ds-tab__label">보낸 편지</span> <b class="ds-badge ds-badge--count" data-tone="${ui.box === 'outbox' ? 'accent' : 'neutral'}">${mail.outbox.length}</b>${draftCount ? `<span class="ds-badge ds-badge--status cb-mail-kind is-accent" data-tone="warning">보관 ${draftCount}</span>` : ''}
       </button>
     </div>
@@ -250,7 +250,7 @@ function renderLeftColumn(state, mail, ctx, ui, inboxAll) {
       <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cb-btn is-sm" data-act="mail-random-read-all"${state.pendingReply ? ' disabled' : ''}>잡우편 모두 읽기</button>
     </div>` : ''}
 
-    <div class="cb-mail-rows">${rowsHTML}</div>
+    <div class="cb-mail-rows" role="tabpanel" id="cb-mail-rows" aria-labelledby="cb-mail-box-tab-${ui.box === 'outbox' ? 'outbox' : 'inbox'}">${rowsHTML}</div>
   </section>`;
 }
 

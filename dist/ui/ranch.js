@@ -664,11 +664,11 @@ function animalCard(state,view,a,mounts,more=null) {
   const other=houses[a.house===2 ? 0 : 1];
   const otherLabel=a.house===2 ? '첫째 채' : '둘째 채';
   const menuOpen=more==='menu';
-  const menu=menuOpen ? `<div class="ds-menu ds-popover yard-pet-menu" role="menu" aria-label="${h(a.name)} 관리">
-      <button type="button" class="ds-menu__item" role="menuitem" data-act="ranch-more" data-id="rename">이름 바꾸기</button>
-      <button type="button" class="ds-menu__item" role="menuitem" data-kind="sub" data-act="ranch-more" data-id="breed">짝짓기 · 축산</button>
-      ${hasSecondHouse ? `<button type="button" class="ds-menu__item" role="menuitem" data-act="ranch-more" data-id="move">${otherLabel}로 옮기기</button>` : ''}
-      <button type="button" class="ds-menu__item ds-menu__item--danger" role="menuitem" data-kind="danger" data-act="ranch-more" data-id="sell">가축 시장에 출하</button>
+  const menu=menuOpen ? `<div class="ds-menu ds-popover yard-pet-menu" role="menu" id="ranch-more-menu-${h(a.uid)}" aria-label="${h(a.name)} 관리">
+      <button type="button" class="ds-menu__item" role="menuitem" tabindex="-1" data-act="ranch-more" data-id="rename">이름 바꾸기</button>
+      <button type="button" class="ds-menu__item" role="menuitem" tabindex="-1" data-kind="sub" data-act="ranch-more" data-id="breed">짝짓기 · 축산</button>
+      ${hasSecondHouse ? `<button type="button" class="ds-menu__item" role="menuitem" tabindex="-1" data-act="ranch-more" data-id="move">${otherLabel}로 옮기기</button>` : ''}
+      <button type="button" class="ds-menu__item ds-menu__item--danger" role="menuitem" tabindex="-1" data-kind="danger" data-act="ranch-more" data-id="sell">가축 시장에 출하</button>
     </div>` : '';
   const panel=more==='rename' ? `<form class="yard-pet-panel ranch-rename-panel" data-ranch-rename="${h(a.uid)}">
       <div class="yard-pet-panel-row">
@@ -711,7 +711,7 @@ function animalCard(state,view,a,mounts,more=null) {
     </dl>
     <div class="yard-entity-acts yard-pet-acts">
       <div class="ds-btn-group" data-layout="hug">${feedBtn}${harvestBtn}</div>
-      <span class="yard-pet-managewrap"><button type="button" class="ds-btn ds-btn--ghost ds-btn--sm yard-pet-manage" data-act="ranch-more" data-id="menu" aria-haspopup="menu" aria-expanded="${menuOpen}"><span>관리</span>${dsIcon('chevron-down', {size: 'xs'})}</button>${menu}</span>
+      <span class="yard-pet-managewrap"><button type="button" class="ds-btn ds-btn--ghost ds-btn--sm yard-pet-manage" data-act="ranch-more" data-id="menu" aria-haspopup="menu" aria-expanded="${menuOpen}" aria-controls="ranch-more-menu-${h(a.uid)}"><span>관리</span>${dsIcon('chevron-down', {size: 'xs'})}</button>${menu}</span>
     </div>
     ${tackBar}
     ${panel}
@@ -929,7 +929,7 @@ function codexSection(view,speciesPick='chicken') {
   const spTabs=RANCH_SPECIES_LIST.map(sp=>{
     const all=RANCH_ALL_BREEDS.filter(b=>b.species===sp.id);
     const have=all.filter(b=>owned.has(sp.id+'/'+b.id)).length;
-    return `<button type="button" class="ds-tab" role="tab" data-act="ranch-codex-sp" data-id="${sp.id}" aria-selected="${sp.id===spId}" tabindex="${sp.id===spId ? 0 : -1}"><span class="ds-tab__label">${h(sp.label)}</span> <span class="ds-badge ds-badge--count">${have}/${all.length}</span></button>`;
+    return `<button type="button" id="ranch-codex-tab-${sp.id}" aria-controls="ranch-codex-panel" class="ds-tab" role="tab" data-act="ranch-codex-sp" data-id="${sp.id}" aria-selected="${sp.id===spId}" tabindex="${sp.id===spId ? 0 : -1}"><span class="ds-tab__label">${h(sp.label)}</span> <span class="ds-badge ds-badge--count">${have}/${all.length}</span></button>`;
   }).join('');
 
   const sp=RANCH_SPECIES[spId];
@@ -948,7 +948,7 @@ function codexSection(view,speciesPick='chicken') {
   return `<div class="ranch-group" aria-label="목장 품종 도감">
     <h4 class="yard-head">품종 도감 ${chip(view.codexCount+' / '+view.codexTotal+' 품종')}<span class="yard-head-note">· 10종 가축 ${view.codexTotal}품종</span></h4>
     <div class="ds-tabs ds-tabs--panel ranch-chips" data-layout="scrollable" role="tablist" aria-label="가축 종족">${spTabs}</div>
-    <ul class="ranch-breeds">${cards}</ul>
+    <div role="tabpanel" id="ranch-codex-panel" aria-labelledby="ranch-codex-tab-${spId}"><ul class="ranch-breeds">${cards}</ul></div>
   </div>`;
 }
 
@@ -971,7 +971,7 @@ export function ranchView(state,{sub='crew',codexSpecies='chicken',pickedPets=[]
   // 고른 가축: 고른 것이 목록에 있으면 그것, 없으면 거둘 수 있는 첫 가축 → 목록의 첫 가축.
   const pick=list.find(a=>a.uid===selected) || list.find(a=>a.produceReady) || list[0] || null;
   const mounts=facilityKey==='stable' ? ranchMounts(state) : null;
-  const subBtn=(id,label,{dot=false,count=''}={})=>`<button type="button" class="yard-pet-subtab" role="tab" tabindex="${subKey===id ? 0 : -1}" data-act="ranch-sub" data-id="${id}" aria-selected="${subKey===id}"><span class="ds-tab__label">${h(label)}</span>${count ? `<span class="ds-badge ds-badge--count" data-tone="${subKey===id ? 'accent' : 'neutral'}">${h(count)}</span>` : ''}${dot ? '<i class="ds-badge ds-badge--dot yard-dot" aria-label="받을 꾸러미 있음"></i>' : ''}</button>`;
+  const subBtn=(id,label,{dot=false,count=''}={})=>`<button type="button" id="ranch-subtab-${id}" aria-controls="ranch-subpanel" class="yard-pet-subtab" role="tab" tabindex="${subKey===id ? 0 : -1}" data-act="ranch-sub" data-id="${id}" aria-selected="${subKey===id}"><span class="ds-tab__label">${h(label)}</span>${count ? `<span class="ds-badge ds-badge--count" data-tone="${subKey===id ? 'accent' : 'neutral'}">${h(count)}</span>` : ''}${dot ? '<i class="ds-badge ds-badge--dot yard-dot" aria-label="받을 꾸러미 있음"></i>' : ''}</button>`;
   const body=subKey==='process' ? marketAndProcessSection(state,view)
     : subKey==='ship' ? shipSection(view)
     : subKey==='codex' ? codexSection(view,codexSpecies)
@@ -1022,7 +1022,7 @@ export function ranchView(state,{sub='crew',codexSpecies='chicken',pickedPets=[]
             ${subBtn('ship','납품 상자',{count:view.shipping.count ? String(view.shipping.count) : ''})}
             ${subBtn('codex','도감',{count:`${view.codexCount}/${view.codexTotal}`})}
           </div>
-          <div class="yard-pet-subbody" role="tabpanel">${body}</div>
+          <div class="yard-pet-subbody" role="tabpanel" id="ranch-subpanel" aria-labelledby="ranch-subtab-${subKey}">${body}</div>
         </section>
       </div>
     </div>

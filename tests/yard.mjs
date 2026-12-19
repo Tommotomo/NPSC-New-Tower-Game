@@ -301,13 +301,15 @@ test('the garden follows the two-column layout: map, plot tiles and log on the l
   // 씨앗 주머니가 기본 서브 탭이고, 도우미 쪽은 그려 두되 숨긴다.
   assert.match(garden,/data-act="yard-sub" data-id="seeds" aria-selected="true"><span class="ds-tab__label">씨앗 주머니<\/span><span class="ds-badge ds-badge--count"[^>]*>1<\/span>/u);
   assert.match(garden,/data-act="yard-sub" data-id="helpers" aria-selected="false"><span class="ds-tab__label">텃밭 도우미<\/span><span class="ds-badge ds-badge--count"[^>]*>3\/4<\/span>/u);
-  assert.match(garden,/aria-label="씨앗 주머니">/u);
-  assert.match(garden,/aria-label="텃밭 도우미" hidden>/u);
+  // v2.4 탭 접근성 계약: 패널 이름은 고른 서브 탭(「씨앗 주머니」)에서 가져온다.
+  assert.match(garden,/id="garden-subtab-seeds" aria-controls="garden-subpanel-seeds"[^>]*><span class="ds-tab__label">씨앗 주머니<\/span>/u);
+  assert.match(garden,/role="tabpanel" id="garden-subpanel-seeds" aria-labelledby="garden-subtab-seeds">/u);
+  assert.match(garden,/aria-labelledby="garden-subtab-helpers" hidden>/u);
   assert.match(garden,/<b>사냥꾼 <em>고등어<\/em><\/b><small>거둘 때 1\/4 확률 \+1개<\/small>/u);
   assert.match(garden,/<li class="yard-helper is-empty"[^>]*>\s*<span class="yard-duty-empty"[^>]*><\/span>\s*<span><b>길잡이 <em>비어 있음<\/em>/u);
   const helpers=backyardWindowView(state,{tab:'garden',plot:0,gardenSub:'helpers'});
-  assert.match(helpers,/aria-label="씨앗 주머니" hidden>/u);
-  assert.match(helpers,/aria-label="텃밭 도우미">/u);
+  assert.match(helpers,/aria-labelledby="garden-subtab-seeds" hidden>/u);
+  assert.match(helpers,/aria-labelledby="garden-subtab-helpers">/u);
   assert.match(helpers,/data-act="yard-plant" data-id="0" data-seed="item.yard.seed.z01"/u);
   // 자라는 칸: 물 주기 단추가 앞당겨지는 시간을 알려 주고, 물을 주면 잠긴다.
   plantSeed(state,0,YARD_ZONE_CROPS[0].seed.id);

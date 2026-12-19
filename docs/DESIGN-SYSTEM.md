@@ -273,6 +273,7 @@ LINE의 LAICON 원칙에 따라 모든 그래픽 심볼을 **3개 계층으로 �
   - `ArrowRight` / `ArrowLeft`: 활성 가능 탭 순환 이동 (비활성 탭 자동 건너뜀)
   - `Home` / `End`: 첫 번째 / 마지막 탭 이동
   - `aria-controls` / `id` / `tabindex="0|-1"` 로빙 탭인덱스 자동 관리.
+- **ARIA 연결 계약 (v2.4 잠금)**: 손으로 쓴 탭도 `role="tab"` 단추마다 `id` + `aria-controls`를 붙이고, 짝 패널은 `role="tabpanel"` + `id` + `aria-labelledby="<고른 탭 id>"`를 갖는다. 고른 탭의 본문 하나만 그리는 화면은 모든 탭이 같은 패널 id를 가리키고, 패널 이름은 고른 탭에서 가져온다. 패널을 새 요소로 감싸면 배치가 깨지는 곳(뒤뜰·안채 `.yard-room`)은 본문 맨 바깥 요소에 속성을 붙인다. 패널 이름을 `aria-label`로 따로 적지 않는다.
 
 #### Do / Don't
 - **Do**: 2~4개 패널 탭은 `ds-tabs--panel` + `data-layout="fixed"`로 균등 폭을 쓰고, 5개 이상이면 `data-layout="scrollable"`로 한 줄 스크롤 처리한다.
@@ -468,8 +469,10 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - **Disclosure / Accordion (`.ds-disclosure` / `dsDisclosure()` / `renderDisclosure()`)**: `<details class="ds-disclosure">` + `<summary class="ds-disclosure__summary">` + `.ds-disclosure__body` (`--bordered` 옵션). `shared.js`의 `renderDisclosure()`가 `.ds-disclosure`를 자동 부여하며, 설정·등반자 수첩·뒤뜰 일지·평상·안내 패널이 동일 계약을 공유한다.
 - **Inline Alert / Callout Banner (`.ds-alert` / `dsAlert()`)**: 좌측 `3px` 시맨틱 강조선 + `1px` 테두리 + 선택적 `.ds-alert--tinted` 채움 + `data-tone="info|success|warning|danger|accent|neutral"`. 뒤뜰·안채 차단 안내(`.yard-notice`), 보급 광맥·시설 배너(`.kit-ore-banner`, `.kit-facility-banner`), 오류·경고 배너가 공유한다.
 - **Toast Notification (`.ds-toast-stack`, `.ds-toast` / `dsToast()`)**: `z-index: var(--ds-z-toast)`, 좌측 `3px` 톤 강조선 + `--ds-bg-surface` + `--ds-shadow-md` + `.ds-toast__progress`. `.dossier-toast-container` / `.dossier-toast`와 라이브 가이드 토스트가 동일 규격을 따른다.
+  - **상단 레이어 범위 (v2.4)**: 모달 `<dialog>`가 열려 있으면 그 안에 스택을 만들고, 상단 레이어 팝오버(`popover="manual"` — 안내 모아보기·소식 허브 등)가 열려 있으면 페이지 스택을 `popover="manual"`로 올려 그 위에 띄운다. 툴팁도 같은 규칙으로 트리거가 놓인 모달 또는 열린 팝오버 안에 붙는다. z-index만 올려서는 상단 레이어를 넘을 수 없다.
 - **Range Slider (`.ds-range`, `.ds-range--sm` / `dsRange()`)**: 직각 `0px` 트랙(`4px`, `--sm: 2px`) + `--ds-accent-solid` 사각 노브(`14px`, `--sm: 10px`). 설정 효과음 볼륨(`.sfx-volume-slider`), 배경 음악 음량(`.mp-vol`), 라이브 가이드 슬라이더가 공유한다.
 - **Context / Action Menu (`.ds-menu`, `.ds-menu__item` / `dsMenu()`)**: `role="menu"` / `role="menuitem"`, `z-index: var(--ds-z-dropdown)`, 상단 `2px` 포인트 바 + `--ds-menu__item--danger` 파괴적 항목 + `.ds-menu__sep` 구분선. 멍냥이 방 관리 메뉴(`.yard-pet-menu`) 등이 공유한다.
+  - **키보드·닫기 계약 (v2.4)**: 트리거는 `aria-haspopup="menu"` + `aria-expanded` + `aria-controls="<메뉴 id>"`, 항목은 `tabindex="-1"`(`dsMenu({id})`가 함께 붙인다). `dsBindMenus(document)`(커스텀 셀렉트 초기화가 한 번 묶는다)가 열린 메뉴의 첫 항목에 포커스하고, `↑/↓` 순환 · `Home/End` · 첫 글자 점프 · `Esc` 닫고 트리거 복귀(창 닫기 단축키보다 먼저) · `Tab` 닫기 · 메뉴 밖 클릭 닫기를 맡는다. 트리거에서 `↓`를 누르면 열고 첫 항목으로 간다. 앱이 메뉴를 상태로 다시 그리는 구조는 그대로 두고, 닫기는 열린 트리거를 한 번 더 누르는 방식이다. 장면 명령 목록은 바깥 `#rp-command-menu`(숨김 토글) 안의 `<ul role="menu">`에 `<li role="none">`로 항목을 담는다.
 - **Keyboard Shortcut Keycap (`.ds-kbd` / `dsKbd()`)**: 높이 `22px`, 하단 `2px` 입체 테두리, 직각 `0px`, `tabular-nums`. 단축키 설정표([shortcuts.js](file:///d:/NPSC-Tower-Game/NPSC-New-Tower-Game/dist/ui/shortcuts.js))와 장면 선택지 키 표기([views.js](file:///d:/NPSC-Tower-Game/NPSC-New-Tower-Game/dist/ui/views.js))가 공유한다.
 - **Data Table (`.ds-table-wrap`, `.ds-table` / `dsTable()`)**: 가로 스크롤 래퍼 + 수평 구획선 + 우측 정렬 숫자 열(`.is-num` `tabular-nums`). 은행 거래 내역([bank.js](file:///d:/NPSC-Tower-Game/NPSC-New-Tower-Game/dist/ui/bank.js))과 문서 표가 공유한다.
 - **Section Header (`.ds-section-head` / `dsSectionHead()`) & Thin Scrollbar (`.ds-scroll`)**: `✦` 포인트 키커 + 페이퍼로지 `14px/600` 소제목 + 우측 보조/액션 슬롯, 및 시맨틱 토큰 기반 6px 얇은 직각 스크롤바 유틸리티.
@@ -521,3 +524,10 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - 커스텀 셀렉트: `<label for>` 이름 연결, Tab 포커스 복귀, `color-scheme` 단일 양피지 판정.
 - 페이지네이션: 컨테이너 쿼리 + 이전/다음 28px 통일.
 - 잠금: 고정 높이 `min-height`, 닫힌 모달, 픽셀 정수배, 컨테이너 쿼리, **미정의 `--ds-*` 참조 0건**, 세그먼트 기하·지문 단위 테스트.
+
+### 묶음 3 · 접근성 계약
+- **메뉴 키보드·닫기 계약**: `dsBindMenus` · `dsMenuKeydown` · `dsCloseMenu` · `dsMenuItems` · `dsMenuTrigger`(primitives.js). 멍냥이·목장 관리 메뉴에 메뉴 id·`aria-controls`·`tabindex="-1"`, 장면 명령 목록은 `<ul role="menu">` + `<li role="none">` 구조로.
+- **손으로 쓴 탭 ARIA**: 뒤뜰·안채 상단 탭, 텃밭·주방·연구실·의상실·목장 보조 탭, 목장 품종 도감, 발견 도감 자료 탭, 길드 상단·세부 갈피, 인물 기록, 편지 보관함, 대장간 기능 탭에 `id`/`aria-controls` ↔ `tabpanel`/`aria-labelledby` 연결. 클래스와 배치는 그대로.
+- **상단 레이어**: 툴팁이 열린 팝오버 안의 트리거를 따라가고, 화면 알림 스택이 열린 팝오버 위로 올라간다.
+- **닫기 단추 크기**: `.popup-close`에 덮어쓰던 34px·32px·28px 크기와 `!important` 색을 걷어 DS `.ds-btn--icon.ds-btn--sm`(30px) 규격으로 통일. 내 거처 그림 위 닫기는 반투명 바탕만 남긴다.
+- 잠금: 모든 `role="tab"`의 `aria-controls`, 모든 `role="tabpanel"`의 `aria-labelledby`, 메뉴 키보드 동작 단위 테스트, `.popup-close` 크기·`!important` 덮어쓰기 0건, 툴팁·알림 상단 레이어 범위.

@@ -515,10 +515,11 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window .window-titlebar h2
   font-family:var(--d3-disp); font-weight:600; font-size:18px; letter-spacing:0; color:var(--d3-t1);
 }
 html[data-skin="field"][data-visual-theme="d3"] .play-window .window-code { display:none; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window .window-control {
+/* v2.4: 창 단추가 DS .ds-btn--icon.ds-btn--sm이면 크기·색은 DS 규격을 따른다. 아래는 DS 밖 옛 단추용. */
+html[data-skin="field"][data-visual-theme="d3"] .play-window .window-control:not(.ds-btn) {
   width:34px; height:34px; border:1px solid var(--d3-ln); background:transparent; color:var(--d3-t1);
 }
-html[data-skin="field"][data-visual-theme="d3"] .play-window .window-control:hover { border-color:var(--d3-em); color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window .window-control:not(.ds-btn):hover { border-color:var(--d3-em); color:var(--d3-em); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window .tool-body { background:transparent; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window :is(h3,h4) { font-family:var(--d3-ui); font-weight:600; letter-spacing:0; }
 
@@ -1137,8 +1138,8 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top {
   background:transparent !important; border-bottom:1px solid var(--d3-ls); min-height:70px; padding:0 16px 0 24px;
 }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top h2 { font-family:var(--d3-disp); font-size:20px; font-weight:600; color:var(--d3-t1); letter-spacing:0; }
-html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top .window-control { width:34px; height:34px; border:1px solid var(--d3-ln); background:transparent; color:var(--d3-t1); }
-html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top .window-control:hover { border-color:var(--d3-em); color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top .window-control:not(.ds-btn) { width:34px; height:34px; border:1px solid var(--d3-ln); background:transparent; color:var(--d3-t1); }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top .window-control:not(.ds-btn):hover { border-color:var(--d3-em); color:var(--d3-em); }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .tool-body { background:transparent; padding:18px 24px 24px; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .game-settings :is(section,fieldset,.settings-section) { background:transparent; border-color:var(--d3-ls); border-radius:0; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .game-settings :is(h3,h4,legend) { font-family:var(--d3-ui); font-weight:600; color:var(--d3-t1); letter-spacing:0; }
@@ -1909,8 +1910,8 @@ html[data-skin="field"][data-visual-theme="d3"] .popup-head .popup-sigil { flex:
 html[data-skin="field"][data-visual-theme="d3"] .popup-head .popup-sigil .sigil { width:28px; height:28px; }
 html[data-skin="field"][data-visual-theme="d3"] .popup-head>h2 { display:flex; flex-direction:column; gap:1px; margin:0; font-family:var(--d3-disp) !important; font-size:19px !important; font-weight:600 !important; color:var(--d3-t1) !important; letter-spacing:0; line-height:1.3; }
 html[data-skin="field"][data-visual-theme="d3"] .popup-head>h2 .window-code { display:block !important; font-family:var(--d3-ui) !important; font-size:12px !important; font-weight:400 !important; color:var(--d3-t3) !important; background:none; border:0; padding:0; letter-spacing:.02em; }
-html[data-skin="field"][data-visual-theme="d3"] .popup-head .popup-close { margin-left:auto; width:34px; height:34px; border:1px solid var(--d3-ln) !important; background:transparent !important; color:var(--d3-t1) !important; border-radius:0; }
-html[data-skin="field"][data-visual-theme="d3"] .popup-head .popup-close:hover { border-color:var(--d3-em) !important; color:var(--d3-em) !important; }
+/* v2.4: 닫기 버튼은 DS .ds-btn--icon.ds-btn--sm(30px) 규격을 그대로 따른다. 자리만 잡는다. */
+html[data-skin="field"][data-visual-theme="d3"] .popup-head .popup-close { margin-left:auto; }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .campfire-body { padding:18px 22px 0; display:flex; flex-direction:column; gap:14px; background:none; }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog :is(.inn-flavor,.campfire-inn-hint) { font-size:13px; line-height:1.75; color:var(--d3-t2); margin:0; background:none; border:0; padding:0; }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog fieldset { border:0; padding:0; margin:0; display:flex; flex-direction:column; gap:8px; }
@@ -1949,8 +1950,9 @@ html[data-skin="field"][data-visual-theme="d3"] .inn-dialog.is-home-dialog .home
 html[data-skin="field"][data-visual-theme="d3"] .inn-dialog.is-home-dialog .home-hero-kicker { font-size:12px; color:var(--d3-sub); letter-spacing:.02em; }
 html[data-skin="field"][data-visual-theme="d3"] .inn-dialog.is-home-dialog .home-free-badge { border-color:rgba(var(--d3-em-rgb),.55); background:rgba(var(--d3-em-rgb),.14); color:var(--d3-em-hi); }
 html[data-skin="field"][data-visual-theme="d3"] .inn-dialog.is-home-dialog .home-hero-titles h2 { font-family:var(--d3-disp); font-size:20px; font-weight:600; color:var(--d3-t1); }
-html[data-skin="field"][data-visual-theme="d3"] .inn-dialog.is-home-dialog .home-hero-top .popup-close { width:32px; height:32px; border:1px solid var(--d3-ln) !important; background:rgba(var(--d3-deep-rgb),.45) !important; color:var(--d3-t2) !important; border-radius:0; flex:none; }
-html[data-skin="field"][data-visual-theme="d3"] .inn-dialog.is-home-dialog .home-hero-top .popup-close:hover { border-color:var(--d3-em) !important; color:var(--d3-em) !important; }
+/* v2.4: 그림 위 닫기 버튼 — 크기·색은 DS 규격, 그림 위에서 읽히도록 바탕만 반투명하게 깐다. */
+html[data-skin="field"][data-visual-theme="d3"] .inn-dialog.is-home-dialog .home-hero-top .popup-close { flex:none; background:color-mix(in srgb, var(--ds-bg-canvas) 55%, transparent); }
+html[data-skin="field"][data-visual-theme="d3"] .inn-dialog.is-home-dialog .home-hero-top .popup-close:hover:not(:disabled) { background:color-mix(in srgb, var(--ds-accent-default) 16%, color-mix(in srgb, var(--ds-bg-canvas) 55%, transparent)); }
 html[data-skin="field"][data-visual-theme="d3"] .inn-dialog.is-home-dialog .home-hero-flavor { margin-top:12px; padding-left:12px; border-left:2px solid rgba(var(--d3-sub-rgb),.45); font-size:12.5px; line-height:1.68; color:var(--d3-t2); }
 html[data-skin="field"][data-visual-theme="d3"] .inn-dialog.is-home-dialog .home-dialog-body { padding:16px 22px 16px; gap:15px; }
 html[data-skin="field"][data-visual-theme="d3"] .inn-dialog.is-home-dialog .home-section-head h3 { font-size:12px; color:var(--d3-t3); font-weight:600; }

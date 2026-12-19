@@ -838,7 +838,7 @@ export function wardrobeView(state,ui={}) {
   const badge=id=>id==='mannequin' ? `<span class="ds-badge ds-badge--count" data-tone="${sub==='mannequin' ? 'accent' : 'neutral'}">${filled}</span>`
     : id==='crew' && crew.idleCount ? `<span class="ds-badge ds-badge--count" data-tone="${sub==='crew' ? 'accent' : 'neutral'}">${crew.idleCount}</span>`
     : id==='sew' && codex.job?.done ? '<span class="ds-badge ds-badge--dot yard-dot" aria-label="다 지은 옷 있음"></span>' : '';
-  const tabs=WARDROBE_SUBS.map(item=>`<button type="button" tabindex="${item.id===sub ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="wd-sub" data-id="${item.id}" data-wd-sub="${item.id}" aria-selected="${item.id===sub}"><span class="ds-tab__label">${item.label}</span>${badge(item.id)}</button>`).join('');
+  const tabs=WARDROBE_SUBS.map(item=>`<button type="button" id="wd-subtab-${item.id}" aria-controls="wd-subpanel" tabindex="${item.id===sub ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="wd-sub" data-id="${item.id}" data-wd-sub="${item.id}" aria-selected="${item.id===sub}"><span class="ds-tab__label">${item.label}</span>${badge(item.id)}</button>`).join('');
   const sewChip=codex.job ? chip(codex.job.done ? '재봉 완료 · '+codex.job.outfit.name : '재봉 중 · '+span(codex.job.left)+' 남음',codex.job.done ? 'point' : '') : '';
   return `<div class="yard-room yard-wardrobe kx-root wd-root" data-sub="${sub}" data-wd-bg="${wardrobeBackdrop(ui).id}">
     <div class="yard-status">${chip(worn.on ? '의상실 차림' : profileSprite(state) ? '통짜 그림 차림' : '차림 없음',worn.on ? 'point' : '')}${chip('의상 도감 '+codex.count+' / '+codex.total)}${chip('마네킹 '+filled+' / '+count)}${sewChip}<span class="yard-status-gap"></span><span class="yard-status-muted">${renderMoney(state.field?.coins ?? 0,{all:true})}</span></div>
@@ -853,7 +853,7 @@ export function wardrobeView(state,ui={}) {
         ${hero}
         <section class="yard-pet-subpanel kx-subpanel" aria-label="의상실 작업">
           <div class="yard-pet-subtabs is-four" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="의상실 메뉴">${tabs}</div>
-          <div class="yard-pet-subbody kx-subbody wd-subbody" role="tabpanel" aria-label="${h(WARDROBE_SUBS.find(item=>item.id===sub).label)}">${body}</div>
+          <div class="yard-pet-subbody kx-subbody wd-subbody" role="tabpanel" id="wd-subpanel" aria-labelledby="wd-subtab-${h(sub)}">${body}</div>
         </section>
       </div>
     </div>

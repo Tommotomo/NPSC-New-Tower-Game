@@ -424,13 +424,13 @@ export function kitchenView(state,{sub='cook',kind='all',filter='known',pick=nul
         ${hero}
         <section class="yard-pet-subpanel kx-subpanel" aria-label="주방 작업">
           <div class="yard-pet-subtabs is-three" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="주방 메뉴">
-            <button type="button" tabindex="${subId==='cook' ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="cook" aria-selected="${subId==='cook'}"><span class="ds-tab__label">요리하기</span><span class="ds-badge ds-badge--count" data-tone="${subId==='cook' ? 'accent' : 'neutral'}">${readyAll.length}</span></button>
-            <button type="button" tabindex="${subId==='table' ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="table" aria-selected="${subId==='table'}"><span class="ds-tab__label">식탁</span><span class="ds-badge ds-badge--count" data-tone="${subId==='table' ? 'accent' : 'neutral'}">${tableTotal}</span></button>
-            <button type="button" tabindex="${subId==='pantry' ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="pantry" aria-selected="${subId==='pantry'}"><span class="ds-tab__label">장보기</span>${hasNewBook ? '<span class="ds-badge ds-badge--dot yard-dot" aria-label="새 요리책 있음"></span>' : ''}</button>
+            <button type="button" id="kx-subtab-cook" aria-controls="kx-subpanel-cook" tabindex="${subId==='cook' ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="cook" aria-selected="${subId==='cook'}"><span class="ds-tab__label">요리하기</span><span class="ds-badge ds-badge--count" data-tone="${subId==='cook' ? 'accent' : 'neutral'}">${readyAll.length}</span></button>
+            <button type="button" id="kx-subtab-table" aria-controls="kx-subpanel-table" tabindex="${subId==='table' ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="table" aria-selected="${subId==='table'}"><span class="ds-tab__label">식탁</span><span class="ds-badge ds-badge--count" data-tone="${subId==='table' ? 'accent' : 'neutral'}">${tableTotal}</span></button>
+            <button type="button" id="kx-subtab-pantry" aria-controls="kx-subpanel-pantry" tabindex="${subId==='pantry' ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="pantry" aria-selected="${subId==='pantry'}"><span class="ds-tab__label">장보기</span>${hasNewBook ? '<span class="ds-badge ds-badge--dot yard-dot" aria-label="새 요리책 있음"></span>' : ''}</button>
           </div>
-          <div class="yard-pet-subbody kx-subbody" role="tabpanel" aria-label="요리하기"${subId==='cook' ? '' : ' hidden'}>${cookBody}</div>
-          <div class="yard-pet-subbody kx-subbody" role="tabpanel" aria-label="식탁"${subId==='table' ? '' : ' hidden'}>${tableGrid(table,tableSel)}</div>
-          <div class="yard-pet-subbody kx-subbody" role="tabpanel" aria-label="장보기"${subId==='pantry' ? '' : ' hidden'}>${pantryBody(state,local,block)}</div>
+          <div class="yard-pet-subbody kx-subbody" role="tabpanel" id="kx-subpanel-cook" aria-labelledby="kx-subtab-cook"${subId==='cook' ? '' : ' hidden'}>${cookBody}</div>
+          <div class="yard-pet-subbody kx-subbody" role="tabpanel" id="kx-subpanel-table" aria-labelledby="kx-subtab-table"${subId==='table' ? '' : ' hidden'}>${tableGrid(table,tableSel)}</div>
+          <div class="yard-pet-subbody kx-subbody" role="tabpanel" id="kx-subpanel-pantry" aria-labelledby="kx-subtab-pantry"${subId==='pantry' ? '' : ' hidden'}>${pantryBody(state,local,block)}</div>
         </section>
       </div>
     </div>

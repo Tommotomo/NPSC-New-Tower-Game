@@ -402,6 +402,19 @@ html[data-skin="field"] .stage-prose::-webkit-scrollbar-thumb:hover {
   gap: 8px;
   width: min(440px, calc(100vw - 24px));
 }
+/* v2.4: 상단 레이어 팝오버 위로 올렸을 때 UA [popover] 기본값(가운데 정렬·테두리·바탕)을 걷는다. */
+.dossier-toast-container:popover-open {
+  inset: auto;
+  top: calc(var(--game-header-height, 46px) + 10px);
+  left: 50%;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+}
 /* Inside an open modal <dialog> (settings / map drawer, etc.), under its header. */
 .dossier-toast-container.is-in-dialog {
   position: absolute;

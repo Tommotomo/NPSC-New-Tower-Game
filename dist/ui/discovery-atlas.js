@@ -249,11 +249,11 @@ export function atlasWindowView(state) {
   const validTab = docs.some(([id]) => id === v.docTab) ? v.docTab : 'atlas';
   v.docTab = validTab;
   const tabBar = `<div class="ds-tabs ds-tabs--panel atlas-doc-tabs" role="tablist" aria-label="자료 분류" data-layout="fixed">${docs.map(([id, label]) =>
-    `<button type="button" role="tab" class="ds-tab atlas-doc-tab" data-atlas-doc-tab="${id}" aria-selected="${id === validTab}" tabindex="${id === validTab ? 0 : -1}"><span class="ds-tab__label">${h(label)}</span></button>`
+    `<button type="button" role="tab" id="atlas-doc-tab-${id}" aria-controls="atlas-doc-panel" class="ds-tab atlas-doc-tab" data-atlas-doc-tab="${id}" aria-selected="${id === validTab}" tabindex="${id === validTab ? 0 : -1}"><span class="ds-tab__label">${h(label)}</span></button>`
   ).join('')}</div>`;
   const body = validTab === 'worldmap' ? worldMapView(state, v.worldContinent) : contents(state, v);
   const fan = validTab === 'atlas' ? posterFan(state) : '';
-  return `<section class="discovery-atlas discovery-atlas-window${fan ? ' has-posters' : ''}" data-atlas-panel="window">${tabBar}<div class="atlas-window-body" data-atlas-body>${body}</div>${fan}</section>`;
+  return `<section class="discovery-atlas discovery-atlas-window${fan ? ' has-posters' : ''}" data-atlas-panel="window">${tabBar}<div class="atlas-window-body" role="tabpanel" id="atlas-doc-panel" aria-labelledby="atlas-doc-tab-${validTab}" data-atlas-body>${body}</div>${fan}</section>`;
 }
 
 export function bindAtlas(stateNow) {

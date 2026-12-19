@@ -97,6 +97,7 @@ const state = {
   shopDemoQty: 4,
   demoVolume: 70,
   demoVolumeSm: 45,
+  demoMenuOpen: true,
 };
 
 let toastTimer = 0;
@@ -673,7 +674,7 @@ function renderTabsSection() {
               {id: 'gear', label: '장비', icon: 'shield'},
             ],
           })}
-          <div class="guide-demo-tabpanel" role="tabpanel" id="demo-tabs-l1-panel-${h(state.primaryTab)}">${h(primaryCopy[state.primaryTab])}</div>
+          <div class="guide-demo-tabpanel" role="tabpanel" id="demo-tabs-l1-panel-${h(state.primaryTab)}" aria-labelledby="demo-tabs-l1-tab-${h(state.primaryTab)}">${h(primaryCopy[state.primaryTab])}</div>
         </div>
       </div>
 
@@ -694,7 +695,7 @@ function renderTabsSection() {
                 {id: 'bag', label: '가방', icon: 'package', count: 14},
               ],
             })}
-            <div class="guide-demo-tabpanel" role="tabpanel">${h(panelFixedCopy[state.panelFixedTab])}</div>
+            <div class="guide-demo-tabpanel" role="tabpanel" id="demo-tabs-l2-fixed-panel-${h(state.panelFixedTab)}" aria-labelledby="demo-tabs-l2-fixed-tab-${h(state.panelFixedTab)}">${h(panelFixedCopy[state.panelFixedTab])}</div>
           </div>
         </div>
 
@@ -717,7 +718,7 @@ function renderTabsSection() {
                 {id: 'annex', label: '별채', disabled: true},
               ],
             })}
-            <div class="guide-demo-tabpanel" role="tabpanel">${h(panelScrollCopy[state.panelScrollTab])}</div>
+            <div class="guide-demo-tabpanel" role="tabpanel" id="demo-tabs-l2-scroll-panel-${h(state.panelScrollTab)}" aria-labelledby="demo-tabs-l2-scroll-tab-${h(state.panelScrollTab)}">${h(panelScrollCopy[state.panelScrollTab])}</div>
           </div>
         </div>
       </div>
@@ -1439,8 +1440,19 @@ function renderOverlaysFormsSection() {
               ${dsRange({id: 'guide-demo-vol-sm', size: 'sm', value: state.demoVolumeSm, min: 0, max: 100, ariaLabel: '배경음 음량 예시'})}
               <span class="ds-num" id="guide-demo-vol-sm-val" style="font-size:12px;min-width:34px;text-align:right;color:var(--ds-ink-muted)">${state.demoVolumeSm}%</span>
             </div>
+            <div class="guide-stack" style="gap:6px">
+            ${dsButton({
+              label: '관리',
+              variant: 'secondary',
+              size: 'sm',
+              iconEnd: 'chevron-down',
+              action: 'demo-menu-toggle',
+              attrs: `aria-haspopup="menu" aria-expanded="${state.demoMenuOpen}" aria-controls="guide-demo-menu"`,
+            })}
             ${dsMenu({
+              id: 'guide-demo-menu',
               label: '예시 관리 메뉴',
+              open: state.demoMenuOpen,
               items: [
                 {label: '이름 바꾸기', icon: 'edit', action: 'demo-menu-pick', id: '이름 바꾸기'},
                 {label: '분양 보내기', icon: 'home', action: 'demo-menu-pick', id: '분양 보내기'},
@@ -1448,6 +1460,8 @@ function renderOverlaysFormsSection() {
                 {label: '놓아주기', icon: 'trash', danger: true, action: 'demo-menu-pick', id: '놓아주기'},
               ],
             })}
+            <span style="font-size:12px;color:var(--ds-ink-muted)">${dsKbd(['↑', '↓'])} 순환 · ${dsKbd(['Home', 'End'])} · 첫 글자 점프 · ${dsKbd(['Esc'])} 닫고 트리거로 · ${dsKbd(['Tab'])} 닫기 · 밖 클릭 닫기 (<code class="guide-code-inline">dsBindMenus</code>)</span>
+            </div>
           </div>
         </div>
       </div>
@@ -1952,6 +1966,9 @@ document.addEventListener('click', async event => {
     }
   } else if (act === 'demo-toast-fire') {
     announce('라이브 토스트(.ds-toast / --ds-z-toast) 표시 동작을 확인했어.');
+  } else if (act === 'demo-menu-toggle') {
+    state.demoMenuOpen = !state.demoMenuOpen;
+    renderOverlaysFormsSection();
   } else if (act === 'demo-menu-pick') {
     announce(`컨텍스트 메뉴(.ds-menu) 항목 선택: ${id}`);
   }
@@ -1971,10 +1988,6 @@ document.addEventListener('change', event => {
   } else if (target.name === 'demo-radio-card') {
     state.radioCard = target.value;
     renderOverlaysFormsSection();
-  } else if (act === 'demo-toast-fire') {
-    announce('라이브 토스트(.ds-toast / --ds-z-toast) 표시 동작을 확인했어.');
-  } else if (act === 'demo-menu-pick') {
-    announce(`컨텍스트 메뉴(.ds-menu) 항목 선택: ${id}`);
   }
 });
 

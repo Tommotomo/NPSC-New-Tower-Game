@@ -276,21 +276,10 @@ html[data-skin="field"][data-visual-theme="d3"] .notice-center-popover .popup-he
 .notice-center-popover .nc-read-all:hover {
   color: var(--ds-accent-ink, var(--point-text, var(--sub)));
 }
+/* v2.4: 닫기 버튼 크기·테두리·색은 DS .ds-btn--icon.ds-btn--sm 규격 그대로. 머리줄 안 자리만 잡는다. */
 html[data-skin="field"] #game .notice-center-popover .popup-head .popup-close,
 .notice-center-popover .popup-head .popup-close {
-  border: 0 !important;
-  background: transparent !important;
-  width: 28px !important;
-  height: 28px !important;
-  min-width: 28px !important;
-  min-height: 28px !important;
-  margin-left: 0 !important;
-  color: var(--ds-ink-muted, var(--ink-secondary));
-}
-html[data-skin="field"] #game .notice-center-popover .popup-head .popup-close:hover,
-.notice-center-popover .popup-head .popup-close:hover {
-  color: var(--ds-ink-primary, var(--ink-primary));
-  background: transparent !important;
+  margin-left: 0;
 }
 
 .notice-center-popover .nc-body {

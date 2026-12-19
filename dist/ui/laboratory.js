@@ -496,7 +496,7 @@ export function laboratoryView(state,ui={},scene='') {
 
   const modeCounts={craft:benchCrafts.length,research:benchResearches.length,enhance:benchEnhances.length,fuse:fuseView?.stones.length || 0};
   const modeEntries=Object.entries(modes).filter(([id])=>(id!=='enhance' || sel.bench==='equipment') && (id!=='fuse' || sel.bench==='other'));
-  const subtabs=modeEntries.map(([id,label])=>`<button type="button" tabindex="${sel.mode===id ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="lab-mode" data-id="${id}" aria-selected="${sel.mode===id}"><span class="ds-tab__label">${h(label)}</span><span class="ds-badge ds-badge--count" data-tone="${sel.mode===id ? 'accent' : 'neutral'}">${modeCounts[id]}</span></button>`).join('');
+  const subtabs=modeEntries.map(([id,label])=>`<button type="button" id="lab-subtab-${id}" aria-controls="lab-subpanel" tabindex="${sel.mode===id ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="lab-mode" data-id="${id}" aria-selected="${sel.mode===id}"><span class="ds-tab__label">${h(label)}</span><span class="ds-badge ds-badge--count" data-tone="${sel.mode===id ? 'accent' : 'neutral'}">${modeCounts[id]}</span></button>`).join('');
 
   const filterButtons=filterDefs.map(([id,label])=>`<button type="button" class="ds-chip" data-act="lab-filter" data-id="${id}" aria-pressed="${id===filterId}">${h(label)}</button>`).join('');
   const kindSelect=kinds.length>1
@@ -545,7 +545,7 @@ export function laboratoryView(state,ui={},scene='') {
             <span class="lab-subhead-count dossier-mono">${entries.length}종</span>
           </div>
           <div class="yard-pet-subtabs${modeEntries.length===3 ? ' is-three' : ''}" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="${h(bench.name)} 메뉴">${subtabs}</div>
-          <div class="yard-pet-subbody kx-subbody" role="tabpanel" aria-label="${h(modes[sel.mode])}">
+          <div class="yard-pet-subbody kx-subbody" role="tabpanel" id="lab-subpanel" aria-labelledby="lab-subtab-${h(sel.mode)}">
             ${sel.mode==='research' && researchBlock ? `<p class="yard-sub-note lab-sub-warn" role="status">${h(researchBlock)}</p>` : ''}
             <div class="kx-controls lab-controls">
               <span class="yard-seg" role="group" aria-label="항목 걸러 보기">${filterButtons}</span>

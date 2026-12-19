@@ -778,12 +778,13 @@ export function renderLoungeRightColumn(state, ui, view, ctx, merit) {
   const gearTable = companionGearTable(state);
   const subTabs = `<nav class="ds-tabs ds-tabs--panel guild-sub-tabs" data-layout="fixed" role="tablist" aria-label="휴게실 세부 갈피">${LOUNGE_SUBS.map(([id, label]) => {
     const sel = ui.loungeSub === id;
-    return `<button type="button" class="ds-tab" role="tab" data-act="guild-lounge-sub" data-id="${id}" aria-selected="${sel}" tabindex="${sel ? 0 : -1}"><span class="ds-tab__label">${h(label)}</span></button>`;
+    return `<button type="button" id="guild-sub-tab-${id}" aria-controls="guild-sub-panel" class="ds-tab" role="tab" data-act="guild-lounge-sub" data-id="${id}" aria-selected="${sel}" tabindex="${sel ? 0 : -1}"><span class="ds-tab__label">${h(label)}</span></button>`;
   }).join('')}</nav>`;
   const pane = ui.loungeSub === 'radar' ? renderLoungeRadarSub(state, ui, view, ctx, merit)
     : ui.loungeSub === 'studio' ? renderLoungeStudioSub(state, ui, view, ctx, merit)
     : renderLoungePartySub(state, ui, ctx, merit, gearTable);
-  return `<div class="guild-right-col">${renderLoungeFocusCard(state, ui, ctx, gearTable)}${subTabs}<div class="guild-right-scroll">${pane}</div></div>`;
+  const loungeSel = ui.loungeSub === 'radar' || ui.loungeSub === 'studio' ? ui.loungeSub : 'party';
+  return `<div class="guild-right-col">${renderLoungeFocusCard(state, ui, ctx, gearTable)}${subTabs}<div class="guild-right-scroll" role="tabpanel" id="guild-sub-panel" aria-labelledby="guild-sub-tab-${loungeSel}">${pane}</div></div>`;
 }
 
 // ---------------------------------------------------------------- TAB III: 훈련장 (training)
@@ -824,7 +825,7 @@ export function renderTrainingRightColumn(state, ui) {
   const sim = simulateGuildDummyRound(state);
   const subTabs = `<nav class="ds-tabs ds-tabs--panel guild-sub-tabs" data-layout="fixed" role="tablist" aria-label="훈련장 세부 갈피">${TRAINING_SUBS.map(([id, label]) => {
     const sel = ui.trainingSub === id;
-    return `<button type="button" class="ds-tab" role="tab" data-act="guild-training-sub" data-id="${id}" aria-selected="${sel}" tabindex="${sel ? 0 : -1}"><span class="ds-tab__label">${h(label)}</span></button>`;
+    return `<button type="button" id="guild-sub-tab-${id}" aria-controls="guild-sub-panel" class="ds-tab" role="tab" data-act="guild-training-sub" data-id="${id}" aria-selected="${sel}" tabindex="${sel ? 0 : -1}"><span class="ds-tab__label">${h(label)}</span></button>`;
   }).join('')}</nav>`;
 
   let pane = '';
@@ -970,7 +971,8 @@ export function renderTrainingRightColumn(state, ui) {
     </div>`;
   }
 
-  return `<div class="guild-right-col">${renderTrainingFocusCard(sim)}${subTabs}<div class="guild-right-scroll">${pane}</div></div>`;
+  const trainingSel = ui.trainingSub === 'sim' || ui.trainingSub === 'growth' ? ui.trainingSub : 'codex';
+  return `<div class="guild-right-col">${renderTrainingFocusCard(sim)}${subTabs}<div class="guild-right-scroll" role="tabpanel" id="guild-sub-panel" aria-labelledby="guild-sub-tab-${trainingSel}">${pane}</div></div>`;
 }
 
 // ---------------------------------------------------------------- TAB IV: 회보실 > 귀환록 · 승급 (chronicle)
@@ -1039,7 +1041,7 @@ export function renderGuildHallShell(state, rawOptions, helpers) {
         : id === 'press' && nav.byTab.press
           ? '<span class="ds-badge ds-badge--dot guild-nav-due" role="img" aria-label="정산할 장부 또는 원고가 있다"></span>'
           : '';
-    return `<button type="button" class="ds-tab" role="tab" data-act="guild-tab" data-id="${id}" aria-selected="${selected}" tabindex="${selected ? 0 : -1}"><span class="ds-tab__label">${label}</span>${badgeHTML}</button>`;
+    return `<button type="button" id="guild-tab-${id}" aria-controls="guild-hall-body" class="ds-tab" role="tab" data-act="guild-tab" data-id="${id}" aria-selected="${selected}" tabindex="${selected ? 0 : -1}"><span class="ds-tab__label">${label}</span>${badgeHTML}</button>`;
   }).join('')}</nav>`;
 
   // 등반패 등급·공적은 바로 아래 원스톱 준비 띠 첫 항목에 이미 표시되므로, 도장 미획득 현장 지부일 때만 등록 CTA를 노출한다.
@@ -1065,22 +1067,23 @@ export function renderGuildHallShell(state, rawOptions, helpers) {
     const isLedger = ui.pressSub === 'ledger';
     const isChronicle = ui.pressSub === 'chronicle';
     const pressTabs = `<nav class="ds-tabs ds-tabs--panel guild-sub-tabs" data-layout="fixed" role="tablist" aria-label="회보실 세부 갈피">`
-      + `<button type="button" class="ds-tab" role="tab" data-act="guild-tab" data-id="ledger" aria-selected="${isLedger}" tabindex="${isLedger ? 0 : -1}"><span class="ds-tab__label">장부</span>${view.stipend.floors.length ? '<span class="ds-badge ds-badge--dot guild-tab-due" role="img" aria-label="받을 공략 수당이 있다"></span>' : ''}</button>`
-      + `<button type="button" class="ds-tab" role="tab" data-act="guild-tab" data-id="gazette" aria-selected="${isGazette}" tabindex="${isGazette ? 0 : -1}"><span class="ds-tab__label">회보</span></button>`
-      + `<button type="button" class="ds-tab" role="tab" data-act="guild-press-sub" data-id="chronicle" aria-selected="${isChronicle}" tabindex="${isChronicle ? 0 : -1}"><span class="ds-tab__label">귀환록 · 승급</span></button>`
+      + `<button type="button" id="guild-sub-tab-ledger" aria-controls="guild-sub-panel" class="ds-tab" role="tab" data-act="guild-tab" data-id="ledger" aria-selected="${isLedger}" tabindex="${isLedger ? 0 : -1}"><span class="ds-tab__label">장부</span>${view.stipend.floors.length ? '<span class="ds-badge ds-badge--dot guild-tab-due" role="img" aria-label="받을 공략 수당이 있다"></span>' : ''}</button>`
+      + `<button type="button" id="guild-sub-tab-gazette" aria-controls="guild-sub-panel" class="ds-tab" role="tab" data-act="guild-tab" data-id="gazette" aria-selected="${isGazette}" tabindex="${isGazette ? 0 : -1}"><span class="ds-tab__label">회보</span></button>`
+      + `<button type="button" id="guild-sub-tab-chronicle" aria-controls="guild-sub-panel" class="ds-tab" role="tab" data-act="guild-press-sub" data-id="chronicle" aria-selected="${isChronicle}" tabindex="${isChronicle ? 0 : -1}"><span class="ds-tab__label">귀환록 · 승급</span></button>`
       + `</nav>`;
     const pressBody = isChronicle ? renderPressChroniclePane(state, view, merit)
       : ui.pressSub === 'gazette-write' ? helpers.gazetteWrite(state)
       : ui.pressSub === 'gazette' ? helpers.gazetteRead(state, ui.pick)
       : helpers.ledgerTab(state, view, ctx);
-    rightHTML = `<div class="guild-right-col">${renderPressInspector(state, merit)}${pressTabs}<div class="guild-right-scroll">${pressBody}</div></div>`;
+    const pressSel = isChronicle ? 'chronicle' : isGazette ? 'gazette' : 'ledger';
+    rightHTML = `<div class="guild-right-col">${renderPressInspector(state, merit)}${pressTabs}<div class="guild-right-scroll" role="tabpanel" id="guild-sub-panel" aria-labelledby="guild-sub-tab-${pressSel}">${pressBody}</div></div>`;
   }
 
   const leftHTML = renderGuildLeftColumn(state, ui, view, ctx, merit, nav, briefingKey);
   return `<div class="guild-window is-hall">
     <div class="guild-bar">${topTabs}${registerBtn}</div>
     ${renderOneStopBar(state, view, ctx, merit)}
-    <div class="guild-body guild-hall-grid" data-guild-tab="${h(ui.topTab)}">
+    <div class="guild-body guild-hall-grid" role="tabpanel" id="guild-hall-body" aria-labelledby="guild-tab-${h(ui.topTab)}" data-guild-tab="${h(ui.topTab)}">
       ${leftHTML}
       ${rightHTML}
     </div>

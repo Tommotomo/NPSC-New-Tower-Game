@@ -142,9 +142,21 @@ function readTriggerSpec(el) {
 
 const initializedDocs = new WeakSet();
 
+// 툴팁은 트리거가 놓인 상단 레이어(모달 dialog 또는 v2.4부터 popover="manual" 팝오버) 안에 둔다.
+// 그렇지 않으면 상단 레이어 아래에 깔려 보이지 않는다.
+function closestPopover(trigger) {
+  try {
+    const pop = trigger?.closest?.(':popover-open');
+    return pop && !pop.classList.contains('ds-dropdown__menu') ? pop : null;
+  } catch {
+    return null;
+  }
+}
+
 function resolveModalScope(doc, trigger) {
   try {
     return trigger?.closest?.('dialog:modal')
+      || closestPopover(trigger)
       || Array.from(doc.querySelectorAll?.('dialog:modal') || []).at(-1)
       || doc.body;
   } catch {

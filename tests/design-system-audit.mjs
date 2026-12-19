@@ -658,3 +658,100 @@ test('v2.4 custom-select runtime: one parchment truth, scale-safe segmented geom
   assert.equal(segFingerprint({...mk('x', []), dataset: {dsSegKey: 'shop-trade'}}), 'key:shop-trade');
   assert.match(src, /!prev\.el \|\| prev\.el === seg \|\| !prev\.el\.isConnected/u, 'FLIP only from the same control that was re-rendered');
 });
+
+// v2.4 묶음 3 — 접근성 계약 잠금
+function tagAround(src, idx) {
+  // 템플릿 문자열 속 태그 하나: 앞쪽 '<'부터 ${…} 깊이 0에서 처음 만나는 '>'까지.
+  const start = src.lastIndexOf('<', idx);
+  let depth = 0;
+  for (let i = idx; i < src.length && i < idx + 1200; i++) {
+    if (src.startsWith('${', i)) { depth++; i++; continue; }
+    if (src[i] === '}' && depth > 0) { depth--; continue; }
+    if (depth === 0 && (src[i] === '>' || src[i] === '`')) return src.slice(start, i);
+  }
+  return src.slice(start, idx + 1200);
+}
+
+test('v2.4 accessibility contracts: tab ARIA links, menu keyboard, close-button size, top-layer scope', async () => {
+  const uiFiles = readdirSync(uiDir).filter(f => f.endsWith('.js')).sort();
+  const missingControls = [];
+  const missingLabelledby = [];
+  for (const file of uiFiles) {
+    const src = readFileSync(join(uiDir, file), 'utf8');
+    for (const m of src.matchAll(/(?<!\[)role="tab"(?!list|panel)/gu)) {
+      const tag = tagAround(src, m.index);
+      // shared.js·field-kit.js는 attrs 문자열로 넘긴다 — 같은 문자열 안에서 확인
+      const scope = tag.includes('<button') ? tag : src.slice(m.index, m.index + 240);
+      if (!/aria-controls=/u.test(scope)) missingControls.push(`${file}:${src.slice(0, m.index).split('\n').length}`);
+    }
+    for (const m of src.matchAll(/(?<!\[)role="tabpanel"/gu)) {
+      const tag = tagAround(src, m.index);
+      if (!/aria-labelledby=/u.test(tag)) missingLabelledby.push(`${file}:${src.slice(0, m.index).split('\n').length}`);
+    }
+  }
+  assert.deepEqual(missingControls, [], 'every role="tab" names its panel with aria-controls');
+  assert.deepEqual(missingLabelledby, [], 'every role="tabpanel" takes its name from the selected tab (aria-labelledby)');
+
+  // 메뉴 키보드 계약
+  const prim = await import('../dist/ui/ds/primitives.js');
+  for (const name of ['dsBindMenus', 'dsMenuKeydown', 'dsCloseMenu', 'dsMenuItems', 'dsMenuTrigger']) assert.equal(typeof prim[name], 'function', name);
+  assert.match(prim.dsMenu({id: 'm1', items: [{label: '가'}]}), /role="menu" id="m1"[\s\S]*role="menuitem" tabindex="-1"/u);
+  assert.match(readFileSync(join(dsDir, 'custom-select.js'), 'utf8'), /dsBindMenus\(root\.ownerDocument\)/u, 'custom-select boot binds the menu contract once');
+  const focused = [];
+  let clicks = 0;
+  const trigger = {
+    getAttribute: name => ({'aria-controls': 'm1', 'aria-expanded': 'true'})[name] ?? null,
+    dataset: {}, isConnected: true,
+    click() { clicks++; },
+    focus() { focused.push('trigger'); },
+  };
+  const menu = {
+    id: 'm1', parentElement: null,
+    ownerDocument: {querySelectorAll: () => [trigger], body: {}},
+    querySelectorAll: () => items,
+  };
+  const items = ['이름 바꾸기', '분양 보내기', '놓아주기'].map(text => ({
+    textContent: text,
+    focus() { focused.push(text); },
+    closest(sel) { return sel === '[role="menuitem"]' ? this : sel === '[role="menu"]' ? menu : null; },
+  }));
+  const press = (key, at = 0) => {
+    const ev = {key, target: items[at], defaultPrevented: false, stopped: false,
+      preventDefault() { this.defaultPrevented = true; }, stopPropagation() { this.stopped = true; }};
+    prim.dsMenuKeydown(ev);
+    return ev;
+  };
+  press('ArrowDown', 2); press('ArrowUp', 0); press('End', 0); press('Home', 2); press('놓', 0);
+  assert.deepEqual(focused, ['이름 바꾸기', '놓아주기', '놓아주기', '이름 바꾸기', '놓아주기'], 'wraps with arrows, Home/End, typeahead');
+  const esc = press('Escape', 1);
+  assert.ok(esc.defaultPrevented && esc.stopped, 'Esc is consumed before window-level shortcuts');
+  assert.equal(clicks, 1, 'Esc closes by toggling the expanded trigger');
+  assert.equal(focused.at(-1), 'trigger', 'focus returns to the trigger');
+
+  // 손으로 쓴 관리 메뉴·명령 목록
+  const cats = readFileSync(join(uiDir, 'cats.js'), 'utf8');
+  const ranch = readFileSync(join(uiDir, 'ranch.js'), 'utf8');
+  const views = readFileSync(join(uiDir, 'views.js'), 'utf8');
+  assert.match(cats, /aria-haspopup="menu" aria-expanded="\$\{menuOpen\}" aria-controls="cat-more-menu-/u);
+  assert.match(ranch, /aria-haspopup="menu" aria-expanded="\$\{menuOpen\}" aria-controls="ranch-more-menu-/u);
+  assert.match(views, /<ul role="menu"[^>]*>/u);
+  assert.match(views, /<li role="none">/u);
+
+  // 닫기 단추: DS 규격(.ds-btn--icon.ds-btn--sm)을 크기·!important로 덮어쓰지 않는다
+  for (const file of ['d3-theme.css', 'notice-center.css', 'news.css']) {
+    const css = stripCssComments(readFileSync(join(uiDir, file), 'utf8'));
+    for (const rule of css.matchAll(/([^{}]*\.(?:popup-close|window-control)[^{}]*)\{([^}]*)\}/gu)) {
+      const [, sel, body] = rule;
+      if (/:not\(\.ds-btn\)/u.test(sel)) continue;
+      assert.doesNotMatch(body, /(?:^|;)\s*(?:min-)?(?:width|height)\s*:/u, `${file}: ${sel.trim()} must not resize the DS close button`);
+      assert.doesNotMatch(body, /!important/u, `${file}: ${sel.trim()} must not force colours`);
+    }
+  }
+
+  // 상단 레이어 범위: 툴팁·화면 알림이 열린 팝오버 위에 보인다
+  assert.match(readFileSync(join(uiDir, 'tooltip.js'), 'utf8'), /closest\?\.\(':popover-open'\)/u);
+  const intel = readFileSync(join(uiDir, 'tactical-intel.js'), 'utf8');
+  assert.match(intel, /function promoteToastHost/u);
+  assert.match(intel, /querySelectorAll\(':popover-open'\)/u);
+  assert.match(stripCssComments(readFileSync(join(uiDir, 'tactical-dossier.css'), 'utf8')), /\.dossier-toast-container:popover-open \{[^}]*inset: auto;[^}]*background: transparent;/u);
+});

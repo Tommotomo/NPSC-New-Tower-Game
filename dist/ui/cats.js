@@ -302,10 +302,10 @@ function heroCard(state,row,options,more,family) {
   const waitingParent=Boolean(family?.breeding?.parents.some(parent=>parent.id===row.id));
   const talents=row.active ? options.filter(option=>optionSpecies(state,option)===row.species && isTalent(actionVerb(option))) : [];
   const menuOpen=more==='menu';
-  const menu=menuOpen ? `<div class="ds-menu ds-popover yard-pet-menu" role="menu" aria-label="${h(row.name)} 관리">
-        <button type="button" class="ds-menu__item" role="menuitem" data-act="cat-more" data-id="rename">이름 바꾸기</button>
-        <button type="button" class="ds-menu__item" role="menuitem" data-kind="sub" data-act="cat-more" data-id="rehome">도시로 분양 보내기</button>
-        <button type="button" class="ds-menu__item ds-menu__item--danger" role="menuitem" data-kind="danger" data-act="cat-more" data-id="release">${row.parents?.length || row.stray ? '놓아주기' : '원래 살던 곳으로 놓아주기'}</button>
+  const menu=menuOpen ? `<div class="ds-menu ds-popover yard-pet-menu" role="menu" id="cat-more-menu-${h(row.id)}" aria-label="${h(row.name)} 관리">
+        <button type="button" class="ds-menu__item" role="menuitem" tabindex="-1" data-act="cat-more" data-id="rename">이름 바꾸기</button>
+        <button type="button" class="ds-menu__item" role="menuitem" tabindex="-1" data-kind="sub" data-act="cat-more" data-id="rehome">도시로 분양 보내기</button>
+        <button type="button" class="ds-menu__item ds-menu__item--danger" role="menuitem" tabindex="-1" data-kind="danger" data-act="cat-more" data-id="release">${row.parents?.length || row.stray ? '놓아주기' : '원래 살던 곳으로 놓아주기'}</button>
       </div>` : '';
   const panel=more==='rename' ? `<form class="yard-pet-panel cat-rename" data-cat-rename="${h(row.id)}">
       <div class="yard-pet-panel-row">
@@ -351,7 +351,7 @@ function heroCard(state,row,options,more,family) {
     </dl>
     <div class="yard-entity-acts yard-pet-acts">
       <div class="ds-btn-group" data-layout="hug">${feedButton(state,row)}${homeButton(state,row)}</div>
-      <span class="yard-pet-managewrap"><button type="button" class="ds-btn ds-btn--ghost ds-btn--sm yard-pet-manage" data-act="cat-more" data-id="menu" aria-haspopup="menu" aria-expanded="${menuOpen}"><span>관리</span>${dsIcon('chevron-down', {size: 'xs'})}</button>${menu}</span>
+      <span class="yard-pet-managewrap"><button type="button" class="ds-btn ds-btn--ghost ds-btn--sm yard-pet-manage" data-act="cat-more" data-id="menu" aria-haspopup="menu" aria-expanded="${menuOpen}" aria-controls="cat-more-menu-${h(row.id)}"><span>관리</span>${dsIcon('chevron-down', {size: 'xs'})}</button>${menu}</span>
     </div>
     ${careBar}
     ${feed.ok || row.fedToday ? '' : `<p class="yard-pet-hint" role="note">${h(feed.reason)}</p>`}

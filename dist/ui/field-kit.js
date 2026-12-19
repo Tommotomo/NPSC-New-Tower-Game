@@ -730,14 +730,14 @@ function townGoods(model, shop, mode, selectedCategory, selectedShopItem = null,
     const activeSmith = smithMode === 'dismantle' ? 'dismantle' : 'repair';
     const smithSwitch = `<div class="kit-smith-toolbar">
       <div class="ds-tabs ds-tabs--segmented ds-segmented--sm kit-seg-group kit-smith-modes" role="tablist" aria-label="대장간 기능" data-layout="fixed">
-        <button type="button" role="tab" class="ds-tab kit-seg-btn" data-act="kit-smith-mode" data-id="repair" aria-selected="${activeSmith === 'repair'}" tabindex="${activeSmith === 'repair' ? 0 : -1}"><span class="ds-tab__label">장비 수리</span><b class="ds-badge ds-badge--count dossier-mono" data-tone="${activeSmith === 'repair' ? 'accent' : 'neutral'}">${wornCount}</b></button>
-        <button type="button" role="tab" class="ds-tab kit-seg-btn" data-act="kit-smith-mode" data-id="dismantle" aria-selected="${activeSmith === 'dismantle'}" tabindex="${activeSmith === 'dismantle' ? 0 : -1}"><span class="ds-tab__label">층 보상 분해</span><b class="ds-badge ds-badge--count dossier-mono" data-tone="${activeSmith === 'dismantle' ? 'accent' : 'neutral'}">${readyCount}</b></button>
+        <button type="button" role="tab" id="kit-smith-tab-repair" aria-controls="kit-smith-panel-repair" class="ds-tab kit-seg-btn" data-act="kit-smith-mode" data-id="repair" aria-selected="${activeSmith === 'repair'}" tabindex="${activeSmith === 'repair' ? 0 : -1}"><span class="ds-tab__label">장비 수리</span><b class="ds-badge ds-badge--count dossier-mono" data-tone="${activeSmith === 'repair' ? 'accent' : 'neutral'}">${wornCount}</b></button>
+        <button type="button" role="tab" id="kit-smith-tab-dismantle" aria-controls="kit-smith-panel-dismantle" class="ds-tab kit-seg-btn" data-act="kit-smith-mode" data-id="dismantle" aria-selected="${activeSmith === 'dismantle'}" tabindex="${activeSmith === 'dismantle' ? 0 : -1}"><span class="ds-tab__label">층 보상 분해</span><b class="ds-badge ds-badge--count dossier-mono" data-tone="${activeSmith === 'dismantle' ? 'accent' : 'neutral'}">${readyCount}</b></button>
       </div>
       <span class="kit-smith-hint">${activeSmith === 'repair' ? '강화와 장비 효과를 유지한 채 한 번에 완전 수리' : '지난 구역의 층 보상을 지역 재료로 수수료 없이 분해'}</span>
     </div>`;
     return toolbar + smithSwitch +
-      `<div class="kit-smith-panel" data-smith-panel="repair" role="tabpanel"${activeSmith !== 'repair' ? ' hidden' : ''}>${blacksmithPane(shop, model.revision)}</div>` +
-      `<div class="kit-smith-panel" data-smith-panel="dismantle" role="tabpanel"${activeSmith !== 'dismantle' ? ' hidden' : ''}>${dismantlePane(model, dismantlePick)}</div>`;
+      `<div class="kit-smith-panel" data-smith-panel="repair" role="tabpanel" id="kit-smith-panel-repair" aria-labelledby="kit-smith-tab-repair"${activeSmith !== 'repair' ? ' hidden' : ''}>${blacksmithPane(shop, model.revision)}</div>` +
+      `<div class="kit-smith-panel" data-smith-panel="dismantle" role="tabpanel" id="kit-smith-panel-dismantle" aria-labelledby="kit-smith-tab-dismantle"${activeSmith !== 'dismantle' ? ' hidden' : ''}>${dismantlePane(model, dismantlePick)}</div>`;
   }
   if (selling) {
     return toolbar + sellGoodsPane(model, {shop, selectedCategory, selectedShopItem, search, sort});

@@ -1,4 +1,4 @@
-import {dsIcon} from './primitives.js';
+import {dsBindMenus, dsIcon} from './primitives.js';
 
 const AUTO_WIDTH_SELECTOR = '.ds-control-group, .kx-selects, .yard-home-field, .supply-choice, .display-font-row';
 const AUTO_WIDTH_CLASSES = ['kit-inventory-sort-select', 'kit-sort-select', 'kx-select'];
@@ -462,6 +462,8 @@ export function initCustomSelects(root = typeof document !== 'undefined' ? docum
   if (!root) return;
   enhanceAllCustomSelects(root);
   initSegmentedControls(root);
+  // 전역 DS 런타임: role="menu" 키보드·닫기 계약(primitives.js)도 문서 한 곳에서 묶는다.
+  if (root.ownerDocument) dsBindMenus(root.ownerDocument);
   if (rootObserver || typeof MutationObserver === 'undefined') return;
   rootObserver = new MutationObserver(mutations => {
     let dirty = false;

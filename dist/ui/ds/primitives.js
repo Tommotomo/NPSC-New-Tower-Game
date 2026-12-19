@@ -1135,7 +1135,7 @@ export function dsRange({
   return `<input ${attrList}>`;
 }
 
-export function dsMenu({items = [], label = '메뉴', open = true, className = '', attrs = ''} = {}) {
+export function dsMenu({items = [], label = '메뉴', open = true, id = '', className = '', attrs = ''} = {}) {
   const cls = joinClasses('ds-menu', className);
   const body = items.map(item => {
     if (item === '---' || item?.separator) return '<hr class="ds-menu__sep" role="separator">';
@@ -1144,6 +1144,7 @@ export function dsMenu({items = [], label = '메뉴', open = true, className = '
       'type="button"',
       `class="${h(itemCls)}"`,
       'role="menuitem"',
+      'tabindex="-1"',
       item.action ? `data-act="${h(item.action)}"` : '',
       item.id !== undefined && item.id !== '' ? `data-id="${h(item.id)}"` : '',
       item.disabled ? 'disabled' : '',
@@ -1151,7 +1152,157 @@ export function dsMenu({items = [], label = '메뉴', open = true, className = '
     ].filter(Boolean).join(' ');
     return `<button ${itemAttrs}>${item.icon ? dsIcon(item.icon, {size: 'xs'}) : ''}<span>${h(item.label)}</span></button>`;
   }).join('');
-  return `<div class="${h(cls)}" role="menu" aria-label="${h(label)}"${open ? '' : ' hidden'}${attrs ? ' ' + attrs : ''}>${body}</div>`;
+  return `<div class="${h(cls)}" role="menu"${id ? ` id="${h(id)}"` : ''} aria-label="${h(label)}"${open ? '' : ' hidden'}${attrs ? ' ' + attrs : ''}>${body}</div>`;
+}
+
+// -----------------------------------------------------------------------------
+// Menu keyboard & dismissal contract (role="menu") — v2.4
+// - 열리면 첫 항목에 포커스, ↑/↓ 순환 · Home/End · 글자 점프, Esc는 닫고 트리거로 복귀,
+//   Tab은 닫기, 메뉴·트리거 밖을 누르면(그 클릭을 앱이 처리한 다음 프레임에) 닫기.
+// - 앱이 메뉴를 상태로 다시 그리는 구조를 그대로 쓴다: 닫기 = 열린 트리거를 한 번 더 누르기.
+// -----------------------------------------------------------------------------
+const MENU_ITEM = '[role="menuitem"]:not(:disabled):not([aria-disabled="true"])';
+const MENU_TRIGGER = '[aria-haspopup="menu"]';
+const nextFrame = run => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(run) : setTimeout(run, 0));
+
+function menuIsShown(menu) {
+  return Boolean(menu?.isConnected) && !menu.closest('[hidden]') && menu.getClientRects().length > 0;
+}
+
+export function dsMenuItems(menu) {
+  return menu ? [...menu.querySelectorAll(MENU_ITEM)].filter(el => !el.closest('[hidden]')) : [];
+}
+
+function triggerKey(trigger) {
+  if (!trigger) return null;
+  return {controls: trigger.getAttribute('aria-controls') || '', act: trigger.dataset?.act || '', id: trigger.dataset?.id || ''};
+}
+
+function findTrigger(doc, key) {
+  if (!doc || !key) return null;
+  const all = [...doc.querySelectorAll(MENU_TRIGGER)];
+  return all.find(t => key.controls && t.getAttribute('aria-controls') === key.controls)
+    || all.find(t => key.act && t.dataset.act === key.act && (t.dataset.id || '') === key.id)
+    || null;
+}
+
+export function dsMenuTrigger(menu) {
+  if (!menu) return null;
+  const doc = menu.ownerDocument;
+  const ids = [menu.id, menu.parentElement?.id].filter(Boolean);
+  const triggers = [...doc.querySelectorAll(MENU_TRIGGER)];
+  for (const id of ids) {
+    const byId = triggers.find(t => t.getAttribute('aria-controls') === id);
+    if (byId) return byId;
+  }
+  for (let node = menu.parentElement; node && node !== doc.body; node = node.parentElement) {
+    const near = [...node.querySelectorAll(MENU_TRIGGER)].find(t => t.getAttribute('aria-expanded') === 'true');
+    if (near) return near;
+  }
+  return null;
+}
+
+function menuFor(trigger) {
+  if (!trigger) return null;
+  const doc = trigger.ownerDocument;
+  const controls = trigger.getAttribute('aria-controls');
+  const target = controls ? doc.getElementById(controls) : null;
+  const menu = target?.matches?.('[role="menu"]') ? target : target?.querySelector?.('[role="menu"]');
+  if (menu) return menu;
+  for (let node = trigger.parentElement; node && node !== doc.body; node = node.parentElement) {
+    const near = node.querySelector('[role="menu"]');
+    if (near) return near;
+  }
+  return null;
+}
+
+export function dsCloseMenu(menu, {focusTrigger = true} = {}) {
+  const trigger = dsMenuTrigger(menu);
+  if (!trigger) return false;
+  const key = triggerKey(trigger);
+  const doc = trigger.ownerDocument;
+  if (trigger.getAttribute('aria-expanded') === 'true') trigger.click();
+  if (focusTrigger) {
+    const refocus = () => (trigger.isConnected ? trigger : findTrigger(doc, key))?.focus?.({preventScroll: true});
+    refocus();
+    nextFrame(refocus);
+  }
+  return true;
+}
+
+export function dsMenuKeydown(event) {
+  const item = event.target?.closest?.('[role="menuitem"]');
+  const menu = item?.closest?.('[role="menu"]');
+  if (!menu) return;
+  const items = dsMenuItems(menu);
+  if (!items.length) return;
+  const idx = items.indexOf(item);
+  let next = null;
+  if (event.key === 'ArrowDown') next = items[(idx + 1) % items.length];
+  else if (event.key === 'ArrowUp') next = items[(idx - 1 + items.length) % items.length];
+  else if (event.key === 'Home') next = items[0];
+  else if (event.key === 'End') next = items.at(-1);
+  else if (event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    dsCloseMenu(menu, {focusTrigger: true});
+    return;
+  } else if (event.key === 'Tab') {
+    dsCloseMenu(menu, {focusTrigger: false});
+    return;
+  } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey && event.key.trim()) {
+    const ch = event.key.toLowerCase();
+    const order = items.slice(idx + 1).concat(items.slice(0, idx + 1));
+    next = order.find(el => el.textContent.trim().toLowerCase().startsWith(ch)) || null;
+  }
+  if (next) {
+    event.preventDefault();
+    next.focus({preventScroll: true});
+  }
+}
+
+const boundMenuRoots = new WeakSet();
+export function dsBindMenus(root = globalThis.document) {
+  if (!root || boundMenuRoots.has(root)) return;
+  boundMenuRoots.add(root);
+  const doc = root.ownerDocument || root;
+  // 캡처 단계: 메뉴 안의 Esc가 창 닫기 같은 바깥 단축키보다 먼저 처리된다.
+  root.addEventListener('keydown', dsMenuKeydown, true);
+  // 트리거로 연 메뉴는 앱이 다시 그린 뒤 첫 항목에 포커스한다.
+  const focusOpened = key => nextFrame(() => {
+    const trigger = findTrigger(doc, key);
+    if (!trigger || trigger.getAttribute('aria-expanded') !== 'true') return;
+    const menu = menuFor(trigger);
+    if (!menuIsShown(menu) || menu.contains(doc.activeElement)) return;
+    dsMenuItems(menu)[0]?.focus({preventScroll: true});
+  });
+  root.addEventListener('click', event => {
+    const trigger = event.target?.closest?.(MENU_TRIGGER);
+    if (trigger) {
+      focusOpened(triggerKey(trigger));
+      return;
+    }
+    const pending = [];
+    for (const menu of doc.querySelectorAll('[role="menu"]')) {
+      if (!menuIsShown(menu) || menu.contains(event.target)) continue;
+      const owner = dsMenuTrigger(menu);
+      if (owner && owner.getAttribute('aria-expanded') === 'true') pending.push(triggerKey(owner));
+    }
+    if (!pending.length) return;
+    nextFrame(() => {
+      for (const key of pending) {
+        const owner = findTrigger(doc, key);
+        if (owner?.getAttribute('aria-expanded') === 'true' && menuIsShown(menuFor(owner))) owner.click();
+      }
+    });
+  });
+  root.addEventListener('keydown', event => {
+    const trigger = event.target?.closest?.(MENU_TRIGGER);
+    if (!trigger || event.key !== 'ArrowDown' || trigger.getAttribute('aria-expanded') === 'true') return;
+    event.preventDefault();
+    trigger.click();
+    focusOpened(triggerKey(trigger));
+  });
 }
 
 export function dsKbd(keys = '', {className = ''} = {}) {

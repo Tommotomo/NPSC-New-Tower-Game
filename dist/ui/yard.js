@@ -104,7 +104,7 @@ function tabs(state,tab) {
   const ranchChip=!rOpen ? tabBadge('잠김') : ranchReady ? tabBadge('할 일 '+ranchReady,'point') : '';
   const gBadge=gateBadgeCount(state);
   const gateChip=gBadge ? tabBadge(String(gBadge),'point') : '';
-  const item=(id,label,badge,extra='')=>`<button type="button" class="yard-tab" role="tab" tabindex="${tab===id ? 0 : -1}" data-act="yard-tab" data-id="${id}" aria-selected="${tab===id}"${extra}><span class="ds-tab__label">${label}</span>${badge}</button>`;
+  const item=(id,label,badge,extra='')=>`<button type="button" id="yard-tab-${id}" aria-controls="yard-room-panel" class="yard-tab" role="tab" tabindex="${tab===id ? 0 : -1}" data-act="yard-tab" data-id="${id}" aria-selected="${tab===id}"${extra}><span class="ds-tab__label">${label}</span>${badge}</button>`;
   return `<div class="yard-tabs" data-ds-tabs="panel" data-layout="scrollable" role="tablist" aria-label="뒤뜰">
     ${item('cats','고양이 방',tabBadge(String(owned('cat'))))}
     ${item('dogs','강아지 방',tabBadge(String(owned('dog'))))}
@@ -114,6 +114,12 @@ function tabs(state,tab) {
   </div>`;
 }
 
+// 탭 접근성 계약(v2.4): 위쪽 탭이 고르는 방 본문(.yard-room)의 맨 바깥 요소를 tabpanel로 표시한다.
+// 감싸는 요소를 새로 넣지 않으므로 .yard-window > … 배치 규칙은 그대로다.
+function asTabPanel(html,panelId,tabId) {
+  return String(html).replace(/^(\s*<(?:div|section))\b/u,`$1 role="tabpanel" id="${panelId}" aria-labelledby="${tabId}"`);
+}
+
 function houseTabs(state,tab) {
   const labReady=labReadyCount(state), labBusy=labBenches(state).filter(row=>row.project && !row.done).length;
   const labChip=labReady ? tabBadge('완료 '+labReady,'point') : labBusy ? tabBadge('연구 '+labBusy+'/3') : '';
@@ -121,7 +127,7 @@ function houseTabs(state,tab) {
   const kitchenChip=kReady ? tabBadge('완료 '+kReady,'point') : '';
   const sewJob=sewingJob(state);
   const wardrobeChip=sewJob ? (sewJob.done ? tabBadge('재봉 완료','point') : tabBadge('재봉 중')) : '';
-  const item=(id,label,badge)=>`<button type="button" class="yard-tab" role="tab" tabindex="${tab===id ? 0 : -1}" data-act="house-tab" data-id="${id}" aria-selected="${tab===id}"><span class="ds-tab__label">${label}</span>${badge}</button>`;
+  const item=(id,label,badge)=>`<button type="button" id="house-tab-${id}" aria-controls="house-room-panel" class="yard-tab" role="tab" tabindex="${tab===id ? 0 : -1}" data-act="house-tab" data-id="${id}" aria-selected="${tab===id}"><span class="ds-tab__label">${label}</span>${badge}</button>`;
   return `<div class="yard-tabs" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="안채">
     ${item('kitchen','주방',kitchenChip)}
     ${item('wardrobe','의상실',wardrobeChip)}
@@ -522,13 +528,13 @@ function gardenView(state,selected,sub='seeds') {
         ${plotDetail(state,plots[pick],block,{waterable,ready})}
         <section class="yard-pet-subpanel yard-garden-sub" aria-label="씨앗 주머니와 텃밭 도우미와 증축">
           <div class="yard-pet-subtabs is-three" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="텃밭 보조 정보">
-            <button type="button" class="yard-pet-subtab" role="tab" tabindex="${subKey==='seeds' ? 0 : -1}" data-act="yard-sub" data-id="seeds" aria-selected="${subKey==='seeds'}"><span class="ds-tab__label">씨앗 주머니</span><span class="ds-badge ds-badge--count" data-tone="${subKey==='seeds' ? 'accent' : 'neutral'}">${seeds.count}</span></button>
-            <button type="button" class="yard-pet-subtab" role="tab" tabindex="${subKey==='helpers' ? 0 : -1}" data-act="yard-sub" data-id="helpers" aria-selected="${subKey==='helpers'}"><span class="ds-tab__label">텃밭 도우미</span><span class="ds-badge ds-badge--count" data-tone="${subKey==='helpers' ? 'accent' : 'neutral'}">${helpers.filled}/${GARDEN_HELPERS.length}</span></button>
-            <button type="button" class="yard-pet-subtab" role="tab" tabindex="${subKey==='upgrades' ? 0 : -1}" data-act="yard-sub" data-id="upgrades" aria-selected="${subKey==='upgrades'}"><span class="ds-tab__label">증축</span><span class="ds-badge ds-badge--count" data-tone="${subKey==='upgrades' ? 'accent' : 'neutral'}">${upgs.ownedCount}/${upgs.totalCount}</span></button>
+            <button type="button" id="garden-subtab-seeds" aria-controls="garden-subpanel-seeds" class="yard-pet-subtab" role="tab" tabindex="${subKey==='seeds' ? 0 : -1}" data-act="yard-sub" data-id="seeds" aria-selected="${subKey==='seeds'}"><span class="ds-tab__label">씨앗 주머니</span><span class="ds-badge ds-badge--count" data-tone="${subKey==='seeds' ? 'accent' : 'neutral'}">${seeds.count}</span></button>
+            <button type="button" id="garden-subtab-helpers" aria-controls="garden-subpanel-helpers" class="yard-pet-subtab" role="tab" tabindex="${subKey==='helpers' ? 0 : -1}" data-act="yard-sub" data-id="helpers" aria-selected="${subKey==='helpers'}"><span class="ds-tab__label">텃밭 도우미</span><span class="ds-badge ds-badge--count" data-tone="${subKey==='helpers' ? 'accent' : 'neutral'}">${helpers.filled}/${GARDEN_HELPERS.length}</span></button>
+            <button type="button" id="garden-subtab-upgrades" aria-controls="garden-subpanel-upgrades" class="yard-pet-subtab" role="tab" tabindex="${subKey==='upgrades' ? 0 : -1}" data-act="yard-sub" data-id="upgrades" aria-selected="${subKey==='upgrades'}"><span class="ds-tab__label">증축</span><span class="ds-badge ds-badge--count" data-tone="${subKey==='upgrades' ? 'accent' : 'neutral'}">${upgs.ownedCount}/${upgs.totalCount}</span></button>
           </div>
-          <div class="yard-pet-subbody" role="tabpanel" aria-label="씨앗 주머니"${subKey==='seeds' ? '' : ' hidden'}>${seeds.html}</div>
-          <div class="yard-pet-subbody" role="tabpanel" aria-label="텃밭 도우미"${subKey==='helpers' ? '' : ' hidden'}>${helpers.html}</div>
-          <div class="yard-pet-subbody" role="tabpanel" aria-label="텃밭 편의 증축"${subKey==='upgrades' ? '' : ' hidden'}><p class="yard-sub-note">뒤뜰 수익을 텃밭 편의 설비에 재투자한다</p>${upgs.html}</div>
+          <div class="yard-pet-subbody" role="tabpanel" id="garden-subpanel-seeds" aria-labelledby="garden-subtab-seeds"${subKey==='seeds' ? '' : ' hidden'}>${seeds.html}</div>
+          <div class="yard-pet-subbody" role="tabpanel" id="garden-subpanel-helpers" aria-labelledby="garden-subtab-helpers"${subKey==='helpers' ? '' : ' hidden'}>${helpers.html}</div>
+          <div class="yard-pet-subbody" role="tabpanel" id="garden-subpanel-upgrades" aria-labelledby="garden-subtab-upgrades"${subKey==='upgrades' ? '' : ' hidden'}><p class="yard-sub-note">뒤뜰 수익을 텃밭 편의 설비에 재투자한다</p>${upgs.html}</div>
         </section>
       </div>
     </div>
@@ -649,7 +655,7 @@ export function houseWindowView(state,{tab='kitchen',laboratory={},kitchen={},wa
   if (!catNestState(state).open) return `<div class="yard-window is-house-window">${labView(state,laboratory)}</div>`;
   const effectiveTab=HOUSE_TABS.includes(tab) ? tab : 'kitchen';
   const body=effectiveTab==='lab' ? labView(state,laboratory) : effectiveTab==='wardrobe' ? wardrobeView(state,wardrobe) : kitchenView(state,kitchen);
-  return `<div class="yard-window is-house-window">${houseTabs(state,effectiveTab)}${body}${homeBar(state)}</div>`;
+  return `<div class="yard-window is-house-window">${houseTabs(state,effectiveTab)}${asTabPanel(body,'house-room-panel','house-tab-'+effectiveTab)}${homeBar(state)}</div>`;
 }
 
 export function backyardWindowView(state,{tab='cats',selected=null,list='owned',plot=0,zone=null,more=null,ranchMore=null,catSub='family',gardenSub='seeds',laboratory={},ranchSub='crew',ranchCodex='chicken',ranchPicked=[],ranchFacility='coop',ranchSelected=null,kitchen={},gate={}}={}) {
@@ -660,5 +666,5 @@ export function backyardWindowView(state,{tab='cats',selected=null,list='owned',
     : effectiveTab==='ranch' ? ranchView(state,{sub:ranchSub,codexSpecies:ranchCodex,pickedPets:ranchPicked,facility:ranchFacility,selected:ranchSelected,more:ranchMore})
       : effectiveTab==='gate' ? gateView(state,gate)
         : catWindowView(state,{selected,tab:list,species:effectiveTab==='dogs' ? 'dog' : 'cat',more,sub:catSub});
-  return `<div class="yard-window">${tabs(state,effectiveTab)}${body}${homeBar(state)}</div>`;
+  return `<div class="yard-window">${tabs(state,effectiveTab)}${asTabPanel(body,'yard-room-panel','yard-tab-'+effectiveTab)}${homeBar(state)}</div>`;
 }

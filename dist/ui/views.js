@@ -940,12 +940,12 @@ export function rpCommandBadgesHTML(state, text = state?.ui?.draft || '') {
 // 입력줄 왼쪽 아래 「명령」 단추와 고르는 목록. 고르면 쓰던 문장의 커서 자리에 명령이 들어간다.
 export function rpCommandTool(state) {
   const off = state.pendingReply ? ' disabled' : '';
-  const items = RP_COMMANDS.map(row => '<li><button type="button" role="menuitem" data-act="rp-command-insert" data-command="'+h(row.sample)+'"'+off+'>'+
+  const items = RP_COMMANDS.map(row => '<li role="none"><button type="button" role="menuitem" tabindex="-1" data-act="rp-command-insert" data-command="'+h(row.sample)+'"'+off+'>'+
     '<span class="rp-badge is-menu">'+h(row.token)+'</span>'+(row.arg ? '<span class="rp-command-arg">'+h(row.arg)+'</span>' : '')+
     '<span class="rp-command-note">'+h(row.note)+'</span></button></li>').join('');
   return '<div class="rp-command-tool"><button type="button" class="rp-command-toggle" data-act="rp-command-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="rp-command-menu" title="명령어 넣기 — 서술 속에 넣으면 게임이 그대로 처리한다"'+off+'>'+
     '<span class="rp-command-slash" aria-hidden="true">/</span>명령</button>'+
-    '<div class="rp-command-menu" id="rp-command-menu" role="menu" aria-label="명령어" hidden><p class="rp-command-menu-head">명령은 커서 자리에, ooc-는 맨 앞에 들어간다</p><ul>'+items+'</ul></div></div>'+
+    '<div class="rp-command-menu" id="rp-command-menu" hidden><p class="rp-command-menu-head" id="rp-command-menu-head">명령은 커서 자리에, ooc-는 맨 앞에 들어간다</p><ul role="menu" aria-label="명령어" aria-describedby="rp-command-menu-head">'+items+'</ul></div></div>'+
     '<button type="button" class="rp-command-toggle" data-act="rp-ooc-open" aria-label="/ooc" aria-haspopup="dialog" title="장면 밖 대화 열기"'+off+'>'+
       '<span class="rp-command-slash" aria-hidden="true">/</span>ooc</button>';
 }
