@@ -73,7 +73,7 @@ test('status notebook renders a compact affinity leaderboard with filtering, sor
   assert.match(allByScore,/전체 3/);
   assert.match(allByScore,/현재 2/);
   assert.match(allByScore,/이전 1/);
-  assert.match(allByScore,/신뢰순 ↓/);
+  assert.match(allByScore,/class="ds-icon ds-icon--xs"[^>]*>[\s\S]*?<\/span><span>신뢰순<\/span>/);  // v2.4: 정렬 표시는 평문 ↓ 대신 arrows-sort 아이콘
   assert.match(allByScore,/class="sb-rel-badge is-sub">동행<\/span>/);
   assert.match(allByScore,/class="sb-rel-badge">협력<\/span>/);
   assert.match(allByScore,/class="sb-rel-badge is-here">현장<\/span>/);
@@ -91,6 +91,6 @@ test('status notebook renders a compact affinity leaderboard with filtering, sor
   assert.deepEqual(order(pastOnly),['남라온']);
 
   const byRecent=renderStatusNotebook(state,'status',{relationFilter:'all',relationSort:'recent'});
-  assert.match(byRecent,/최근순 ↓/);
+  assert.match(byRecent,/<span>최근순<\/span>/);
   assert.deepEqual(order(byRecent).slice(0,2),['사현서','하나']);
 });

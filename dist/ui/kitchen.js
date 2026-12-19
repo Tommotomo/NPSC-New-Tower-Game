@@ -1,7 +1,7 @@
 // 뒤뜰 주방 탭 (수정 1안 · 뒤뜰 A안 통일 집중형).
 // [왼쪽: 클릭 가능한 부엌 맵(552×336) · 화덕 현황 바 · 식사 효과 1줄 | 오른쪽: 양피지 집중 카드 · 3 서브탭(요리하기 · 식탁 · 장보기)]
 // 픽셀 규칙: 원본 36px 아이콘은 36px(.x1) · 72px(.x2)로만 쓴다. 글줄 높이는 정수 px로 둔다(yard.css 주방 절).
-import {dsIcon, dsStatusChip, escapeHTML as h, formatDuration} from './shared.js';
+import {dsIcon, dsQtyAction, dsStatusChip, escapeHTML as h, formatDuration} from './shared.js';
 import {formatCompactMoney,renderMoney} from './money.js';
 import {
   KITCHEN_CONTINENTS,KITCHEN_KINDS,MEAL_BUFFS,QUALITY_MULT,QUALITY_STARS,
@@ -171,14 +171,14 @@ function cookHero(state,row,qty,freeStove,block,local) {
     const canBuy=!n.ok && n.buyItem && n.deficit>0 && !block;
     const cost=n.buyItem ? n.buyItem.price*n.deficit : 0;
     const buyBtn=canBuy
-      ? `<button type="button" class="kx-need-buy" data-act="kitchen-buy" data-id="${h(n.buyItem.id)}" data-count="${n.deficit}"${coins<cost ? ' disabled title="동화가 모자라."' : ''}>+${n.deficit} 사기 (${h(formatCompactMoney(cost))})</button>`
+      ? `<button type="button" class="ds-btn ds-btn--ghost ds-btn--xs kx-need-buy" data-act="kitchen-buy" data-id="${h(n.buyItem.id)}" data-count="${n.deficit}"${coins<cost ? ' disabled title="동화가 모자라."' : ''}>+${n.deficit} 사기 (${h(formatCompactMoney(cost))})</button>`
       : '';
     return `<span class="kx-need" data-ok="${n.ok}"><span>${dsIcon(n.ok ? 'check' : 'x', {size: 'xs'})} ${h(n.label)} ${n.owned}/${n.qty}</span>${buyBtn}</span>`;
   }).join('');
   const cookLock=block || (freeStove<0 ? '빈 화덕이 없어. 다 된 요리를 먼저 꺼내 줘.' : row.ok ? '' : '재료가 모자라.');
   const cookLabel=freeStove>=0 ? '화덕 '+(freeStove+1)+'에 올리기 · '+span(dish.minutes) : '빈 화덕 없음';
   const qualityLine=dish.legacyId ? ''
-    : `<p class="kx-hero-line"><em>예상 품질</em> ${q>1 ? `<strong class="kx-hero-star">${stars(q)}</strong> 제철 작물 · 목장 가공품 투입 (회복 ×${QUALITY_MULT[q]})` : '★ 기본 · 제철 작물이나 치즈 · 마요네즈 · 트러플을 넣으면 ★★↑'}</p>`;
+    : `<p class="kx-hero-line"><em>예상 품질</em> ${q>1 ? `<span class="ds-badge ds-badge--status kx-hero-star" data-tone="accent">품질 ${q}</span> 제철 작물 · 목장 가공품 투입 (회복 ×${QUALITY_MULT[q]})` : '기본 품질 · 제철 작물이나 치즈 · 마요네즈 · 트러플을 넣으면 품질이 오른다'}</p>`;
   const place=dish.starter ? '' : (row.book?.city || '');
   return `<section class="yard-bench kx-hero" data-surface="parchment" aria-label="${h(dish.name)}">
     <div class="kx-hero-top">
@@ -315,15 +315,22 @@ function tableGrid(table,sel) {
   return `<p class="yard-sub-note">요리를 누르면 위 카드에서 먹거나 동료에게 선물할 수 있다 · 가방과 함께 연동된다</p><div class="kx-table">${tiles}</div>`;
 }
 
+// 장보기: 수량 토글 + 사기 단추 결합(DS 4-4-7 · 고정 묶음 「1개 | 5개」 금지). 살 수 있는 만큼만 올릴 수 있다.
 function pantryRow(item,owned,coins,off) {
-  const can=n=>coins>=item.price*n;
+  const price=Math.max(1,Number(item.price) || 1);
+  const affordable=Math.floor(coins/price);
+  const blocked=Boolean(off) || affordable<1;
+  const why=off ? (/title="([^"]*)"/u.exec(off)?.[1] || '') : affordable<1 ? '동화가 모자라.' : '';
+  const qty=dsQtyAction({
+    size:'sm',
+    className:'kx-pantry-qty',
+    stepper:{value:1,min:1,max:Math.max(1,Math.min(99,affordable)),disabled:blocked,label:`${item.name} 살 수량`,inputLabel:`${item.name} 살 수량 입력`},
+    button:{label:'사기',variant:blocked ? 'secondary' : 'primary',action:'kitchen-buy',id:item.id,disabled:blocked,attrs:`data-count="1"${why ? ` title="${h(why)}"` : ''}`},
+  });
   return `<li class="kx-pantry-row">
     <span class="kx-cardico">${px(item.icon,36)}</span>
     <span class="kx-pantry-name"><b>${h(item.name)}</b><small>${renderMoney(item.price)} · 보유 ${owned}</small></span>
-    <span class="ds-btn-group" data-layout="hug">
-      <button type="button" class="ds-btn ${can(1) && !off ? 'ds-btn--primary is-primary' : 'ds-btn--secondary'} ds-btn--xs cat-btn is-mini" data-act="kitchen-buy" data-id="${h(item.id)}" data-count="1"${off || (can(1) ? '' : ' disabled title="동화가 모자라."')}><span>1개</span></button>
-      <button type="button" class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini" data-act="kitchen-buy" data-id="${h(item.id)}" data-count="5"${off || (can(5) ? '' : ' disabled title="동화가 모자라."')}><span>5개</span></button>
-    </span>
+    ${qty}
   </li>`;
 }
 

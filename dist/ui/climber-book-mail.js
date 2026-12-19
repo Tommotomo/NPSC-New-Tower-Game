@@ -3,7 +3,7 @@
 import {dsIcon, escapeHTML as h} from './shared.js';
 import {handwritingAttr} from './handwriting-map.js';
 import {relationshipMetric} from './affinity.js';
-import {formatCompactMoney, renderMoney} from './money.js';
+import {formatCoinPhrase, formatCompactMoney, renderMoney} from './money.js';
 import {npcPortrait} from './tactical-intel.js';
 import {BRAND_MARK_SVG} from './brand-mark.js';
 import {diaryStampUrl} from './residence-art.js';
@@ -67,7 +67,7 @@ function outboxStatus(letter) {
 }
 
 function handCost(fee) {
-  return fee ? '고급 편지지 ' + fee + '닢' : '무료';
+  return fee ? '고급 편지지 ' + formatCoinPhrase(fee) : '무료';
 }
 
 function formatShortDate(state, elapsed) {
@@ -726,7 +726,7 @@ function renderOpenedLetter(state, mail, m, ui, itemLookup) {
 
 function postageBreakdown({fee, stationeryFee}) {
   if (!Number.isSafeInteger(stationeryFee) || stationeryFee <= 0 || !Number.isSafeInteger(fee) || fee < stationeryFee) return '';
-  return `우편 삯 ${fee - stationeryFee}닢 + 고급 편지지 ${stationeryFee}닢`;
+  return `우편 삯 ${formatCoinPhrase(fee - stationeryFee)} + 고급 편지지 ${formatCoinPhrase(stationeryFee)}`;
 }
 
 function renderOutboxLetter(state, mail, ctx, o) {
@@ -988,7 +988,7 @@ export function renderMailDispatch(state, c, fields = composeFields(state, c), c
       <div class="cb-dispatch-bar">
         <div class="cb-dispatch-eta">
           <span><b>${useHand ? handCost(deliv.fee) : sendNow ? `합계 ${renderMoney(deliv.fee)}` : '부칠 편지 보관'}</b> · ${h(deliv.etaLabel)}${c.noReply ? ' · 답장 금지' : ''}</span>
-          ${!useHand && deliv.stationeryFee ? `<small>${sendNow ? h(postageBreakdown(deliv)) : `보관은 무료. 부칠 때 고급 편지지 ${deliv.stationeryFee}닢을 더 낸다.`}</small>` : ''}
+          ${!useHand && deliv.stationeryFee ? `<small>${sendNow ? h(postageBreakdown(deliv)) : `보관은 무료. 부칠 때 고급 편지지 값 ${formatCoinPhrase(deliv.stationeryFee)}을 더 낸다.`}</small>` : ''}
           <small>${useHand ? '우편 삯과 시간 소모 없이 직접 건넨다.' : sendNow ? `발신 거점 · ${h(ctx.placeLabel)} (턴·시간 소모 없음)` : '탑 밖이나 우편 거점에 가면 바로 부칠 수 있다.'}</small>
         </div>
         <button type="button" class="ds-btn ds-btn--primary ds-btn--md cb-btn is-primary" data-act="mail-compose-submit"${blockReason ? ` disabled title="${h(blockReason)}"` : ''}>
@@ -1024,7 +1024,7 @@ function renderRightColumn(state, mail, ctx, exp) {
     : [
         ['부칠 편지', '탑 안에서 쓴 편지는 보관해 두고, 0층·마을·임시 거점에서 부친다.'],
         ['도착 대기', waitingGuild ? `0층 길드 우편함에 새 편지 ${waitingGuild}통이 기다리고 있다.` : '0층 길드 우편함에 대기 중인 새 편지는 없다.'],
-        ['예외 거점', '연 임시 거점, 원새벽을 만난 층, 마고 수레(부치기 +2닢), 상층 우편함'],
+        ['예외 거점', '연 임시 거점, 원새벽을 만난 층, 마고 수레(부치기 동 +2), 상층 우편함'],
       ];
 
   if (exp.courier === 'kuduni') kraftRows.push(['쿠두니', kuduniDescription(state)]);

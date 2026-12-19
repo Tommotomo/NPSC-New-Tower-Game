@@ -4,7 +4,7 @@ const fieldManaLabel=(skill,ability=false)=>skill.manaSlots!=null?'마나 '+(abi
 import {advanceJob, equipJobWeapon, getJobView, learnJob, restJobMana, switchJob, useJobSkill, weaponSwapUsed} from '../game/job-system.js';
 import {equipmentIcon} from '../game/equipment-art.js';
 import {jobEmblemHTML, jobGlyph} from './job-marks.js';
-import {actionButton, escapeHTML as h, renderDisclosure} from './shared.js';
+import {actionButton, dsIcon, escapeHTML as h, renderDisclosure} from './shared.js';
 import {attackFor,combatLoadout,combatEngaged,currentCombatRole,learnedCombatSkills,usesLegacyCombatRules} from '../game/combat-rules.js';
 import {combatSkillProfile} from '../game/expedition-combat.js';
 import {JOB_CATALOG} from '../game/job-catalog.js';
@@ -417,7 +417,7 @@ function weaponStanceGrid(state, view) {
     const inner = `
       <div class="weapon-stance-ico">${ico ? `<img class="px" src="${h(ico)}" width="16" height="16" alt="" loading="lazy">` : ''}</div>
       <div class="weapon-stance-info">
-        <div class="weapon-stance-role dossier-mono"><span>${h(role)}</span><span>${active ? '● 장착' : owned ? '교체' : '미보유'}</span></div>
+        <div class="weapon-stance-role dossier-mono"><span>${h(role)}</span><span>${active ? dsIcon('check',{size:'xs'})+'장착' : owned ? '교체' : '미보유'}</span></div>
         <span class="weapon-stance-name">${h(name)}</span>
         <span class="weapon-stance-buff">${h(buff)}</span>
       </div>`;

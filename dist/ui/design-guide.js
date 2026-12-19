@@ -1647,7 +1647,7 @@ function renderDoDontSection() {
       doHTML: `<div class="guide-row" style="gap:18px">${dsCurrency({gold: 0, silver: 18, copper: 50})}${dsCurrency({silver: 2, copper: 50})}${dsCurrency({copper: 4})}</div>`,
       doNote: '상단바·수첩·상점·주방·길드·목장 전 화면에서 코인 이미지나 단위별 색상 구분 없이 중립 보조색 단위(금/은/동) + 페이퍼로지 tabular-nums 숫자로 통일합니다.',
       dontHTML: `<div class="guide-row" style="gap:14px;font-size:12px;color:var(--ds-ink-secondary)"><span>🟡0 ⚪18 🟠50</span><span>4닢</span><span>동화 1850닢</span><span>은화 2닢 · 동화 50닢</span></div>`,
-      dontNote: '한 화면은 코인 그림, 다른 화면은 단위별 색상이나 "4닢"/"은화 2닢"으로 섞어 쓰면 시각적 노이즈가 커지고 일관성이 깨집니다.',
+      dontNote: '한 화면은 코인 그림, 다른 화면은 단위별 색상이나 "4닢"/"은화 2닢"으로 섞어 쓰면 시각적 노이즈가 커지고 일관성이 깨집니다. 알림·툴팁은 money.js normalizeCurrencyText()가 렌더 경계에서 「동화 N닢」을 「동 N」으로 바꾼다.',
     },
     {
       title: '9. 페이지네이션: ‹ 이전 + 최대 5숫자(⋯ 생략) + 다음 › & D-3 시맨틱 토큰',

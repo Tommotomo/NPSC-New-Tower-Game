@@ -323,7 +323,7 @@ test('renewal layout honors game settings layout-width options (wide, normal, na
 
 test('left column pins the player profile at the bottom and uses slim Proposal A accordion scroll', () => renewal(() => {
   const html = d3Left(createGame({name: '시험 등반자'}));
-  assert.match(html, /<div class="d3-menu-wrap"><nav class="d3-menu" aria-label="메뉴">[\s\S]*<\/nav><button type="button" class="d3-menu-more" data-d3-menu-more hidden aria-label="아래 메뉴 더 보기">↓ 아래 메뉴 더 있음<\/button><\/div>/);
+  assert.match(html, /<div class="d3-menu-wrap"><nav class="d3-menu" aria-label="메뉴">[\s\S]*<\/nav><button type="button" class="d3-menu-more" data-d3-menu-more hidden aria-label="아래 메뉴 더 보기"><span class="ds-icon ds-icon--xs" aria-hidden="true">[\s\S]*?<\/span><span>아래 메뉴 더 있음<\/span><\/button><\/div>/);
   const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
   assert.match(css, /\.play-desk\.is-reading-layout \{[^}]*height:calc\(100dvh - 72px\) !important; min-height:0 !important;/);
   assert.match(css, /\.d3-left \{ justify-content:flex-start; gap:0; height:100%; max-height:100%; min-height:0; overflow:visible; \}/);

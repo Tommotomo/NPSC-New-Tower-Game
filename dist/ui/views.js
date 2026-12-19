@@ -7,7 +7,7 @@ import {combatRoundView} from '../game/combat-round.js';
 import {combatEngaged} from '../game/combat-rules.js';
 import {HOME_CITIES, HOME_CITY_SET, HOME_MOVE_COST, homeCitySpec, homeDwellingName, isAtHomeCity, isFirstHomeSettlement, settleHomeState} from '../game/home-city.js';
 import {townStanding} from '../game/town-standing.js';
-import { icon, escapeHTML, actionButton, actionLink, renderButton, renderDisclosure, themeLabel, sigil } from './shared.js';
+import { icon, dsIcon, escapeHTML, actionButton, actionLink, renderButton, renderDisclosure, themeLabel, sigil } from './shared.js';
 import { placeById, placeArtSize } from '../game/data.js';
 import {describeRpCommands,isBareRpItemCommand,readRpCommands,RP_COMMANDS,RP_ITEM_NAME_PLACEHOLDER,RP_ITEM_TEMPLATE,rpCommandSpans} from '../game/rp-commands.js';
 import {travelExits} from '../game/travel-exits.js';
@@ -292,7 +292,7 @@ export function sceneWriter(state, pickerHTML='') {
         ${renderButton({action:'regenerate-scene',glyph:'refresh',className:'scene-regenerate',
           attrs:'id="regenerate-scene" aria-label="장면 다시 받기" title="다시 받을 장면이 없습니다." disabled'})}
         ${renderButton({type:'submit',className:'vx-send dossier-mono',
-          contentHTML:`<span>${themeLabel('SEND', '보내기')}</span><span aria-hidden="true">↗</span>`,
+          contentHTML:`<span>${themeLabel('SEND', '보내기')}</span>${dsIcon('arrow-up-right',{size:'xs'})}`,
           attrs:'id="scene-send" aria-label="장면에 보내기"'+(pending || (!state.ui.draft.trim() ? ' disabled' : ''))})}
       </div>
     </div>
@@ -539,7 +539,7 @@ export function sceneExitButtons(state,action='move') {
       action,
       className:'tower-btn secondary linked-chip'+(entry ? ' tower-entry' : '')+(isTarget ? ' is-target' : ''),
       attrs:`data-id="${h(to)}" data-turn="${state.turn}" aria-label="${h(locked ? label+' · '+locked : accessible)}"${locked ? ' title="'+h(locked)+'"' : ''}${state.pendingReply || locked ? ' disabled' : ''}`,
-      contentHTML:`<span class="dossier-mono linked-arrow" aria-hidden="true">${floor < here.towerFloor ? '↘' : '↗'}</span><span>${h(label)}${locked ? ' · 잠김' : ''}</span>${isTarget ? `<span class="dossier-mono linked-target-tag">${themeLabel('[TARGET]', '[목적지]')}</span>` : ''}`,
+      contentHTML:`<span class="dossier-mono linked-arrow" aria-hidden="true">${dsIcon('arrow-up-right',{size:'xs',className:floor < here.towerFloor ? 'is-down' : ''})}</span><span>${h(label)}${locked ? ' · 잠김' : ''}</span>${isTarget ? `<span class="dossier-mono linked-target-tag">${themeLabel('[TARGET]', '[목적지]')}</span>` : ''}`,
     });
   }).join('');
 }
@@ -821,7 +821,7 @@ function d3Menu(state, model, {yard = false, activeBookTab = null} = {}) {
     ${guildGroup}
     ${houseGroup}
     ${yardGroup}
-  </nav><button type="button" class="d3-menu-more" data-d3-menu-more hidden aria-label="아래 메뉴 더 보기">↓ 아래 메뉴 더 있음</button></div>`;
+  </nav><button type="button" class="d3-menu-more" data-d3-menu-more hidden aria-label="아래 메뉴 더 보기">${dsIcon('chevron-down',{size:'xs'})}<span>아래 메뉴 더 있음</span></button></div>`;
 }
 
 /** 리뉴얼 윗줄의 지갑: 가진 돈과 가방. 누르면 보급 창의 가방을 연다. */

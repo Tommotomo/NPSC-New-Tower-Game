@@ -74,7 +74,7 @@ function bankPane(state, selected) {
           <div class="bank-breakdown"><dt>원금 ${copper(principal)}</dt><dd>대출 이자 ${copper(interest)}</dd></div>
           <div><dt>추가 대출 가능</dt><dd>${copper(view.max.borrow)}</dd></div>
         </dl>
-        <p>레벨 ${level} · 한도 ${copper(limit)}<br><span>(레벨당 은화 1닢)</span></p>
+        <p>레벨 ${level} · 한도 ${copper(limit)}<br><span>(레벨당 은 1)</span></p>
       </section>
       <section class="bank-counter" data-bank-view="${h(JSON.stringify(view))}">
         <div class="ds-segmented bank-modes" role="group" aria-label="은행 업무">

@@ -180,7 +180,7 @@ function dockButton({action, id, turn, label, cls = '', icon = '', value = '', t
 }
 
 const dockMenu = (label, count, body) => !body ? '' :
-  `<details class="d3-my-menu" name="d3-combat-pop"><summary class="d3-my-btn"><span>${h(label)}</span><b>${h(count)}</b><i aria-hidden="true">▾</i></summary><div class="d3-my-pop">${body}</div></details>`;
+  `<details class="d3-my-menu" name="d3-combat-pop"><summary class="d3-my-btn"><span>${h(label)}</span><b>${h(count)}</b><i aria-hidden="true">${dsIcon('chevron-down',{size:'xs'})}</i></summary><div class="d3-my-pop">${body}</div></details>`;
 
 export function expeditionActionPad(state, choices, action) {
   if (!choices.length) return '';

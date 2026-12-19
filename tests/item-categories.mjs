@@ -251,7 +251,7 @@ test('shop, field bag, and status notebook render compact split shop, continuous
   const hudAll = renderStatusNotebook(state, 'bag');
   const hudBagAll = hudAll.match(/data-sb-page="bag">([\s\S]*?)<div role="tabpanel"[^>]*data-sb-page="job"/)[1];
   assert.match(hudBagAll, /sb-bag-filters/);
-  assert.match(hudBagAll, /크게 보기 ↗/);
+  assert.match(hudBagAll, /<span>크게 보기<\/span><span class="ds-icon ds-icon--xs"/);  // v2.4: 평문 ↗ 대신 arrow-up-right 아이콘
   assert.doesNotMatch(hudBagAll, /sb-bag-groups/);
   assert.doesNotMatch(hudBagAll, /sb-bag-cat-banner/);
   assert.match(hudBagAll, /sb-bag-grid/);

@@ -1,10 +1,11 @@
 // 리뉴얼(D-3) 「장소 들어서기」 표제 화면. 새 층이나 마을에 처음 들어설 때 잠깐 구역·마을 이름을 보여 준다.
 // 화면 연출만 맡는다. 게임 상태는 읽기만 하고, 본 장소 목록과 자동 넘김 여부만 이 브라우저에 적어 둔다.
+import {escapeHTML as esc} from './shared.js';
+
 const SEEN_KEY = 'npsc:tower:d3-chapter-seen:';
 const AUTO_KEY = 'npsc:tower:d3-chapter-auto';
 const HOLD_MS = 2800;
 
-const esc = text => String(text ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 
 // The same artwork frames map arrivals and account loading; only copy changes.
 export function chapterContent({zone,sub='',description='',isFloor=false,titleId=''}) {

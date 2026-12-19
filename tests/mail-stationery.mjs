@@ -68,7 +68,7 @@ test('새 편지는 일반 편지지로 시작하고 어느 마을의 고급 편
     assert.equal(quote.stationeryFee, stationery === 'plain' ? 0 : 1);
     assert.equal(quote.fee, 1 + quote.stationeryFee);
     assert.ok(html.includes(`부치기 · 동 ${quote.fee}`), stationery);
-    if (quote.stationeryFee) assert.match(html, /고급 편지지 1닢/u);
+    if (quote.stationeryFee) assert.match(html, /고급 편지지 동 1/u);  // v2.4: UI 재화는 중립 표기(「N닢」 금지)
     assert.ok(html.includes(message.text));
   }
   assert.deepEqual(state, before);

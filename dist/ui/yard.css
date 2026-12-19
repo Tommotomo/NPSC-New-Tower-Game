@@ -985,12 +985,8 @@ button.lab-bench-card.is-empty:hover { border-color: var(--ds-border-strong); }
 .kx-need[data-ok="false"] {
   border-color: rgba(184, 59, 26, .55); background: rgba(184, 59, 26, .1); color: #962b0e !important;
 }
-.kx-need-buy {
-  padding: 1px 6px; border: 0; background: var(--d3-em-pp, var(--point, var(--ds-accent-default))); color: #fff8ee !important;
-  font: 700 11px/16px var(--field-type, inherit); cursor: pointer;
-}
-.kx-need-buy:hover:not(:disabled) { background: var(--d3-em, var(--point, var(--ds-accent-default))); }
-.kx-need-buy:disabled { opacity: .45; cursor: not-allowed; }
+/* v2.4: 모자란 재료 바로 사기 — DS ghost xs 단추. 색·크기·비활성은 DS가 맡는다. */
+.kx-need-buy { flex: none; }
 
 /* 집중 카드 하단 액션: 인분(.ds-stepper) + 일괄 구매 + 올리기 */
 .kx-hero-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -1063,13 +1059,14 @@ button.lab-bench-card.is-empty:hover { border-color: var(--ds-border-strong); }
 .kx-pantry-group { display: flex; flex-direction: column; gap: 8px; }
 .kx-subhead { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 14px; font-weight: 600; color: var(--ds-ink-primary); }
 .kx-subhead span { font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 11.5px; font-weight: 400; color: var(--ds-ink-muted); }
-.kx-pantry { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.kx-pantry { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; } /* v2.4: 칸마다 수량 결합이 들어갈 폭(200px)을 지킨다 */
 .kx-pantry-row {
   display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; align-items: center;
   padding: 8px 10px; border: 1px solid var(--ds-border-subtle); background: transparent;
 }
-.kx-pantry-row > .ds-btn-group { flex-wrap: nowrap; gap: 4px; }
-.kx-pantry-row .ds-btn--xs { min-width: 38px; padding-inline: 8px; }
+/* v2.4: 수량 결합(토글 + 사기)은 이름 아래 줄에 둔다 — 좁은 오른쪽 칸에서도 이름이 찌그러지지 않는다. */
+.kx-pantry-row { grid-template-columns: 40px minmax(0, 1fr); row-gap: 6px; }
+.kx-pantry-row > .ds-qty-action { grid-column: 1 / -1; }
 .kx-cardico { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: transparent; }
 .kx-pantry-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .kx-pantry-name b { font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 13.5px; font-weight: 600; color: var(--ds-ink-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1515,7 +1512,7 @@ button.lab-bench-card.is-empty:hover { border-color: var(--ds-border-strong); }
   position: absolute; z-index: 9; width: 26px; height: 26px; padding: 0;
   border: 1px dashed rgba(255, 240, 210, .8); border-radius: 0;
   background: rgba(20, 16, 12, .52); color: #f6e7c8;
-  font: 700 14px/24px var(--field-mono, monospace); text-align: center; cursor: pointer; pointer-events: auto;
+  font: 700 14px/24px var(--ds-font-ui); text-align: center; cursor: pointer; pointer-events: auto;
 }
 .cat-nest-slot-empty:hover { border-color: var(--ds-accent-default); background: rgba(237, 81, 53, .72); color: #fff; }
 .cat-nest-cozy {

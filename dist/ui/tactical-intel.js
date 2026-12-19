@@ -11,6 +11,7 @@ import {affinityReading} from './affinity.js';
 import {cityNpc,metCityNpc} from '../game/city-npcs.js';
 import {castCurrentJobLabel, castPerson} from '../game/cast-library.js';
 import {actionButton, dsIcon, escapeHTML as h, themeLabel} from './shared.js';
+import {normalizeCurrencyText} from './money.js';
 import {classifyNotice, NOTICE_CATEGORY_LABELS, normalizeNoticeBadge, openNoticeCenterFromToast, recordRuntimeNotice} from './notice-center.js';
 
 const presenceLabels = {party:'파티원', npc:'현장 NPC', extra:'엑스트라'};
@@ -130,7 +131,7 @@ export function showToast(badge, text, options = {}) {
 
   item.innerHTML = progressHTML
     + `<div class="dossier-toast-main"><div class="dossier-toast-head"><span class="ds-badge ds-badge--status dossier-toast-cat dossier-mono" data-tone="${tone === 'error' ? 'danger' : 'info'}">${h(catLabel)}</span><span class="dossier-toast-badge">${h(normalizedBadge)}</span>${moreHTML}</div>`
-    + `<span class="dossier-toast-text">${h(text)}${detail ? `<small class="dossier-toast-detail">${h(detail)}</small>` : ''}</span></div>`
+    + `<span class="dossier-toast-text">${h(normalizeCurrencyText(text))}${detail ? `<small class="dossier-toast-detail">${h(normalizeCurrencyText(detail))}</small>` : ''}</span></div>`
     + `<div class="dossier-toast-tools">${actionHTML}`
     + `<button type="button" class="ds-btn ds-btn--icon ds-btn--xs dossier-toast-close" data-toast-close aria-label="알림 닫기" title="닫기">${TOAST_CLOSE_ICON}</button></div>`;
 
@@ -607,8 +608,8 @@ export function renderPresenceIntelPanel(state, {pickedName = null} = {}) {
   const activeCount = nearby.length;
 
   const badgeHTML = activeCount > 0
-    ? `<span class="dossier-mono presence-count is-active">● ${activeCount}${themeLabel(' ACTIVE', '명')}</span>`
-    : `<span class="dossier-mono presence-count">○ 0${themeLabel(' ACTIVE', '명')}</span>`;
+    ? `<span class="dossier-mono presence-count is-active"><span class="ds-badge ds-badge--dot" data-tone="success" aria-hidden="true"></span> ${activeCount}${themeLabel(' ACTIVE', '명')}</span>`
+    : `<span class="dossier-mono presence-count"><span class="ds-badge ds-badge--dot" data-tone="neutral" aria-hidden="true"></span> 0${themeLabel(' ACTIVE', '명')}</span>`;
 
   // 리뉴얼 오른쪽 칸(2안): 1명이면 단일 행, 2명 이상이면 초상 선택 줄 + 고른 1명의 상세·행동을 고정 자리에 둔다.
   const renewal = globalThis.document?.documentElement?.dataset?.visualTheme === 'd3';

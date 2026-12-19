@@ -1,5 +1,5 @@
 // 고양이·강아지 화면. 동물 방 창과 페이지 바깥 동행을 그린다. 그림은 32px 프레임 시트를 CSS로 잘라 쓴다.
-import {escapeHTML as h, actionButton, dsEmpty, dsIcon, formatDuration} from './shared.js';
+import {escapeHTML as h, actionButton, dsEmpty, dsIcon, formatDuration, dsStatusChip} from './shared.js';
 import {formatCompactMoney} from './money.js';
 import {sfx} from './sfx.js';
 import {cityActions} from '../game/city-exploration.js';
@@ -134,7 +134,8 @@ function actButton(state,option,{label,meta,tone=''}={}) {
   return `<button type="button" class="ds-btn ${dsVariant} ds-btn--sm cat-btn${tone ? ' is-'+tone : ''}${option.blocked ? ' is-blocked' : ''}" data-act="discover-city" data-id="${h(option.id)}" data-turn="${h(state.turn)}"${option.blocked ? ` disabled title="${h(option.blocked)}"` : ` title="${h(option.label)}"`}>
     <span>${h(label || text)}</span>${small ? `<small>${h(small)}</small>` : ''}</button>`;
 }
-const chip = (text,tone='')=>`<span class="yard-chip"${tone ? ` data-tone="${tone}"` : ''}>${h(text)}</span>`;
+// v2.4: 상태 칩은 다른 뒤뜰 화면과 같은 DS 상태 배지(dsStatusChip)를 쓴다.
+const chip = (text,tone='')=>dsStatusChip(text,tone);
 
 // 상태 배지(시안 A안): 동행 · 당번 · 파견 · 분양 · 둥지. 보유 타일과 상세 카드 얼굴 칸이 같은 배지를 쓴다.
 function petState(state,row) {

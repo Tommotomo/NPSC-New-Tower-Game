@@ -105,19 +105,21 @@ function rpActionsRow(state, card, {mode = 'active'} = {}) {
   }
   if (mode === 'open') {
     return '<div class="ds-btn-group news-rp-row" data-layout="' + (card.here ? 'equal' : 'hug') + '">' +
+      // 버튼 순서 규칙: 왼쪽 보조 · 오른쪽 실행(주 버튼)
+      '<button type="button" class="ds-btn ' + (card.here ? 'ds-btn--secondary' : 'ds-btn--primary is-primary') + ' ds-btn--sm news-rp-btn" data-act="news-rp" data-id="' + h(card.id) + '" data-mode="talk" data-turn="' + h(state.turn) + '"' + disabledAttr(busy) + '>' +
+        icon('chat') + '<span>' + h(talkLabel) + '</span></button>' +
       (card.here
         ? '<button type="button" class="ds-btn ds-btn--primary ds-btn--sm news-rp-btn is-primary" data-act="news-rp" data-id="' + h(card.id) + '" data-mode="enter" data-turn="' + h(state.turn) + '"' + disabledAttr(busy) + '>' + icon('chat') + '<span>현장에 가 보기 (RP)</span></button>'
         : '') +
-      '<button type="button" class="ds-btn ' + (card.here ? 'ds-btn--secondary' : 'ds-btn--primary is-primary') + ' ds-btn--sm news-rp-btn" data-act="news-rp" data-id="' + h(card.id) + '" data-mode="talk" data-turn="' + h(state.turn) + '"' + disabledAttr(busy) + '>' +
-        icon('chat') + '<span>' + h(talkLabel) + '</span></button>' +
     '</div>';
   }
+  const talkBtn = '<button type="button" class="ds-btn ' + (card.here ? 'ds-btn--secondary' : 'ds-btn--primary is-primary') + ' ds-btn--sm news-rp-btn" data-act="news-rp" data-id="' + h(card.id) + '" data-mode="talk" data-turn="' + h(state.turn) + '"' + disabledAttr(busy) + '>' +
+    icon('chat') + '<span>' + h(talkLabel) + '</span></button>';
+  // 버튼 순서 규칙: 왼쪽 보조 · 오른쪽 실행(주 버튼)
   return '<div class="ds-btn-group news-rp-row" data-layout="equal">' +
     (card.here
-      ? '<button type="button" class="ds-btn ds-btn--primary ds-btn--sm news-rp-btn is-primary" data-act="news-rp" data-id="' + h(card.id) + '" data-mode="enter" data-turn="' + h(state.turn) + '"' + disabledAttr(busy) + '>' + icon('chat') + '<span>현장에 끼어들기 (RP)</span></button>'
-      : '<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm news-rp-btn" data-act="map-focus-here" data-id="' + h(card.place) + '">' + icon('pin') + '<span>' + h(card.placeName) + ' 길 보기</span></button>') +
-    '<button type="button" class="ds-btn ' + (card.here ? 'ds-btn--secondary' : 'ds-btn--primary is-primary') + ' ds-btn--sm news-rp-btn" data-act="news-rp" data-id="' + h(card.id) + '" data-mode="talk" data-turn="' + h(state.turn) + '"' + disabledAttr(busy) + '>' +
-      icon('chat') + '<span>' + h(talkLabel) + '</span></button>' +
+      ? talkBtn + '<button type="button" class="ds-btn ds-btn--primary ds-btn--sm news-rp-btn is-primary" data-act="news-rp" data-id="' + h(card.id) + '" data-mode="enter" data-turn="' + h(state.turn) + '"' + disabledAttr(busy) + '>' + icon('chat') + '<span>현장에 끼어들기 (RP)</span></button>'
+      : '<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm news-rp-btn" data-act="map-focus-here" data-id="' + h(card.place) + '">' + icon('pin') + '<span>' + h(card.placeName) + ' 길 보기</span></button>' + talkBtn) +
   '</div>';
 }
 

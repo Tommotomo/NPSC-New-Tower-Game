@@ -726,7 +726,7 @@ function renderNoticeListHTML(items, {category = 'all', query = '', highlightId 
     const meta = [item.place, `${item.turn}턴`].filter(Boolean).join(' · ');
     const action = inferNoticeAction(item);
     const ctaHTML = action
-      ? `<button type="button" class="nc-cta" data-notice-jump="${h(action.panel || '')}" data-notice-jump-tab="${h(action.tab || '')}" data-notice-jump-popup="${h(action.popup || '')}" data-notice-jump-quest="${h(action.questId || '')}" aria-label="${h(action.label)}" title="${h(action.label)}">↗</button>`
+      ? `<button type="button" class="nc-cta" data-notice-jump="${h(action.panel || '')}" data-notice-jump-tab="${h(action.tab || '')}" data-notice-jump-popup="${h(action.popup || '')}" data-notice-jump-quest="${h(action.questId || '')}" aria-label="${h(action.label)}" title="${h(action.label)}">${dsIcon('arrow-up-right',{size:'xs'})}</button>`
       : '';
     return `<li class="nc-card${item.unread ? ' is-unread' : ''}${highlightId === item.id ? ' is-highlight' : ''}" data-tone="${h(item.tone || 'info')}" data-notice-id="${h(item.id)}" data-notice-cat="${h(item.category)}">
       <div class="nc-card-head">
@@ -757,7 +757,7 @@ function renderCategoryDropdownHTML(items, activeCategory = 'all', {open = false
       `</button>`;
   }).join('');
   return `<button type="button" class="nc-filter-trigger" data-nc-filter-toggle aria-haspopup="listbox" aria-expanded="${open}" aria-label="안내 분류 선택 (${h(curLabel)} ${curCount}건)">` +
-    `<span>${h(curLabel)}</span><small class="dossier-mono">${curCount}</small><span class="nc-filter-caret" aria-hidden="true">▾</span></button>` +
+    `<span>${h(curLabel)}</span><small class="dossier-mono">${curCount}</small><span class="nc-filter-caret" aria-hidden="true">${dsIcon('chevron-down',{size:'xs'})}</span></button>` +
     `<div class="nc-filter-menu${open ? ' is-open' : ''}" data-nc-filter-menu role="listbox" aria-label="안내 분류">${options}</div>`;
 }
 

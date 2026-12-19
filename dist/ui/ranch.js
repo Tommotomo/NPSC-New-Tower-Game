@@ -443,7 +443,7 @@ function pastureScene(state,view,facility,list,pickUid) {
       aria-pressed="${picked}" style="left:${x}px;top:${y}px;z-index:${y+size};width:${size}px;height:${size}px"
       title="${h(a.name+' ('+a.speciesLabel+') · 눌러서 고르고 쓰다듬기')}">
       ${ranchSprite(a.sheet,a.spriteType,{row,col:0,tack:a.tack})}
-      <span class="cat-nest-name">${h(a.name)}${a.produceReady ? ' ★' : ''}</span>
+      <span class="cat-nest-name">${h(a.name)}${a.produceReady ? dsIcon('star-filled',{size:'xs',label:'거둘 것 있음'}) : ''}</span>
     </button>`;
   }).join('');
 

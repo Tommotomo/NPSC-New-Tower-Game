@@ -1,7 +1,7 @@
 import {manaSlotMeter} from './mana-slots.js';
 import {historyList} from './history-pages.js';
 import {itemPage, setItemPageScope} from './item-pages.js';
-import {actionButton, dsIcon, escapeHTML as h, renderDisclosure, renderTabs, setActiveTab, sigil, themeLabel} from './shared.js';
+import {actionButton, dsIcon, escapeHTML as h, renderButton, renderDisclosure, renderTabs, setActiveTab, sigil, themeLabel} from './shared.js';
 import {statusData} from './status-data.js';
 import {canRemoveMetPerson} from '../game/party.js';
 import {partySizeText} from './party-controls.js';
@@ -445,7 +445,7 @@ function statusSheet(state, model, {relationFilter = 'all', relationSort = 'scor
   ).join('');
 
   const scoreLabel=entries.some(entry=>entry.record?.trust!==undefined) ? '신뢰' : '호감도';
-  const sortButton = `<button type="button" class="ds-btn ds-btn--ghost ds-btn--xs sb-rel-sort dossier-mono" data-act="relation-sort" data-id="${activeSort === 'score' ? 'recent' : 'score'}" aria-label="${scoreLabel} 정렬 기준 전환">${activeSort === 'score' ? scoreLabel+'순 ↓' : '최근순 ↓'}</button>`;
+  const sortButton = `<button type="button" class="ds-btn ds-btn--ghost ds-btn--xs sb-rel-sort dossier-mono" data-act="relation-sort" data-id="${activeSort === 'score' ? 'recent' : 'score'}" aria-label="${scoreLabel} 정렬 기준 전환">${dsIcon('arrows-sort',{size:'xs'})}<span>${activeSort === 'score' ? scoreLabel+'순' : '최근순'}</span></button>`;
 
   const filtered = entries
     .filter(entry => activeFilter === 'all' ? true : activeFilter === 'current' ? entry.isCurrent : !entry.isCurrent)
@@ -530,7 +530,7 @@ function questSheet(state, model) {
         <p class="sb-quest-desc">${h(mission.text)}</p>
         <div class="sb-quest-foot">
           <span class="sb-quest-reward" ${helper}>${mission.reward ? '보상: <b>' + h(mission.reward) + '</b>' : h(mission.statusLabel)}</span>
-          ${actionButton('MAP ↗', 'focus-objective', '', 'sb-map-link dossier-mono', '', '지도 ↗')}
+          ${renderButton({action:'focus-objective', className:'sb-map-link dossier-mono', contentHTML:'<span>지도</span>'+dsIcon('arrow-up-right',{size:'xs'})})}
         </div>
       </article>`;
 
@@ -586,7 +586,7 @@ function questSheet(state, model) {
         })}
         <div class="sb-quest-foot">
           <span class="sb-quest-reward" ${helper}>보상: <b>${h(quest.rewardLabel)}</b></span>
-          <div class="sb-quest-actions">${actionBtn}${cancelBtn}${actionButton('의뢰함 ↗', 'open-panel', '', 'sb-map-link dossier-mono', 'data-id="field" data-field-tab="quests"' + (live?.bond ? ` data-quest-id="${h(quest.id)}"` : ''))}</div>
+          <div class="sb-quest-actions">${actionBtn}${cancelBtn}${renderButton({action:'open-panel', className:'sb-map-link dossier-mono', attrs:'data-id="field" data-field-tab="quests"' + (live?.bond ? ` data-quest-id="${h(quest.id)}"` : ''), contentHTML:'<span>의뢰함</span>'+dsIcon('arrow-up-right',{size:'xs'})})}</div>
         </div>
         ${hint ? `<p class="sb-quest-hint" ${helper}>${h(hint)}</p>` : ''}
       </article>`;
@@ -721,7 +721,7 @@ function bagSheet(state, model, bagCategory = 'all', bagItem = null) {
   return `
     <div class="sb-bag-topbar dossier-mono">
       <span>가방 · ${model.inventory.length}종 · ${totalQty}개</span>
-      ${actionButton('크게 보기 ↗', 'open-panel', '', 'sb-bag-expand dossier-mono', 'data-id="field" data-field-tab="bag" aria-label="보급 가방 전체 열기"')}
+      ${renderButton({action:'open-panel', className:'sb-bag-expand dossier-mono', attrs:'data-id="field" data-field-tab="bag" aria-label="보급 가방 전체 열기"', contentHTML:'<span>크게 보기</span>'+dsIcon('arrow-up-right',{size:'xs'})})}
     </div>
     ${filterBar}
     ${itemsHTML}`;
@@ -785,7 +785,7 @@ function currencyBar(model) {
 
   return `<footer class="sb-currency-bar">
     <div class="sb-coins dossier-mono">${coinsHTML}</div>
-    ${actionButton('SHOP ↗', 'open-panel', '', 'sb-shop-btn dossier-mono', 'data-id="field" data-field-tab="shop"', '상점 ↗')}
+    ${renderButton({action:'open-panel', className:'sb-shop-btn dossier-mono', attrs:'data-id="field" data-field-tab="shop"', contentHTML:'<span>상점</span>'+dsIcon('arrow-up-right',{size:'xs'})})}
   </footer>`;
 }
 

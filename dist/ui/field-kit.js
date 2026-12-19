@@ -390,7 +390,7 @@ function shopTile(item, selectedId, {selling = false, mago = false, stocked = fa
   const badges = [];
   if (!selling && !mago && !stocked && item.priceDiscount > 0) badges.push(`<span class="ds-badge ds-badge--status kit-inv-badge is-ready kit-perk-tag dossier-mono" data-tone="success">−${h(Math.round(item.discountRate * 100))}%</span>`);
   else if (!selling && !mago && !stocked && item.daily) badges.push('<span class="ds-badge ds-badge--status kit-inv-badge is-daily kit-tile-daily" data-tone="info">입고</span>');
-  if (selling && item.specialtyBonus) badges.push('<span class="ds-badge ds-badge--status kit-inv-badge is-tier kit-specialty-tag dossier-mono" data-tone="warning">특산 ↑</span>');
+  if (selling && item.specialtyBonus) badges.push('<span class="ds-badge ds-badge--status kit-inv-badge is-tier kit-specialty-tag dossier-mono" data-tone="warning">특산' + dsIcon('chevron-up',{size:'xs'}) + '</span>');
   else if (selling && item.sellBonus > 0) badges.push(`<span class="ds-badge ds-badge--status kit-inv-badge is-ready kit-perk-tag dossier-mono" data-tone="success">흥정 +${h(Math.round(item.sellBonusRate * 100))}%</span>`);
   const badgeHTML = badges.length ? `<span class="kit-tile-badges">${badges.join('')}</span>` : '';
   const tierPrefix = item.gearTier ? `<span class="kit-name-tier">${h(item.gearTier)}</span>` : '';
@@ -535,7 +535,7 @@ function sellInspector(model, item, tradeAttrs) {
     <p class="kit-description">${h(item.description)}</p>
     <div class="kit-inspector-foot">
       <div class="kit-inspector-row">
-        <span class="kit-inspector-own">매입가${item.specialtyBonus ? ' <em class="ds-badge ds-badge--status kit-specialty-tag dossier-mono" data-tone="warning">타 지역 특산 시세 ↑</em>' : ''}${item.sellBonus > 0 && item.sellBonusBy ? ` <em class="ds-badge ds-badge--status kit-perk-tag dossier-mono" data-tone="success">${h(item.sellBonusBy.name)} 흥정 +${h(Math.round(item.sellBonusRate * 100))}%</em>` : ''}</span>
+        <span class="kit-inspector-own">매입가${item.specialtyBonus ? ' <em class="ds-badge ds-badge--status kit-specialty-tag dossier-mono" data-tone="warning">타 지역 특산 시세' + dsIcon('chevron-up',{size:'xs'}) + '</em>' : ''}${item.sellBonus > 0 && item.sellBonusBy ? ` <em class="ds-badge ds-badge--status kit-perk-tag dossier-mono" data-tone="success">${h(item.sellBonusBy.name)} 흥정 +${h(Math.round(item.sellBonusRate * 100))}%</em>` : ''}</span>
         ${priceHTML}
       </div>
       <div class="ds-btn-group kit-inspector-actions" data-layout="${allBtn && oneBtn ? 'equal' : 'hug'}">${allBtn}${oneBtn}</div>
@@ -599,7 +599,7 @@ export function bagResaleControl(item, model) {
     )
     : '';
   return `<div class="bag-resale">
-    <span class="bag-resale-quote">매입가 ${renderMoney(offer.price)}${offer.specialtyBonus ? ' <em class="ds-badge ds-badge--status kit-specialty-tag dossier-mono" data-tone="warning">특산 ↑</em>' : ''}${offer.sellBonus > 0 ? ` <em class="ds-badge ds-badge--status kit-perk-tag dossier-mono" data-tone="success">흥정 +${h(Math.round(offer.sellBonusRate * 100))}%</em>` : ''}${offer.blocked ? ` <small class="bag-resale-blocked">(${h(offer.blocked)})</small>` : ''}</span>
+    <span class="bag-resale-quote">매입가 ${renderMoney(offer.price)}${offer.specialtyBonus ? ' <em class="ds-badge ds-badge--status kit-specialty-tag dossier-mono" data-tone="warning">특산' + dsIcon('chevron-up',{size:'xs'}) + '</em>' : ''}${offer.sellBonus > 0 ? ` <em class="ds-badge ds-badge--status kit-perk-tag dossier-mono" data-tone="success">흥정 +${h(Math.round(offer.sellBonusRate * 100))}%</em>` : ''}${offer.blocked ? ` <small class="bag-resale-blocked">(${h(offer.blocked)})</small>` : ''}</span>
     <span class="ds-btn-group bag-resale-actions" data-layout="hug">${allBtn}${oneBtn}</span>
   </div>`;
 }

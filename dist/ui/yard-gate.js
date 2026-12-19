@@ -348,7 +348,7 @@ function teaPanel(state, view) {
 
   const smellsHtml=Object.entries(TASTE_SHORT_LABELS).map(([k,lbl])=>{
     const v=view.smells[k] || 0;
-    return `<span class="gate-smell-tag${v ? ' is-on' : ''}">${h(lbl)}${v ? ` <i>${'●'.repeat(Math.min(3, v))}</i>` : ''}</span>`;
+    return `<span class="gate-smell-tag${v ? ' is-on' : ''}">${h(lbl)}${v ? ` <span class="ds-badge ds-badge--count" data-tone="accent" aria-label="세기 ${Math.min(3, v)}">${Math.min(3, v)}</span>` : ''}</span>`;
   }).join('');
 
   const bag=view.tea.bag.length

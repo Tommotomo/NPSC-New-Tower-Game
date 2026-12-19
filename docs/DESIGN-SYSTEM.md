@@ -223,6 +223,8 @@ LINE의 LAICON 원칙에 따라 모든 그래픽 심볼을 **3개 계층으로 �
 
 ### 분류 ③ · Domain Artwork / Sprites (`.ds-thumb`)
 - **대상**: 아이템·장비 아이콘(`assets/icon-db`, `assets/equipment`), 인물 초상화(`assets/portraits*`), 반려동물·가축·마당 스프라이트(`assets/animals`, `cats`, `ranch`, `yard`), 브랜드 마크(`brand-mark.js`), 길드 도장/우편 소인 등.
+- **등록 예외 (결정 D2 · v2.4)**: 수첩 Ⅳ 거처 일기의 `diary-glyph` 마스크 선화 23종(`residence-art.js` — 자물쇠·책·찻주전자 등)은 거처 일기 전용 **도메인 선화**로 분류 ③에 둔다. 일기 밖 UI에서는 쓰지 않으며, 새 기능 아이콘은 LAICON `dsIcon()`으로 만든다. **닫기는 예외 없이 `dsIcon('x')` + `.ds-btn--icon.ds-btn--sm`**(일기 대화상자 포함).
+- **도메인 평문 기호 예외**: 멍냥이·가축 말풍선의 ♥ · ♪(`cats.js`, `ranch.js` 연출), 요리 이름에 붙는 품질 ★(아이템 이름 데이터), 평상 손님 취향 ♥, `reply-controls.js`의 「선언 ✓」「응답 수신 ✓」. 그 밖의 UI 크롬(체크·빈 원·마름모·점·외부 링크·캐럿·정렬/메뉴 화살표·닫기·저울)은 LAICON 아이콘이나 `ds-badge`로만 쓴다.
 - **표준 프레임 크기 (`.ds-thumb`, 항상 `aspect-ratio: 1 / 1`)**:
   - `xs`: `24px` (인라인 인물 참조, 재화 옆 소형 썸네일)
   - `sm`: `32px` (목록 행, 반려동물 2× 픽셀 아이콘)
@@ -542,3 +544,14 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - **DS 버튼 덮어쓰기**: `ds-btn`과 함께 붙는 레거시 클래스(`tower-btn`·`cat-btn`·`kit-action`)에 크기·글꼴을 `!important`로 강제하던 규칙에 `:not(.ds-btn)` 가드. 수첩 시트의 주 버튼 채움은 `--ds-accent-solid`/`--ds-ink-on-accent`로 바꿔 D1(양피지 짙은 포인트 + 밝은 글자)이 적용된다.
 - 래칫: 레거시 원시 hex 1,521 → **1,298**(scene/ 포함 집계).
 - 잠금: 폐기 테마·미설정 상태 속성 0건, 전역 z-index 숫자 0건, 재별칭 이름공간 0건, DS 버튼 크기 `!important` 0건, scene/ 크기 상한.
+
+### 묶음 4 · 화면 이관
+- **주방 장보기**: 고정 묶음 「1개 | 5개」 → `dsQtyAction`(수량 토글 + 사기, 살 수 있는 만큼만). 앱은 `[data-ds-qty-action]` 안의 토글 값을 읽는다(`qtyActionValue`). 모자란 재료 「+N 사기」는 `ds-btn--ghost ds-btn--xs`.
+- **버튼 순서**: 설정 「새 등반 기록」, 소식 카드 현장 RP — 왼쪽 보조 · 오른쪽 실행.
+- **평문 기호 → LAICON**: 수첩 지도·의뢰함·가방·상점 링크(↗ → `arrow-up-right`), 정렬(↑↓ → `arrows-sort`), 캐럿(▾ → `chevron-down`), 아래 메뉴 안내(↓), 장착(●), 동향 인원(●/○ → `ds-badge--dot`), 거처 일기 체크리스트(✓/○), 이정표(◇/◆ → `star`/`star-filled`), 특산 시세(↑ → `chevron-up`), 목장 수확 표시(★ → `star-filled`), 평상 냄새 세기(●●● → 수치 배지), 요리 품질(★★ → 「품질 N」 배지), 장면 이어진 길(↗/↘ → 같은 아이콘 + 세로 뒤집기), 이번 주 일정 지금 표시(●).
+- **재화 표기**: `money.js`의 `normalizeCurrencyText()` · `formatCoinPhrase()`. 알림(토스트)·툴팁은 렌더 경계에서 「동화 N닢」「은화 1닢」「N닢」을 「동 N」「은 1」로 바꾼다. 우편 삯·고급 편지지·은행 한도 문구도 중립 표기. 이야기 본문·편지·대사는 바꾸지 않는다.
+- **본문 서체**: 수첩 능력치 값·장비 섹션 제목, 외곽 던전 수치(입구·도크·빚·지도 단계)를 세리프 숫자 → `--ds-font-ui` + `tabular-nums`. `--field-mono`와 빌드 표기의 기기 고정폭 글꼴 제거.
+- **D2 적용**: 거처 일기 글리프는 도메인 선화 예외로 등록(분류 ③), 일기 대화상자 닫기는 `dsIcon('x')` DS 아이콘 버튼.
+- **코드 한 벌**: `shared.js`의 `setActiveTab`·`tabsKeydown`은 `dsSetActiveTab`·`dsTabsKeydown`에 위임, `d3-chapter.js`는 `escapeHTML` 사용, 멍냥이 방 상태 칩은 `dsStatusChip`.
+- 남은 것(다음 판): 설정의 켜짐/꺼짐·선택지 `tower-btn` 토글 15개의 `dsSwitch`/`.ds-segmented` 전환, 우편 「고정 인물 (N)」 개수 토글, 장면 쓰기 방식 「행동|대화」(`d3-mode-tabs`), 안내 모아보기 단추, `ds-btn` 옆 레거시 클래스(`tower-btn secondary` 등) 동거 정리.
+- 잠금: 핵심 화면 14종을 Node에서 그려 금지 평문 기호 0건, 재화 변환 단위 테스트와 토스트·툴팁 적용, 우편·은행 「N닢」 0건, 장보기 수량 결합, 일기 닫기 `dsIcon('x')`, 버튼 순서, 본문 세리프·고정폭 0건, 탭 헬퍼 위임.

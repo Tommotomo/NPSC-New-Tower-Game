@@ -1,5 +1,5 @@
 import {sceneIcons} from './scene/icons.mjs';
-import {dsBadge} from './ds/primitives.js';
+import {dsBadge, dsSetActiveTab, dsTabsKeydown} from './ds/primitives.js';
 
 const entities = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
 
@@ -167,36 +167,14 @@ export function renderTabs({id, label, items, value, action, className = '', tab
   return `<div class="scene-tabs${dsTier}${className ? ' ' + escapeHTML(className) : ''}" role="tablist" aria-label="${escapeHTML(label)}"${dsLayout}>${tabs}</div>`;
 }
 
-export function setActiveTab(list,key,{focus=false}={}) {
-  if (!list) return;
-  for (const tab of list.querySelectorAll(':scope > [role="tab"]')) {
-    const selected = tab.dataset.id === key;
-    tab.setAttribute('aria-selected',String(selected));
-    tab.tabIndex = selected ? 0 : -1;
-    if (selected && focus) tab.focus();
-  }
+// v2.4: 탭 활성·키보드는 DS 한 벌(dsSetActiveTab · dsTabsKeydown)에 위임한다. 이름은 기존 호출부 호환용.
+export function setActiveTab(list,key,options={}) {
+  return dsSetActiveTab(list,key,options);
 }
 
 // Register this handler once on the game shell or document, including dialogs.
 export function tabsKeydown(event) {
-  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-  const tab = event.target.closest?.('[role="tab"]');
-  const list = tab?.parentElement;
-  if (!list?.matches(':is(.scene-tabs, .ds-tabs, [data-ds-tabs])[role="tablist"]')) return;
-  const buttons = [...list.querySelectorAll(':scope > [role="tab"]:not(:disabled)')];
-  const current = buttons.indexOf(tab);
-  if (current === -1 || buttons.length < 2) return;
-  let next;
-  if (event.key === 'Home') next = 0;
-  else if (event.key === 'End') next = buttons.length - 1;
-  else next = (current + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
-  event.preventDefault();
-  event.stopPropagation();
-  const destination = buttons[next];
-  destination.focus({preventScroll: true});
-  destination.click();
-  // A delegated change can replace the entire tablist synchronously.
-  if (!destination.isConnected) document.getElementById(destination.id)?.focus({preventScroll: true});
+  return dsTabsKeydown(event);
 }
 
 export {

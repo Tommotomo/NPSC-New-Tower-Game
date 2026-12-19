@@ -4,6 +4,7 @@
 // tooltip using Paperlogy typography.
 
 import {escapeHTML} from './shared.js';
+import {normalizeCurrencyText} from './money.js';
 
 const SKIP_TAGS = new Set(['TITLE', 'IFRAME', 'LINK', 'STYLE', 'SCRIPT', 'SVG']);
 const TOOLTIP_ID = 'npsc-custom-tooltip';
@@ -81,12 +82,14 @@ export function renderTooltipInnerHTML(spec) {
   const dot = (spec.tone === 'warn' || spec.tone === 'buff')
     ? `<span class="npsc-tooltip-dot" aria-hidden="true"></span>`
     : '';
-  const kicker = spec.kicker ? `<span class="npsc-tooltip-kicker">${escapeHTML(spec.kicker)}</span>` : '';
-  const lines = spec.lines?.length ? `<ul class="npsc-tooltip-lines">${spec.lines.map(line => `<li>${escapeHTML(line)}</li>`).join('')}</ul>` : '';
-  const body = (spec.sub ? `<div class="npsc-tooltip-sub">${escapeHTML(spec.sub)}</div>` : '') + lines;
+  // 재화 표기는 UI 글자이므로 중립 표기로(「동화 3닢」 → 「동 3」).
+  const ui = text => escapeHTML(normalizeCurrencyText(text));
+  const kicker = spec.kicker ? `<span class="npsc-tooltip-kicker">${ui(spec.kicker)}</span>` : '';
+  const lines = spec.lines?.length ? `<ul class="npsc-tooltip-lines">${spec.lines.map(line => `<li>${ui(line)}</li>`).join('')}</ul>` : '';
+  const body = (spec.sub ? `<div class="npsc-tooltip-sub">${ui(spec.sub)}</div>` : '') + lines;
   return `<div class="npsc-tooltip-head">`
     + dot
-    + `<span class="npsc-tooltip-title">${escapeHTML(spec.title)}</span>`
+    + `<span class="npsc-tooltip-title">${ui(spec.title)}</span>`
     + kicker
     + `</div>`
     + body;

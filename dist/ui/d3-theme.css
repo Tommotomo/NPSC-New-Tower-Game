@@ -2298,7 +2298,7 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-stat-cell .sb-stat-code { display:none; }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-stat-cell .sb-stat-kr { font-size:13.5px; color:var(--ds-ink-on-parchment-secondary) !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-stat-mini-right { display:flex; align-items:center; gap:10px; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-stat-cell .sb-stat-v { font-family:var(--d3-num); font-size:20px; font-weight:500; color:var(--ds-ink-on-parchment) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-stat-cell .sb-stat-v { font-family:var(--ds-font-ui); font-variant-numeric:tabular-nums; font-size:20px; font-weight:600; color:var(--ds-ink-on-parchment) !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-stat-cell .sb-stat-invest { width:24px; height:24px; min-width:24px; padding:0; display:grid; place-items:center; }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-stat-cell .sb-stat-progress { position:absolute; left:0; right:0; bottom:-1px; height:1px; }
 
@@ -2902,7 +2902,7 @@ html[data-skin="field"][data-visual-theme="d3"] body>dialog.campfire-dialog[open
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equip-ico-frame { width:56px; height:56px; display:grid; place-items:center; background:var(--d3-g0); border:1px solid var(--d3-ls); }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equip-ico-frame img { width:40px; height:40px; image-rendering:pixelated; }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equip-slot-card small { font-size:11px; color:var(--d3-t2) !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] :is(.sb-block-label,.equip-panel-head) { grid-column:1 / -1; font-family:var(--d3-disp); font-size:16px; font-weight:600; letter-spacing:0; color:var(--d3-t1) !important; margin:16px 0 4px; padding-top:14px; border-top:1px solid var(--d3-ls); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] :is(.sb-block-label,.equip-panel-head) { grid-column:1 / -1; font-family:var(--ds-font-ui); font-size:16px; font-weight:600; letter-spacing:0; color:var(--d3-t1) !important; margin:16px 0 4px; padding-top:14px; border-top:1px solid var(--d3-ls); }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .eq-mini-btn { height:var(--g-btn-sm); padding:0 12px; font-size:12px; border-radius:0; background:transparent; border:1px solid var(--d3-ln); color:var(--d3-t1); font-family:var(--d3-ui); }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .eq-mini-btn.is-primary { background:var(--d3-em); border-color:var(--d3-em); color:var(--d3-on-em); }
 
@@ -2934,7 +2934,7 @@ html[data-skin="field"][data-visual-theme="d3"] .status-notebook .sb-quest-kind[
   /* 장비: 장착 칸 5개 한 줄 */
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equipment-panel { display:block !important; background:none; border:0; padding:0; }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equip-panel-head { display:flex; justify-content:space-between; align-items:baseline; margin:0 0 14px; padding:0; border:0; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equip-panel-head h4 { margin:0; font-family:var(--d3-disp); font-size:17px; font-weight:600; letter-spacing:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equip-panel-head h4 { margin:0; font-family:var(--ds-font-ui); font-size:17px; font-weight:600; letter-spacing:0; }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equip-rack { display:grid !important; grid-template-columns:repeat(5,minmax(0,1fr)) !important; gap:10px; align-items:stretch; width:auto !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equip-slot-card { width:auto !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook :is([data-sb-page="quest"],[data-sb-page="job"],[data-sb-page="gear"]) :is(.sb-quest-action-btn,.sb-map-link,.sb-shortcut,.tower-btn.secondary) { color:var(--d3-t1) !important; border-color:var(--d3-ln) !important; background:transparent !important; }

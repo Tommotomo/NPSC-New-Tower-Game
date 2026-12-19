@@ -498,7 +498,8 @@ html[data-skin="field"][data-visual-theme="d3"] .boot-sk-exits {
   right: calc(18px + env(safe-area-inset-right, 0px));
   bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   z-index: calc(var(--ds-z-modal) + 10);
-  font-family: var(--ds-font-code, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-family: var(--ds-font-ui);
+  font-variant-numeric: tabular-nums;
   font-size: 10.5px;
   font-variant-numeric: tabular-nums;
   line-height: 1;

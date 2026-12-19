@@ -585,8 +585,8 @@ export function gameSettingsView({state, loadMetrics = null, records = [], accou
           <section class="settings-card settings-section"><h3>새 등반 기록</h3>
             ${state ? '<p class="settings-note">새 기록은 별도 슬롯에 저장돼. 지금 기록은 언제든 이어 할 수 있어.</p>' : ''}
             <div class="settings-actions ds-btn-group" data-layout="equal" style="--ds-btn-cols:${state ? 2 : 1}">
-              ${actionButton('새 캐릭터 생성', 'new', 'plus', 'tower-btn ds-btn ds-btn--primary ds-btn--md', busy ? ' disabled' : '')}
               ${state ? actionButton('현재 등반자로 새로 시작', 'restart-profile', 'book', 'tower-btn secondary ds-btn ds-btn--secondary ds-btn--md', busy ? ' disabled' : '') : ''}
+              ${actionButton('새 캐릭터 생성', 'new', 'plus', 'tower-btn ds-btn ds-btn--primary ds-btn--md', busy ? ' disabled' : '')}
             </div>
           </section>
         </div>

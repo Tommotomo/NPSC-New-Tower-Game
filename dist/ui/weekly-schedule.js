@@ -177,7 +177,7 @@ export function weeklyScheduleTabContents(state, action = 'discover-city', view 
       const clash = list.length >= 2;
       const chips = list.map(item => chipHTML(item, firstId)).join('');
       return '<div class="wsched-cell' + (isNowCell ? ' is-now' : '') + (day.today ? ' is-today' : '') + '">' +
-        (isNowCell ? '<span class="wsched-now-tag">● ' + h(model.nowTime) + '</span>' : '') +
+        (isNowCell ? '<span class="wsched-now-tag"><span class="ds-badge ds-badge--dot" data-tone="accent" aria-hidden="true"></span> ' + h(model.nowTime) + '</span>' : '') +
         (clash ? '<span class="wsched-cell-clash" data-sched-clash>' + icon('alert-circle') + h(list.length) + '건</span>' : '') +
         chips +
       '</div>';

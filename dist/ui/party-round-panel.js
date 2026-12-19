@@ -136,7 +136,7 @@ function nowButton(member,locked) {
   const label=down ? '행동 불능' : chosen?.label || '대기';
   const slot=chosen?.slot && GLYPH_ICON[chosen.slot] ? chosen.slot : down ? 'down' : 'attack';
   return `<button type="button" class="prc-rnow d3-only${member.manual?' is-manual':''}" data-prc-open="${h(member.name)}" aria-expanded="${openMember===member.name}" aria-label="${h(member.name+' 행동 고르기 · 지금 '+label)}"${down?' disabled':''}>
-    ${glyph(slot)}<span>${h(label)}${chosen?.target?' → '+h(chosen.target):''}</span>${chosen?.auto && !down?'<small>자동</small>':''}<i aria-hidden="true">▾</i></button>`;
+    ${glyph(slot)}<span>${h(label)}${chosen?.target?' → '+h(chosen.target):''}</span>${chosen?.auto && !down?'<small>자동</small>':''}<i aria-hidden="true">${dsIcon('chevron-down',{size:'xs'})}</i></button>`;
 }
 
 function rosterCards(view,playerName,locked) {

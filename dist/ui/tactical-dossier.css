@@ -3822,7 +3822,9 @@ html[data-skin="field"] .play-stage .is-compact-banner .vx-scene-caption :is(h1,
   align-items: center;
   gap: 6px;
 }
-.linked-arrow { font-size: 10px; }
+.linked-arrow { font-size: 10px; display: inline-flex; }
+/* v2.4: 아래층 길은 같은 LAICON 화살표를 세로로 뒤집어 쓴다(평문 ↘ 대신). */
+.linked-arrow .ds-icon.is-down { transform: scaleY(-1); }
 .linked-target-tag { font-size: 10px; font-weight: 800; }
 
 .linked-actions {

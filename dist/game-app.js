@@ -168,6 +168,16 @@ import {buildChapterSummaryRequest, chronicleState, commitChapterSummary, pendin
 import {validateSummaryResponse} from './game/summary-schema.js';
 
 const $ = id => document.getElementById(id);
+// DS 수량 결합(.ds-qty-action) 안의 단추면 토글 숫자를 읽는다(주방 장보기 등).
+function qtyActionValue(button) {
+  const stepper = button?.closest?.('[data-ds-qty-action]')?.querySelector('[data-ds-stepper]');
+  const input = stepper?.querySelector('.ds-stepper__input');
+  if (!input) return 0;
+  const min = Number(stepper.dataset.min) || 1;
+  const max = Math.max(min, Number(stepper.dataset.max) || min);
+  const n = Number.parseInt(String(input.value), 10);
+  return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : min;
+}
 bindItemIconFallback(document);
 bindBankControls(document);
 bindInventoryScroll(document);
@@ -6071,7 +6081,7 @@ document.addEventListener('click',async event => {
     'kitchen-take':next=>takeOutDish(next,Number(id)),
     'kitchen-take-all':next=>takeOutAll(next),
     'kitchen-cancel':next=>cancelCook(next,Number(id)),
-    'kitchen-buy':next=>buyPantry(next,id,Number(button.dataset.count) || 1),
+    'kitchen-buy':next=>buyPantry(next,id,qtyActionValue(button) || Number(button.dataset.count) || 1),
     'kitchen-buy-missing':next=>buyMissingPantry(next,id,Number(button.dataset.count) || 1),
     'kitchen-stove':next=>addStove(next),
     'kitchen-book':next=>buyCookbook(next,id),

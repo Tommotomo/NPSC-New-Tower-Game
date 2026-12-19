@@ -1,5 +1,5 @@
 // 수첩 Ⅳ. 상태는 읽기만 하고, 기록과 보상은 게임의 명령 처리기에서만 변경한다.
-import {escapeHTML as h,icon as sceneIcon} from './shared.js';
+import {dsIcon,escapeHTML as h,icon as sceneIcon} from './shared.js';
 import {handwritingAttr} from './handwriting-map.js';
 import {annexOpen,annexViewData,ANNEX_MEMO_MAX_LEN,ANNEX_REPLY_MAX_LEN} from '../game/annex.js';
 import {isAnnexReplyDay} from '../game/annex-time.js';
@@ -81,7 +81,7 @@ function diary(v,ui) {
   const decoration=diaryOrnamentUrl(partner);
   const stamp=mark(entry.placeId,placeById[entry.placeId]?.name);
   const address=partner.length===3?partner.slice(1):partner;
-  const giftStatus=claimed ? '<small>받음 ✓</small>' : !current ? '<small>미수령</small>' : btn('note','받기','','take',attrs+off(blocked));
+  const giftStatus=claimed ? '<small>받음'+dsIcon('check',{size:'xs'})+'</small>' : !current ? '<small>미수령</small>' : btn('note','받기','','take',attrs+off(blocked));
   return `<article class="paper" aria-label="교환일기"${attrs}>${header}
     <div class="entry-heading"><span class="kicker"><b>D+${dday}</b> · ${h(time)}${entry.writtenAt?' '+h(entry.writtenAt):''}</span><h2>${writing && !rerolling?(current?'오늘의 일기':'어제의 일기'):h(title)}</h2>${stamp}</div>
     <div class="letter-lines">${body}<span class="diary-art" aria-hidden="true">${decoration?`<img data-diary-art src="${h(decoration)}" alt="">`:''}</span></div>
@@ -156,7 +156,7 @@ function dining(v) {
   const meal=dish?`<p class="prose">식탁 위에 ${h(dish.name)}이 놓여 있어.</p><div class="pieces">${btn('place','식탁에서 내리기','table','',off(v.block))}${btn('confirm','함께 먹기','meal','',off(v.block || (v.routineDoneToday?'오늘 일상은 이미 마쳤어.':'')))}</div>`:'<p class="prose">가방에 있는 주방 요리를 놓고 오늘의 일상으로 함께 식사할 수 있어.</p>';
   return `${meal}<div class="pieces dish-list">${dishes||'<small>안채의 주방에서 요리를 만들어 봐.</small>'}</div>
     <div class="dialog-sub">${label('기념 만찬','Feast',v.checklist.filter(c=>c.ok).length+' / '+v.checklist.length)}
-    <p class="checks">${v.checklist.map(c=>`<span>${c.ok?'✓':'○'} ${h(c.label)}</span>`).join('')}</p></div>
+    <p class="checks">${v.checklist.map(c=>`<span data-ok="${c.ok}">${c.ok?dsIcon('check',{size:'xs',label:'됨'}):'<span class="ds-badge ds-badge--dot" data-tone="neutral" role="img" aria-label="아직"></span>'} ${h(c.label)}</span>`).join('')}</p></div>
     <footer>${btn('dismiss','닫기')}${btn('feast',v.feastDoneToday?'오늘 기념 만찬 완료':'기념 만찬 열기','','primary',off(v.block||(!v.feastReady?'준비물과 오늘의 만찬 여부를 확인해 줘.':'')))}</footer>`;
 }
 
@@ -174,7 +174,7 @@ function milestoneStamps(v,selected) {
     ${pending.length?btn('milestones','미수령 인장 '+pending.length+'개',unclaimed,'unclaimed',unclaimed===selected.day?' disabled':' aria-label="미수령 인장 '+pending.length+'개 · D+'+unclaimed+' 보기"'):''}
   </div>` : '';
   return `${nav}<div class="stamps" style="--stamp-count:${marks.length}">${marks.map(m=>
-    btn('milestones',`<i>D+${m.day}</i><b>${m.claimable?'◇':'◆'}</b><span>${h(m.seal)}</span>`,m.day,
+    btn('milestones',`<i>D+${m.day}</i><b data-claimable="${m.claimable}">${dsIcon(m.claimable?'star':'star-filled',{size:'xs'})}</b><span>${h(m.seal)}</span>`,m.day,
       (m.reached?'reached ':'')+(m===selected?'selected':''),pressed(m===selected)+` aria-label="D+${m.day} ${h(m.title)} · ${m.claimed?'받음':m.claimable?'인장 받기':timeTo(v,m)}"`)
   ).join('')}</div>`;
 }
@@ -207,7 +207,7 @@ function modal(state,v,ui) {
     }
     default:return '';
   }
-  return `<dialog class="diary-dialog" aria-labelledby="diary-modal-title" data-dialog="${h(ui.modal)}"><header><h2 id="diary-modal-title">${h(title)}</h2>${btn('dismiss',icon('close',18),'','',' aria-label="닫기"')}</header>${body}</dialog>`;
+  return `<dialog class="diary-dialog" aria-labelledby="diary-modal-title" data-dialog="${h(ui.modal)}"><header><h2 id="diary-modal-title">${h(title)}</h2>${btn('dismiss',dsIcon('x',{size:'sm'}),'','ds-btn ds-btn--icon ds-btn--sm diary-close',' aria-label="닫기" title="닫기"')}</header>${body}</dialog>`;
 }
 
 export function residenceDiaryView(state,ui={}) {

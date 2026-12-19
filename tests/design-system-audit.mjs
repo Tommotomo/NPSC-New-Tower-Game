@@ -794,3 +794,65 @@ test('v2.4 legacy reduction: no retired themes, tokenised global layers, no size
   assert.ok(sceneDs.length < 8000, `scene/design-system.css should stay trimmed (now ${sceneDs.length} chars)`);
   assert.doesNotMatch(sceneDs, /\.(?:bookmark|conversation-row|backup|extra-character|memory-floating|receipt-head)\b/u);
 });
+
+// v2.4 묶음 4 — 화면 이관 잠금
+test('v2.4 screen migration: no plain UI glyphs on core screens, neutral currency text, DS quantity and close controls', async () => {
+  const {createGame, validateRecord} = await import('../dist/game/engine.js');
+  const {renderStatusNotebook} = await import('../dist/ui/status-notebook.js');
+  const {backyardWindowView, houseWindowView} = await import('../dist/ui/yard.js');
+  const {fieldKitPanel} = await import('../dist/ui/field-kit.js');
+  const {sceneView} = await import('../dist/ui/views.js');
+  const {gameSettingsView} = await import('../dist/ui/game-settings.js');
+  const state = createGame({name: '검수', sheet: {level: '12', stats: {STR: 10, DEX: 10, INT: 10, VIT: 10, WIS: 10, LUK: 10}, resources: {hp: 100, maxHp: 100, mp: 40, maxMp: 40}}});
+  const floors = Array.from({length: 62}, (_, n) => n);
+  state.place = 'tower0';
+  state.visited.push(...floors.map(n => 'tower' + n));
+  state.discovered = [...new Set([...state.discovered, ...state.visited])];
+  Object.assign(state.tower, {activeFloor: 0, highestFloor: 61, exploredFloors: floors, clearedFloors: floors.filter(n => n <= 60), observedFloors: floors.slice(1).filter(n => n <= 60), hornObserved: true});
+  state.field.coins = 500;
+  validateRecord(state);
+  const quiet = console.error; console.error = () => {};
+  const screens = {};
+  try {
+    for (const tab of ['status', 'quest', 'job', 'gear', 'bag']) screens['notebook:' + tab] = renderStatusNotebook(state, tab, {activeOnly: true});
+    for (const tab of ['cats', 'garden', 'gate']) screens['yard:' + tab] = backyardWindowView(state, {tab});
+    screens['house:pantry'] = houseWindowView(state, {tab: 'kitchen', kitchen: {sub: 'pantry'}});
+    for (const tab of ['quests', 'bag', 'shop']) screens['kit:' + tab] = fieldKitPanel(state, tab);
+    screens.scene = sceneView({state});
+    screens.settings = gameSettingsView({state, visualTheme: 'd3', accentTheme: 'ember'});
+  } finally { console.error = quiet; }
+  // 금지 평문 기호(체크·빈 원·마름모·점·별·외부 링크·삼각 캐럿·정렬/메뉴 화살표·닫기·저울). 값 사이 「→」는 문장 표기라 허용.
+  const banned = /[✓○◇◆●★☆↗↘▾▴↓↑✕⚖]/u;
+  const hits = [];
+  for (const [name, html] of Object.entries(screens)) {
+    const visible = html.replace(/<svg[\s\S]*?<\/svg>/gu, '');
+    for (const m of visible.matchAll(/>([^<]+)<|(?:title|aria-label)="([^"]*)"/gu)) {
+      const text = m[1] ?? m[2];
+      if (banned.test(text)) hits.push(`${name}: ${text.trim().slice(0, 40)}`);
+    }
+  }
+  assert.deepEqual(hits, [], 'UI glyphs must be LAICON dsIcon()/ds-badge (exceptions: reply-controls 선언 ✓/응답 수신 ✓, pet bubbles)');
+  // 「N닢」 재화 표기는 UI 경계에서 중립 표기로
+  const money = await import('../dist/ui/money.js');
+  assert.equal(money.normalizeCurrencyText('동화 30닢이 필요해. 은화 1닢 · 할인 −2닢'), '동 30이 필요해. 은 1 · 할인 동 −2');
+  assert.equal(money.formatCoinPhrase(150), '은 1 · 동 50');
+  assert.match(readFileSync(join(uiDir, 'tactical-intel.js'), 'utf8'), /h\(normalizeCurrencyText\(text\)\)/u, 'toasts normalise currency text');
+  assert.match(readFileSync(join(uiDir, 'tooltip.js'), 'utf8'), /escapeHTML\(normalizeCurrencyText\(text\)\)/u, 'tooltips normalise currency text');
+  for (const file of ['climber-book-mail.js', 'bank.js']) assert.doesNotMatch(readFileSync(join(uiDir, file), 'utf8'), /\d\s*닢|\}닢|'닢/u, `${file}: UI currency uses neutral text`);
+  // 주방 장보기: 고정 묶음 「1개 | 5개」 대신 수량 토글 결합
+  assert.match(screens['house:pantry'], /data-ds-qty-action>[\s\S]*?data-act="kitchen-buy"/u);
+  assert.doesNotMatch(screens['house:pantry'], /<span>5개<\/span>/u);
+  // D2: 거처 일기 글리프는 도메인 선화 예외, 닫기는 반드시 dsIcon('x')
+  const diary = readFileSync(join(uiDir, 'residence-diary.js'), 'utf8');
+  assert.doesNotMatch(diary, /icon\('close'/u);
+  assert.match(diary, /btn\('dismiss',dsIcon\('x'/u);
+  // 버튼 순서: 왼쪽 보조 · 오른쪽 실행 — 소식 카드의 현장 RP(주)는 대화(보조) 뒤에 온다
+  const news = readFileSync(join(uiDir, 'world-events.js'), 'utf8');
+  assert.ok(news.indexOf("talkBtn + '<button type=\"button\" class=\"ds-btn ds-btn--primary") > 0);
+  // 모달·수첩 본문 숫자는 UI 글꼴 + tabular-nums (세리프·고정폭 금지)
+  const od = stripCssComments(readFileSync(join(uiDir, 'outer-dungeon.css'), 'utf8'));
+  assert.doesNotMatch(od, /font-family:\s*var\(--ds-font-numeric\)/u);
+  assert.doesNotMatch(stripCssComments(readFileSync(join(uiDir, 'tower.css'), 'utf8')), /IBM Plex Mono|SFMono|Consolas/u);
+  // 탭 헬퍼는 DS 한 벌로 위임
+  assert.match(readFileSync(join(uiDir, 'shared.js'), 'utf8'), /return dsTabsKeydown\(event\);/u);
+});
