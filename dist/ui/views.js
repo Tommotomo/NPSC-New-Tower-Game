@@ -815,13 +815,13 @@ function d3Menu(state, model, {yard = false, activeBookTab = null} = {}) {
     }).join('');
     yardGroup = group('cat','뒤뜰','Yard','고양이 · 강아지 · 텃밭 · 목장 · 평상', yardPages, yardHasDue);
   }
-  return `<nav class="d3-menu" aria-label="메뉴">
+  return `<div class="d3-menu-wrap"><nav class="d3-menu" aria-label="메뉴">
     ${group('book','등반자 수첩','Note','능력 · 장비 · 전직 · 인연 · 거처 · 편지함', bookPages, bookHasDue)}
     ${group('field','보급','Supply','가방 · 상점 · 은행 · 광맥 · 보급', supplyPages)}
     ${guildGroup}
     ${houseGroup}
     ${yardGroup}
-  </nav>`;
+  </nav><button type="button" class="d3-menu-more" data-d3-menu-more hidden aria-label="아래 메뉴 더 보기">↓ 아래 메뉴 더 있음</button></div>`;
 }
 
 /** 리뉴얼 윗줄의 지갑: 가진 돈과 가방. 누르면 보급 창의 가방을 연다. */

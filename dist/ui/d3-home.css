@@ -32,7 +32,7 @@
 
 /* 세 칸 격자: 바깥 여백 40, 본문 y96부터 아래 여백 40까지. 모든 칸의 위·아래 끝이 같은 선에 온다 */
   html[data-skin="field"][data-visual-theme="d3"] #game .topbar:has(>.topinner[data-in-play="1"]) { height:72px !important; min-height:72px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout { width:calc(100% - 80px) !important; max-width:var(--layout-max-width,none) !important; margin-inline:auto !important; grid-template-columns:300px minmax(0,1fr) 320px !important; column-gap:32px !important; padding:24px 0 40px !important; height:calc(100dvh - 72px) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout { width:calc(100% - 80px) !important; max-width:var(--layout-max-width,none) !important; margin-inline:auto !important; grid-template-columns:300px minmax(0,1fr) 320px !important; column-gap:32px !important; padding:24px 0 40px !important; height:calc(100dvh - 72px) !important; min-height:0 !important; }
   html[data-skin="field"][data-visual-theme="d3"][data-layout-width="wide"] #game .topbar>.topinner[data-in-play="1"],
   html[data-skin="field"][data-visual-theme="d3"][data-layout-width="wide"] #game .play-desk.is-reading-layout { width:min(calc(100% - 64px), 1600px) !important; }
   html[data-skin="field"][data-visual-theme="d3"][data-layout-width="wide"] #game .play-desk.is-reading-layout { grid-template-columns:288px minmax(0,1fr) 312px !important; column-gap:28px !important; }
@@ -51,8 +51,8 @@
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout>.play-tool { padding-bottom:0; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout>.scene-dock { display:none !important; }
 
-/* 왼쪽 칸: 지금 있는 곳 · 갈피 줄 · 등반자 */
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left { justify-content:flex-start; gap:0; min-height:0; }
+/* 왼쪽 칸: 지금 있는 곳 · 갈피 줄(내부 스크롤) · 등반자(하단 고정) */
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left { justify-content:flex-start; gap:0; height:100%; max-height:100%; min-height:0; overflow:visible; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .scene-poster { padding:0; flex:none; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .scene-poster-kicker { display:block; font-size:12px; line-height:18px; color:var(--d3-t3); }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .scene-poster.is-place .scene-poster-title { font-size:54px; line-height:1.15; margin:2px 0 0; }
@@ -62,16 +62,25 @@
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .scene-poster-row { margin-top:8px; justify-content:flex-end; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .scene-poster-row:not(:has(.scene-poster-depth)) { display:none; }
 
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu { display:flex; flex-direction:column; flex:none; margin-top:24px; border-top:1px solid var(--d3-ln); }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-group { border-bottom:1px solid var(--d3-ls); }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-item { display:flex; align-items:center; gap:16px; width:100%; min-height:58px; padding:8px 0 8px 6px; border:0; background:none; color:var(--d3-t1); font:inherit; text-align:left; cursor:pointer; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-mark { width:10px; height:10px; flex:none; transform:rotate(45deg); background:var(--d3-t3); transition:background-color .22s ease, outline-color .22s ease; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-group.is-open>.d3-menu-item .d3-menu-mark { background:var(--d3-em); outline:1px solid var(--d3-em); outline-offset:4px; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-body { display:flex; flex-direction:column; gap:1px; flex:1; min-width:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-wrap { position:relative; display:flex; flex-direction:column; flex:0 1 auto; min-height:0; margin-top:18px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu { display:flex; flex-direction:column; flex:0 1 auto; min-height:0; margin-top:0; border-top:1px solid var(--d3-ln); overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:rgba(var(--d3-t1-rgb),.22) transparent; -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 var(--d3-menu-fade-top, 0px), #000 calc(100% - var(--d3-menu-fade-bot, 0px)), transparent 100%); mask-image:linear-gradient(to bottom, transparent 0, #000 var(--d3-menu-fade-top, 0px), #000 calc(100% - var(--d3-menu-fade-bot, 0px)), transparent 100%); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu::-webkit-scrollbar { width:3px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu::-webkit-scrollbar-track { background:transparent; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu::-webkit-scrollbar-thumb { background:rgba(var(--d3-t1-rgb),.22); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu::-webkit-scrollbar-thumb:hover { background:var(--d3-em); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-more { position:absolute; left:50%; bottom:2px; transform:translateX(-50%); z-index:2; display:inline-flex; align-items:center; gap:4px; height:22px; padding:0 10px; border:1px solid var(--d3-ln); background:rgba(var(--d3-g0-rgb),.92); color:var(--d3-em); font:inherit; font-size:11px; letter-spacing:.02em; white-space:nowrap; cursor:pointer; transition:border-color .18s ease, color .18s ease, background-color .18s ease; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-more[hidden] { display:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-more:hover { border-color:var(--d3-em); background:rgba(var(--d3-g0-rgb),.98); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-group { flex:none; border-bottom:1px solid var(--d3-ls); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-item { display:flex; align-items:center; gap:14px; width:100%; min-height:44px; padding:6px 4px 6px 10px; border:0; background:none; color:var(--d3-t1); font:inherit; text-align:left; cursor:pointer; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-mark { width:9px; height:9px; flex:none; transform:rotate(45deg); background:var(--d3-t3); transition:background-color .22s ease, outline-color .22s ease; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-group.is-open>.d3-menu-item .d3-menu-mark { background:var(--d3-em); outline:1px solid var(--d3-em); outline-offset:3px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-body { display:flex; flex-direction:column; gap:0; flex:1; min-width:0; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-name { display:flex; align-items:baseline; gap:8px; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-name b { font-family:var(--d3-disp) !important; font-weight:600; font-size:18px; line-height:1.3; transition:color .2s ease; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-name em { font-family:var(--d3-num) !important; font-style:italic; font-size:14px; color:var(--d3-t3); }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-sub { font-size:11.5px; color:var(--d3-t3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-name b { font-family:var(--d3-disp) !important; font-weight:600; font-size:16.5px; line-height:1.25; transition:color .2s ease; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-group.is-open>.d3-menu-item .d3-menu-name b { color:var(--d3-em); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-name em { font-family:var(--d3-num) !important; font-style:italic; font-size:13px; color:var(--d3-t3); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-sub { display:none; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-chev { display:inline-grid; place-items:center; flex:none; width:18px; height:18px; color:var(--d3-t3); transition:transform .24s cubic-bezier(.2,.8,.2,1), color .2s ease; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-chev svg { width:16px; height:16px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-group.is-open>.d3-menu-item .d3-menu-chev { transform:rotate(180deg); color:var(--d3-em); }
@@ -82,9 +91,9 @@
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-acc { display:grid; grid-template-rows:0fr; opacity:0; transition:grid-template-rows .24s cubic-bezier(.2,.8,.2,1), opacity .2s ease; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-group.is-open>.d3-menu-acc { grid-template-rows:1fr; opacity:1; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-acc-inner { overflow:hidden; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-pages { display:flex; flex-direction:column; padding:0 0 10px 30px; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-page { display:flex; align-items:center; gap:10px; width:100%; height:30px; padding:0; border:0; background:none; color:var(--d3-t2); font:inherit; font-size:13px; text-align:left; cursor:pointer; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-page>i { width:20px; flex:none; font-family:var(--d3-num) !important; font-style:italic; font-size:18px; line-height:1; color:var(--d3-t3); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-pages { display:flex; flex-direction:column; padding:0 4px 8px 32px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-page { display:flex; align-items:center; gap:10px; width:100%; height:27px; padding:0; border:0; background:none; color:var(--d3-t2); font:inherit; font-size:13px; text-align:left; cursor:pointer; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-page>i { width:18px; flex:none; font-family:var(--d3-num) !important; font-style:italic; font-size:16px; line-height:1; color:var(--d3-t3); }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-page>span:first-of-type { flex:1; min-width:0; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-page.is-locked { color:var(--d3-t3); opacity:.68; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-lock { font-size:11px; color:var(--d3-t3); border:1px solid var(--d3-ls); padding:0 5px; line-height:1.5; white-space:nowrap; }
@@ -100,7 +109,7 @@
 
 /* 등반자: 체력 · 마나 · 경험치 세 줄. 초상 윗선 = 이름 윗선, 초상 아랫선 = 경험치 바 끝(마름모 아래). 초상은 정사각이 아니어도 된다(세로로 늘어난다).
    초상 그림의 크기는 건드리지 않는다: 공통 규칙(d3-theme.css)이 틀 안쪽 3px을 띄우고 calc(100% - 6px)로 맞춘다. 여기서 100%로 덮으면 오른쪽 · 아래가 잘린다 */
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-party { margin-top:auto; padding-top:20px; gap:14px; flex:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-party { margin-top:auto; padding-top:16px; gap:14px; flex:none; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero-wrap { position:relative; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero { width:100%; height:auto; min-height:112px; gap:14px; align-items:stretch; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero-face { width:112px; height:auto; min-height:112px; align-self:stretch; }
@@ -242,18 +251,16 @@
   @media (max-height:740px) {   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool { --d3-map-cap:214px; } }
   @media (max-height:680px) { html[data-skin="field"][data-visual-theme="d3"] #game .play-tool { --d3-map-cap:170px; } }
 
-/* 낮은 화면: 왼쪽 칸이 넘치지 않게 갈피 줄을 줄인다 */
+/* 낮은 화면: 등반자 카드를 하단에 고정한 채 갈피 줄 간격만 줄인다 */
 
   @media (max-height:860px) {
-    html[data-skin="field"][data-visual-theme="d3"] #game .d3-left { overflow:hidden auto; scrollbar-width:none; }
-    html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu { margin-top:16px; }
-    html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-item { min-height:46px; padding:6px 0 6px 6px; }
-    html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-sub { display:none; }
-    html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-page { height:26px; }
+    html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-wrap { margin-top:12px; }
+    html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-item { min-height:38px; padding:4px 4px 4px 10px; }
+    html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-page { height:25px; }
     html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-pages { padding-bottom:6px; }
     html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-scene-poster-desc,
     html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .scene-poster-desc { -webkit-line-clamp:3; }
-    html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-party { padding-top:16px; gap:12px; }
+    html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-party { padding-top:14px; gap:12px; }
   }
 }
 
@@ -261,6 +268,7 @@
 /* 좁은 화면에서는 예전 배치를 그대로 쓴다. 넓은 화면 전용 단추는 감춘다. */
 @media (max-width:960px) {
   html[data-visual-theme="d3"] :is(.top-purse,.d3-choices-toggle,.d3-menu,.d3-party-panel) { display:none !important; }
+  html[data-visual-theme="d3"] .d3-menu-wrap { display:none !important; }
   html[data-visual-theme="d3"] :is(.presence-strip,.presence-picker) { display:none !important; }
 }
 

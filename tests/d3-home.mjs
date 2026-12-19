@@ -318,3 +318,19 @@ test('renewal layout honors game settings layout-width options (wide, normal, na
     assert.match(homeCss, new RegExp(`\\[data-layout-width="${width}"\\]`));
   }
 });
+
+test('left column pins the player profile at the bottom and uses slim Proposal A accordion scroll', () => renewal(() => {
+  const html = d3Left(createGame({name: '시험 등반자'}));
+  assert.match(html, /<div class="d3-menu-wrap"><nav class="d3-menu" aria-label="메뉴">[\s\S]*<\/nav><button type="button" class="d3-menu-more" data-d3-menu-more hidden aria-label="아래 메뉴 더 보기">↓ 아래 메뉴 더 있음<\/button><\/div>/);
+  const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
+  assert.match(css, /\.play-desk\.is-reading-layout \{[^}]*height:calc\(100dvh - 72px\) !important; min-height:0 !important;/);
+  assert.match(css, /\.d3-left \{ justify-content:flex-start; gap:0; height:100%; max-height:100%; min-height:0; overflow:visible; \}/);
+  assert.match(css, /\.d3-menu-wrap \{ position:relative; display:flex; flex-direction:column; flex:0 1 auto; min-height:0; margin-top:18px; \}/);
+  assert.match(css, /\.d3-menu \{ display:flex; flex-direction:column; flex:0 1 auto; min-height:0;[^}]*overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain;[^}]*mask-image:linear-gradient\(to bottom, transparent 0, #000 var\(--d3-menu-fade-top, 0px\), #000 calc\(100% - var\(--d3-menu-fade-bot, 0px\)\), transparent 100%\); \}/);
+  assert.match(css, /\.d3-menu-group \{ flex:none; border-bottom:1px solid var\(--d3-ls\); \}/);
+  assert.match(css, /\.d3-menu-item \{[^}]*min-height:44px;/);
+  assert.match(css, /\.d3-menu-sub \{ display:none; \}/);
+  assert.match(css, /\.d3-menu-more \{ position:absolute;[^}]*color:var\(--d3-em\);/);
+  assert.match(css, /\.d3-left \.d3-party \{ margin-top:auto;[^}]*flex:none; \}/);
+  assert.doesNotMatch(css, /\.d3-left \{[^}]*overflow:hidden auto;/, '왼쪽 칸 전체가 스크롤되어 프로필이 아래로 밀려나지 않는다');
+}));
