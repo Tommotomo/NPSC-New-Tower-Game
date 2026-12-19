@@ -214,6 +214,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
   });
   stars.slice(0, 7).forEach(star => { star.r = range(1.15, 1.6); star.big = true; star.L = range(7, 15); star.tc = rnd() < .6 ? 0 : 1; star.y = range(.02, .35); });
 
+  let lensCv = null, cLens = null, prisms = [], flare = null, nextFlare = 8, prismSprites = null, paperRect = null, lensMask = null, lensMaskKey = '';
   let sky = null, desk = null, cvRay = null, cRay = null, cvPt = null, cPt = null, cvLine = null, cLine = null, orbitPts = [], emRgb = '136,173,250';
   let glowEl = null, lanternEl = null, ghostEls = [], sprites = null, skyLayer = null;
   let W = 0, H = 0, ptScale = 1, cum = [], orbitN = 140;
@@ -298,6 +299,39 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     ghostEls = [...sky.querySelectorAll('.d3-sky-ghost')];
     sprites = makeSprites();
     sky.dataset.orbit = orbitOn ? 'on' : 'off';
+    // 빛 번짐 층(프리즘 · 플레어): 화면 요소 위에 아주 옅게. 수첩을 펼치면 CSS가 숨긴다.
+    lensCv = doc.createElement('canvas');
+    lensCv.className = 'd3-sky-lens';
+    lensCv.setAttribute('aria-hidden', 'true');
+    cLens = lensCv.getContext?.('2d') || null;
+    prismSprites = makePrismSprites();
+  }
+
+  /* 프리즘 빛 조각: 가운데는 희고 가장자리로 무지개 띠가 번지는 길쭉한 타원. 두 가지(색 순서 반대). */
+  function makePrismSprites() {
+    const bands = ['255,92,110', '255,196,96', '160,255,170', '110,214,255', '176,140,255'];
+    return [bands, [...bands].reverse()].map(order => {
+      const c = doc.createElement('canvas');
+      c.width = 192; c.height = 64;
+      const x = c.getContext('2d');
+      if (!x) return c;
+      const g = x.createLinearGradient(0, 0, 192, 0);
+      g.addColorStop(0, 'rgba(' + order[0] + ',0)');
+      order.forEach((col, i) => g.addColorStop(.12 + i * .19, 'rgba(' + col + ',.85)'));
+      g.addColorStop(1, 'rgba(' + order[4] + ',0)');
+      x.fillStyle = g;
+      x.fillRect(0, 0, 192, 64);
+      const core = x.createRadialGradient(96, 32, 0, 96, 32, 40);
+      core.addColorStop(0, 'rgba(255,252,244,.75)'); core.addColorStop(1, 'rgba(255,252,244,0)');
+      x.fillStyle = core;
+      x.fillRect(0, 0, 192, 64);
+      x.globalCompositeOperation = 'destination-in';
+      x.save(); x.translate(96, 32); x.scale(3, 1);
+      const mask = x.createRadialGradient(0, 0, 0, 0, 0, 32);
+      mask.addColorStop(0, 'rgba(0,0,0,1)'); mask.addColorStop(.55, 'rgba(0,0,0,.7)'); mask.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = mask; x.fillRect(-32, -32, 64, 64); x.restore();
+      return c;
+    });
   }
 
   function resize() {
@@ -309,6 +343,8 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     W = w; H = h; ptScale = k;
     cvRay.width = Math.max(1, Math.round(W / 2));
     cvRay.height = Math.max(1, Math.round(H / 2));
+    lensCv.width = cvRay.width;
+    lensCv.height = cvRay.height;
     cvPt.width = Math.round(W * k);
     cvPt.height = Math.round(H * k);
     cPt?.setTransform(k, 0, 0, k, 0, 0);
@@ -367,7 +403,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     const shade = sideShade(l, sx);
     st.setProperty('--sky-shade-l', shade.left.toFixed(3));
     st.setProperty('--sky-shade-r', shade.right.toFixed(3));
-    sun = {x:sx * W / 100, y:sy * H / 100, up:t !== null};
+    sun = {x:sx * W / 100, y:sy * H / 100, up:t !== null, behind};
     const m = moonT(hourNow);
     if (m !== null) {
       const [mx, my] = arcPoint(m);
@@ -522,6 +558,143 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     cPt.globalCompositeOperation = 'source-over';
   }
 
+  /* 장면 종이(가운데 칸)는 비켜 간다: 종이 위에 색빛이 얹히면 글자가 물들어 읽기 나빠진다.
+     종이 자리를 재어 그 안을 부드럽게 비운 가림판을 만들어 둔다(자리 · 크기가 바뀔 때만 다시 만든다). */
+  function measurePaper() {
+    const el = desk?.querySelector('.play-stage');
+    const r = el?.getBoundingClientRect?.();
+    paperRect = r && r.width > 40 && r.height > 40 ? {x:r.left, y:r.top, w:r.width, h:r.height} : null;
+    const key = paperRect ? [paperRect.x, paperRect.y, paperRect.w, paperRect.h, lensCv.width].map(v => Math.round(v)).join(',') : 'none';
+    if (key === lensMaskKey) return;
+    lensMaskKey = key;
+    lensMask = null;
+    if (!paperRect || !lensCv.width) return;
+    const k = lensCv.width / W, m = doc.createElement('canvas');
+    m.width = lensCv.width; m.height = lensCv.height;
+    const x = m.getContext('2d');
+    if (!x) return;
+    x.fillStyle = 'rgb(255,255,255)';
+    x.fillRect(0, 0, m.width, m.height);
+    x.globalCompositeOperation = 'destination-out';
+    x.filter = 'blur(' + Math.round(14 * k) + 'px)';
+    x.fillRect((paperRect.x + 6) * k, (paperRect.y + 6) * k, (paperRect.w - 12) * k, (paperRect.h - 12) * k);
+    lensMask = m;
+  }
+  function offPaper(x, y, pad = 24) {
+    return !paperRect || x < paperRect.x - pad || x > paperRect.x + paperRect.w + pad || y < paperRect.y - pad || y > paperRect.y + paperRect.h + pad;
+  }
+
+  /* 해가 강할 때(맑은 아침 · 낮 · 저녁): 프리즘 빛 조각이 떠돌고, 이따금 렌즈 플레어가 지나간다.
+     세기는 햇살 세기 × 구름 가림. 궤도 표시를 끄면 해에 붙은 별빛 · 플레어는 빼고 프리즘만 남긴다. */
+  const FLARE_GHOSTS = [[-.22, 14, 'hex', '176,150,255', .14], [.12, 8, 'dot', '255,236,220', .5], [.24, 36, 'hex', '120,220,210', .10],
+    [.36, 6, 'dot', '255,200,230', .55], [.5, 58, 'hex', '255,190,130', .08], [.6, 16, 'dot', '230,190,255', .4],
+    [.78, 90, 'hex', '150,170,255', .07], [1.02, 30, 'hex', '255,150,200', .10], [1.3, 130, 'hex', '140,160,255', .05], [1.55, 12, 'dot', '220,230,255', .35]];
+  function hexPath(x, y, r, rot) {
+    cLens.beginPath();
+    for (let i = 0; i < 6; i++) { const a = rot + i * Math.PI / 3; cLens[i ? 'lineTo' : 'moveTo'](x + r * Math.cos(a), y + r * Math.sin(a)); }
+    cLens.closePath();
+  }
+  function drawLens(tt, dt, dim) {
+    if (!cLens || !lensCv.width) return;
+    const w = lensCv.width, h = lensCv.height, k = w / W;
+    cLens.setTransform(1, 0, 0, 1, 0, 0);
+    cLens.clearRect(0, 0, w, h);
+    const strength = clamp((light.beams * dim - .2) / .32, 0, 1);
+    if (strength <= 0 && !prisms.length && !flare) return;
+    cLens.setTransform(k, 0, 0, k, 0, 0);
+    cLens.globalCompositeOperation = 'lighter';
+    const tx = W / 2, ty = H * .6, dir = Math.atan2(ty - sun.y, tx - sun.x), reach = Math.hypot(tx - sun.x, ty - sun.y);
+    // 프리즘: 해에서 화면 가운데 쪽으로 흩어지는 무지개 조각. 7–13초 살다 사라진다.
+    const want = strength > 0 ? Math.round(3 + 4 * strength) : 0;
+    let spot = null;
+    if (dt && prisms.length < want && Math.random() < dt * (prisms.length < 2 ? 2 : .7)) {
+      // 해 가까이일수록 잘 생기고, 종이 위는 비켜 간다(종이 옆 칸 · 윗줄 · 아래 틈).
+      for (let tries = 0; tries < 16 && !spot; tries++) {
+        const px = Math.random() * W, py = Math.random() * H, near = 1 - Math.hypot(px - sun.x, py - sun.y) / Math.hypot(W, H);
+        if (offPaper(px, py) && Math.random() < .25 + near * .9) spot = [px, py];
+      }
+    }
+    if (spot) {
+      prisms.push({x:spot[0], y:spot[1],
+        ang:dir + (Math.random() - .5) * 1.1, len:110 + Math.random() * 190, wid:30 + Math.random() * 46, age:0, life:7 + Math.random() * 6,
+        v:4 + Math.random() * 6, spin:(Math.random() - .5) * .05, kind:Math.random() < .5 ? 0 : 1});
+    }
+    for (const p of prisms) {
+      p.age += dt;
+      p.x += Math.cos(dir) * p.v * dt; p.y += Math.sin(dir) * p.v * dt; p.ang += p.spin * dt;
+      const env = Math.pow(Math.sin(Math.PI * clamp(p.age / p.life, 0, 1)), 1.4), a = env * Math.max(strength, .15) * .8 * (.85 + .15 * Math.sin(tt * 1.7 + p.len));
+      if (a < .01) continue;
+      cLens.save(); cLens.translate(p.x, p.y); cLens.rotate(p.ang);
+      cLens.globalAlpha = Math.min(1, a);
+      cLens.drawImage(prismSprites[p.kind], -p.len / 2, -p.wid / 2, p.len, p.wid);
+      cLens.restore();
+    }
+    prisms = prisms.filter(p => p.age < p.life);
+    if (!orbitOn || !sun.up) { flare = null; cLens.globalAlpha = 1; cLens.globalCompositeOperation = 'source-over'; maskPaper(); return; }
+    // 해의 별빛: 가는 빛살 여덟 갈래가 천천히 돌며 반짝인다(해가 칸 뒤면 약하게).
+    const star = strength * (1 - .6 * (sun.behind || 0));
+    if (star > .02) {
+      const rot = tt * .03, col = Math.round(light.r) + ',' + Math.round(light.g) + ',' + Math.round(light.b);
+      for (let i = 0; i < 8; i++) {
+        const a = rot + i * Math.PI / 4, L = (i % 2 ? 50 : 120) * (.8 + .25 * Math.sin(tt * 1.3 + i * 1.7));
+        const g = cLens.createLinearGradient(sun.x, sun.y, sun.x + Math.cos(a) * L, sun.y + Math.sin(a) * L);
+        g.addColorStop(0, 'rgba(255,252,240,' + (.55 * star) + ')'); g.addColorStop(.35, 'rgba(' + col + ',' + (.22 * star) + ')'); g.addColorStop(1, 'rgba(' + col + ',0)');
+        cLens.strokeStyle = g; cLens.lineWidth = i % 2 ? 1.8 : 2.8; cLens.globalAlpha = 1;
+        cLens.beginPath(); cLens.moveTo(sun.x, sun.y); cLens.lineTo(sun.x + Math.cos(a) * L, sun.y + Math.sin(a) * L); cLens.stroke();
+      }
+    }
+    // 이따금 지나가는 렌즈 플레어: 해에서 화면 가운데를 지나는 줄을 따라 육각 잔상 · 빛방울이 미끄러진다.
+    if (!flare && dt && strength > .25 && tt > nextFlare) {
+      // 플레어 줄은 종이 옆 빈 자리(해 반대쪽)를 지나게 겨눈다. 종이가 없으면 화면 가운데.
+      let aimX = W / 2;
+      if (paperRect) {
+        const leftLane = paperRect.x / 2, rightLane = (paperRect.x + paperRect.w + W) / 2;
+        aimX = Math.abs(sun.x - W / 2) < W * .08 ? (Math.random() < .5 ? leftLane : rightLane) : sun.x < W / 2 ? rightLane : leftLane;
+      }
+      flare = {age:0, dur:4.2 + Math.random() * 1.4, slide:.22 + Math.random() * .16, aimX, aimY:H * (.62 + Math.random() * .18)};
+      nextFlare = tt + 24 + Math.random() * 18;
+    }
+    if (flare) {
+      flare.age += dt;
+      const f = flare.age / flare.dur;
+      if (f >= 1) flare = null;
+      else {
+        const env = Math.pow(Math.sin(Math.PI * f), 1.5) * Math.max(strength, .3) * 2.8, vx = flare.aimX - sun.x, vy = flare.aimY - sun.y, shift = (f - .5) * flare.slide;
+        for (const [at, size, shape, col, alpha] of FLARE_GHOSTS) {
+          const x = sun.x + vx * (at + shift), y = sun.y + vy * (at + shift), a = alpha * env;
+          if (a < .005) continue;
+          if (shape === 'dot') {
+            const g = cLens.createRadialGradient(x, y, 0, x, y, size);
+            g.addColorStop(0, 'rgba(' + col + ',' + a + ')'); g.addColorStop(1, 'rgba(' + col + ',0)');
+            cLens.fillStyle = g; cLens.globalAlpha = 1;
+            cLens.beginPath(); cLens.arc(x, y, size, 0, 6.283); cLens.fill();
+          } else {
+            const g = cLens.createRadialGradient(x, y, 0, x, y, size);
+            g.addColorStop(0, 'rgba(' + col + ',' + (a * .35) + ')'); g.addColorStop(.8, 'rgba(' + col + ',' + (a * .8) + ')'); g.addColorStop(1, 'rgba(' + col + ',' + (a * .25) + ')');
+            hexPath(x, y, size, .3);
+            cLens.fillStyle = g; cLens.globalAlpha = 1; cLens.fill();
+            cLens.strokeStyle = 'rgba(' + col + ',' + (a * .9) + ')'; cLens.lineWidth = 1; cLens.stroke();
+          }
+        }
+        // 플레어가 지나는 동안 해 둘레가 잠깐 더 번진다
+        const bloom = cLens.createRadialGradient(sun.x, sun.y, 0, sun.x, sun.y, 140);
+        bloom.addColorStop(0, 'rgba(255,248,230,' + (.09 * env) + ')'); bloom.addColorStop(1, 'rgba(255,248,230,0)');
+        cLens.fillStyle = bloom; cLens.globalAlpha = 1;
+        cLens.beginPath(); cLens.arc(sun.x, sun.y, 140, 0, 6.283); cLens.fill();
+      }
+    }
+    cLens.globalAlpha = 1;
+    cLens.globalCompositeOperation = 'source-over';
+    maskPaper();
+  }
+  function maskPaper() {
+    if (!lensMask) return;
+    cLens.setTransform(1, 0, 0, 1, 0, 0);
+    cLens.globalCompositeOperation = 'destination-in';
+    cLens.drawImage(lensMask, 0, 0);
+    cLens.globalCompositeOperation = 'source-over';
+  }
+
   function frame(tt, still) {
     if (!light || !sky) return;
     const cover = still ? 0 : Math.pow(clamp(.5 + .5 * (Math.sin(tt * .13) * .6 + Math.sin(tt * .051 + 1.3) * .4), 0, 1), 2);
@@ -534,6 +707,8 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     lastT = tt;
     drawRays(still ? 0 : tt, dim);
     drawPoints(still ? 0 : tt, dt);
+    if (still) { prisms = []; flare = null; cLens?.clearRect(0, 0, lensCv.width, lensCv.height); }
+    else drawLens(tt, dt, dim);
   }
 
   function loop(now) {
@@ -578,6 +753,8 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     desk?.style.removeProperty('--d3-sky-glare-l');
     deskVarsKey = '';
     sky?.remove();
+    lensCv?.remove();
+    prisms = []; flare = null;
     desk = null;
     lastEpoch = null;
   }
@@ -599,12 +776,14 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
       lastEpoch = null;
     }
     if (sky.parentNode !== desk) desk.insertBefore(sky, desk.querySelector('.d3-grain') || desk.firstChild);
+    if (lensCv.parentNode !== desk || lensCv.nextSibling) desk.appendChild(lensCv);
     desk.classList.add('has-daylight');
     active = true;
     const em = win.getComputedStyle?.(doc.documentElement).getPropertyValue('--d3-em-rgb').trim();
     const emChanged = Boolean(em) && em !== emRgb;
     if (em) emRgb = em;
     resize();
+    measurePaper();
     if (emChanged && hourNow !== null) drawOrbit(sunT(hourNow), moonT(hourNow));
     let weather = '';
     try { weather = worldWeather(state).id || ''; } catch {}
@@ -636,7 +815,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     if (sky) sky.dataset.orbit = orbitOn ? 'on' : 'off';
   }
 
-  win.addEventListener?.('resize', () => { if (active && sky) resize(); });
+  win.addEventListener?.('resize', () => { if (active && sky) { resize(); measurePaper(); } });
   reduceQuery?.addEventListener?.('change', () => {
     if (!active) return;
     stopLoop();

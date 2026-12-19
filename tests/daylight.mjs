@@ -171,3 +171,22 @@ test('a soft reading shade goes behind the side column the light comes from, and
   assert.match(css, /\.d3-menu-page:not\(:hover\):not\(:focus-visible\):not\(\.is-locked\)/);
   assert.match(css, /color-mix\(in srgb,var\(--d3-t1\) calc\(var\(--d3-sky-glare-l,0\)\*55%\),var\(--d3-t2\)\)/);
 });
+
+test('when the sun is strong, prism fragments drift and a lens flare passes now and then, never over the scene paper', () => {
+  const js = readFileSync(new URL('../dist/ui/daylight.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../dist/ui/daylight.css', import.meta.url), 'utf8');
+  // 해가 강할 때만: 햇살 세기 × 구름 가림이 기준을 넘어야 생긴다(밤 · 비 · 흐림엔 없음)
+  assert.match(js, /const strength = clamp\(\(light\.beams \* dim - \.2\) \/ \.32, 0, 1\)/);
+  assert.equal(weatherLight(sampleLight(12), 'rain').beams, 0);
+  assert.ok(weatherLight(sampleLight(12), 'overcast').beams < .2);
+  // 플레어는 이따금(24–42초마다), 궤도 표시를 끄면 해에 붙은 별빛 · 플레어는 뺀다
+  assert.match(js, /nextFlare = tt \+ 24 \+ Math\.random\(\) \* 18/);
+  assert.match(js, /if \(!orbitOn \|\| !sun\.up\) \{ flare = null;/);
+  // 장면 종이 위는 비운다(색빛이 글자를 물들이지 않게)
+  assert.match(js, /desk\?\.querySelector\('\.play-stage'\)/);
+  assert.match(js, /cLens\.globalCompositeOperation = 'destination-in';\s*cLens\.drawImage\(lensMask, 0, 0\)/);
+  // 화면 요소 위 층이지만 누르기를 막지 않고, 수첩을 펼치면 숨는다. 움직임 줄이기면 그리지 않는다
+  assert.match(css, /> \.d3-sky-lens \{\s*display:block; position:fixed; inset:0; z-index:1; width:100%; height:100%; pointer-events:none;/);
+  assert.match(css, /\.play-desk\.notebook-open > \.d3-sky-lens \{ display:none; \}/);
+  assert.match(js, /if \(still\) \{ prisms = \[\]; flare = null;/);
+});

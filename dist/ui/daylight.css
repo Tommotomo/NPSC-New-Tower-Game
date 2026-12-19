@@ -59,6 +59,16 @@ html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout > .
     linear-gradient(270deg,rgba(var(--d3-g0-rgb),calc(var(--sky-shade-r)*.42)) 0,rgba(var(--d3-g0-rgb),calc(var(--sky-shade-r)*.34)) 18%,rgba(var(--d3-g0-rgb),calc(var(--sky-shade-r)*.20)) 26%,rgba(var(--d3-g0-rgb),calc(var(--sky-shade-r)*.06)) 34%,transparent 42%);
 }
 
+/* 빛 번짐 층(프리즘 · 플레어): 화면 요소 위에 아주 옅게 얹는다. screen 합성은 밝은 종이 위에서 보이지 않아 보통 합성으로 옅게 덮는다. 누르기를 막지 않고, 왼쪽 칸 글자 위에서는 65% 세기로만. 장면 종이 위는 daylight.js가 비운다.
+   수첩을 펼쳤을 때는 숨긴다(창 · 대화 상자는 이 층보다 위에 뜬다). */
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout > .d3-sky-lens {
+  display:block; position:fixed; inset:0; z-index:1; width:100%; height:100%; pointer-events:none;
+  -webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.65) 0,rgba(0,0,0,.65) 21%,rgb(0,0,0) 27%,rgb(0,0,0) 73%,rgba(0,0,0,.9) 79%);
+  mask-image:linear-gradient(90deg,rgba(0,0,0,.65) 0,rgba(0,0,0,.65) 21%,rgb(0,0,0) 27%,rgb(0,0,0) 73%,rgba(0,0,0,.9) 79%);
+}
+.d3-sky-lens { display:none; }
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.notebook-open > .d3-sky-lens { display:none; }
+
 /* 해의 궤도 표시(설정): 궤도선 · 해 · 달 · 렌즈 잔광 */
 .d3-sky-orb { transition:opacity .7s ease; }
 .d3-sky[data-orbit="off"] .d3-sky-orb { opacity:0; }
