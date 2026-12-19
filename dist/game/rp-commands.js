@@ -15,7 +15,8 @@
 //  /지시 내용   진행자(모델)에게만 전하는 말. 장면 글에는 남지 않는다
 //  /퀘스트 [메모] 현재 대화 맥락을 실제 퀘스트(의뢰)로 등록한다
 //  /아이템 이름 [| 수량=2 | 분류=무기 | 세부분류=… | 설명=… | 옵션=… | 턴=12]
-//  아이템은 단독으로 보낸다. 옵션이나 강화는 설명으로만 기록한다.
+//  /치트 이름 [2개] 기존 물품을 가방에 추가한다.
+//  아이템과 치트는 단독으로 보낸다. 아이템 옵션이나 강화는 설명으로만 기록한다.
 //  ooc- 질문    입력 맨 앞에서만 인식한다. 뒤의 내용은 모두 장면 밖 대화다.
 import {listPartyNames,partyRoster,resolveSpeakerAlias} from './party.js';
 import {relationStatus} from './rp-updates.js';
@@ -38,6 +39,7 @@ export const RP_COMMANDS = Object.freeze([
   {name:'지시', arg:'내용', sample:'/지시 ', note:'진행자에게만 전하는 말 · 장면 글에 안 남음'},
   {name:'퀘스트', arg:'메모', sample:'/퀘스트', note:'지금 대화 맥락을 실제 퀘스트(의뢰)로 등록한다'},
   {name:'아이템', arg:'이름 [| 수량=2]', sample:'/아이템 ', note:'구매품·받은 장신구 기록 · 따로 보내기 · 옵션과 강화는 설명용'},
+  {name:'치트', arg:'이름 [수량]', sample:'/치트 ', note:'기존 물품을 가방에 추가 · 따로 보내기'},
   {name:'ooc-', arg:'질문', sample:'ooc- ', note:'장면을 멈추고 현재 기록으로 묻고 답한다'},
 ].map(row => Object.freeze({...row, token:row.sample.split(' ')[0]})));
 const NAMES = RP_COMMANDS.filter(row => row.sample.startsWith('/')).map(row => row.name).sort((a, b) => b.length - a.length);
@@ -71,9 +73,19 @@ export function isBareRpItemCommand(input) {
   return typeof input==='string' && /^\s*\/[ \t]*아이템\s*$/u.test(input);
 }
 
+function standaloneItemBody(input,start,head,commandCount) {
+  const body=input.slice(head).trim();
+  if (commandCount!==1 || input.slice(0,start).trim() || /[\r\n*]|(?:^|\s)\/\S/u.test(body)) return null;
+  return body;
+}
+
+function looksLikeItemNarration(name) {
+  return /[!?。！？]|[.…]\s|(?:을|를|은|는|이|가|에서|에게)\s+[가-힣]+(?:다|요|죠)[.…]?$/u.test(name);
+}
+
 function readItemRecovery(input,start,head,commandCount) {
-  const body = input.slice(head).trim();
-  if (commandCount!==1 || input.slice(0,start).trim() || /[\r\n*]|(?:^|\s)\/\S/u.test(body)) {
+  const body=standaloneItemBody(input,start,head,commandCount);
+  if (body===null) {
     return {error:ITEM_RECOVERY_ONLY,text:input};
   }
   const [rawName,...fields] = body.split('|');
@@ -81,7 +93,7 @@ function readItemRecovery(input,start,head,commandCount) {
   if (!name || name.length>40) {
     return {error:'물품 이름을 1~40자로 적어 줘. '+ITEM_RECOVERY_EXAMPLE,text:input};
   }
-  if (/[!?。！？]|[.…]\s|(?:을|를|은|는|이|가|에서|에게)\s+[가-힣]+(?:다|요|죠)[.…]?$/u.test(name)) {
+  if (looksLikeItemNarration(name)) {
     return {error:ITEM_RECOVERY_ONLY,text:input};
   }
   const itemRecovery = {name};
@@ -112,6 +124,28 @@ function readItemRecovery(input,start,head,commandCount) {
   return {itemRecovery,text:'',party:[]};
 }
 
+const ITEM_GRANT_EXAMPLE='「/치트 물먹은 삼실 2개」처럼 적어 줘.';
+const ITEM_GRANT_ONLY='「/치트」는 다른 명령이나 롤플레이 문장과 나눠서 보내 줘.';
+
+function readItemGrant(input,start,head,commandCount) {
+  const body=standaloneItemBody(input,start,head,commandCount)?.normalize('NFKC');
+  if (body===undefined) return {error:ITEM_GRANT_ONLY,text:input};
+  if (body.includes('|')) return {error:'이름 뒤에 수량만 적어 줘. '+ITEM_GRANT_EXAMPLE,text:input};
+
+  const suffix=/(?:^|\s|(?<=[\]」』”]))([+-]?(?:\d[\d.,]*(?:e[+-]?\d+)?|\.\d+|NaN|Infinity))\s*(?:개)?$/iu.exec(body);
+  const quantity=suffix ? Number(suffix[1]) : 1;
+  if (suffix && (!/^\d+$/u.test(suffix[1]) || !Number.isSafeInteger(quantity) || quantity<1 || quantity>99)) {
+    return {error:'수량은 1~99 사이의 정수로 적어 줘. '+ITEM_GRANT_EXAMPLE,text:input};
+  }
+
+  const name=normalizeRpItemName(suffix ? body.slice(0,suffix.index) : body);
+  if (!name || name.length>40) return {error:'물품 이름을 1~40자로 적어 줘. '+ITEM_GRANT_EXAMPLE,text:input};
+  if (looksLikeItemNarration(name)) return {error:ITEM_GRANT_ONLY,text:input};
+  return {itemGrant:{name,quantity},text:'',party:[]};
+}
+
+const standaloneItemCommands=new Map([['아이템',readItemRecovery],['치트',readItemGrant]]);
+
 // 명령의 사용법도 물을 수 있으므로 질문 안의 슬래시나 별표를 해석하지 않는다.
 export function readOoc(input) {
   const prefix = typeof input === 'string' && OOC_PREFIX.exec(input);
@@ -123,7 +157,7 @@ export function readOoc(input) {
 }
 // 한 턴의 성격을 정하는 명령은 하나만 쓴다. 동행 · 작별 · 지시는 함께 쓸 수 있다.
 const TURN = new Set(['이동','대기','휴식','숙박','조사','상태','호감도','관계','신뢰']);
-export const COMMAND_PATTERN = new RegExp('(^|[\\s*_(（[「“"\'~])\\/('+NAMES.map(name=>name==='아이템' ? '[ \\t]*아이템' : name).join('|')+')(?=$|[\\s*.,!?。，])', 'gu');
+export const COMMAND_PATTERN = new RegExp('(^|[\\s*_(（[「“"\'~])\\/('+NAMES.map(name=>standaloneItemCommands.has(name) ? '[ \\t]*'+name : name).join('|')+')(?=$|[\\s*.,!?。，])', 'gu');
 export const MAX_WAIT_MINUTES = 24 * 60;
 export const MAX_DIRECTION = 300;
 
@@ -279,10 +313,10 @@ export function readRpCommands(state, input) {
   if (ooc) return ooc;
   if (typeof input !== 'string' || !input.includes('/')) return null;
   const matches = [...input.matchAll(COMMAND_PATTERN)];
-  const item = matches.find(match=>match[2].trimStart()==='아이템');
+  const item=matches.find(match=>standaloneItemCommands.has(match[2].trimStart()));
   if (item) {
-    const start = item.index + item[1].length;
-    return readItemRecovery(input,start,start + item[2].length + 1,matches.length);
+    const start=item.index+item[1].length;
+    return standaloneItemCommands.get(item[2].trimStart())(input,start,start+item[2].length+1,matches.length);
   }
   const found = [];
   for (const match of matches) {
@@ -360,6 +394,10 @@ function josa(word, pair) {
 // 입력줄 미리보기 한 줄.
 export function describeRpCommands(read) {
   if (read.ooc) return '현재 기록으로 장면 밖에서 대화한다';
+  if (read.itemGrant) {
+    const {name,quantity}=read.itemGrant;
+    return '기존 물품 「'+name+'」 '+quantity+'개를 가방에 추가한다';
+  }
   if (read.itemRecovery) {
     const {name,quantity,turn}=read.itemRecovery;
     const target='「'+name+'」'+(quantity===undefined ? '' : ' ×'+quantity);
@@ -402,8 +440,9 @@ export function rpCommandSpans(state, input) {
     const command = match[2].trimStart();
     const start = match.index + match[1].length;
     const head = start + 1 + match[2].length;
-    if (command==='아이템') {
-      const bad=!isBareRpItemCommand(input) && Boolean(readItemRecovery(input,start,head,matches.length).error);
+    const readItemCommand=standaloneItemCommands.get(command);
+    if (readItemCommand) {
+      const bad=!isBareRpItemCommand(input) && Boolean(readItemCommand(input,start,head,matches.length).error);
       spans.push({start,end:bad ? head : input.trimEnd().length,command,bad});
       continue;
     }

@@ -595,6 +595,49 @@ export function grantDynamicItem(s, spec = {}) {
   };
 }
 
+// The explicit cheat uses the same real items shown in the bag, including
+// expedition materials. The normal RP grant keeps its reserved-reward checks.
+const catalogGrantItems = new Map([...towerItemsById,...townItemsById,...byId]);
+const catalogGrantKey = value => value.normalize('NFKC').replace(/\s+/gu,'').toLowerCase();
+
+export function grantCatalogItem(state,{name,quantity}={}) {
+  if (state.pendingReply) throw Error('진행 중인 장면을 먼저 마쳐 줘.');
+  if (!Number.isSafeInteger(quantity) || quantity<1 || quantity>99) throw Error('수량은 1~99 사이의 정수로 적어 줘.');
+  const label=typeof name==='string' ? name.normalize('NFKC').trim() : '';
+  const key=catalogGrantKey(label);
+  if (!key) throw Error('가방에 넣을 물품 이름이나 아이템 ID를 적어 줘.');
+
+  const catalog=[...catalogGrantItems.values()].map(item=>({item,dynamic:false}));
+  const available=[...catalog,...dynamicItemList(state).map(item=>({item,dynamic:true}))];
+  const byId=available.find(({item})=>catalogGrantKey(item.id)===key);
+  const matches=byId ? [byId] : available.filter(({item})=>catalogGrantKey(item.name)===key);
+  if (!matches.length) throw Error('「'+label+'」에 해당하는 물품을 찾지 못했어. 이름이나 아이템 ID를 확인해 줘.');
+  if (matches.length>1) {
+    const ids=matches.slice(0,5).map(({item})=>item.id).join(' · ');
+    throw Error('「'+label+'」 이름의 물품이 여러 개야. 아이템 ID를 적어 줘. '+ids);
+  }
+
+  const {item,dynamic}=matches[0];
+  const owned=dynamic ? item.quantity : item.patronageKind ? patronageBagQuantity(state,item) : state.items[item.id] ?? 0;
+  const total=owned+quantity;
+  if (!whole(owned) || !whole(total)) throw Error('가방 보유 수량이 저장 한도에 도달했어.');
+  if (dynamic && total>999) throw Error('장면 소지품은 한 종류에 999개까지 보관할 수 있어.');
+  const revision=state.field.revision+1;
+  if (!whole(revision)) throw Error('가방 기록이 저장 한도에 도달했어.');
+  const display=decorateItem(dynamic ? playableDynamicItem(item) : item);
+  const itemChange={action:'add',id:item.id,name:display.name,quantity,
+    category:display.category,subcategory:display.subcategory,categoryLabel:display.categoryLabel};
+  const receipt={id:crypto.randomUUID(),role:'system',audience:'player',source:'local',place:state.place,turn:state.turn,
+    fieldAction:'rp-item-cheat',fieldId:item.id,itemChange,
+    text:'치트 획득 · ['+display.categoryLabel+'] '+display.name+' ×'+quantity};
+
+  if (dynamic) item.quantity=total;
+  else state.items[item.id]=total;
+  state.field.revision=revision;
+  state.log.push(receipt);
+  return {itemChange,receipt};
+}
+
 export function takeDynamicItem(s, nameOrId, qty = 1) {
   const amount = Number.isInteger(qty) ? Math.max(1, Math.min(99, qty)) : 1;
   const fixed = findFixedItem(nameOrId);

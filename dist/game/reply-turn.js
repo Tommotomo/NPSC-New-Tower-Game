@@ -34,6 +34,7 @@ import {mergeChronicleForward} from './chapter-memory.js';
 import {syncWorldFootprint, worldScopeOf} from './account-world.js';
 import {describeRpCommands,durationLabel,readOoc,readRpCommand,readRpCommands,rpCommandMove} from './rp-commands.js';
 import {recoverPurchasedItem} from './rp-item-command.js';
+import {grantCatalogItem} from './field-kit.js';
 import {relationshipRecord,stageRelationshipCommand} from './rp-updates.js';
 import {changeParty} from './party.js';
 import {withDerivedCache} from './derived-cache.js';
@@ -306,13 +307,14 @@ export function advanceScene(state, command, useAI) {
   const rp = typed ? readRpCommands(state, typed) : null;
   if (rp?.error) throw Error(rp.error);
   if (rp?.ooc) return {ooc:rp.ooc};
-  if (rp?.itemRecovery) {
-    const itemRecovery = recoverPurchasedItem(state,rp.itemRecovery);
+  if (rp?.itemRecovery || rp?.itemGrant) {
+    const result=rp.itemGrant ? {itemGrant:grantCatalogItem(state,rp.itemGrant)} :
+      {itemRecovery:recoverPurchasedItem(state,rp.itemRecovery)};
     if (state.ui.draft.trim() === typed) {
       state.ui.draft = '';
       state.ui.cursorStart = state.ui.cursorEnd = 0;
     }
-    return {itemRecovery};
+    return result;
   }
   const trust = rp?.trust ? resolveTrust(state,rp.trust) : null;
   const rpMove = rp?.move ? rpCommandMove(state, rp.move) : null;

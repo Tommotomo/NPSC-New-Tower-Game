@@ -3287,7 +3287,8 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
   if (oocCommand) return askOutsideScene(oocCommand.ooc,destination);
   const rp = kind === 'act' ? readRpCommands(state,destination) : null;
   if (rp?.error) return notice(rp.error);
-  const route = kind === 'act' && !rp?.itemRecovery && (!state.ui.stay || isRpFocusMode(state)) ? travelFromDeclaration(state,destination) : kind === 'move' ? destination : null;
+  const itemCommand = rp?.itemRecovery || rp?.itemGrant;
+  const route = kind === 'act' && !itemCommand && (!state.ui.stay || isRpFocusMode(state)) ? travelFromDeclaration(state,destination) : kind === 'move' ? destination : null;
   const enteringCampaign = kind === 'start-campaign' || (route === 'bellgate' && state.place === 'hall' && campaignEntry(state) === 'bellgate');
   if (enteringCampaign) {
     sfx.play('click');
@@ -3298,7 +3299,7 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
   const camping = kind === 'camp-wait' || kind === 'rest-until-morning';
   const innStay = kind === 'inn-rest';
   const napRest = kind === 'nap';
-  const useAI = !rp?.itemRecovery && !camping && !innStay && !napRest && !designPreview && state.ui.replyMode === 'ai';
+  const useAI = !itemCommand && !camping && !innStay && !napRest && !designPreview && state.ui.replyMode === 'ai';
   const timing=useAI ? createReplyTiming() : null;
   const command = (camping || innStay || napRest) ? {...destination,expectedTurn:renderedTurn} : {kind,expectedTurn:renderedTurn};
   if (kind === 'move') {
@@ -3333,13 +3334,14 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
     readyBefore: new Set(fieldQuestView(state).filter(q => q.status === 'ready').map(q => q.id)),
   }));
   sending = true;
-  let committed, itemRecovery;
+  let committed, itemReceipt;
   try {
     committed = await update(next => {
       try {
-        itemRecovery = advanceScene(next,command,useAI)?.itemRecovery;
+        const result=advanceScene(next,command,useAI);
+        itemReceipt=(result?.itemRecovery || result?.itemGrant)?.receipt;
       } catch (error) {
-        if (!rp?.itemRecovery) throw error;
+        if (!itemCommand) throw error;
         notice(error.message);
         announce(error.message);
         return {skipSave:true};
@@ -3388,8 +3390,8 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
     if (innStay || napRest) content.querySelector('[data-act="inn-open"]')?.focus({preventScroll:true});
     else if (camping) content.querySelector('[data-act="campfire-open"]')?.focus({preventScroll:true});
     else if (kind !== 'act' && !document.querySelector('.d3-chapter:not(.is-leaving)')) content.focus({preventScroll:true});
-    if (itemRecovery) {
-      announce(itemRecovery.receipt.text);
+    if (itemReceipt) {
+      announce(itemReceipt.text);
       return;
     }
     if (resolvedHere) {

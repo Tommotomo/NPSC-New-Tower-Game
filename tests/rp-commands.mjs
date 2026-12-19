@@ -71,7 +71,7 @@ test('the command works with the model on and the hint above the composer previe
 
 test('the command menu includes scene actions and an out-of-character question',()=>{
   const state=start();
-  assert.deepEqual(RP_COMMANDS.map(row=>row.name),['이동','대기','휴식','숙박','조사','동행','작별','호감도','신뢰','관계','상태','지시','퀘스트','아이템','ooc-']);
+  assert.deepEqual(RP_COMMANDS.map(row=>row.name),['이동','대기','휴식','숙박','조사','동행','작별','호감도','신뢰','관계','상태','지시','퀘스트','아이템','치트','ooc-']);
   assert.equal(readRpCommands(state,'*차를 마신다* /대기 1시간 30분').wait,90);
   assert.equal(readRpCommands(state,'/대기 두 시간').wait,120);
   assert.match(readRpCommands(state,'/대기 30시간').error,/24시간/);
@@ -144,6 +144,42 @@ test('the composer offers a command button and draws badges behind command words
   assert.match(badges,/<mark class="rp-badge" data-command="이동">\/이동 돛나루<\/mark>/);
   assert.match(badges,/<mark class="rp-badge is-bad" data-command="대기">\/대기<\/mark>/);
   assert.equal(badges.replace(/<[^>]+>/gu,'').replace('\u200b',''),text.replace(/&/gu,'&amp;'));
+});
+
+test('/치트는 기존 물품 이름과 선택 수량을 읽어 명령 메뉴, 미리보기, 배지에 표시한다',()=>{
+  const state=start();
+  const name='작은 회복약';
+  for (const suffix of ['',' 2개',' 2 개',' 2',' ２ 개']) {
+    const quantity=suffix ? 2 : 1;
+    for (const shown of [name,'［ 작은 회복약 ］','「작은 회복약」']) {
+      const text='/치트 '+shown+suffix;
+      assert.deepEqual(readRpCommands(state,text),{itemGrant:{name,quantity},text:'',party:[]});
+    }
+  }
+  assert.deepEqual(readRpCommands(state,'/ 치트 [점검 물품 2]').itemGrant,{name:'점검 물품 2',quantity:1});
+  assert.equal(readRpCommands(state,'/치트 '+name+' 99개').itemGrant.quantity,99);
+  const text='/치트 '+name+' 2개';
+  state.ui.draft=text;
+  assert.match(rpCommandTool(state),/data-command="\/치트 "/u);
+  assert.match(rpCommandHint(state),/작은 회복약.*2개를 가방에 추가한다/u);
+  assert.deepEqual(rpCommandSpans(state,text),[{start:0,end:text.length,command:'치트',bad:false}]);
+  assert.match(rpCommandBadgesHTML(state,text),/<mark class="rp-badge" data-command="치트">\/치트 작은 회복약 2개/u);
+});
+
+test('/치트는 양의 정수 수량과 단독 입력만 허용하고 장면 밖 질문은 그대로 둔다',()=>{
+  const state=start();
+  const command='/치트 작은 회복약';
+  for (const suffix of [' 0',' -3개',' 100 개',' 1.5개',' 2e1',' Infinity']) {
+    assert.match(readRpCommands(state,command+suffix).error,/1~99.*정수/u);
+  }
+  assert.match(readRpCommands(state,'/치트').error,/물품 이름/u);
+  assert.match(readRpCommands(state,command+' | 수량=2').error,/이름 뒤에 수량만/u);
+  for (const text of [
+    '*소지품을 살핀다.* '+command,command+' /조사',command+' /아이템 작은 회복약',
+    command+'\n짐을 챙긴다.',command+' *짐을 챙긴다*',
+  ]) assert.match(readRpCommands(state,text).error,/나눠서 보내/u,text);
+  assert.deepEqual(readRpCommands(state,'ooc- '+command),{ooc:command,text:'',party:[]});
+  assert.deepEqual(rpCommandSpans(state,command+' 0'),[{start:0,end:'/치트'.length,command:'치트',bad:true}]);
 });
 
 test('/아이템은 명령 목록과 입력 미리보기에 나타나고 구매품 이름과 선택 항목을 읽는다',()=>{

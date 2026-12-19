@@ -1,11 +1,52 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createGame,restoreRecord,validateRecord} from '../dist/game/engine.js';
-import {fieldView,performFieldAction,takeDynamicItem} from '../dist/game/field-kit.js';
+import {fieldView,grantDynamicItem,performFieldAction,takeDynamicItem} from '../dist/game/field-kit.js';
 import {advanceScene,finishScene} from '../dist/game/reply-turn.js';
 import {recoverPurchasedItem} from '../dist/game/rp-item-command.js';
 
 const newGame=()=>createGame({name:'단비'});
+
+test('/치트 grants registered expedition loot to the normal bag without a model, payment, or turn',()=>{
+  const state=newGame(), id='loot.Z02.1', text='/치트 물먹은 삼실 2개';
+  state.ui.draft=text;
+  const before=structuredClone(state);
+  const run=input=>advanceScene(state,{kind:'act',text:input,expectedTurn:state.turn},true);
+  const {itemGrant:{receipt,itemChange}}=run(text);
+  assert.equal(itemChange.id,id);
+  assert.equal(itemChange.name,'물먹은 삼실');
+  assert.equal(itemChange.category,'재료');
+  assert.equal(itemChange.quantity,2);
+  assert.equal(state.items[id],2);
+  assert.equal(state.field.coins,before.field.coins);
+  assert.equal(state.field.revision,before.field.revision+1);
+  assert.equal(state.turn,before.turn);
+  assert.equal(state.place,before.place);
+  assert.deepEqual(state.clock,before.clock);
+  assert.equal(state.pendingReply,undefined);
+  assert.equal(state.ui.draft,'');
+  assert.deepEqual(state.log.slice(before.log.length),[receipt]);
+  assert.equal(receipt.fieldAction,'rp-item-cheat');
+  assert.equal(receipt.audience,'player');
+  assert.equal(receipt.rpItemRecoveryOf,undefined);
+  assert.equal(run('/치트 '+id).itemGrant.itemChange.quantity,1);
+  validateRecord(state);
+  const saved=restoreRecord(structuredClone(state));
+  assert.equal(fieldView(saved).bag.find(item=>item.id===id).quantity,3);
+});
+
+test('/치트 preserves an existing scene item and leaves state untouched if the item or quantity is invalid',()=>{
+  const state=newGame();
+  const registered=grantDynamicItem(state,{name:'푸른 손거울',description:'가장자리에 푸른 유리가 박혔다.',optionText:'빛에 반응'});
+  const run=text=>advanceScene(state,{kind:'act',text,expectedTurn:state.turn},true);
+  const before=structuredClone(state);
+  assert.throws(()=>run('/치트 존재하지 않는 물건 2개'),/찾지 못했어|등록/u);
+  assert.throws(()=>run('/치트 푸른 손거울 -2개'),/수량/u);
+  assert.deepEqual(state,before);
+  assert.equal(run('/치트 푸른손거울 2개').itemGrant.itemChange.id,registered.id);
+  assert.deepEqual(state.field.dynamicItems,[{...before.field.dynamicItems[0],quantity:3}]);
+  validateRecord(state);
+});
 
 function recordScene(state,gm,{spent=2,items=[],declaration='가게에서 오늘 찾던 것을 산다.'}={}) {
   advanceScene(state,{kind:'act',text:declaration,expectedTurn:state.turn},true);

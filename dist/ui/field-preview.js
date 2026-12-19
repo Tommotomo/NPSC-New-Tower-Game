@@ -260,7 +260,7 @@ function playWords(words,turn) {
   try {
     const outcome = advanceScene(state,{kind:'act',text:words,expectedTurn:turn},false);
     routeMap = null;
-    sceneNote = outcome?.itemRecovery?.receipt.text ?? '';
+    sceneNote = (outcome?.itemRecovery || outcome?.itemGrant)?.receipt.text ?? '';
     errorBox.hidden = true;
     renderScene();
     renderKit();

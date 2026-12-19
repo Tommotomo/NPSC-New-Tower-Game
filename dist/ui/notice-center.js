@@ -84,6 +84,7 @@ const FIELD_ACTION_LABELS = Object.freeze({
   'mago-reserve': '마고 예약',
   'dotom-buy': '도톰 식재료 구매',
   'rp-item-recovery': '물품 복구',
+  'rp-item-cheat': '치트 지급',
   use: '물품 사용',
   craft: '연구실 제작',
   enhance: '장비 강화',
@@ -251,6 +252,7 @@ export function classifyNotice({badge = '', text = '', tone = 'info', category =
     entry?.crafted ||
     entry?.itemId ||
     entry?.rpItemRecoveryOf ||
+    fa === 'rp-item-cheat' ||
     ['use', 'buy', 'sell', 'town-buy', 'town-sell', 'dungeon-buy', 'mago-buy', 'mago-reserve', 'equip', 'unequip', 'repair-gear', 'repair-all-gear', 'craft', 'enhance', 'mine-ore', 'claim-supply', 'stone-fuse', 'floor-dismantle'].includes(fa) ||
     /^(?:물품|장비|연구실|광맥|길드 일일 보급|마고|능력치|마석|전직|회복|체력 회복)/u.test(cleanBadge) ||
     /(?:능력치 포인트|×\d+\s*(?:획득|소비|반납|사용)|장비 (?:장착|해제|수리|강화)|강화 성공)/u.test(body)
