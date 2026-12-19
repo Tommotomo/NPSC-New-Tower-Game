@@ -1,5 +1,5 @@
 // 뒤뜰 편의 증축 UI 조각 (텃밭 · 목장 · 주방·평상 공통)
-import {escapeHTML as h} from './shared.js';
+import {dsIcon, escapeHTML as h} from './shared.js';
 import {formatCompactMoney} from './money.js';
 import {pantrySubView,yardUpgradeList} from '../game/yard-upgrades.js';
 
@@ -8,7 +8,7 @@ export function yardUpgradeCards(state,group) {
   const ownedCount = list.filter(u=>u.owned).length;
   const rows = list.map(u=>{
     const action = u.owned
-      ? '<span class="ds-badge ds-badge--status yard-upg-done dossier-mono" data-tone="success">✓ 완공</span>'
+      ? `<span class="ds-badge ds-badge--status yard-upg-done dossier-mono" data-tone="success">${dsIcon('check', {size: 'xs'})}완공</span>`
       : `<button type="button" class="ds-btn ds-btn--sm ${u.canBuy ? 'ds-btn--primary is-primary' : 'ds-btn--secondary'} cat-btn is-mini" data-act="yard-upgrade-buy" data-id="${h(u.id)}"${u.canBuy ? '' : ` disabled title="${h(u.blockReason)}"`}><span>${u.reqMet ? `짓기 · ${h(formatCompactMoney(u.cost))}` : `선행 필요`}</span></button>`;
     return `<li class="yard-upg-row${u.owned ? ' is-owned' : ''}">
       <div class="yard-upg-info">
@@ -36,7 +36,7 @@ export function pantrySubSection(state) {
     ? view.available.map(t=>{
       const on = view.selected.includes(t.region);
       const itemNames = t.items.map(i=>i.name).join(' · ');
-      return `<button type="button" class="ds-chip ds-chip--sm yard-upg-town${on ? ' is-active' : ''}" data-act="kitchen-pantry-town" data-id="${h(t.region)}" aria-pressed="${on}" title="${h(t.name+' 지역 식재: '+itemNames)}">${on ? '✓ ' : ''}${h(t.name)}</button>`;
+      return `<button type="button" class="ds-chip ds-chip--sm yard-upg-town${on ? ' is-active' : ''}" data-act="kitchen-pantry-town" data-id="${h(t.region)}" aria-pressed="${on}" title="${h(t.name+' 지역 식재: '+itemNames)}">${on ? dsIcon('check', {size: 'xs'}) : ''}${h(t.name)}</button>`;
     }).join('')
     : '<span class="ds-empty ds-empty--inline yard-empty">방문한 도시가 아직 없다.</span>';
   const btnLabel = view.daysLeft > 0

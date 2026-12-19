@@ -47,7 +47,7 @@ test('profile textareas have no character caps and single-line limits stay in pl
   assert.equal(areas.length,12);
   for(const area of areas) assert.doesNotMatch(area,/maxlength/iu);
   for(const key of ['homeDetail','notes']){
-    const field=html.split('<textarea name="'+key+'"')[1].split('</textarea>')[0];
+    const field=html.split('<textarea class="ds-textarea" name="'+key+'"')[1].split('</textarea>')[0];
     assert.equal(field.slice(field.indexOf('>')+1),'가'.repeat(2100)+'\n&lt;/textarea&gt;끝');
   }
   assert.match(html,/name="name" maxlength="48"/);

@@ -428,10 +428,10 @@ function renderMailTelemetryBar(ui, {labelPrefix = ''} = {}) {
         ? (labelPrefix ? `${labelPrefix} · 수신 중` : '편지 본문 수신 중')
         : (labelPrefix ? `${labelPrefix} · 연결 중` : '서신 모델 연결 중');
   const stepHtml = stage === 'save' || stage === 'receiving'
-    ? '<span class="cb-env-step is-done">연결 ✓</span><span class="cb-env-sep" aria-hidden="true">›</span><span class="cb-env-step is-done">수신 ✓</span><span class="cb-env-sep" aria-hidden="true">›</span><span class="cb-env-step is-active">보관 ●</span>'
+    ? `<span class="cb-env-step is-done">연결 ${dsIcon('check', {size: 'xs'})}</span><span class="cb-env-sep" aria-hidden="true">›</span><span class="cb-env-step is-done">수신 ${dsIcon('check', {size: 'xs'})}</span><span class="cb-env-sep" aria-hidden="true">›</span><span class="cb-env-step is-active">보관</span>`
     : stage === 'streaming'
-      ? '<span class="cb-env-step is-done">연결 ✓</span><span class="cb-env-sep" aria-hidden="true">›</span><span class="cb-env-step is-active">수신 ●</span><span class="cb-env-sep" aria-hidden="true">›</span><span class="cb-env-step">보관</span>'
-      : '<span class="cb-env-step is-active">연결 ●</span><span class="cb-env-sep" aria-hidden="true">›</span><span class="cb-env-step">수신</span><span class="cb-env-sep" aria-hidden="true">›</span><span class="cb-env-step">보관</span>';
+      ? `<span class="cb-env-step is-done">연결 ${dsIcon('check', {size: 'xs'})}</span><span class="cb-env-sep" aria-hidden="true">›</span><span class="cb-env-step is-active">수신</span><span class="cb-env-sep" aria-hidden="true">›</span><span class="cb-env-step">보관</span>`
+      : '<span class="cb-env-step is-active">연결</span><span class="cb-env-sep" aria-hidden="true">›</span><span class="cb-env-step">수신</span><span class="cb-env-sep" aria-hidden="true">›</span><span class="cb-env-step">보관</span>';
   const cancelBtn = ui.busyCanCancel && stage !== 'save'
     ? '<button type="button" class="cb-env-cancel" data-act="mail-cancel" aria-label="진행 중인 편지 요청 중단">중단</button>'
     : '';

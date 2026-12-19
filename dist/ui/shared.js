@@ -146,8 +146,8 @@ export function actionLink(label,href,{className='link-btn',glyph='',newTab=fals
 }
 
 export function renderDisclosure({summary='', summaryHTML, bodyHTML='', className='', attrs='', summaryAttrs='', open=false}) {
-  const classes = className ? 'scene-disclosure '+className : 'scene-disclosure';
-  const heading = `<summary class="scene-disclosure-summary"${summaryAttrs ? ' '+summaryAttrs : ''}>${summaryHTML ?? escapeHTML(summary)}</summary>`;
+  const classes = className ? 'ds-disclosure scene-disclosure '+className : 'ds-disclosure scene-disclosure';
+  const heading = `<summary class="ds-disclosure__summary scene-disclosure-summary"${summaryAttrs ? ' '+summaryAttrs : ''}>${summaryHTML ?? escapeHTML(summary)}</summary>`;
   return `<details class="${escapeHTML(classes)}" data-disclosure-skin="inline"${attrs ? ' '+attrs : ''}${open ? ' open' : ''}>${heading}${bodyHTML}</details>`;
 }
 
@@ -200,6 +200,7 @@ export function tabsKeydown(event) {
 }
 
 export {
+  dsAlert,
   dsBadge,
   dsBindSteppers,
   dsButton,
@@ -209,14 +210,17 @@ export {
   dsChip,
   dsChipGroup,
   dsCurrency,
+  dsDisclosure,
   dsDropdown,
   dsDropdownKeydown,
   dsEmpty,
   dsEntity,
   dsField,
   dsIcon,
+  dsKbd,
   dsKv,
   dsListRow,
+  dsMenu,
   dsMetric,
   dsModal,
   DS_PAGINATION_MAX_NUMBERS,
@@ -226,6 +230,8 @@ export {
   dsQtyAction,
   dsRadio,
   dsRadioGroup,
+  dsRange,
+  dsSectionHead,
   dsSelect,
   dsSetActiveTab,
   dsSigil,
@@ -233,9 +239,11 @@ export {
   dsStepper,
   dsSwitch,
   dsSyncStepper,
+  dsTable,
   dsTabs,
   dsTabsKeydown,
   dsThumb,
+  dsToast,
   dsToggleDropdown,
 } from './ds/primitives.js';
 export {

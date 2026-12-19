@@ -94,7 +94,7 @@ test('교환일기는 오늘·지난 글 모두 파트너 본문만 손글씨를
     };
     const edit=residenceDiaryView(s);
     verify(edit);
-    assert.match(edit,/<textarea [^>]*class="diary-reply"/);
+    assert.match(edit,/<textarea [^>]*class="ds-textarea diary-reply"/);
     saveAnnexDiaryReply(s,'내 글은 그대로',first);
     const saved=residenceDiaryView(s);
     verify(saved);

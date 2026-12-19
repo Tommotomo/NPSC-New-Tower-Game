@@ -33,7 +33,7 @@ const renewalLayout = () => globalThis.document?.documentElement?.dataset?.visua
 export function shortcutSettingsCards({renewal = renewalLayout()} = {}) {
   const bookLabels = renewal ? {Q:'임무 보기 (등반자 수첩 Ⅲ)', C:'능력 · 장비 보기 (등반자 수첩 Ⅰ)', P:'인연 보기 (등반자 수첩 Ⅲ)'} : {};
   const card = ({group, items}, note = '') => {
-    const rows = items.map(({keys, label}) => `<li class="shortcut-help-row"><span class="shortcut-help-label">${h(bookLabels[keys[0]] || label)}</span><span class="shortcut-help-keys">${keys.map(k => `<kbd class="dossier-mono">${h(k)}</kbd>`).join('<span class="shortcut-help-sep" aria-hidden="true">·</span>')}</span></li>`).join('');
+    const rows = items.map(({keys, label}) => `<li class="shortcut-help-row"><span class="shortcut-help-label">${h(bookLabels[keys[0]] || label)}</span><span class="shortcut-help-keys">${keys.map(k => `<kbd class="ds-kbd dossier-mono">${h(k)}</kbd>`).join('<span class="shortcut-help-sep" aria-hidden="true">·</span>')}</span></li>`).join('');
     return `<section class="settings-card settings-shortcuts"><h3>${h(group)}</h3><ul class="shortcut-help-list">${rows}</ul>${note}</section>`;
   };
   const [first, ...rest] = KEYBOARD_SHORTCUTS;

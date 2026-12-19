@@ -118,7 +118,7 @@ function upgradeRows(state,ids) {
   const list=yardUpgradeList(state,'wardrobe').filter(u=>ids.includes(u.id));
   return `<ul class="yard-upg-list">${list.map(u=>{
     const action=u.owned
-      ? '<span class="ds-badge ds-badge--status yard-upg-done dossier-mono" data-tone="success">✓ 완공</span>'
+      ? `<span class="ds-badge ds-badge--status yard-upg-done dossier-mono" data-tone="success">${dsIcon('check', {size: 'xs'})}완공</span>`
       : `<button type="button" class="ds-btn ds-btn--sm ${u.canBuy ? 'ds-btn--primary is-primary' : 'ds-btn--secondary'} cat-btn is-mini" data-act="yard-upgrade-buy" data-id="${h(u.id)}"${u.canBuy ? '' : ` disabled title="${h(u.blockReason)}"`}><span>${u.reqMet ? `짓기 · ${h(formatCompactMoney(u.cost))}` : '선행 필요'}</span></button>`;
     return `<li class="yard-upg-row${u.owned ? ' is-owned' : ''}">
       <div class="yard-upg-info">
@@ -718,7 +718,7 @@ function sewHero(state,block,codex,row) {
   const [label,cls]=sewState(row,job);
   const needs=recipe && !row.owned && !row.sewing
     ? `<div class="kx-hero-needs">
-        ${recipe.mats.map(spec=>`<span class="kx-need" data-ok="${spec.ok}">${spec.ok ? '✓' : '×'} ${h(spec.label)} ${spec.owned}/${spec.qty}</span>`).join('')}
+        ${recipe.mats.map(spec=>`<span class="kx-need" data-ok="${spec.ok}">${dsIcon(spec.ok ? 'check' : 'x', {size: 'xs'})} ${h(spec.label)} ${spec.owned}/${spec.qty}</span>`).join('')}
         <span class="wd-cost dossier-mono">${h(formatCompactMoney(recipe.coins))} · ${h(span(recipe.minutes))}</span>
       </div>`
     : '';
@@ -772,7 +772,7 @@ function sewBody(state,ui,block,codex,picked) {
       : `<div class="kx-stove-card is-empty wd-job"><span class="kx-stove-plus" aria-hidden="true">+</span><span class="kx-stove-info"><b>재봉틀 · 비어 있음</b><small>아래 도감에서 지을 옷을 고른다${codex.steam ? ' · 증기 다림질 −25%' : ''}</small></span></div>`;
   const titled=state?.player?.sheet?.title===WARDROBE_TITLE;
   const miles=codex.milestones.map(m=>`<li class="wd-mile${m.reached ? ' is-reached' : ''}" title="${h(m.text)}">
-      <span class="dossier-mono">${m.reached ? '✓ ' : ''}${m.at}벌</span><b>${h(m.label)}</b>
+      <span class="dossier-mono">${m.reached ? dsIcon('check', {size: 'xs'}) : ''}${m.at}벌</span><b>${h(m.label)}</b>
       ${m.at===WARDROBE_TITLE_AT && m.reached ? `<button type="button" class="wd-mile-act" data-act="wd-title"${titled ? ' disabled' : ''}>${titled ? '다는 중' : '칭호 달기'}</button>` : ''}
     </li>`).join('');
   const filter=WARDROBE_SEW_FILTERS.includes(ui.sewFilter) ? ui.sewFilter : 'all';
@@ -804,7 +804,7 @@ function sewBody(state,ui,block,codex,picked) {
 // ------------------------------------------------------------------ 조립
 
 export function wardrobeView(state,ui={}) {
-  if (!wardrobeOpen(state)) return `<div class="yard-room"><p class="yard-notice">녹종의 숲(1~10층)을 공략하면 의상실이 열린다.</p></div>`;
+  if (!wardrobeOpen(state)) return `<div class="yard-room"><p class="ds-alert yard-notice" data-tone="info" role="status">녹종의 숲(1~10층)을 공략하면 의상실이 열린다.</p></div>`;
   const worn=wardrobeState(state);
   const block=yardBlock(state);
   const sub=subOf(ui);
@@ -843,7 +843,7 @@ export function wardrobeView(state,ui={}) {
   return `<div class="yard-room yard-wardrobe kx-root wd-root" data-sub="${sub}" data-wd-bg="${wardrobeBackdrop(ui).id}">
     <div class="yard-status">${chip(worn.on ? '의상실 차림' : profileSprite(state) ? '통짜 그림 차림' : '차림 없음',worn.on ? 'point' : '')}${chip('의상 도감 '+codex.count+' / '+codex.total)}${chip('마네킹 '+filled+' / '+count)}${sewChip}<span class="yard-status-gap"></span><span class="yard-status-muted">${renderMoney(state.field?.coins ?? 0,{all:true})}</span></div>
     <div class="yard-pane is-pet-layout is-kitchen-layout">
-      ${block ? `<p class="yard-notice" data-kind="blocked">${h(block)}</p>` : ''}
+      ${block ? `<p class="ds-alert yard-notice" data-tone="accent" data-kind="blocked" role="status">${h(block)}</p>` : ''}
       <div class="yard-pet-left">
         ${scene(state,sub,ui,codex,crew)}
         ${mannequinStrip(state,sub,ui)}

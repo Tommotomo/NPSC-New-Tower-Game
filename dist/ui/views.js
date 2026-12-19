@@ -279,7 +279,7 @@ export function sceneWriter(state, pickerHTML='') {
   const options = getComposerChoices(state).map((text,index) => renderButton({
     action:'choose', className:'tower-btn secondary scene-choice choice-plate',
     attrs:`data-id="${index}" data-turn="${state.turn}"${pending}`,
-    contentHTML:`<span class="choice-marker">${index === 0 ? 'A.' : 'B.'}</span><span class="choice-sigil">${sigil(CHOICE_SIGILS[choiceCategory(text)] || 'role')}</span><span class="choice-body"><span class="choice-meta dossier-mono"><span class="choice-cat">${themeLabel(choiceCategory(text), choiceCategory(text).split(' · ')[0])}</span><span class="choice-key"><kbd>${index + 1}</kbd></span></span><span class="choice-text">${h(text)}</span></span>`,
+    contentHTML:`<span class="choice-marker">${index === 0 ? 'A.' : 'B.'}</span><span class="choice-sigil">${sigil(CHOICE_SIGILS[choiceCategory(text)] || 'role')}</span><span class="choice-body"><span class="choice-meta dossier-mono"><span class="choice-cat">${themeLabel(choiceCategory(text), choiceCategory(text).split(' · ')[0])}</span><span class="choice-key"><kbd class="ds-kbd">${index + 1}</kbd></span></span><span class="choice-text">${h(text)}</span></span>`,
   })).join('');
   return `<form id="action-form" class="scene-writer" data-turn="${state.turn}" aria-label="장면 이어 쓰기">
     ${options ? `<div class="scene-choices" data-composer-choices role="group" aria-label="다음 행동 선택지">${options}</div>` : '<template data-composer-choices></template>'}
@@ -287,7 +287,7 @@ export function sceneWriter(state, pickerHTML='') {
       <div class="composer-tools">${d3ModeTabs(state)}${rpCommandTool(state)}</div>
       <div class="composer-badges" data-composer-badges aria-hidden="true">${rpCommandBadgesHTML(state)}</div>
       <label class="sr-only" for="draft">말이나 행동 직접 입력</label>
-      <textarea class="composer-input" id="draft" name="draft" rows="2" maxlength="2000" placeholder="${h(stance.placeholder)}">${h(state.ui.draft)}</textarea>
+      <textarea class="ds-textarea composer-input" id="draft" name="draft" rows="2" maxlength="2000" placeholder="${h(stance.placeholder)}">${h(state.ui.draft)}</textarea>
       <div class="composer-actions">${options ? `<button type="button" class="d3-choices-toggle d3-only" data-d3-choices-toggle aria-controls="action-form" aria-expanded="${globalThis.document?.documentElement?.dataset?.d3Choices === 'open'}" title="행동 선택지 펼치기 · 접기 (1 · 2 글쇠는 접혀 있어도 듣는다)">${icon('chevron-right')}<span>선택지</span><b>${getComposerChoices(state).length}</b></button>` : ''}<div class="composer-model" data-composer-model>${pickerHTML}</div>
         ${renderButton({action:'regenerate-scene',glyph:'refresh',className:'scene-regenerate',
           attrs:'id="regenerate-scene" aria-label="장면 다시 받기" title="다시 받을 장면이 없습니다." disabled'})}

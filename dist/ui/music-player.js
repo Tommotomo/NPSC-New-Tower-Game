@@ -7,7 +7,7 @@
 // 보호된 배포(비밀번호 문)는 서비스 워커가 파일을 통째로 풀어 주고 범위 요청을 받지 않는다. 일부 브라우저는
 // 그런 응답으로 소리를 틀지 않으므로, 곡 파일을 fetch로 받아 blob 주소로 튼다(되감기·건너뛰기도 된다).
 import {MUSIC_TRACKS, townTrackForPlace} from './music-tracks.js';
-import {dsIcon} from './shared.js';
+import {defaultStorage, dsIcon} from './shared.js';
 
 export const MUSIC_PREFS_KEY = 'npsc:tower:bgm:v1';
 export const MUSIC_MODES = Object.freeze([
@@ -114,7 +114,7 @@ function panelHTML(tracks) {
     <button type="button" class="mp-ib" data-music="next" aria-label="다음 곡" title="다음 곡">${ICON.next(13)}</button>
     <span class="mp-fill"></span>
     <button type="button" class="mp-ib mp-mute" data-music="mute" data-mp="mute" aria-label="음소거" aria-pressed="false" title="음소거">${ICON.sound(14)}</button>
-    <input type="range" class="mp-vol" data-mp="volume" min="0" max="100" step="1" value="60" aria-label="배경 음악 음량">
+    <input type="range" class="ds-range ds-range--sm mp-vol" data-mp="volume" min="0" max="100" step="1" value="60" aria-label="배경 음악 음량">
   </div>
   <ol class="mp-list" aria-label="곡 목록">${list}</ol>`;
 }
@@ -124,7 +124,7 @@ function panelHTML(tracks) {
 export function createMusicPlayer({
   doc = globalThis.document,
   win = globalThis.window,
-  storage = (() => { try { return globalThis.localStorage; } catch { return null; } })(),
+  storage = defaultStorage(),
   tracks = MUSIC_TRACKS,
   fetchImpl = globalThis.fetch?.bind(globalThis),
   AudioCtor = globalThis.Audio,

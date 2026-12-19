@@ -502,7 +502,7 @@ function gardenView(state,selected,sub='seeds') {
       ${apiaryBtn || fetchBtn ? `<div class="ds-btn-group" data-layout="hug">${apiaryBtn}${fetchBtn}</div>` : ''}
     </div>
     <div class="yard-pane is-pet-layout is-garden-layout">
-      ${block ? `<p class="yard-notice" data-kind="blocked">${h(block)}</p>` : ''}
+      ${block ? `<p class="ds-alert yard-notice" data-tone="accent" data-kind="blocked" role="status">${h(block)}</p>` : ''}
       <div class="yard-pet-left">
         <section class="cat-nest yard-field yard-garden-scene" aria-label="텃밭">
           <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${ART}garden.png')">
@@ -515,7 +515,7 @@ function gardenView(state,selected,sub='seeds') {
           <h3 class="yard-head">밭 칸 현황 ${chip(plots.length+'칸')}<span class="yard-head-note">· ${(()=>{const nxt=yardNextExpand(state);return nxt ? `Lv.${nxt.level}에 ${nxt.plots}칸 확장` : '최대 확장';})()}</span></h3>
           ${plotBar(plots,pick)}
         </section>
-        ${log.length ? `<details class="yard-block yard-log"><summary><b>뒤뜰 일지</b> <span>· ${h(log[0])}</span></summary><ul>${log.map(line=>`<li>${h(line)}</li>`).join('')}</ul></details>` : ''}
+        ${log.length ? `<details class="ds-disclosure yard-block yard-log"><summary><b>뒤뜰 일지</b> <span>· ${h(log[0])}</span></summary><ul>${log.map(line=>`<li>${h(line)}</li>`).join('')}</ul></details>` : ''}
         <p class="yard-foot">${tendingRemotely(state) ? '탑 밖이라 뒤뜰 관리인에게 맡긴다' : (state.place === 'tower0' ? '0층 뒤뜰에서 직접 돌본다' : '내 집 뒤뜰에서 직접 돌본다')} · 턴과 시간은 들지 않는다</p>
       </div>
       <div class="yard-pet-right">

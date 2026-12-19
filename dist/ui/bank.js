@@ -24,8 +24,8 @@ function recentBankTransactions(state) {
       <td class="${credit ? 'is-credit' : ''}">${credit ? '+' : '−'}${copper(tx.amount)}</td><td>${copper(tx.cash)}</td></tr>`);
   }
   return `<section class="bank-history"><h4>최근 거래</h4>${rows.length
-    ? `<table aria-label="최근 은행 거래"><thead><tr><th scope="col">날짜</th><th scope="col">거래</th><th scope="col">보유금 변동</th><th scope="col">거래 후 보유금</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
-    : '<p>첫 거래를 마치면 이곳에 내역이 남아.</p>'}</section>`;
+    ? `<div class="ds-table-wrap"><table class="ds-table" aria-label="최근 은행 거래"><thead><tr><th scope="col">날짜</th><th scope="col">거래</th><th scope="col" class="is-num">보유금 변동</th><th scope="col" class="is-num">거래 후 보유금</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`
+    : '<p class="ds-empty ds-empty--compact">첫 거래를 마치면 이곳에 내역이 남아.</p>'}</section>`;
 }
 
 function bankEntry(view, mode, revision) {
@@ -38,7 +38,7 @@ function bankEntry(view, mode, revision) {
   const all = mode === 'borrow' || (mode === 'repay' && max < view.debt) ? '최대' : '전액';
   return `<div class="bank-amount-label"><strong>${label} 금액</strong><span>최대 ${copper(max)}</span></div>
     <div class="bank-amount-row">
-      <label><input type="text" inputmode="numeric" autocomplete="off" maxlength="22" data-bank-amount
+      <label><input type="text" class="ds-input ds-input--sm" inputmode="numeric" autocomplete="off" maxlength="22" data-bank-amount
         placeholder="0" aria-label="${label} 금액 (동화)"${disabled}><span>동</span></label>
       ${[10,100].map(n => `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-bank-add="${n}"${max < n || error ? ' disabled' : ''}>+${n}</button>`).join('')}
       <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-bank-add="max"${disabled}>${all}</button>

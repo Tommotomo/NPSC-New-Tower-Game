@@ -162,14 +162,14 @@ function audioSettingsSection(musicMode, audio) {
         <button type="button" class="tower-btn ${on ? '' : 'secondary'} ds-btn ds-btn--${on ? 'primary' : 'secondary'} ds-btn--sm sfx-power-btn" data-act="toggle-sfx" aria-pressed="${on}">${on ? '효과음 켜짐' : '효과음 꺼짐'}</button>
         <label class="sfx-volume-row">
           <span class="sfx-volume-label sr-only">볼륨</span>
-          <input type="range" class="sfx-volume-slider" name="sfxVolume" min="0" max="100" step="5" value="${pct}" data-sfx-volume aria-label="효과음 볼륨">
+          <input type="range" class="ds-range sfx-volume-slider" name="sfxVolume" min="0" max="100" step="5" value="${pct}" data-sfx-volume aria-label="효과음 볼륨">
           <output class="sfx-volume-value dossier-mono" data-sfx-value>${on ? pct + '%' : 'OFF'}</output>
         </label>
       </div>
     </div>
-    <details class="settings-disclosure sfx-preview-disclosure" data-settings-detail="sfx-previews">
-      <summary class="settings-disclosure-summary"><span>효과음 미리듣기</span><span class="ds-badge ds-badge--count">${totalPreviews}종</span></summary>
-      <div class="settings-disclosure-body">
+    <details class="ds-disclosure settings-disclosure sfx-preview-disclosure" data-settings-detail="sfx-previews">
+      <summary class="ds-disclosure__summary settings-disclosure-summary"><span>효과음 미리듣기</span><span class="ds-badge ds-badge--count">${totalPreviews}종</span></summary>
+      <div class="ds-disclosure__body settings-disclosure-body">
         <div class="sfx-preview-row" role="group" aria-label="효과음 미리듣기">
           <small>기본 미리듣기</small>
           <div class="settings-actions ds-btn-group" data-layout="hug">${previews}</div>
@@ -321,9 +321,9 @@ function mailLifeSettingsSection(state, {busy, preview}) {
       </div>
       <div class="visual-theme-grid settings-seg-bar" role="group" aria-label="잡우편 빈도">${randomButtons}</div>
     </div>
-    <details class="settings-disclosure mail-cats-disclosure" data-settings-detail="random-mail-cats">
-      <summary class="settings-disclosure-summary"><span>받을 잡우편 갈래</span><span class="ds-badge ds-badge--count">${enabledCount}/${catList.length} 켜짐</span></summary>
-      <div class="settings-disclosure-body">
+    <details class="ds-disclosure settings-disclosure mail-cats-disclosure" data-settings-detail="random-mail-cats">
+      <summary class="ds-disclosure__summary settings-disclosure-summary"><span>받을 잡우편 갈래</span><span class="ds-badge ds-badge--count">${enabledCount}/${catList.length} 켜짐</span></summary>
+      <div class="ds-disclosure__body settings-disclosure-body">
         <div class="settings-disclosure-toolbar">
           <small>누르면 갈래별로 켜고 끌 수 있어.</small>
           <div class="settings-actions ds-btn-group" data-layout="hug">
@@ -510,8 +510,8 @@ function loadTimingDetails(metrics) {
   const count = Number.isFinite(metrics.syncRequests) && metrics.syncRequests >= 0 ? `<div><dt>기록 연결 요청</dt><dd>${Math.round(metrics.syncRequests).toLocaleString('ko-KR')}회</dd></div>` : '';
   const bytes = Number.isFinite(metrics.downloadBytes) && metrics.downloadBytes >= 0 ? `<div><dt>받은 기록 크기 (압축 전)</dt><dd>${Math.round(metrics.downloadBytes).toLocaleString('ko-KR')} 바이트</dd></div>` : '';
   return `<details class="settings-card settings-disclosure settings-load-timing" data-settings-detail="load-timing">
-    <summary class="settings-disclosure-summary"><span>최근 불러오기 시간</span><span class="ds-badge ds-badge--count">${Math.round(metrics.total).toLocaleString('ko-KR')} ms</span></summary>
-    <div class="settings-disclosure-body"><p>${source}</p><dl class="settings-timing-dl">${rows}${count}${bytes}</dl></div>
+    <summary class="ds-disclosure__summary settings-disclosure-summary"><span>최근 불러오기 시간</span><span class="ds-badge ds-badge--count">${Math.round(metrics.total).toLocaleString('ko-KR')} ms</span></summary>
+    <div class="ds-disclosure__body settings-disclosure-body"><p>${source}</p><dl class="settings-timing-dl">${rows}${count}${bytes}</dl></div>
   </details>`;
 }
 

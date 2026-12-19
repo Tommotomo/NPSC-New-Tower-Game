@@ -130,21 +130,23 @@ test('all HTML entrypoints and CSS assets wire Paperlogy custom tooltips consist
   }
 
   const css = readFileSync(join(root, 'dist', 'ui', 'tooltip.css'), 'utf8');
-  assert.match(css, /font-family:\s*"Paperlogy"/);
-  assert.match(css, /border-radius:\s*0;/);
+  assert.match(css, /font-family:\s*var\(--ds-font-ui\)/);
+  assert.match(css, /border-radius:\s*var\(--ds-control-radius\);/);
   assert.doesNotMatch(css, /backdrop-filter:/);
   assert.doesNotMatch(css, /border-top:\s*1px dashed/);
   assert.doesNotMatch(css, /\.npsc-tooltip-arrow/);
-  assert.match(css, /html\[data-theme="day"\] \.npsc-tooltip/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });
 
-test('renewal skin: the tooltip is a warm ink note (mock option 1), no slate blue and no orange', async () => {
+test('renewal skin: the tooltip uses DS warm ink semantic tokens, no raw hex slate blue or orange', async () => {
   const {readFileSync} = await import('node:fs');
   const css = readFileSync(new URL('../dist/ui/tooltip.css', import.meta.url), 'utf8');
-  const d3 = css.slice(css.indexOf('리뉴얼 결(D-3)'));
-  assert.match(d3, /html\[data-visual-theme="d3"\] \.npsc-tooltip,\s+html\[data-visual-theme="d3"\]\[data-theme="day"\] \.npsc-tooltip \{\s+--tt-bg: var\(--d3-gp, #1E1814\);\s+--tt-ink: var\(--d3-t1, #EFE6D6\);\s+--tt-ink-sub: var\(--d3-t2, #C9BBA5\);\s+--tt-kicker: var\(--d3-t3, #A69782\);\s+--tt-border: var\(--d3-ln, #6A5847\);/);
-  assert.match(d3, /\[data-tone="warn"\] \{\s+--tt-dot: #E0876A;\s+--tt-kicker: #E0876A;/);
-  assert.match(d3, /\[data-tone="buff"\] \{\s+--tt-dot: #8CC08A;\s+--tt-kicker: #8CC08A;/);
-  assert.ok(!/FF6E20|1e222a/i.test(d3));
+  assert.match(css, /--tt-bg:\s*var\(--ds-bg-surface\);/);
+  assert.match(css, /--tt-ink:\s*var\(--ds-ink-primary\);/);
+  assert.match(css, /--tt-ink-sub:\s*var\(--ds-ink-secondary\);/);
+  assert.match(css, /--tt-kicker:\s*var\(--ds-ink-muted\);/);
+  assert.match(css, /--tt-border:\s*var\(--ds-border-strong\);/);
+  assert.match(css, /\[data-tone="warn"\] \{\s*--tt-dot:\s*var\(--ds-status-warning\);\s*--tt-kicker:\s*var\(--ds-status-warning\);/);
+  assert.match(css, /\[data-tone="buff"\] \{\s*--tt-dot:\s*var\(--ds-status-success\);\s*--tt-kicker:\s*var\(--ds-status-success\);/);
+  assert.ok(!/FF6E20|1e222a/i.test(css));
 });

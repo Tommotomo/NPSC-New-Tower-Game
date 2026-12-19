@@ -328,7 +328,7 @@ test('wiring: the strip sits right after the objective, the note syncs after eve
   assert.doesNotMatch(css, /--d3-num/u, 'no old-style numerals anywhere in the planner');
   // 띠의 날 · 시각(「내일 05:00」)은 뒤 제목과 같은 13px 페이퍼로지 흰색 굵은 글씨다. 옛 숫자 글꼴은 0이 o처럼 보였다.
   assert.match(css, /\.top-planner-bar \.top-plan-time \{ flex:none; font-family:var\(--d3-ui\) !important; font-weight:700; font-size:13px; color:rgb\(255 255 255\);/u);
-  assert.match(css, /#game \.pn-panel \{[^}]*position:fixed; z-index:55;/u);
+  assert.match(css, /#game \.pn-panel \{[^}]*position:fixed; z-index:var\(--ds-z-popover\);/u);
 
   const note = readFileSync(new URL('ui/planner-note.js', root), 'utf8');
   assert.doesNotMatch(note, /<svg\b/u, 'icons come from dsIcon()');

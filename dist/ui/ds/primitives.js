@@ -1036,3 +1036,153 @@ export function dsPagination({
   const cls = ['ds-pagination', className].filter(Boolean).join(' ');
   return `<nav class="${h(cls)}"${navKeyAttr} aria-label="${h(label)} 페이지"${attrs ? ' ' + attrs : ''}>${prevBtn}<div class="ds-page-list">${slotsHTML}</div>${nextBtn}<span class="sr-only" aria-live="polite">${h(summary)}</span></nav>`;
 }
+
+// =============================================================================
+// 12. Disclosure / Alert / Toast / Range / Menu / Kbd / Table / Section Head
+// =============================================================================
+export function dsDisclosure({
+  summary = '',
+  summaryHTML,
+  bodyHTML = '',
+  open = false,
+  bordered = false,
+  className = '',
+  attrs = '',
+} = {}) {
+  const cls = joinClasses('ds-disclosure', bordered ? 'ds-disclosure--bordered' : '', className);
+  const head = summaryHTML !== undefined
+    ? summaryHTML
+    : `<span>${h(summary)}</span><span class="ds-disclosure__chev" aria-hidden="true">${dsIcon('chevron-down', {size: 'xs'})}</span>`;
+  return `<details class="${h(cls)}"${open ? ' open' : ''}${attrs ? ' ' + attrs : ''}>` +
+    `<summary class="ds-disclosure__summary">${head}</summary>` +
+    `<div class="ds-disclosure__body">${bodyHTML}</div>` +
+    '</details>';
+}
+
+export function dsAlert({
+  title = '',
+  description = '',
+  bodyHTML = '',
+  tone = 'info',
+  icon = '',
+  tinted = false,
+  actionHTML = '',
+  role = '',
+  className = '',
+  attrs = '',
+} = {}) {
+  const safeTone = ['info', 'success', 'warning', 'danger', 'accent', 'neutral'].includes(tone) ? tone : 'info';
+  const defaultIcon = safeTone === 'danger' ? 'circle-x' : safeTone === 'warning' ? 'alert-triangle' : safeTone === 'success' ? 'circle-check' : '';
+  const resolvedIcon = icon === false ? '' : (icon || defaultIcon);
+  const resolvedRole = role || (safeTone === 'danger' ? 'alert' : 'status');
+  const cls = joinClasses('ds-alert', tinted ? 'ds-alert--tinted' : '', className);
+  return `<div class="${h(cls)}" data-tone="${safeTone}" role="${h(resolvedRole)}"${attrs ? ' ' + attrs : ''}>` +
+    (resolvedIcon ? `<span class="ds-alert__icon">${dsIcon(resolvedIcon, {size: 'sm'})}</span>` : '') +
+    `<div class="ds-alert__body">${title ? `<strong class="ds-alert__title">${h(title)}</strong>` : ''}${bodyHTML || (description ? `<p class="ds-alert__desc">${h(description)}</p>` : '')}</div>` +
+    (actionHTML ? `<div class="ds-alert__action">${actionHTML}</div>` : '') +
+    '</div>';
+}
+
+export function dsToast({
+  title = '',
+  description = '',
+  tone = 'accent',
+  badge = '',
+  closeAction = '',
+  className = '',
+  attrs = '',
+} = {}) {
+  const safeTone = ['accent', 'info', 'success', 'warning', 'danger'].includes(tone) ? tone : 'accent';
+  const cls = joinClasses('ds-toast', className);
+  const badgeHTML = badge ? dsBadge({variant: 'status', tone: safeTone, label: badge}) : '';
+  const closeHTML = closeAction
+    ? dsButton({variant: 'icon', size: 'xs', icon: 'x', ariaLabel: '알림 닫기', action: closeAction})
+    : '';
+  return `<div class="${h(cls)}" data-tone="${safeTone}" role="status"${attrs ? ' ' + attrs : ''}>` +
+    badgeHTML +
+    `<div class="ds-toast__body">${title ? `<span class="ds-toast__title">${h(title)}</span>` : ''}${description ? `<p class="ds-toast__desc">${h(description)}</p>` : ''}</div>` +
+    closeHTML +
+    '</div>';
+}
+
+export function dsRange({
+  id = '',
+  name = '',
+  min = 0,
+  max = 100,
+  step = 1,
+  value = 50,
+  size = 'md',
+  ariaLabel = '조절',
+  disabled = false,
+  className = '',
+  attrs = '',
+} = {}) {
+  const cls = joinClasses('ds-range', size === 'sm' ? 'ds-range--sm' : '', className);
+  const attrList = [
+    'type="range"',
+    `class="${h(cls)}"`,
+    id ? `id="${h(id)}"` : '',
+    name ? `name="${h(name)}"` : '',
+    `min="${h(min)}"`,
+    `max="${h(max)}"`,
+    `step="${h(step)}"`,
+    `value="${h(value)}"`,
+    ariaLabel ? `aria-label="${h(ariaLabel)}"` : '',
+    disabled ? 'disabled' : '',
+    attrs,
+  ].filter(Boolean).join(' ');
+  return `<input ${attrList}>`;
+}
+
+export function dsMenu({items = [], label = '메뉴', open = true, className = '', attrs = ''} = {}) {
+  const cls = joinClasses('ds-menu', className);
+  const body = items.map(item => {
+    if (item === '---' || item?.separator) return '<hr class="ds-menu__sep" role="separator">';
+    const itemCls = joinClasses('ds-menu__item', item.danger ? 'ds-menu__item--danger' : '', item.className);
+    const itemAttrs = [
+      'type="button"',
+      `class="${h(itemCls)}"`,
+      'role="menuitem"',
+      item.action ? `data-act="${h(item.action)}"` : '',
+      item.id !== undefined && item.id !== '' ? `data-id="${h(item.id)}"` : '',
+      item.disabled ? 'disabled' : '',
+      item.attrs || '',
+    ].filter(Boolean).join(' ');
+    return `<button ${itemAttrs}>${item.icon ? dsIcon(item.icon, {size: 'xs'}) : ''}<span>${h(item.label)}</span></button>`;
+  }).join('');
+  return `<div class="${h(cls)}" role="menu" aria-label="${h(label)}"${open ? '' : ' hidden'}${attrs ? ' ' + attrs : ''}>${body}</div>`;
+}
+
+export function dsKbd(keys = '', {className = ''} = {}) {
+  const list = Array.isArray(keys) ? keys : [keys];
+  const cls = joinClasses('ds-kbd', className);
+  return list.map(k => `<kbd class="${h(cls)}">${h(k)}</kbd>`).join('');
+}
+
+export function dsTable({caption = '', columns = [], rows = [], className = '', attrs = ''} = {}) {
+  const cls = joinClasses('ds-table', className);
+  const head = columns.map(col => {
+    const label = typeof col === 'string' ? col : col.label;
+    const isNum = typeof col === 'object' && col.numeric;
+    return `<th scope="col"${isNum ? ' class="is-num"' : ''}>${h(label)}</th>`;
+  }).join('');
+  const body = rows.map(row => `<tr>${row.map((cell, i) => {
+    const isNum = typeof columns[i] === 'object' && columns[i].numeric;
+    const html = typeof cell === 'object' && cell !== null && 'html' in cell ? cell.html : h(cell);
+    return `<td${isNum ? ' class="is-num"' : ''}>${html}</td>`;
+  }).join('')}</tr>`).join('');
+  return `<div class="ds-table-wrap"><table class="${h(cls)}"${caption ? ` aria-label="${h(caption)}"` : ''}${attrs ? ' ' + attrs : ''}><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+export function dsSectionHead({kicker = '', title = '', meta = '', badgeHTML = '', trailHTML = '', tag = 'h3', className = ''} = {}) {
+  const safeTag = ['h2', 'h3', 'h4', 'div'].includes(tag) ? tag : 'h3';
+  const cls = joinClasses('ds-section-head', className);
+  return `<div class="${h(cls)}">` +
+    (kicker ? `<span class="ds-section-head__kicker">${h(kicker)}</span>` : '') +
+    (title ? `<${safeTag} class="ds-section-head__title">${h(title)}</${safeTag}>` : '') +
+    badgeHTML +
+    (meta ? `<span class="ds-section-head__meta">${h(meta)}</span>` : '') +
+    (trailHTML ? `<div class="ds-section-head__trail">${trailHTML}</div>` : '') +
+    '</div>';
+}

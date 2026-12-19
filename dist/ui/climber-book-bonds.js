@@ -299,7 +299,7 @@ function perksSection(state, name, affinity, {travelling, alive}) {
           </div>
         </div>`}
     ${nextLine}
-    <details class="cb-disclosure" data-notebook-detail="perk-roadmap:${h(name)}">
+    <details class="ds-disclosure cb-disclosure" data-notebook-detail="perk-roadmap:${h(name)}">
       <summary>
         <span>단계별 혜택 로드맵 (${unlockedCount}/${tiers.length} 해금) · 관계 변화 규칙</span>
         ${dsIcon('chevron-down', {size: 'xs', className: 'cb-disclosure-chev'})}

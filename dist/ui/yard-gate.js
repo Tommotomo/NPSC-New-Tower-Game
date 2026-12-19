@@ -121,7 +121,7 @@ const reasonAttr = reason=>reason ? `title="${h(reason)}"` : '';
 const trayName = (name,quality)=>quality && !/★$/u.test(name) ? `${name} ${'★'.repeat(quality)}` : name;
 
 function disclosure(key,title,content,{className='',hint=''}={}) {
-  return `<details class="gate-disclosure ${className}" data-gate-collapse="${h(key)}">
+  return `<details class="ds-disclosure gate-disclosure ${className}" data-gate-collapse="${h(key)}">
     <summary><b>${h(title)}</b>${hint ? `<span class="gate-panel-meta">${h(hint)}</span>` : ''}${dsIcon('chevron-down',{size:'sm'})}</summary>
     <div class="gate-disclosure-content">${content}</div>
   </details>`;

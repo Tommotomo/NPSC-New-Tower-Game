@@ -4,35 +4,17 @@
    불러와지기 전에 공란으로 비어 보이지 않도록 테마 결에 맞춘 스켈레톤을 제공한다.
    ============================================================================= */
 
-:root {
-  --sk-bg: rgba(255, 255, 255, 0.07);
-  --sk-shine: rgba(255, 255, 255, 0.16);
-  --sk-border: var(--border-hair, rgba(255, 255, 255, 0.1));
-  --sk-surface: var(--bg-panel, rgba(22, 26, 32, 0.85));
-  --sk-paper-bg: rgba(255, 255, 255, 0.08);
-  --sk-paper-shine: rgba(255, 255, 255, 0.18);
-  --sk-accent: var(--point, #d63f24);
-  --sk-ink: var(--ink-muted, #9aa4b0);
-}
-
-html[data-theme="day"] {
-  --sk-bg: rgba(20, 26, 34, 0.08);
-  --sk-shine: rgba(255, 255, 255, 0.72);
-  --sk-border: var(--border-hair, rgba(20, 26, 34, 0.12));
-  --sk-surface: var(--bg-panel, #ffffff);
-  --sk-paper-bg: rgba(20, 26, 34, 0.08);
-  --sk-paper-shine: rgba(255, 255, 255, 0.72);
-}
-
+:root,
+html[data-theme="day"],
 html[data-skin="field"][data-visual-theme="d3"] {
-  --sk-bg: rgba(239, 230, 214, 0.08);
-  --sk-shine: color-mix(in srgb, var(--ds-accent-default, var(--d3-em, #FF6E20)) 18%, transparent);
-  --sk-border: var(--d3-ls, #3A2E25);
-  --sk-surface: rgba(30, 24, 20, 0.78);
-  --sk-paper-bg: rgba(36, 28, 23, 0.10);
-  --sk-paper-shine: rgba(255, 250, 238, 0.68);
-  --sk-accent: var(--d3-em, #FF6E20);
-  --sk-ink: var(--d3-t3, #A69782);
+  --sk-bg: color-mix(in srgb, var(--ds-ink-primary) 8%, transparent);
+  --sk-shine: color-mix(in srgb, var(--ds-accent-default) 18%, transparent);
+  --sk-border: var(--ds-border-subtle);
+  --sk-surface: color-mix(in srgb, var(--ds-bg-surface) 84%, transparent);
+  --sk-paper-bg: color-mix(in srgb, var(--ds-ink-on-parchment) 10%, transparent);
+  --sk-paper-shine: color-mix(in srgb, var(--ds-p-parchment-50) 68%, transparent);
+  --sk-accent: var(--ds-accent-default);
+  --sk-ink: var(--ds-ink-muted);
 }
 
 @keyframes npsc-sk-shimmer {

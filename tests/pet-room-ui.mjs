@@ -494,7 +494,7 @@ test('backyard selected-entity cards (pets, ranch, garden) unify DS primitives, 
   assert.ok(gardenHtml.indexOf('data-act="yard-water"') < gardenHtml.indexOf('data-act="yard-harvest"'), 'garden places water (secondary) before harvest (primary)');
 
   assert.ok(!ranchHtml.includes('ranch-husbandry'), 'ranch no longer renders legacy dashed <details class="ranch-husbandry">');
-  assert.match(ranchMenuHtml, /class="ds-popover yard-pet-menu" role="menu"/u);
+  assert.match(ranchMenuHtml, /class="ds-menu ds-popover yard-pet-menu" role="menu"/u);
   for (const id of ['rename', 'breed', 'sell']) {
     assert.match(ranchMenuHtml, new RegExp(`role="menuitem"[^>]*data-act="ranch-more" data-id="${id}"`, 'u'));
   }

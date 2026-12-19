@@ -25,7 +25,7 @@ const ENFORCEMENT_LOCKS = Object.freeze({
   untaggedInlineUiSvg: 0,
   nonStandardTablists: 0,
   annotatedNonIconSvgMax: 19,
-  legacyCssRawHexMax: 1552,
+  legacyCssRawHexMax: 1521,
   bannedShadowTokenRefs: 0,
 });
 
@@ -64,12 +64,14 @@ test('dist/ui/ds/ forbids raw #hex literals, !important overrides, and banned sy
   const rawFuncColors = componentsCss.match(/\b(?:rgba?|hsla?)\s*\(/giu) || [];
   assert.deepEqual(rawFuncColors, [], 'dist/ui/ds/components.css must reference semantic tokens, not raw rgb/hsl colors');
 
-  // 6. tokens.css may only use raw rgb() on Tier 1 Primitive (--ds-p-*) declarations
-  const tokensLines = stripCssComments(readFileSync(join(dsDir, 'tokens.css'), 'utf8')).split(/\r?\n/u);
+  // 6. tokens.css may only use raw rgb() on Tier 1 Primitive (--ds-p-*) declarations and must not keep retired original/rpg theme blocks
+  const tokensRaw = stripCssComments(readFileSync(join(dsDir, 'tokens.css'), 'utf8'));
+  const tokensLines = tokensRaw.split(/\r?\n/u);
   const badTokenLines = tokensLines.filter(
     line => /\b(?:rgba?|hsla?)\s*\(/iu.test(line) && !/^\s*--ds-p-[a-z0-9-]+\s*:/iu.test(line)
   );
   assert.deepEqual(badTokenLines, [], 'dist/ui/ds/tokens.css may only define raw rgb() values on --ds-p-* primitive tokens');
+  assert.doesNotMatch(tokensRaw, /data-visual-theme="(?:original|rpg)"/u, 'dist/ui/ds/tokens.css must not contain retired original/rpg theme blocks');
 
   // 7. design-guide.css also stays free of raw #hex and banned fonts
   const guideCss = stripCssComments(readFileSync(join(uiDir, 'design-guide.css'), 'utf8'));
@@ -131,11 +133,11 @@ test('icons.mjs enforces LAICON 24x24 viewBox, unified stroke-width 1.75, and so
 
 test('shared.js re-exports DS primitives with enforced button group sizing, tab auto-layout, custom form controls, and XSS escaping', () => {
   const expectedExports = [
-    'defaultStorage', 'dsBadge', 'dsBindSteppers', 'dsButton', 'dsButtonGroup', 'dsCard', 'dsCheckbox', 'dsChip', 'dsChipGroup',
-    'dsCurrency', 'dsDropdown', 'dsDropdownKeydown', 'dsEmpty', 'dsEntity', 'dsField', 'dsIcon',
-    'dsKv', 'dsListRow', 'dsMetric', 'dsModal', 'dsPagination', 'dsPaginationSlots', 'dsProgress', 'dsQtyAction', 'dsRadio', 'dsRadioGroup', 'dsSelect',
-    'dsSetActiveTab', 'dsSigil', 'dsSkeleton', 'dsStatusChip', 'dsStepper', 'dsSwitch', 'dsSyncStepper', 'dsTabs', 'dsTabsKeydown',
-    'dsThumb', 'dsToggleDropdown', 'formatDuration',
+    'defaultStorage', 'dsAlert', 'dsBadge', 'dsBindSteppers', 'dsButton', 'dsButtonGroup', 'dsCard', 'dsCheckbox', 'dsChip', 'dsChipGroup',
+    'dsCurrency', 'dsDisclosure', 'dsDropdown', 'dsDropdownKeydown', 'dsEmpty', 'dsEntity', 'dsField', 'dsIcon', 'dsKbd',
+    'dsKv', 'dsListRow', 'dsMenu', 'dsMetric', 'dsModal', 'dsPagination', 'dsPaginationSlots', 'dsProgress', 'dsQtyAction', 'dsRadio', 'dsRadioGroup', 'dsRange', 'dsSectionHead', 'dsSelect',
+    'dsSetActiveTab', 'dsSigil', 'dsSkeleton', 'dsStatusChip', 'dsStepper', 'dsSwitch', 'dsSyncStepper', 'dsTable', 'dsTabs', 'dsTabsKeydown',
+    'dsThumb', 'dsToast', 'dsToggleDropdown', 'formatDuration',
   ];
   for (const fn of expectedExports) {
     assert.equal(typeof shared[fn], 'function', `shared.js must export ${fn}()`);
@@ -245,12 +247,20 @@ test('shared.js re-exports DS primitives with enforced button group sizing, tab 
   assert.match(shared.dsMetric({label: 'HP', value: 20, max: 100, tone: 'hp'}), /class="ds-metric is-low"/u);
   assert.doesNotMatch(shared.dsMetric({label: 'HP', value: 80, max: 100, tone: 'hp'}), /is-low/u);
 
-  // Standalone progress bar, compact empty state, status chip, and duration formatter
+  // Standalone progress bar, compact empty state, status chip, duration formatter, and v2.3 primitives
   assert.match(shared.dsProgress({percent: 65, label: '진행', done: true, size: 'sm'}), /class="ds-progress ds-progress--sm" data-done="true" role="progressbar"/u);
   assert.match(shared.dsEmpty({description: '비어 있음', compact: true, iconName: ''}), /class="ds-empty ds-empty--compact"/u);
   assert.match(shared.dsStatusChip('가능', 'ok'), /class="ds-badge ds-badge--status yard-chip" data-tone="success"/u);
   assert.equal(shared.formatDuration(150), '2시간 30분');
   assert.equal(shared.formatDuration(1500), '1일 1시간');
+  assert.match(shared.dsDisclosure({summary: '세부 정보', bordered: true, bodyHTML: '내용'}), /class="ds-disclosure ds-disclosure--bordered"/u);
+  assert.match(shared.dsAlert({tone: 'warning', title: '주의', description: '재료 부족', tinted: true}), /class="ds-alert ds-alert--tinted" data-tone="warning" role="status"/u);
+  assert.match(shared.dsToast({tone: 'success', badge: '알림', title: '완료'}), /class="ds-toast" data-tone="success" role="status"/u);
+  assert.match(shared.dsRange({value: 50, size: 'sm', ariaLabel: '음량'}), /class="ds-range ds-range--sm"/u);
+  assert.match(shared.dsMenu({label: '관리', items: [{label: '삭제', danger: true}]}), /class="ds-menu" role="menu"/u);
+  assert.match(shared.dsKbd(['N', 'Esc']), /<kbd class="ds-kbd">N<\/kbd><kbd class="ds-kbd">Esc<\/kbd>/u);
+  assert.match(shared.dsTable({columns: ['항목', {label: '금액', numeric: true}], rows: [['입금', '100동']]}), /class="ds-table"/u);
+  assert.match(shared.dsSectionHead({kicker: 'TEST', title: '제목'}), /class="ds-section-head"/u);
 
   // Unified monochrome text-only currency (0 coin images, 0 coin SVGs, 0 per-unit color styling)
   const renderedWallet = money.renderMoney(1850, {all: true});

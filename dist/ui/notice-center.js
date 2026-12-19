@@ -767,7 +767,7 @@ export function noticeCenterBodyHTML(state, {category = 'all', query = '', highl
   const showSearch = Boolean(searchOpen || String(query || '').trim());
   return `<div class="nc-search-bar" data-nc-search-bar${showSearch ? '' : ' hidden'}>` +
       `${dsIcon('search', {size: 'xs'})}` +
-      `<input type="search" class="nc-search-input" data-nc-search value="${h(query)}" placeholder="인물·아이템·키워드 검색…" aria-label="안내 검색">` +
+      `<input type="search" class="ds-input ds-input--sm nc-search-input" data-nc-search value="${h(query)}" placeholder="인물·아이템·키워드 검색…" aria-label="안내 검색">` +
       `<span class="nc-count dossier-mono" data-nc-count>${count}건</span>` +
     `</div>` +
     `<div class="nc-scroll" data-nc-list>${listHTML}</div>`;

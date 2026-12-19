@@ -394,7 +394,7 @@ html[data-skin="field"] .stage-prose::-webkit-scrollbar-thumb:hover {
   top: calc(var(--game-header-height, 46px) + 10px);
   left: 50%;
   transform: translateX(-50%);
-  z-index: 120;
+  z-index: var(--ds-z-toast);
   pointer-events: none;
   display: flex;
   flex-direction: column;

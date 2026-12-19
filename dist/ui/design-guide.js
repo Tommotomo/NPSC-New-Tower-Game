@@ -8,6 +8,7 @@ import {applyCustomAccent, DEFAULT_CUSTOM_ACCENT} from './accent-custom.js';
 import {ICON_CATEGORIES, ICON_NAMES, SOLID_ICON_NAMES} from './scene/icons.mjs';
 import {formatCompactMoney, renderMoney} from './money.js';
 import {
+  dsAlert,
   dsBadge,
   dsBindSteppers,
   dsButton,
@@ -17,14 +18,17 @@ import {
   dsChip,
   dsChipGroup,
   dsCurrency,
+  dsDisclosure,
   dsDropdown,
   dsDropdownKeydown,
   dsEmpty,
   dsEntity,
   dsField,
   dsIcon,
+  dsKbd,
   dsKv,
   dsListRow,
+  dsMenu,
   dsMetric,
   dsModal,
   dsPagination,
@@ -32,15 +36,19 @@ import {
   dsQtyAction,
   dsRadio,
   dsRadioGroup,
+  dsRange,
+  dsSectionHead,
   dsSelect,
   dsSetActiveTab,
   dsSigil,
   dsSkeleton,
   dsStepper,
   dsSwitch,
+  dsTable,
   dsTabs,
   dsTabsKeydown,
   dsThumb,
+  dsToast,
   dsToggleDropdown,
   escapeHTML as h,
   SIGIL_NAMES,
@@ -1094,7 +1102,7 @@ function renderDataMatrixSection() {
               <small style="color:var(--ds-ink-muted)">Vital Progress Bar (HP 슬라이더로 ≤25% 위험 전환 확인)</small>
               <div class="guide-stack" style="margin-top:6px;gap:10px">
                 ${dsMetric({label: 'HP · 체력', value: state.hpValue, max: 100, tone: 'hp'})}
-                <input type="range" id="guide-hp-slider" min="0" max="100" value="${state.hpValue}" aria-label="HP 수치 조절">
+                <input type="range" class="ds-range" id="guide-hp-slider" min="0" max="100" value="${state.hpValue}" aria-label="HP 수치 조절">
                 ${dsMetric({label: 'MP · 마력', value: 28, max: 40, tone: 'mp'})}
                 ${dsMetric({label: '스태미나', value: 64, max: 80, tone: 'stamina'})}
                 <small style="color:var(--ds-ink-muted);margin-top:4px">Standalone Progress Track (.ds-progress — 텃밭·주방·연구실·길드 공용)</small>
@@ -1395,6 +1403,46 @@ function renderOverlaysFormsSection() {
             <span>현재 선택: <strong style="color:var(--ds-ink-primary)">${state.pageDemoCurrent + 1} / ${state.pageDemoTotal}쪽</strong></span>
             <span>규칙: <code class="guide-code-inline">‹ 이전</code> + 숫자 최대 <strong>5개</strong>(<code class="guide-code-inline">⋯</code> 생략) + <code class="guide-code-inline">다음 ›</code> · 높이 30px (모바일 28px)</span>
           </div>
+        </div>
+      </div>
+
+      <div class="guide-grid-2">
+        <div class="ds-card">
+          ${dsSectionHead({kicker: 'ALERTS & TOAST', title: '인라인 알림(.ds-alert) · 토스트(.ds-toast)'})}
+          <div class="ds-card__body guide-stack" style="gap:8px">
+            ${dsAlert({tone: 'info', title: '탐사 안내', description: '0층 뒤뜰과 마을에서만 시설을 돌볼 수 있어.'})}
+            ${dsAlert({tone: 'warning', tinted: true, title: '재료 부족', description: '제작에 필요한 안개 약초가 1개 모자라.'})}
+            ${dsToast({tone: 'success', badge: '보급', title: '일일 보급품 수령 완료', description: '가방에 응급 붕대 2개가 들어왔어.'})}
+          </div>
+        </div>
+        <div class="ds-card">
+          ${dsSectionHead({kicker: 'DISCLOSURE · RANGE · KBD · MENU', title: '접기 · 슬라이더 · 단축키 · 메뉴'})}
+          <div class="ds-card__body guide-stack" style="gap:10px">
+            ${dsDisclosure({summary: '접기 · 펼치기 (.ds-disclosure)', bordered: true, open: true, bodyHTML: '설정·등반자 수첩·뒤뜰 일지·평상 등 전역 아코디언 공통 규격입니다.'})}
+            <div class="guide-row" style="justify-content:space-between;gap:12px">
+              <span style="font-size:12px;color:var(--ds-ink-secondary)">단축키 키캡 (.ds-kbd)</span>
+              <span class="guide-row" style="gap:4px">${dsKbd(['N', 'P', 'H', 'Y', 'Esc'])}</span>
+            </div>
+            <div class="guide-row" style="gap:12px">
+              <span style="font-size:12px;color:var(--ds-ink-secondary);white-space:nowrap">볼륨 (.ds-range)</span>
+              ${dsRange({value: 70, min: 0, max: 100, ariaLabel: '음량 예시'})}
+            </div>
+            ${dsMenu({label: '예시 관리 메뉴', items: [{label: '이름 바꾸기', icon: 'pencil'}, {label: '분양 보내기', icon: 'home'}, '---', {label: '놓아주기', icon: 'trash', danger: true}]})}
+          </div>
+        </div>
+      </div>
+
+      <div class="ds-card">
+        ${dsSectionHead({kicker: 'DATA TABLE', title: '데이터 표 (.ds-table)', badgeHTML: dsBadge({variant: 'count', count: 2, tone: 'neutral'})})}
+        <div class="ds-card__body">
+          ${dsTable({
+            caption: '최근 은행 거래 예시',
+            columns: ['날짜', '거래', {label: '보유금 변동', numeric: true}, {label: '거래 후 보유금', numeric: true}],
+            rows: [
+              ['14일차', '예금 입금', '−1,000동', '2,450동'],
+              ['15일차', '이자 정산', '+35동', '2,485동'],
+            ],
+          })}
         </div>
       </div>
     </div>

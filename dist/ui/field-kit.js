@@ -248,7 +248,7 @@ function questCard(quest, revision) {
     : '';
   const checklist = status !== 'claimed' && quest.steps?.length
     ? '<ul class="kit-checklist">' + quest.steps.map(step =>
-      '<li class="' + (step.done ? 'is-done' : '') + '"><span>' + (step.done ? '✓' : '·') + '</span>' + h(step.label) + '</li>'
+      '<li class="' + (step.done ? 'is-done' : '') + '"><span>' + (step.done ? dsIcon('check', {size: 'xs'}) : '·') + '</span>' + h(step.label) + '</li>'
     ).join('') + '</ul>'
     : '';
   const fullObjective = status !== 'claimed' && status !== 'offered' && quest.objective && quest.objective !== next
@@ -1054,7 +1054,7 @@ function supplyPane(model) {
       : `채굴 시 확률적으로 ${vein.secondary.name} 추가 획득 · 하루 층당 1회`)
     : '캐낸 원석으로 장비를 강화해 스탯을 부여할 수 있어.';
   const oreBanner = vein
-    ? `<article class="kit-ore-banner" aria-label="${h(vein.floor)}층 광맥 채굴">
+    ? `<article class="ds-alert kit-ore-banner" data-tone="info" aria-label="${h(vein.floor)}층 광맥 채굴">
         <header class="kit-card-head kit-craft-card-head">
           <span class="kit-ico">${pixel(vein.primary.icon, 'kit-tile-art', 32)}</span>
           <div class="kit-ore-meta">
@@ -1088,7 +1088,7 @@ function supplyPane(model) {
       </article>`;
 
   const facilityBanner = (facilities.length || supply)
-    ? `<article class="kit-facility-banner" aria-label="개설된 길드 시설">
+    ? `<article class="ds-alert kit-facility-banner" data-tone="accent" aria-label="개설된 길드 시설">
         <header class="kit-card-head kit-craft-card-head">
           <span class="kit-ico">${pixel(kitArt('hammer'), 'kit-tile-art', 32)}</span>
           <div class="kit-ore-meta">
@@ -1117,9 +1117,9 @@ function supplyPane(model) {
   const oreStockHTML = ores.length
     ? ores.map(ore => `<div class="kit-supply-ore-row"><span>${h(ore.name)}</span><b class="dossier-mono">${h(ore.quantity)}개</b></div>`).join('')
     : '<p class="kit-supply-ore-empty">보유한 강화용 광석이 아직 없어.</p>';
-  const oreStatusText = vein ? (vein.alreadyMined ? '✓ 완료' : '● 채굴 가능') : '던전 진입 필요';
+  const oreStatusText = vein ? (vein.alreadyMined ? `${dsIcon('check', {size: 'xs'})} 완료` : '채굴 가능') : '던전 진입 필요';
   const oreStatusCls = vein ? (vein.alreadyMined ? 'is-ok' : 'is-em') : '';
-  const supplyStatusText = supply ? (supply.claimed ? '✓ 수령 완료' : '● 수령 가능') : '지원 시설 미개설';
+  const supplyStatusText = supply ? (supply.claimed ? `${dsIcon('check', {size: 'xs'})} 수령 완료` : '수령 가능') : '지원 시설 미개설';
   const supplyStatusCls = supply ? (supply.claimed ? 'is-ok' : 'is-em') : '';
 
   const summaryAside = `<aside class="kit-supply-summary"${renewal() ? ' data-surface="parchment"' : ''} aria-label="오늘의 보급 현황">

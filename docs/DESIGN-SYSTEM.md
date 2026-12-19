@@ -1,6 +1,6 @@
 # NPSC-New-Tower-Game 공식 디자인 시스템 명세서 (DESIGN-SYSTEM)
 
-> **버전**: v2.2 (Foundation + Common Primitives + Unified Components, Tokens & Shared UI Helpers)
+> **버전**: v2.3 (Foundation + Complete Common Primitives + Full-Site Coverage & Token Governance)
 > **적용 범위**: `dist/ui/ds/`, `dist/ui/scene/icons.mjs`, `dist/design-system.html` 및 전 게임 UI 화면
 > **벤치마크 원칙**: LINE Design System (LDSM — 2단 계층 구조, Anatomy/Variants/Sizes/States 규격, LAICON 광학 아이콘 체계, Fixed vs Scrollable Tabs) + Gmarket Design System (GDS — 3계층 토큰 체계, Button/Chip/Badge/KV 정보 경계, Do/Don't 가이드)
 > **기술 제약**: 순수 HTML / CSS / Vanilla ES Modules (외부 UI 프레임워크 없음). D-3 리뉴얼(`data-visual-theme="d3"`) 단일 테마 설계.
@@ -14,7 +14,7 @@ LDSM의 2단 계층 구조를 NPSC 게임 UI에 적용한다.
 | 계층 | 구성 요소 | 파일 위치 | 거버넌스 규칙 |
 |---|---|---|---|
 | **Tier 1 · Foundation** | 3계층 디자인 토큰(Color, Typography, Spacing, Radius, Elevation, Z-Index) · 아이콘 규격(System / Sigil / Artwork) | `dist/ui/ds/tokens.css`, `dist/ui/scene/icons.mjs` | 모든 기능 CSS와 컴포넌트는 **시맨틱 토큰만 참조**. 임의 hex/rgba 하드코딩 금지 |
-| **Tier 2A · Common Primitives** | `ds-tabs`, `ds-btn`, `ds-btn-group`, `ds-stepper`, `ds-qty-action`, `ds-badge`, `ds-chip`, `ds-kv`, `ds-metric`, `ds-progress`, `ds-card` (`--parchment`), `ds-list-row`, `ds-modal`, `ds-field`, `ds-icon`, `ds-thumb`, `ds-empty` (`--compact`/`--inline`), `ds-skeleton`, `ds-pagination`, `ds-name-outline` | `dist/ui/ds/components.css`, `dist/ui/ds/primitives.js` | 전역에서 동일한 높이·색·상태·키보드 계약을 강제. 기능별 덮어쓰기(`!important` 등) 금지 |
+| **Tier 2A · Common Primitives** | `ds-tabs`, `ds-btn`, `ds-btn-group`, `ds-stepper`, `ds-qty-action`, `ds-badge`, `ds-chip`, `ds-kv`, `ds-metric`, `ds-progress`, `ds-card` (`--parchment`), `ds-list-row`, `ds-modal`, `ds-field`, `ds-range`, `ds-disclosure`, `ds-alert`, `ds-toast`, `ds-menu`, `ds-kbd`, `ds-table`, `ds-section-head`, `ds-scroll`, `ds-icon`, `ds-thumb`, `ds-empty` (`--compact`/`--inline`), `ds-skeleton`, `ds-pagination`, `ds-name-outline` | `dist/ui/ds/components.css`, `dist/ui/ds/primitives.js` | 전역에서 동일한 높이·색·상태·키보드 계약을 강제. 기능별 덮어쓰기(`!important` 등) 금지 |
 | **Tier 2B · Domain Extensions** | 장면 포스터, 전투 인카운터 바, 등반자 수첩, 마당 디오라마, 길드 신문, 6각 레이더 차트 등 게임 고유 위젯 | `dist/ui/*.css`, `dist/ui/*.js` | 내부 버튼·탭·배지·칩·입력창·수치는 **반드시 Tier 2A 프리미티브를 조립**해서 구성 |
 
 ### CSS Cascade 계층 전략
@@ -160,8 +160,8 @@ D-3 리뉴얼의 시각 언어는 **정교한 직각(`0px`) 크롬**이다. 둥�
 #### Borders, Elevation & Z-Index
 - **테두리**: `1px solid` (`--ds-border-subtle` 구획선, `--ds-border-default` 카드/입력, `--ds-border-strong` 상호작용 컨트롤), `2px solid` (활성 탭 언더라인, 강조 좌측 스트라이프, 포커스 링).
 - **그림자**: `--ds-shadow-sm` (`0 2px 8px rgba(0,0,0,.22)`), `--ds-shadow-md` (`0 10px 28px rgba(0,0,0,.38)`), `--ds-shadow-lg` (`0 20px 52px rgba(0,0,0,.55)`).
-- **Z-Index 레이어**:
-  - `--ds-z-base: 0` · `--ds-z-sticky: 100` · `--ds-z-topbar: 200` · `--ds-z-dropdown: 400` · `--ds-z-drawer: 600` · `--ds-z-modal: 800` · `--ds-z-popover: 1000` · `--ds-z-toast: 1200` · `--ds-z-tooltip: 1400`.
+- **Z-Index 레이어 (`--ds-z-*`)**: 주요 오버레이·팝오버·드롭다운·토스트·툴팁은 임의 숫자 대신 반드시 시맨틱 Z-Index 토큰을 사용한다.
+  - `--ds-z-base: 0` · `--ds-z-sticky: 100` · `--ds-z-topbar: 200` · `--ds-z-dropdown: 400` (`.ds-dropdown__menu`, `.ds-menu`, `.rp-command-menu`) · `--ds-z-drawer: 600` · `--ds-z-modal: 800` · `--ds-z-popover: 1000` (`.pn-panel`, `.mp-panel`) · `--ds-z-toast: 1200` (`.ds-toast-stack`, `.dossier-toast-container`) · `--ds-z-tooltip: 1400` (`.npsc-tooltip`, 플로팅 드롭다운).
 
 ### 2-4. 박스 & 보더 계층 규칙 (Container Depth & Padding Contract)
 모달 내부에서 상자 안에 또 상자, 그 안에 또 보더가 중첩되는 "박스 지옥(Box-in-Box-in-Box)"과 `padding: 0`으로 글자가 테두리에 들러붙는 현상을 원천 금지한다.
@@ -441,10 +441,22 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
   - 키보드 `ArrowUp` / `ArrowDown` 증감, `Enter` 확정 지원.
   - `value <= min`이면 `−` 버튼, `value >= max`이면 `+` 버튼이 자동으로 `disabled`(은은한 음영 채움 + 흐린 아이콘) 처리된다.
 - **읽기 전용 수치 스테퍼 (`.ds-stepper--auto` + `.ds-stepper__readout`)**: 주방 인분 선택(`1인분`)·연구실 제작 수량(`2개`)처럼 버튼 클릭으로 단위가 붙은 수량을 증감하는 경우에도 별도 클래스(`.kx-qty`)를 선언하지 않고 `.ds-stepper.ds-stepper--sm.ds-stepper--auto` + `.ds-stepper__btn` + `.ds-stepper__readout` 단일 구조를 사용한다. 동작/모드 전환 버튼 묶음(예: 의상실 `대기 | 걷기 | 동작`)은 스테퍼가 아니라 `.ds-segmented.ds-segmented--sm`을 사용한다.
-- **도메인 버튼·배지·칩 통일 원칙**:
-  - 모든 도메인 버튼(`.cat-btn`, `.guild-btn`, `.news-btn`, `.stroll-walk-btn`, `.kit-action`)은 반드시 `.ds-btn` + variant(`primary|secondary|ghost|danger|icon`) + size(`xs|sm|md|lg`)를 함께 부여한다.
+- **도메인 버튼·배지·칩·폼 통일 원칙**:
+  - 모든 도메인 버튼(`.cat-btn`, `.guild-btn`, `.news-btn`, `.stroll-walk-btn`, `.kit-action`, `.sb-job-button`)은 반드시 `.ds-btn` + variant(`primary|secondary|ghost|danger|icon`) + size(`xs|sm|md|lg`)를 함께 부여한다.
+  - 모든 텍스트/검색/숫자 입력창과 `<textarea>`는 예외 없이 `.ds-input` / `.ds-textarea`를 사용한다(지도 검색, 안내 검색, 은행 금액, 캐릭터 생성·수정, 사전 인연, 장면 밖 대화, 문단 수정, 교환일기 답장, 목장·동물 이름 변경 포함).
   - 모든 클릭 불가 상태 배지(`.yard-chip`, `.wd-tag`, `.yard-kind`, `.guild-kind`, `.yard-pet-badge`, `.nc-badge`)는 `dsStatusChip()` / `dsBadge()`(`.ds-badge.ds-badge--status`)를 사용한다.
-  - 클릭 가능한 토글·필터 칩(`.news-chip`, `.yard-pet-cozy-pill` 등)은 `.ds-chip.ds-chip--sm`을 사용한다.
+  - 클릭 가능한 토글·필터 칩(`.news-chip`, `.yard-pet-cozy-pill`, `.cand-chip` 등)은 `.ds-chip`을 사용한다.
+
+#### 8. Disclosure · Alert · Toast · Range · Menu · Kbd · Table · Section Head & Scrollbar
+사이트 전역에서 반복 사용되는 8종 보조 프리미티브를 Tier 2A 공통 규격으로 선언한다.
+- **Disclosure / Accordion (`.ds-disclosure` / `dsDisclosure()` / `renderDisclosure()`)**: `<details class="ds-disclosure">` + `<summary class="ds-disclosure__summary">` + `.ds-disclosure__body` (`--bordered` 옵션). `shared.js`의 `renderDisclosure()`가 `.ds-disclosure`를 자동 부여하며, 설정·등반자 수첩·뒤뜰 일지·평상·안내 패널이 동일 계약을 공유한다.
+- **Inline Alert / Callout Banner (`.ds-alert` / `dsAlert()`)**: 좌측 `3px` 시맨틱 강조선 + `1px` 테두리 + 선택적 `.ds-alert--tinted` 채움 + `data-tone="info|success|warning|danger|accent|neutral"`. 뒤뜰·안채 차단 안내(`.yard-notice`), 보급 광맥·시설 배너(`.kit-ore-banner`, `.kit-facility-banner`), 오류·경고 배너가 공유한다.
+- **Toast Notification (`.ds-toast-stack`, `.ds-toast` / `dsToast()`)**: `z-index: var(--ds-z-toast)`, 좌측 `3px` 톤 강조선 + `--ds-bg-surface` + `--ds-shadow-md` + `.ds-toast__progress`. `.dossier-toast-container` / `.dossier-toast`와 라이브 가이드 토스트가 동일 규격을 따른다.
+- **Range Slider (`.ds-range`, `.ds-range--sm` / `dsRange()`)**: 직각 `0px` 트랙(`4px`, `--sm: 2px`) + `--ds-accent-solid` 사각 노브(`14px`, `--sm: 10px`). 설정 효과음 볼륨(`.sfx-volume-slider`), 배경 음악 음량(`.mp-vol`), 라이브 가이드 슬라이더가 공유한다.
+- **Context / Action Menu (`.ds-menu`, `.ds-menu__item` / `dsMenu()`)**: `role="menu"` / `role="menuitem"`, `z-index: var(--ds-z-dropdown)`, 상단 `2px` 포인트 바 + `--ds-menu__item--danger` 파괴적 항목 + `.ds-menu__sep` 구분선. 멍냥이 방 관리 메뉴(`.yard-pet-menu`) 등이 공유한다.
+- **Keyboard Shortcut Keycap (`.ds-kbd` / `dsKbd()`)**: 높이 `22px`, 하단 `2px` 입체 테두리, 직각 `0px`, `tabular-nums`. 단축키 설정표([shortcuts.js](file:///d:/NPSC-Tower-Game/NPSC-New-Tower-Game/dist/ui/shortcuts.js))와 장면 선택지 키 표기([views.js](file:///d:/NPSC-Tower-Game/NPSC-New-Tower-Game/dist/ui/views.js))가 공유한다.
+- **Data Table (`.ds-table-wrap`, `.ds-table` / `dsTable()`)**: 가로 스크롤 래퍼 + 수평 구획선 + 우측 정렬 숫자 열(`.is-num` `tabular-nums`). 은행 거래 내역([bank.js](file:///d:/NPSC-Tower-Game/NPSC-New-Tower-Game/dist/ui/bank.js))과 문서 표가 공유한다.
+- **Section Header (`.ds-section-head` / `dsSectionHead()`) & Thin Scrollbar (`.ds-scroll`)**: `✦` 포인트 키커 + 페이퍼로지 `14px/600` 소제목 + 우측 보조/액션 슬롯, 및 시맨틱 토큰 기반 6px 얇은 직각 스크롤바 유틸리티.
 
 ---
 
@@ -468,4 +480,4 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 `tests/design-system-audit.mjs`가 `npm test` 실행 시 다음 항목을 자동 검증한다.
 1. **`dist/ui/ds/` 무결성**: `components.css` 내 원시 `#hex`/`rgba(...)` 하드코딩 `0건` (토큰 선언부 `tokens.css`의 Primitive 섹션 제외), 금지 폰트 `0건`, `!important` 남용 금지.
 2. **아이콘 레지스트리 규격**: `dist/ui/scene/icons.mjs` 내 모든 SVG가 `viewBox="0 0 24 24"`, `stroke-linecap="round"`, `stroke-linejoin="round"`, `--ds-icon-stroke` 연동 규칙과 허용 Solid 목록을 준수하는지 검증.
-3. **Zero-Lock 자동 잠금**: 미등록 인라인 UI `<svg>` `0건`, 비표준 `role="tablist"` `0건`, 폐지된 도메인 그림자 토큰 별칭(`--pn-*`, `--gw-*`, `--pet-*`) `0건`, 전 CSS 파일 중괄호 균형 검사, `scene/design-system.css`의 `non-scaling-stroke` 금지, 레거시 CSS 원시 hex 상한선(`1552` 래칫 잠금)을 매 실행 시 자동 강제한다.
+3. **Zero-Lock 자동 잠금**: 미등록 인라인 UI `<svg>` `0건`, 비표준 `role="tablist"` `0건`, 폐지된 도메인 그림자 토큰 별칭(`--pn-*`, `--gw-*`, `--pet-*`) `0건`, `tokens.css` 내 퇴역 `original`/`rpg` 블록 `0건`, 전 CSS 파일 중괄호 균형 검사, `scene/design-system.css`의 `non-scaling-stroke` 금지, 레거시 CSS 원시 hex 상한선(`1521` 래칫 잠금)을 매 실행 시 자동 강제한다.

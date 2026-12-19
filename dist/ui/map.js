@@ -488,7 +488,7 @@ export function renderMap({ places, current, visited, selected, target = null, v
   });
   const searchBox = '<div class="floor-map__search-field"' + (searchExpanded ? '' : ' hidden') + '>' +
     '<span class="floor-map__search-glyph" aria-hidden="true">' + icon('search') + '</span>' +
-    '<input type="search" class="floor-map__search" data-map-search placeholder="층수·지점 검색" value="' + escape(search) + '" aria-label="층수 또는 지점명 검색">' +
+    '<input type="search" class="ds-input ds-input--sm floor-map__search" data-map-search placeholder="층수·지점 검색" value="' + escape(search) + '" aria-label="층수 또는 지점명 검색">' +
     searchClose + '</div>';
   const navBar = showQuickNav
     ? '<div class="floor-map__nav"' + (searchExpanded ? ' data-search-open="1"' : '') + ' role="search" aria-label="지도 빠른 탐색">' +

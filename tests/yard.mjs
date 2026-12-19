@@ -324,7 +324,7 @@ test('the garden follows the two-column layout: map, plot tiles and log on the l
   state.place='tower5';
   state.tower.activeFloor=5;
   const blocked=backyardWindowView(state,{tab:'garden',plot:0});
-  assert.ok(blocked.indexOf('class="yard-notice" data-kind="blocked"')<blocked.indexOf('class="yard-pet-left"'));
+  assert.ok(blocked.indexOf('class="ds-alert yard-notice" data-tone="accent" data-kind="blocked"') < blocked.indexOf('class="yard-pet-left"'));
   // 창을 다시 그릴 때 텃밭 장면은 그대로 두고 바뀐 곳만 갈아 끼운다.
   const app=readFileSync(new URL('../dist/game-app.js',import.meta.url),'utf8');
   assert.match(app,/patchPetRoomSurface\(surface, body\) \|\| patchYardSurface\(surface, body\)/u);

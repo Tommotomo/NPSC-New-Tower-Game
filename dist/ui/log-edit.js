@@ -72,7 +72,7 @@ export function logEditForm(entry, {label = '', surface = 'scene', busy = false,
       <span class="log-edit-kicker">${h(kicker)}</span>
       <span class="log-edit-hint">Ctrl+Enter 저장 · Esc 취소</span>
     </div>
-    <textarea class="log-edit-input" name="text" rows="${rows}" maxlength="${LOG_EDIT_MAX_LENGTH}"${deletable ? '' : ' required'} aria-label="수정할 내용"${busy ? ' disabled' : ''}>${h(text)}</textarea>
+    <textarea class="ds-textarea log-edit-input" name="text" rows="${rows}" maxlength="${LOG_EDIT_MAX_LENGTH}"${deletable ? '' : ' required'} aria-label="수정할 내용"${busy ? ' disabled' : ''}>${h(text)}</textarea>
     <div class="log-edit-foot">
       <span class="log-edit-note">${h(note)}</span>
       <div class="ds-btn-group log-edit-actions" data-layout="hug"${surface === 'scene' && globalThis.document?.documentElement?.dataset?.visualTheme === 'd3' ? ' data-surface="parchment"' : ''}>

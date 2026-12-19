@@ -302,10 +302,10 @@ function heroCard(state,row,options,more,family) {
   const waitingParent=Boolean(family?.breeding?.parents.some(parent=>parent.id===row.id));
   const talents=row.active ? options.filter(option=>optionSpecies(state,option)===row.species && isTalent(actionVerb(option))) : [];
   const menuOpen=more==='menu';
-  const menu=menuOpen ? `<div class="ds-popover yard-pet-menu" role="menu" aria-label="${h(row.name)} 관리">
-        <button type="button" role="menuitem" data-act="cat-more" data-id="rename">이름 바꾸기</button>
-        <button type="button" role="menuitem" data-kind="sub" data-act="cat-more" data-id="rehome">도시로 분양 보내기</button>
-        <button type="button" role="menuitem" data-kind="danger" data-act="cat-more" data-id="release">${row.parents?.length || row.stray ? '놓아주기' : '원래 살던 곳으로 놓아주기'}</button>
+  const menu=menuOpen ? `<div class="ds-menu ds-popover yard-pet-menu" role="menu" aria-label="${h(row.name)} 관리">
+        <button type="button" class="ds-menu__item" role="menuitem" data-act="cat-more" data-id="rename">이름 바꾸기</button>
+        <button type="button" class="ds-menu__item" role="menuitem" data-kind="sub" data-act="cat-more" data-id="rehome">도시로 분양 보내기</button>
+        <button type="button" class="ds-menu__item ds-menu__item--danger" role="menuitem" data-kind="danger" data-act="cat-more" data-id="release">${row.parents?.length || row.stray ? '놓아주기' : '원래 살던 곳으로 놓아주기'}</button>
       </div>` : '';
   const panel=more==='rename' ? `<form class="yard-pet-panel cat-rename" data-cat-rename="${h(row.id)}">
       <div class="yard-pet-panel-row">

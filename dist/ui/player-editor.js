@@ -223,8 +223,8 @@ function directField(player, key, currentLevel) {
   const badge = key === 'name' ? '<small>필수</small>' : '';
   const placeholder = key === 'level' && currentLevel ? '현재 레벨 '+currentLevel : key === 'bio' || key === 'ability' ? '미정' : '';
   const control = field.multiline
-    ? '<textarea name="'+h(key)+'" rows="2" placeholder="'+h(placeholder)+'">'+h(value)+'</textarea>'
-    : '<input type="text" name="'+h(key)+'" maxlength="'+field.maxLength+'" value="'+h(value)+'" placeholder="'+h(placeholder)+'"'+required+'>';
+    ? '<textarea class="ds-textarea" name="'+h(key)+'" rows="2" placeholder="'+h(placeholder)+'">'+h(value)+'</textarea>'
+    : '<input type="text" class="ds-input" name="'+h(key)+'" maxlength="'+field.maxLength+'" value="'+h(value)+'" placeholder="'+h(placeholder)+'"'+required+'>';
   const hint=key==='level' ? '<small>레벨은 1~200입니다. '+(currentLevel ? '숫자로 바꾸면 해당 레벨의 0 XP부터 다시 쌓으며 습득한 직업 기술은 보존됩니다.' : '비우면 레벨 1에서 시작합니다.')+'</small>' : '';
   const label = key === 'job' ? '탑에 오르기 전 생업' : labelFor(field);
   return '<label class="vx-entry-field player-question"><span data-side-type="emphasis">'+h(label)+badge+'</span>'+control+hint+'</label>';
@@ -367,10 +367,10 @@ function homeDetailFields(player, cityId) {
   const dwelling = typeof player.homeDwelling === 'string' ? player.homeDwelling : '';
   const detail = typeof player.homeDetail === 'string' ? player.homeDetail : '';
   return '<label class="vx-entry-field player-question"><span data-side-type="emphasis">거처 이름 · 형태</span>'+
-    '<input type="text" name="homeDwelling" maxlength="'+HOME_DWELLING_MAX+'" value="'+h(dwelling)+
+    '<input type="text" class="ds-input" name="homeDwelling" maxlength="'+HOME_DWELLING_MAX+'" value="'+h(dwelling)+
     '" placeholder="'+h(homeDwellingPlaceholder(cityId))+'" data-home-dwelling-input></label>'+
     '<label class="vx-entry-field player-question"><span data-side-type="emphasis">거처 설정</span>'+
-    '<textarea name="homeDetail" rows="3" placeholder="구조·층수·분위기·주변 풍경·동거인 등 롤플레이에 반영할 거처 설정을 적어 줘.">'+h(detail)+'</textarea></label>';
+    '<textarea class="ds-textarea" name="homeDetail" rows="3" placeholder="구조·층수·분위기·주변 풍경·동거인 등 롤플레이에 반영할 거처 설정을 적어 줘.">'+h(detail)+'</textarea></label>';
 }
 
 function homeEditField(player) {

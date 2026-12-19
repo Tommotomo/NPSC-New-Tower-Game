@@ -22,10 +22,10 @@ function bondRow(bond,rows,playerName) {
       <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-act="remove-prior-bond" aria-label="${h(bond.person || '')} 인연 삭제">삭제</button>
     </div>
     <div class="prior-bond-values">
-      <label class="player-question"><span>기존 관계</span><input data-bond-relation list="prior-bond-types" maxlength="30" required placeholder="소꿉친구" value="${h(bond.relation || '')}"></label>
-      <label class="player-question"><span>시작 신뢰 (0~100)</span><input data-bond-trust type="number" inputmode="numeric" min="0" max="100" step="1" placeholder="기본값" value="${h(bond.trust ?? '')}"></label>
+      <label class="player-question"><span>기존 관계</span><input class="ds-input ds-input--sm" data-bond-relation list="prior-bond-types" maxlength="30" required placeholder="소꿉친구" value="${h(bond.relation || '')}"></label>
+      <label class="player-question"><span>시작 신뢰 (0~100)</span><input class="ds-input ds-input--sm" data-bond-trust type="number" inputmode="numeric" min="0" max="100" step="1" placeholder="기본값" value="${h(bond.trust ?? '')}"></label>
     </div>
-    <label class="player-question"><span>함께한 사연</span><textarea data-bond-story rows="3" maxlength="${BOND_STORY_LIMIT}" placeholder="둘만 아는 추억이나 약속을 적어 줘.">${h(bond.story || '')}</textarea></label>
+    <label class="player-question"><span>함께한 사연</span><textarea class="ds-textarea" data-bond-story rows="3" maxlength="${BOND_STORY_LIMIT}" placeholder="둘만 아는 추억이나 약속을 적어 줘.">${h(bond.story || '')}</textarea></label>
   </fieldset>`;
 }
 

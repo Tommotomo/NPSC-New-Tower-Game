@@ -664,11 +664,11 @@ function animalCard(state,view,a,mounts,more=null) {
   const other=houses[a.house===2 ? 0 : 1];
   const otherLabel=a.house===2 ? '첫째 채' : '둘째 채';
   const menuOpen=more==='menu';
-  const menu=menuOpen ? `<div class="ds-popover yard-pet-menu" role="menu" aria-label="${h(a.name)} 관리">
-      <button type="button" role="menuitem" data-act="ranch-more" data-id="rename">이름 바꾸기</button>
-      <button type="button" role="menuitem" data-kind="sub" data-act="ranch-more" data-id="breed">짝짓기 · 축산</button>
-      ${hasSecondHouse ? `<button type="button" role="menuitem" data-act="ranch-more" data-id="move">${otherLabel}로 옮기기</button>` : ''}
-      <button type="button" role="menuitem" data-kind="danger" data-act="ranch-more" data-id="sell">가축 시장에 출하</button>
+  const menu=menuOpen ? `<div class="ds-menu ds-popover yard-pet-menu" role="menu" aria-label="${h(a.name)} 관리">
+      <button type="button" class="ds-menu__item" role="menuitem" data-act="ranch-more" data-id="rename">이름 바꾸기</button>
+      <button type="button" class="ds-menu__item" role="menuitem" data-kind="sub" data-act="ranch-more" data-id="breed">짝짓기 · 축산</button>
+      ${hasSecondHouse ? `<button type="button" class="ds-menu__item" role="menuitem" data-act="ranch-more" data-id="move">${otherLabel}로 옮기기</button>` : ''}
+      <button type="button" class="ds-menu__item ds-menu__item--danger" role="menuitem" data-kind="danger" data-act="ranch-more" data-id="sell">가축 시장에 출하</button>
     </div>` : '';
   const panel=more==='rename' ? `<form class="yard-pet-panel ranch-rename-panel" data-ranch-rename="${h(a.uid)}">
       <div class="yard-pet-panel-row">
@@ -959,7 +959,7 @@ const RANCH_SUBS = ['crew','process','ship','codex'];
 export function ranchView(state,{sub='crew',codexSpecies='chicken',pickedPets=[],facility='coop',selected=null,more=null}={}) {
   const view=ranchViewData(state);
   if (!view.open) {
-    return `<div class="yard-room"><div class="yard-pane"><p class="yard-notice" data-kind="blocked">목장은 ${RANCH_OPEN_FLOOR}층을 공략하면 열립니다.</p></div></div>`;
+    return `<div class="yard-room"><div class="yard-pane"><p class="ds-alert yard-notice" data-tone="accent" data-kind="blocked" role="status">목장은 ${RANCH_OPEN_FLOOR}층을 공략하면 열립니다.</p></div></div>`;
   }
   const blocked=Boolean(view.blocked);
   const readyHarvest=view.animals.filter(a=>a.produceReady).length;
@@ -1008,7 +1008,7 @@ export function ranchView(state,{sub='crew',codexSpecies='chicken',pickedPets=[]
       <span class="yard-status-muted">${renderMoney(coins, {all: true, balance: true})}</span>
     </div>
     <div class="yard-pane is-pet-layout is-ranch-layout">
-      ${view.blocked ? `<p class="yard-notice" data-kind="blocked">${h(view.blocked)}</p>` : ''}
+      ${view.blocked ? `<p class="ds-alert yard-notice" data-tone="accent" data-kind="blocked" role="status">${h(view.blocked)}</p>` : ''}
       <div class="yard-pet-left">
         ${pastureScene(state,view,facilityKey,list,pick?.uid)}
         ${herdSection(state,view,facilityKey,pick?.uid,list,mounts)}

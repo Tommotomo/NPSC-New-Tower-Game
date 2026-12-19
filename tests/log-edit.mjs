@@ -464,7 +464,7 @@ test('sceneView, journalView, and logEditForm show delete button only for deleta
     const sceneEditingCompanion = sceneView({state, companion: '남라온', editingLogId: target.id});
     assert.match(sceneEditingCompanion, new RegExp(`data-act="delete-log"[^>]*data-id="${target.id}"[^>]*data-surface="scene"`));
     assert.match(sceneEditingCompanion, /이 대사 삭제/);
-    assert.doesNotMatch(sceneEditingCompanion, /<textarea class="log-edit-input"[^>]*\brequired\b/);
+    assert.doesNotMatch(sceneEditingCompanion, /<textarea class="ds-textarea log-edit-input"[^>]*\brequired\b/);
   }
 
   const journalEditingCompanion = journalView({state, places: PLACES, search: {editingLogId: companionEntry.id}});
@@ -474,7 +474,7 @@ test('sceneView, journalView, and logEditForm show delete button only for deleta
   for (const target of [gmEntry, playerEntry]) {
     const html = sceneView({state, companion: '남라온', editingLogId: target.id});
     assert.doesNotMatch(html, /data-act="delete-log"/);
-    assert.match(html, /<textarea class="log-edit-input"[^>]*\brequired\b/);
+    assert.match(html, /<textarea class="ds-textarea log-edit-input"[^>]*\brequired\b/);
   }
 
   // Disabled delete button when busy

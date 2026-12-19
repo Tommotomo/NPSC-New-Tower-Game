@@ -209,7 +209,7 @@ function craftHero(state,model,row,sel,block) {
       const source=ingredientSource(model,ing.ids);
       if (source) missingSources.push([ing.label,source]);
     }
-    return `<span class="kx-need" data-ok="${ok}"><span>${ok ? '✓' : '✕'} ${h(ing.label)} ${ing.owned}/${need}</span></span>`;
+    return `<span class="kx-need" data-ok="${ok}"><span>${dsIcon(ok ? 'check' : 'x', {size: 'xs'})} ${h(ing.label)} ${ing.owned}/${need}</span></span>`;
   }).join('');
   const desc=manaRecoveryDescription(state,row.item.description || '');
   const canUp=qty<maxQty && recipe.maxCraftable>1;
@@ -251,7 +251,7 @@ function craftHero(state,model,row,sel,block) {
 function researchHero(state,row,block) {
   const source=row.source,project=source.project;
   const reason=!source.done && !source.active ? (block || source.blocked) : '';
-  const needChips=source.needs.map(need=>`<span class="kx-need" data-ok="${need.ok}"><span>${need.ok ? '✓' : '✕'} ${h(need.name)} (${need.ok ? '보유' : '필요'})</span></span>`).join('');
+  const needChips=source.needs.map(need=>`<span class="kx-need" data-ok="${need.ok}"><span>${dsIcon(need.ok ? 'check' : 'x', {size: 'xs'})} ${h(need.name)} (${need.ok ? '보유' : '필요'})</span></span>`).join('');
   const desc=manaRecoveryDescription(state,row.item.description || '');
   const action=source.done
     ? projectCraftButton(project)
@@ -316,7 +316,7 @@ function enhanceHero(state,model,row,sel,block) {
     </div>
     <div class="kx-hero-needs lab-enhance-bar">
       <span class="lab-ore-seg" role="group" aria-label="강화 광석">${oreButtons}</span>
-      <span class="kx-need" data-ok="${option.materialOwned>0}"><span>${option.materialOwned>0 ? '✓' : '✕'} ${h(option.materialName)} ${option.materialOwned}/1</span></span>
+      <span class="kx-need" data-ok="${option.materialOwned>0}"><span>${dsIcon(option.materialOwned>0 ? 'check' : 'x', {size: 'xs'})} ${h(option.materialName)} ${option.materialOwned}/1</span></span>
     </div>
     <div class="kx-hero-acts">
       <span class="lab-hero-cost"><em>공임</em> ${option.coinDiscount ? `<del class="lab-orig-cost">${renderMoney(option.baseCoins)}</del> ` : ''}${renderMoney(option.coins)}</span>
@@ -529,7 +529,7 @@ export function laboratoryView(state,ui={},scene='') {
       <span class="yard-status-muted lab-status-money">${renderMoney(model.coins)}</span>
     </div>
     <div class="yard-pane is-pet-layout is-lab-layout">
-      ${block ? `<p class="yard-notice" data-kind="blocked">${h(block)}</p>` : ''}
+      ${block ? `<p class="ds-alert yard-notice" data-tone="accent" data-kind="blocked" role="status">${h(block)}</p>` : ''}
       <div class="yard-pet-left">
         ${scene}
         ${benchStrip(state,sel,benches,researchBlock)}

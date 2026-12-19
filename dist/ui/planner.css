@@ -59,7 +59,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .ev-mine { 
 
 /* ---- 오늘 쪽지 ---- */
 #game .pn-panel {
-  position:fixed; z-index:55; width:372px; max-width:calc(100vw - 16px); max-height:calc(100dvh - 16px); box-sizing:border-box;
+  position:fixed; z-index:var(--ds-z-popover); width:372px; max-width:calc(100vw - 16px); max-height:calc(100dvh - 16px); box-sizing:border-box;
   padding:12px 14px; display:flex; flex-direction:column; gap:10px; overflow:auto;
   background:color-mix(in srgb, var(--ds-bg-canvas) 97%, transparent); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
   border:1px solid var(--ds-border-strong); border-radius:0; box-shadow:0 14px 32px rgba(0,0,0,.45);

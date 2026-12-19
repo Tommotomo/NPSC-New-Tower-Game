@@ -30,7 +30,7 @@ function toastContainer() {
   let host = modal.querySelector(':scope > .dossier-toast-container');
   if (!host) {
     host = document.createElement('div');
-    host.className = 'dossier-toast-container is-in-dialog';
+    host.className = 'ds-toast-stack dossier-toast-container is-in-dialog';
     host.setAttribute('aria-live', 'polite');
     modal.prepend(host);
   }
@@ -85,7 +85,7 @@ export function showToast(badge, text, options = {}) {
   const actionable = Boolean(actionLabel && typeof onAction === 'function');
   const openable = Boolean(recorded);
   const item = document.createElement('div');
-  item.className = 'dossier-toast' + (actionable ? ' is-actionable' : '') + (openable ? ' is-openable' : '');
+  item.className = 'ds-toast dossier-toast' + (actionable ? ' is-actionable' : '') + (openable ? ' is-openable' : '');
   item.dataset.tone = tone === 'error' || tone === 'notice' ? tone : 'info';
   item.dataset.category = resolvedCategory;
   if (actionable || sticky) item.dataset.stickyAction = 'true';

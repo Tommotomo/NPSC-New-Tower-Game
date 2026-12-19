@@ -1,6 +1,6 @@
 // 종루 소식 · 통합 팝업 ② 「소식」 탭 (시각 몰입형 종루 첩보지 + RP 진입 보강).
 // 이 파일은 그리기만 한다. 수락 · 착수 · 결말 · 설정은 현장 행동(field-action), 현장 끼어들기 · 화제 꺼내기는 장면 행동(news-rp)이다.
-import {escapeHTML as h, icon} from './shared.js';
+import {dsIcon, escapeHTML as h, icon} from './shared.js';
 import {EVIDENCE_KINDS, EVIDENCE_LABEL, RUMORS_TO_FORESEE, worldEventBells, worldEventsView} from '../game/world-events.js';
 import {placeThumbFor, waxSealForTemper, worldEventCompanionNote, worldEventRpHook} from '../game/world-event-rp.js';
 import {weeklyScheduleModel} from '../game/weekly-schedule.js';
@@ -78,7 +78,7 @@ function rpStoryBlock(state, card, {showCompanion = true} = {}) {
   const sidesHTML = hook.sides?.length >= 2
     ? '<div class="news-scales" role="group" aria-label="맞선 두 입장">' +
         '<div class="news-side is-left"><strong>' + h(hook.sides[0].label) + '</strong>' + (hook.sides[0].detail ? '<small>' + h(hook.sides[0].detail) + '</small>' : '') + '</div>' +
-        '<span class="news-scales-mid" aria-hidden="true">⚖</span>' +
+        '<span class="news-scales-mid" aria-hidden="true">' + dsIcon('scale', {size: 'xs'}) + '</span>' +
         '<div class="news-side is-right"><strong>' + h(hook.sides[1].label) + '</strong>' + (hook.sides[1].detail ? '<small>' + h(hook.sides[1].detail) + '</small>' : '') + '</div>' +
       '</div>'
     : '';

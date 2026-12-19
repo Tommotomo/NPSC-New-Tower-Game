@@ -87,7 +87,7 @@ function diary(v,ui) {
     <div class="letter-lines">${body}<span class="diary-art" aria-hidden="true">${decoration?`<img data-diary-art src="${h(decoration)}" alt="">`:''}</span></div>
     <div class="enclosed"><img src="./assets/d3/diary-${gifts(giftLabel)}.png" alt=""><span>동봉한 선물 <b>${h(giftLabel)}</b></span>${giftStatus}</div>
     <div class="reply"><label${edit?' for="room-reply"':''}>${icon('quill',19)} 나의 답장${canReply?`<small>${current?'내일':'오늘'} ${v.diarySchedule.time} 전까지</small>`:''}</label>
-      ${edit?`<textarea id="room-reply" class="diary-reply" maxlength="${ANNEX_REPLY_MAX_LEN}" rows="3" data-diary-draft${attrs} placeholder="${h(address)}에게 답장을 남겨 보세요." spellcheck="false"${off(blocked)}>${h(draft)}</textarea>`:`<p class="hand mine" tabindex="0">${h(reply || '남긴 답장이 없어.')}</p>`}</div>
+      ${edit?`<textarea id="room-reply" class="ds-textarea diary-reply" maxlength="${ANNEX_REPLY_MAX_LEN}" rows="3" data-diary-draft${attrs} placeholder="${h(address)}에게 답장을 남겨 보세요." spellcheck="false"${off(blocked)}>${h(draft)}</textarea>`:`<p class="hand mine" tabindex="0">${h(reply || '남긴 답장이 없어.')}</p>`}</div>
     <div class="entry-bottom"><div class="paging">${btn('entry',chevron(-1),v.diary[index+1]?.day??'','',' aria-label="이전 일기"'+off(!v.diary[index+1]?'첫 일기':''))}<span>${v.diary.length-index} / ${v.diary.length}</span>${btn('entry',chevron(1),v.diary[index-1]?.day??'','',' aria-label="다음 일기"'+off(index===0?'마지막 일기':''))}</div>
     ${!canReply ? btn('entry',v.note?'오늘로 돌아가기':'첫 화면으로',v.diarySchedule.day,'ink') : edit ? `<small data-reply-count>${draft.length} / ${ANNEX_REPLY_MAX_LEN}</small>${btn('reply','답장 남기기 '+icon('arrow',17),'','ink',attrs+off(blocked))}` : btn('edit','다시 쓰기','','ink',attrs+off(blocked))}</div>
   </article>`;

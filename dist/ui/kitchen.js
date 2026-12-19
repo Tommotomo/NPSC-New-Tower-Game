@@ -173,7 +173,7 @@ function cookHero(state,row,qty,freeStove,block,local) {
     const buyBtn=canBuy
       ? `<button type="button" class="kx-need-buy" data-act="kitchen-buy" data-id="${h(n.buyItem.id)}" data-count="${n.deficit}"${coins<cost ? ' disabled title="동화가 모자라."' : ''}>+${n.deficit} 사기 (${h(formatCompactMoney(cost))})</button>`
       : '';
-    return `<span class="kx-need" data-ok="${n.ok}"><span>${n.ok ? '✓' : '✕'} ${h(n.label)} ${n.owned}/${n.qty}</span>${buyBtn}</span>`;
+    return `<span class="kx-need" data-ok="${n.ok}"><span>${dsIcon(n.ok ? 'check' : 'x', {size: 'xs'})} ${h(n.label)} ${n.owned}/${n.qty}</span>${buyBtn}</span>`;
   }).join('');
   const cookLock=block || (freeStove<0 ? '빈 화덕이 없어. 다 된 요리를 먼저 꺼내 줘.' : row.ok ? '' : '재료가 모자라.');
   const cookLabel=freeStove>=0 ? '화덕 '+(freeStove+1)+'에 올리기 · '+span(dish.minutes) : '빈 화덕 없음';
@@ -344,7 +344,7 @@ function pantryBody(state,local,block) {
 
 export function kitchenView(state,{sub='cook',kind='all',filter='known',pick=null,qty=1,tablePick=null,continent=CONT_ALL}={}) {
   if (!kitchenOpen(state)) {
-    return `<div class="yard-room"><p class="yard-notice">녹종의 숲(1~10층)을 공략하면 주방이 열린다. 텃밭 · 목장 재료로 요리해 먹거나 선물한다.</p></div>`;
+    return `<div class="yard-room"><p class="ds-alert yard-notice" data-tone="info" role="status">녹종의 숲(1~10층)을 공략하면 주방이 열린다. 텃밭 · 목장 재료로 요리해 먹거나 선물한다.</p></div>`;
   }
   const block=kitchenBlock(state);
   const stoves=kitchenStoves(state);
@@ -414,7 +414,7 @@ export function kitchenView(state,{sub='cook',kind='all',filter='known',pick=nul
   return `<div class="yard-room yard-kitchen kx-root">
     <div class="yard-status">${chip('요리 수첩 '+knownAll.length+' / '+all.length)}${chip('요리책 '+kitchenBooks(state).length)}${chip('화덕 '+used+' / '+stoves.length)}${mealChip}<span class="yard-status-gap"></span><span class="yard-status-muted">${local ? h(local.name)+' · ' : ''}${renderMoney(state.field?.coins ?? 0,{all:true})}</span></div>
     <div class="yard-pane is-pet-layout is-kitchen-layout">
-      ${block ? `<p class="yard-notice" data-kind="blocked">${h(block)}</p>` : ''}
+      ${block ? `<p class="ds-alert yard-notice" data-tone="accent" data-kind="blocked" role="status">${h(block)}</p>` : ''}
       <div class="yard-pet-left">
         ${sceneView(stoves,table,local,subId)}
         ${stoveStrip(state,stoves,block)}

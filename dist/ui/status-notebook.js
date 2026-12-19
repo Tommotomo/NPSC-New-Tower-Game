@@ -506,12 +506,12 @@ function questSheet(state, model) {
   const done = mission.status === 'completed';
   const kindLabel = mission.status === 'opening' ? '등반 경로' : '조사 목표';
   const kindTone = mission.status === 'opening' ? 'route' : 'goal';
-  const statusTag = done ? themeLabel('CLEAR ✓','완료 ✓') : themeLabel('ACTIVE','진행 중');
+  const statusTag = done ? themeLabel('CLEAR','완료') : themeLabel('ACTIVE','진행 중');
 
   const primaryCard = done
     ? `<details class="sb-quest-done" data-notebook-detail="quest-primary">
         <summary class="sb-quest-done-row">
-          <span class="sb-quest-done-check dossier-mono" aria-hidden="true">✓</span>
+          <span class="sb-quest-done-check dossier-mono" aria-hidden="true">${dsIcon('check', {size: 'xs'})}</span>
           <strong class="sb-quest-done-title">${h(mission.name)}</strong>
           <span class="sb-quest-done-tag dossier-mono">완료</span>
           <span class="sb-quest-done-chev" aria-hidden="true">›</span>
@@ -606,7 +606,7 @@ function questSheet(state, model) {
         : live?.boardKind === 'arrival' ? 'field' : live?.dynamic ? 'rp' : 'field';
          return `<details class="sb-quest-done" data-notebook-detail="quest-${h(quest.id)}">
            <summary class="sb-quest-done-row">
-             <span class="sb-quest-done-check dossier-mono" aria-hidden="true">✓</span>
+             <span class="sb-quest-done-check dossier-mono" aria-hidden="true">${dsIcon('check', {size: 'xs'})}</span>
              <strong class="sb-quest-done-title">${h(quest.name)}</strong>
              <span class="sb-quest-done-tag dossier-mono">완료</span>
              <span class="sb-quest-done-chev" aria-hidden="true">›</span>
