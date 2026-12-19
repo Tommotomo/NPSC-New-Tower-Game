@@ -576,6 +576,9 @@ test('v2.4 contrast matrix: 7 accents x dark/parchment keep AA text and 3:1 stat
       need(`${tag} accent-ink / accent-soft`, t('--ds-accent-ink'), over(t('--ds-accent-soft'), bg), 4.5);
       need(`${tag} accent-default (focus ring) / surface`, t('--ds-accent-default'), bg, 3);
       need(`${tag} accent-solid (state fill) / surface`, t('--ds-accent-solid'), bg, 3);
+      // v2.4 묶음 6: 입력·칩·스테퍼·range 트랙 경계(비텍스트 1.4.11)
+      need(`${tag} border-control / surface`, t('--ds-border-control'), bg, 3);
+      need(`${tag} border-control / deep (input well)`, t('--ds-border-control'), t('--ds-bg-deep'), 3);
       for (const ink of ['primary', 'secondary', 'muted']) need(`${tag} ink-${ink}`, t(`--ds-ink-${ink}`), bg, 4.5);
       for (const tone of ['success', 'warning', 'danger', 'info']) {
         need(`${tag} status-${tone} / own tint`, t(`--ds-status-${tone}`), over(t(`--ds-status-${tone}-soft`), bg), 4.5);
@@ -855,4 +858,60 @@ test('v2.4 screen migration: no plain UI glyphs on core screens, neutral currenc
   assert.doesNotMatch(stripCssComments(readFileSync(join(uiDir, 'tower.css'), 'utf8')), /IBM Plex Mono|SFMono|Consolas/u);
   // 탭 헬퍼는 DS 한 벌로 위임
   assert.match(readFileSync(join(uiDir, 'shared.js'), 'utf8'), /return dsTabsKeydown\(event\);/u);
+});
+
+// v2.4 묶음 6 — 모션·인터렉션 잠금
+test('v2.4 motion & interaction: overlay entry motion, reduced motion, sliding tabs, range fill, control borders, dialog controller', async () => {
+  const comp = stripCssComments(readFileSync(join(dsDir, 'components.css'), 'utf8'));
+  for (const sel of ['dialog.ds-modal[open]', '.ds-dropdown__menu--floating:popover-open', '.ds-toast']) {
+    const esc = sel.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+    assert.match(comp, new RegExp(`@starting-style \\{\\s*${esc} \\{[^}]*opacity: 0;`, 'u'), `${sel} has an entry transition`);
+  }
+  assert.doesNotMatch(comp, /@starting-style \{\s*\.ds-menu\b/u, 're-rendered .ds-menu must not animate on every render');
+  // 동작 줄이기: 새 오버레이·슬라이딩·디스클로저 포함, 벤더/새 의사 요소는 목록에 섞지 않는다(규칙 전체가 버려짐)
+  const reduced = comp.slice(comp.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
+  for (const sel of ['dialog.ds-modal', '.ds-toast', '.ds-dropdown__menu--floating', '[data-ds-tabs-slide][data-ds-seg-anim="true"]::after', '.ds-disclosure::details-content']) assert.ok(reduced.includes(sel), `reduced motion covers ${sel}`);
+  for (const m of comp.matchAll(/([^{}]+)\{[^{}]*\}/gu)) {
+    const parts = m[1].split(/,(?![^(]*\))/u).map(x => x.trim()).filter(Boolean);
+    if (parts.length < 2) continue;
+    const vendor = parts.filter(x => /::(?:-webkit-|-moz-|details-content)/u.test(x));
+    assert.ok(vendor.length === 0 || vendor.length === parts.length && new Set(vendor.map(x => x.match(/::(-webkit-|-moz-|details-content)/u)[1])).size === 1, `vendor pseudo-elements must not share a selector list: ${m[1].trim().slice(0, 80)}`);
+  }
+  // 디스클로저 높이 전환은 지원 브라우저·디스클로저 안에서만
+  assert.match(comp, /@supports selector\(::details-content\) \{\s*\.ds-disclosure \{\s*interpolate-size: allow-keywords;/u);
+  // range 채움
+  assert.match(comp, /\.ds-range \{[^}]*linear-gradient\(to right, var\(--ds-accent-solid\) var\(--ds-range-pct, 0%\), var\(--ds-border-control\)/u);
+  const prim = await import('../dist/ui/ds/primitives.js');
+  assert.equal(prim.dsRangePercent(25, 0, 50), 50);
+  assert.equal(prim.dsRangePercent(5, 10, 20), 0);
+  assert.match(prim.dsRange({value: 30, min: 0, max: 60}), /style="--ds-range-pct: 50%"/u);
+  assert.match(readFileSync(join(dsDir, 'custom-select.js'), 'utf8'), /dsSyncRange\(event\.target\)/u);
+  // 슬라이딩 밑줄(옵트인)
+  assert.match(prim.dsTabs({items: [{id: 'a', label: '가'}], tier: 'primary', slide: true}), /data-ds-tabs-slide/u);
+  assert.doesNotMatch(prim.dsTabs({items: [{id: 'a', label: '가'}], tier: 'segmented', slide: true}), /data-ds-tabs-slide/u);
+  assert.match(readFileSync(join(dsDir, 'custom-select.js'), 'utf8'), /const SEG_SELECTOR = '[^']*\[data-ds-tabs-slide\]'/u);
+  assert.match(comp, /\[data-ds-tabs-slide\]\[data-ds-seg-ready="true"\]::after \{[^}]*transform: translateX\(var\(--ds-seg-x, 0px\)\);/u);
+  // 입력류 경계는 --ds-border-control(비텍스트 3:1, 대비 행렬에서 계산)
+  for (const sel of ['.ds-chip', '.ds-textarea', '.ds-dropdown__trigger', '.ds-stepper', '.ds-segmented']) {
+    const esc = sel.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+    assert.match(comp, new RegExp(`${esc} \\{[^}]*border: 1px solid var\\(--ds-border-control\\);`, 'u'), `${sel} uses the 3:1 control border`);
+  }
+  // 대화상자 제어기
+  assert.equal(typeof prim.dsOpenDialog, 'function');
+  const log = [];
+  const listeners = {};
+  const opener = {isConnected: true, focus: () => log.push('focus-opener')};
+  const dialog = {
+    open: false, returnValue: '',
+    ownerDocument: {activeElement: opener},
+    addEventListener: (type, fn) => { listeners[type] = fn; },
+    removeEventListener: () => {},
+    showModal() { this.open = true; log.push('showModal'); },
+    close(v) { this.open = false; this.returnValue = v ?? ''; listeners.close?.(); },
+    getBoundingClientRect: () => ({left: 0, top: 0, right: 10, bottom: 10}),
+  };
+  const ctl = prim.dsOpenDialog(dialog, {onClose: () => log.push('onClose')});
+  ctl.close('ok');
+  assert.deepEqual(log, ['showModal', 'onClose', 'focus-opener']);
+  assert.match(readFileSync(join(uiDir, 'outer-dungeon.js'), 'utf8'), /dsOpenDialog\(modal, \{opener: button/u);
 });

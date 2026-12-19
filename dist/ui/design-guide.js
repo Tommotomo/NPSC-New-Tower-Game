@@ -7,6 +7,7 @@ import {ACCENT_THEMES} from './visual-theme.js';
 import {applyCustomAccent, DEFAULT_CUSTOM_ACCENT} from './accent-custom.js';
 import {ICON_CATEGORIES, ICON_NAMES, SOLID_ICON_NAMES} from './scene/icons.mjs';
 import {formatCompactMoney, renderMoney} from './money.js';
+import {dsOpenDialog} from './ds/primitives.js';
 import {
   dsAlert,
   dsBadge,
@@ -366,7 +367,7 @@ function renderFoundationSection() {
   const semanticGroups = [
     {
       title: 'Surface & Border Tokens',
-      tokens: ['--ds-bg-canvas', '--ds-bg-surface', '--ds-bg-elevated', '--ds-bg-deep', '--ds-border-subtle', '--ds-border-default', '--ds-border-strong', '--ds-border-accent'],
+      tokens: ['--ds-bg-canvas', '--ds-bg-surface', '--ds-bg-elevated', '--ds-bg-deep', '--ds-border-subtle', '--ds-border-default', '--ds-border-strong', '--ds-border-control', '--ds-border-accent'],
     },
     {
       title: 'Ink & Accent Tokens (7종 포인트 연동)',
@@ -664,6 +665,7 @@ function renderTabsSection() {
             id: 'demo-tabs-l1',
             label: 'L1 기본 탭 예시',
             tier: 'primary',
+            slide: true,
             action: 'demo-tab-l1',
             value: state.primaryTab,
             items: [
@@ -706,6 +708,7 @@ function renderTabsSection() {
               id: 'demo-tabs-l2-scroll',
               label: 'L2 스크롤 패널 탭 예시',
               tier: 'panel',
+              slide: true,
               layout: 'scrollable',
               action: 'demo-tab-l2-scroll',
               value: state.panelScrollTab,
@@ -1568,8 +1571,8 @@ function openLiveModal() {
       })}
     </footer>
   `;
-  if (typeof liveModal.showModal === 'function') liveModal.showModal();
-  else liveModal.setAttribute('open', '');
+  // v2.4: DS 대화상자 제어기 — 닫히면 연 단추로 포커스 복귀, 배경을 누르면 닫힌다.
+  if (!liveModal.open) dsOpenDialog(liveModal, {backdropClose: true});
 }
 
 // =============================================================================

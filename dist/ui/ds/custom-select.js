@@ -1,4 +1,4 @@
-import {dsBindMenus, dsIcon} from './primitives.js';
+import {dsBindMenus, dsIcon, dsSyncRange} from './primitives.js';
 
 const AUTO_WIDTH_SELECTOR = '.ds-control-group, .kx-selects, .yard-home-field, .supply-choice, .display-font-row';
 const AUTO_WIDTH_CLASSES = ['kit-inventory-sort-select', 'kit-sort-select', 'kx-select'];
@@ -458,24 +458,36 @@ export function enhanceAllCustomSelects(root = typeof document !== 'undefined' ?
 }
 
 let rootObserver = null;
+const rangeBound = new WeakSet();
+function syncRanges(scope) {
+  if (!scope?.querySelectorAll) return;
+  if (scope.matches?.('input[type="range"].ds-range')) dsSyncRange(scope);
+  for (const input of scope.querySelectorAll('input[type="range"].ds-range')) dsSyncRange(input);
+}
+
 export function initCustomSelects(root = typeof document !== 'undefined' ? document.body : null) {
   if (!root) return;
   enhanceAllCustomSelects(root);
   initSegmentedControls(root);
   // 전역 DS 런타임: role="menu" 키보드·닫기 계약(primitives.js)도 문서 한 곳에서 묶는다.
   if (root.ownerDocument) dsBindMenus(root.ownerDocument);
+  // range 채움(--ds-range-pct): 처음 그릴 때와 값이 바뀔 때마다 맞춘다(v2.4).
+  syncRanges(root);
+  if (root.ownerDocument && !rangeBound.has(root.ownerDocument)) {
+    rangeBound.add(root.ownerDocument);
+    root.ownerDocument.addEventListener('input', event => {
+      if (event.target?.matches?.('input[type="range"].ds-range')) dsSyncRange(event.target);
+    }, true);
+  }
   if (rootObserver || typeof MutationObserver === 'undefined') return;
   rootObserver = new MutationObserver(mutations => {
     let dirty = false;
     for (const m of mutations) {
       for (const node of m.addedNodes) {
         if (node.nodeType !== 1) continue;
-        if (node.tagName === 'SELECT' || node.querySelector?.('select:not([data-ds-custom-select])')) {
-          dirty = true;
-          break;
-        }
+        syncRanges(node);
+        if (!dirty && (node.tagName === 'SELECT' || node.querySelector?.('select:not([data-ds-custom-select])'))) dirty = true;
       }
-      if (dirty) break;
     }
     if (dirty) enhanceAllCustomSelects(root);
   });
@@ -486,7 +498,8 @@ export function initCustomSelects(root = typeof document !== 'undefined' ? docum
 // Universal Sliding Indicator for Segmented Controls (.ds-tabs--segmented, .ds-segmented)
 // Works smoothly on in-place state toggles AND across innerHTML re-renders (FLIP).
 // =============================================================================
-const SEG_SELECTOR = '.ds-tabs--segmented, .ds-segmented';
+// v2.4: L1/L2 탭의 옵트인 슬라이딩 밑줄([data-ds-tabs-slide])도 같은 엔진으로 잰다.
+const SEG_SELECTOR = '.ds-tabs--segmented, .ds-segmented, [data-ds-tabs-slide]';
 const segObserved = new WeakSet();
 const segLastBox = new WeakMap();
 const segRecent = new Map();

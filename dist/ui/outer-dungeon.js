@@ -2,6 +2,7 @@
 // 시안: 디자인 캔버스 「바깥 마을 던전」 줄(OD-Gate · OD-Inside · OD-End). 그림은 방 데이터(공기/잠김 · 주머니 수 · 이어진 방)로 그린다.
 // 규칙과 수치는 game/outer-dungeons.js의 화면 모델이 정한다. 여기서는 그리기만 한다.
 import {dsBadge, dsButton, dsIcon, dsSigil, escapeHTML as h, icon, renderButton} from './shared.js';
+import {dsOpenDialog} from './ds/primitives.js';
 import {insideOuterDungeon, outerDungeonGateView, outerDungeonView} from '../game/outer-dungeons.js';
 import {outerCombatSite} from '../game/outer-dungeon-state.js';
 import {cityActions} from '../game/city-exploration.js';
@@ -154,13 +155,9 @@ export function chooseOuterDungeonEntry(button, state) {
     modal.addEventListener('keydown', event => {
       if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
     });
-    modal.addEventListener('close', () => {
-      modal.remove();
-      if (!chosen && button.isConnected) button.focus({preventScroll:true});
-      resolve(chosen);
-    }, {once:true});
     doc.body.append(modal);
-    modal.showModal();
+    // v2.4: DS 대화상자 제어기 — 고르지 않고 닫으면 연 단추로 포커스가 돌아간다.
+    dsOpenDialog(modal, {opener: button, restoreFocus: () => !chosen, onClose: () => { modal.remove(); resolve(chosen); }});
   });
 }
 

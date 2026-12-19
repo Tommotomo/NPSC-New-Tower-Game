@@ -181,6 +181,7 @@ export function dsTabs({
   action = '',
   className = '',
   attrs = '',
+  slide = false,
 } = {}) {
   const safeTier = TAB_TIERS.has(tier) ? tier : 'panel';
   let resolvedLayout = layout;
@@ -219,7 +220,9 @@ export function dsTabs({
     return `<button ${tabAttrs}>${glyph ? dsIcon(glyph, {size: 'sm'}) : ''}<span class="ds-tab__label">${h(text)}</span>${badgeHTML}</button>`;
   }).join('');
 
-  return `<div class="${h(cls)}" role="tablist" aria-label="${h(label)}" data-layout="${h(resolvedLayout)}"${attrs ? ' ' + attrs : ''}>${tabsHTML}</div>`;
+  // v2.4: L1/L2 슬라이딩 밑줄은 선택(옵트인). 세그먼트와 같은 엔진(custom-select.js)이 --ds-seg-x/w를 잰다.
+  const slideAttr = slide && safeTier !== 'segmented' ? ' data-ds-tabs-slide' : '';
+  return `<div class="${h(cls)}" role="tablist" aria-label="${h(label)}" data-layout="${h(resolvedLayout)}"${slideAttr}${attrs ? ' ' + attrs : ''}>${tabsHTML}</div>`;
 }
 
 export function dsSetActiveTab(list, key, {focus = false} = {}) {
@@ -1105,6 +1108,18 @@ export function dsToast({
     '</div>';
 }
 
+// v2.4: range 채움 비율(0–100). dsRange()의 첫 그림과 custom-select.js의 input 동기화가 같은 식을 쓴다.
+export function dsRangePercent(value, min = 0, max = 100) {
+  const lo = Number(min), hi = Number(max), v = Number(value);
+  if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo || !Number.isFinite(v)) return 0;
+  return Math.round(Math.max(0, Math.min(1, (v - lo) / (hi - lo))) * 1000) / 10;
+}
+
+export function dsSyncRange(input) {
+  if (!input?.style) return;
+  input.style.setProperty('--ds-range-pct', dsRangePercent(input.value, input.min || 0, input.max || 100) + '%');
+}
+
 export function dsRange({
   id = '',
   name = '',
@@ -1122,6 +1137,7 @@ export function dsRange({
   const attrList = [
     'type="range"',
     `class="${h(cls)}"`,
+    `style="--ds-range-pct: ${dsRangePercent(value, min, max)}%"`,
     id ? `id="${h(id)}"` : '',
     name ? `name="${h(name)}"` : '',
     `min="${h(min)}"`,
@@ -1303,6 +1319,35 @@ export function dsBindMenus(root = globalThis.document) {
     trigger.click();
     focusOpened(triggerKey(trigger));
   });
+}
+
+// -----------------------------------------------------------------------------
+// Dialog controller (v2.4) — 모달 <dialog>를 여는 한 가지 방법.
+// showModal + 닫히면 연 단추로 포커스 복귀(restoreFocus가 함수면 그 결과로 결정) + 선택적 바깥(배경) 클릭 닫기.
+// Esc는 브라우저 기본 cancel → close를 그대로 쓴다. 돌려주는 close(value)로 닫는다.
+// -----------------------------------------------------------------------------
+export function dsOpenDialog(dialog, {opener = null, restoreFocus = true, backdropClose = false, onClose = null} = {}) {
+  if (!dialog) return {close() {}};
+  const doc = dialog.ownerDocument;
+  const from = opener || doc?.activeElement || null;
+  const onBackdrop = event => {
+    if (event.target !== dialog) return;
+    const r = dialog.getBoundingClientRect();
+    const inside = event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom;
+    if (!inside) dialog.close();
+  };
+  if (backdropClose) dialog.addEventListener('click', onBackdrop);
+  dialog.addEventListener('close', () => {
+    if (backdropClose) dialog.removeEventListener('click', onBackdrop);
+    const back = typeof restoreFocus === 'function' ? restoreFocus(dialog.returnValue) : restoreFocus;
+    onClose?.(dialog.returnValue);
+    if (back && from?.isConnected) from.focus?.({preventScroll: true});
+  }, {once: true});
+  if (!dialog.open) {
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+  }
+  return {close: value => dialog.close(value)};
 }
 
 export function dsKbd(keys = '', {className = ''} = {}) {

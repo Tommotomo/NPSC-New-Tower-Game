@@ -403,6 +403,34 @@
     border-bottom-color: var(--ds-accent-default);
   }
 
+  /* v2.4: L1/L2 옵트인 슬라이딩 밑줄([data-ds-tabs-slide]). 엔진이 준비되면 선택 탭의 밑줄 대신 목록 밑줄 하나가 미끄러진다. */
+  :is(.ds-tabs--primary, .ds-tabs--panel, [data-ds-tabs="panel"])[data-ds-tabs-slide] {
+    position: relative;
+  }
+
+  :is(.ds-tabs--primary, .ds-tabs--panel, [data-ds-tabs="panel"])[data-ds-tabs-slide][data-ds-seg-ready="true"]::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: var(--ds-seg-w, 0px);
+    height: 2px;
+    transform: translateX(var(--ds-seg-x, 0px));
+    background: var(--ds-accent-default);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  :is(.ds-tabs--primary, .ds-tabs--panel, [data-ds-tabs="panel"])[data-ds-tabs-slide][data-ds-seg-anim="true"]::after {
+    transition:
+      transform var(--ds-motion-base) var(--ds-ease-standard),
+      width var(--ds-motion-base) var(--ds-ease-standard);
+  }
+
+  :is(.ds-tabs--primary, .ds-tabs--panel, [data-ds-tabs="panel"])[data-ds-tabs-slide][data-ds-seg-ready="true"] > [role="tab"][aria-selected="true"] {
+    border-bottom-color: transparent;
+  }
+
   /* L3: Segmented Tabs (.ds-tabs--segmented) & Segmented Toggle Group (.ds-segmented) */
   .ds-tabs--segmented,
   .ds-segmented {
@@ -416,7 +444,7 @@
     box-sizing: border-box;
     height: var(--ds-tab-h-segmented);
     min-height: var(--ds-tab-h-segmented);
-    border: 1px solid var(--ds-border-default);
+    border: 1px solid var(--ds-border-control);
     border-radius: var(--ds-control-radius);
     background: transparent;
   }
@@ -993,7 +1021,7 @@
     height: var(--ds-chip-h-md);
     min-height: var(--ds-chip-h-md);
     padding: 0 var(--ds-space-3);
-    border: 1px solid var(--ds-border-default);
+    border: 1px solid var(--ds-border-control);
     border-radius: var(--ds-control-radius);
     background: transparent;
     color: var(--ds-ink-secondary);
@@ -1289,7 +1317,7 @@
     width: 100%;
     min-width: 0;
     box-sizing: border-box;
-    border: 1px solid var(--ds-border-default);
+    border: 1px solid var(--ds-border-control);
     border-radius: var(--ds-control-radius);
     background: var(--ds-bg-deep);
     color: var(--ds-ink-primary);
@@ -1499,7 +1527,7 @@
     padding: 0;
     appearance: none;
     -webkit-appearance: none;
-    border: 1.5px solid var(--ds-border-strong);
+    border: 1.5px solid var(--ds-border-control);
     border-radius: var(--ds-control-radius);
     background: var(--ds-bg-deep);
     cursor: pointer;
@@ -1631,7 +1659,7 @@
 
   .ds-radio-group--cards > .ds-radio {
     padding: var(--ds-space-3);
-    border: 1px solid var(--ds-border-default);
+    border: 1px solid var(--ds-border-control);
     border-radius: var(--ds-control-radius);
     background: transparent;
     transition:
@@ -1663,7 +1691,7 @@
     padding: 0;
     appearance: none;
     -webkit-appearance: none;
-    border: 1.5px solid var(--ds-border-strong);
+    border: 1.5px solid var(--ds-border-control);
     border-radius: var(--ds-radius-pill);
     background: var(--ds-bg-deep);
     cursor: pointer;
@@ -1727,7 +1755,7 @@
     width: var(--ds-switch-w-md);
     height: var(--ds-switch-h-md);
     padding: 2px;
-    border: 1px solid var(--ds-border-strong);
+    border: 1px solid var(--ds-border-control);
     border-radius: var(--ds-control-radius);
     background: var(--ds-bg-deep);
     transition:
@@ -1799,7 +1827,7 @@
     height: var(--ds-field-h-md);
     min-height: var(--ds-field-h-md);
     padding: 0 var(--ds-space-3);
-    border: 1px solid var(--ds-border-default);
+    border: 1px solid var(--ds-border-control);
     border-radius: var(--ds-control-radius);
     background: var(--ds-bg-deep);
     color: var(--ds-ink-primary);
@@ -2008,6 +2036,16 @@
   .ds-dropdown__menu--floating:popover-open {
     display: flex;
     flex-direction: column;
+    transition:
+      opacity var(--ds-motion-fast) var(--ds-ease-standard),
+      translate var(--ds-motion-fast) var(--ds-ease-standard);
+  }
+
+  @starting-style {
+    .ds-dropdown__menu--floating:popover-open {
+      opacity: 0;
+      translate: 0 -4px;
+    }
   }
 
   .ds-dropdown__group-label {
@@ -2179,6 +2217,30 @@
 
   dialog.ds-modal::backdrop {
     background: var(--ds-bg-scrim);
+  }
+
+  /* v2.4 오버레이 등장 모션(@starting-style · CSS만). 앱이 다시 그리는 .ds-menu는 넣지 않는다(다시 그릴 때마다 깜빡임). */
+  dialog.ds-modal[open] {
+    transition:
+      opacity var(--ds-motion-base) var(--ds-ease-standard),
+      translate var(--ds-motion-base) var(--ds-ease-standard);
+  }
+
+  @starting-style {
+    dialog.ds-modal[open] {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+
+  dialog.ds-modal[open]::backdrop {
+    transition: opacity var(--ds-motion-base) var(--ds-ease-standard);
+  }
+
+  @starting-style {
+    dialog.ds-modal[open]::backdrop {
+      opacity: 0;
+    }
   }
 
   .ds-modal--sm { --ds-modal-w: var(--ds-modal-w-sm); }
@@ -2477,7 +2539,7 @@
     height: var(--ds-stepper-h, var(--ds-btn-h-md));
     min-height: var(--ds-stepper-h, var(--ds-btn-h-md));
     padding: 2px;
-    border: 1px solid var(--ds-border-default);
+    border: 1px solid var(--ds-border-control);
     border-radius: var(--ds-control-radius);
     background: var(--ds-bg-deep);
     color: var(--ds-ink-primary);
@@ -2682,6 +2744,25 @@
     padding: 0 var(--ds-space-3);
   }
 
+  /* v2.4: 펼침·접힘 높이 전환. ::details-content를 지원하는 브라우저에서만, 디스클로저 안에서만 auto 보간을 허용한다. */
+  @supports selector(::details-content) {
+    .ds-disclosure {
+      interpolate-size: allow-keywords;
+    }
+
+    .ds-disclosure::details-content {
+      block-size: 0;
+      overflow-y: clip;
+      transition:
+        block-size var(--ds-motion-base) var(--ds-ease-standard),
+        content-visibility var(--ds-motion-base) allow-discrete;
+    }
+
+    .ds-disclosure[open]::details-content {
+      block-size: auto;
+    }
+  }
+
   .ds-disclosure__summary {
     display: flex;
     align-items: center;
@@ -2853,6 +2934,16 @@
     line-height: var(--ds-leading-meta);
     pointer-events: auto;
     overflow: hidden;
+    transition:
+      opacity var(--ds-motion-base) var(--ds-ease-standard),
+      translate var(--ds-motion-base) var(--ds-ease-standard);
+  }
+
+  @starting-style {
+    .ds-toast {
+      opacity: 0;
+      translate: 0 -6px;
+    }
   }
 
   .ds-toast[data-tone="info"] { --ds-toast-color: var(--ds-status-info); }
@@ -2900,7 +2991,8 @@
     padding: 0;
     border: 0;
     border-radius: var(--ds-control-radius);
-    background: var(--ds-border-default);
+    /* v2.4: 채워진 구간(포인트) + 남은 구간(경계 3:1). --ds-range-pct는 dsRange()와 custom-select.js가 값에 맞춰 둔다. */
+    background: linear-gradient(to right, var(--ds-accent-solid) var(--ds-range-pct, 0%), var(--ds-border-control) var(--ds-range-pct, 0%));
     outline: none;
     cursor: pointer;
     transition: background-color var(--ds-motion-fast) var(--ds-ease-standard);
@@ -2948,6 +3040,12 @@
   }
 
   .ds-range:hover:not(:disabled)::-webkit-slider-thumb {
+    background: var(--ds-accent-hover);
+    border-color: var(--ds-accent-hover);
+  }
+
+  /* 벤더 의사 요소는 목록에 섞으면 규칙 전체가 버려지므로 따로 둔다. */
+  .ds-range:hover:not(:disabled)::-moz-range-thumb {
     background: var(--ds-accent-hover);
     border-color: var(--ds-accent-hover);
   }
@@ -3202,8 +3300,28 @@
     .ds-disclosure__summary,
     .ds-disclosure__chev,
     .ds-range,
-    .ds-range::-webkit-slider-thumb,
-    .ds-menu__item {
+    .ds-menu__item,
+    .ds-checkbox__box,
+    input[type="checkbox"].ds-checkbox-native,
+    input[type="radio"].ds-radio-native,
+    .ds-switch__track,
+    .ds-switch__thumb,
+    .ds-dropdown__trigger,
+    .ds-dropdown__option,
+    .ds-dropdown__menu--floating,
+    dialog.ds-modal,
+    dialog.ds-modal::backdrop,
+    .ds-toast,
+    :is(.ds-tabs--primary, .ds-tabs--panel, [data-ds-tabs="panel"])[data-ds-tabs-slide][data-ds-seg-anim="true"]::after {
+      transition: none;
+    }
+
+    /* 벤더·새 의사 요소는 목록에 섞으면 규칙 전체가 버려진다 — 하나씩 둔다. */
+    .ds-range::-webkit-slider-thumb {
+      transition: none;
+    }
+
+    .ds-disclosure::details-content {
       transition: none;
     }
 

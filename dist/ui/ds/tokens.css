@@ -208,6 +208,7 @@
     --ds-border-subtle: var(--d3-ls, var(--ds-p-dark-line-subtle));
     --ds-border-default: color-mix(in srgb, var(--d3-ln, var(--ds-p-dark-line-strong)) 72%, var(--d3-ls, var(--ds-p-dark-line-subtle)));
     --ds-border-strong: var(--d3-ln, var(--ds-p-dark-line-strong));
+    --ds-border-control: color-mix(in srgb, var(--ds-ink-muted) 78%, var(--ds-border-strong));
     --ds-border-accent: color-mix(in srgb, var(--ds-accent-default) 65%, transparent);
     --ds-border-parchment-subtle: var(--ds-p-parchment-300);
     --ds-border-parchment: var(--ds-p-parchment-400);
@@ -358,6 +359,7 @@
     --ds-border-subtle: var(--ds-p-parchment-300);
     --ds-border-default: var(--ds-p-parchment-400);
     --ds-border-strong: color-mix(in srgb, var(--ds-p-ink-700) 58%, var(--ds-p-parchment-400));
+    --ds-border-control: color-mix(in srgb, var(--ds-ink-muted) 78%, var(--ds-border-strong));
 
     /* v2.4 D1: 양피지 위 포인트는 AA 보정된 짙은 종이 포인트(--d3-em-pp) 한 색으로 글자·채움·포커스를 모두 맡고,
        채움 위 글자는 밝은 종이색이다. (틴트 위 글자 ≥ 4.6:1 · 채움↔양피지 ≥ 5.6:1 · 채움 위 글자 ≥ 6.3:1) */
@@ -421,6 +423,7 @@
     --ds-border-subtle: var(--d3-ls, var(--ds-p-dark-line-subtle));
     --ds-border-default: color-mix(in srgb, var(--d3-ln, var(--ds-p-dark-line-strong)) 72%, var(--d3-ls, var(--ds-p-dark-line-subtle)));
     --ds-border-strong: var(--d3-ln, var(--ds-p-dark-line-strong));
+    --ds-border-control: color-mix(in srgb, var(--ds-ink-muted) 78%, var(--ds-border-strong));
 
     --ds-accent-default: var(--d3-em, var(--ds-p-accent-ember));
     --ds-accent-solid: var(--ds-accent-solid-fill);

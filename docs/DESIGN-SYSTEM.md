@@ -74,6 +74,7 @@ GDS의 **Primitive → Semantic → Component** 3계층을 따른다.
 | **Border** | `--ds-border-subtle` | `var(--d3-ls)` | `var(--ds-p-parchment-300)` |
 | | `--ds-border-default` | `color-mix(in srgb, var(--d3-ln) 72%, var(--d3-ls))` | `var(--ds-p-parchment-400)` |
 | | `--ds-border-strong` | `var(--d3-ln)` | `color-mix(in srgb, var(--ds-p-ink-700) 58%, var(--ds-p-parchment-400))` |
+| | `--ds-border-control` | `color-mix(in srgb, var(--ds-ink-muted) 78%, var(--ds-border-strong))` | 같은 식(양피지 값으로 다시 계산) — 입력·칩·스테퍼·체크·스위치·range 트랙 경계, 표면·우물 대비 3:1 이상 (v2.4) |
 | | `--ds-border-parchment-strong` | — | `var(--ds-p-parchment-500)` (양피지 위 강한 테두리 전용) |
 | | `--ds-border-accent` | `color-mix(in srgb, var(--ds-accent-default) 65%, transparent)` | `color-mix(in srgb, var(--ds-accent-on-parchment) 68%, transparent)` |
 | **Accent** | `--ds-accent-on-parchment` | — | `var(--d3-em-pp)` — **AA 보정된 짙은 종이 포인트**(맨 종이 ≥ 5.6:1 · 자기 틴트 위 ≥ 4.6:1) |
@@ -368,7 +369,7 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 #### 1. Form Fields & Selection Controls (`.ds-field`, `.ds-input`, `.ds-select`, `.ds-textarea`, `.ds-checkbox`, `.ds-radio`, `.ds-switch`, `.ds-dropdown`)
 - **Anatomy (`.ds-field`)**: `.ds-field` 래퍼 > `.ds-field__label` (`12px`, `600`, 필수 표식 `*`) + 컨트롤(`.ds-input` / `.ds-select` / `.ds-textarea` / `.ds-dropdown`) + `.ds-field__hint` 또는 `.ds-field__error` (`11px`).
 - **높이**: 버튼과 1:1 정렬되도록 `sm: 30px`, `md: 36px`(기본), `lg: 44px` 고정 (`textarea`는 `min-height: 88px`).
-- **States**: `Default` (`--ds-border-default`), `Hover` (`--ds-border-strong`), `Focus-visible` (`--ds-border-accent` + `outline: 2px solid var(--ds-accent-default)`), `Error` (`aria-invalid="true"`, `--ds-status-danger`), `Disabled` (`opacity: 0.48`).
+- **States**: `Default` (`--ds-border-control` — v2.4, 비텍스트 3:1), `Hover` (`--ds-border-strong`), `Focus-visible` (`--ds-border-accent` + `outline: 2px solid var(--ds-accent-default)`), `Error` (`aria-invalid="true"`, `--ds-status-danger`), `Disabled` (`opacity: 0.48`).
 - **Custom Select (`.ds-select` / `dsSelect()`)**: `appearance: none` + 시맨틱 토큰(`--ds-ink-secondary`) 기반 순수 CSS 기하 쉐브론(또는 `.ds-select-wrap` + LAICON `chevron-down`). 다크/양피지 양쪽 `<option>` 배경·글자색 자동 전환.
 - **Custom Accessible Dropdown (`.ds-dropdown` / `dsDropdown()` / `custom-select.js` 전역 자동 전환)**: (v2.4) 원본 `<select>`에 `aria-label`이 없고 `<label for>`만 있으면 트리거는 `aria-labelledby="라벨 값"`으로 필드 이름을 함께 읽힌다. 열린 목록에서 Tab을 누르면 포커스를 트리거로 돌려준 뒤 다음 칸으로 이동한다. 양피지 판정은 `tokens.css`가 선언하는 `color-scheme: light` 하나로 한다(별도 선택자 목록 없음). 사이트 내 모든 `<select>`는 [custom-select.js](file:///D:/NPSC-Tower-Game/NPSC-New-Tower-Game/dist/ui/ds/custom-select.js)에 의해 자동으로 커스텀 `.ds-dropdown` 트리거 + Top-Layer(`popover="manual"`) 리스트박스 메뉴로 렌더링된다(네이티브 OS 팝업 메뉴 사용 안 함). 원본 `<select>`는 숨김 상태로 2-way 동기화되어 폼 제출·`change` 위임과 100% 호환되며, 키보드 `ArrowDown/Up`, `Home/End`, `Escape`, 글자 타이핑 점프 및 양피지 표면 자동 상속을 지원한다.
 - **Custom Checkbox (`.ds-checkbox` / `dsCheckbox()` / `.ds-checkbox-native`)**: `md: 18px` / `sm: 16px` 직각(`0px`) 상자, `Default / Hover / Checked / Indeterminate / Focus-visible / Disabled` 6상태 지원. 체크 시 `--ds-accent-solid` 채움 + `--ds-ink-on-accent` 체크 마크.
@@ -382,6 +383,7 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - **연결 컨트롤 그룹 (`.ds-control-group`)**: `[정렬 셀렉트][오름/내림 버튼]`처럼 맞물린 쌍은 `margin-inline-start: -1px`로 경계선을 `1px` 단일 선으로 정리하고 호버/포커스 요소를 `z-index: 1`로 올린다.
 - **비탭 세그먼트 토글 (`.ds-segmented`)**: `목록 | 격자`, `물건 구매 | 내 물건 되팔기`처럼 `role="group"` + `aria-pressed` 토글에 사용 (`sm: 30px` / `md: 32px`).
 - **슬라이딩 인디케이터 (`.ds-segmented`, `.ds-tabs--segmented` 공통 — `custom-select.js`)**: 선택 칸 뒤의 썸(`::before`)이 `--ds-seg-x/y/w/h`로 움직인다(`--ds-motion-base`, 동작 줄이기 시 즉시). 준비되면 `data-ds-seg-ready="true"`, 움직일 때만 `data-ds-seg-anim="true"`.
+- **L1/L2 슬라이딩 밑줄 (옵트인 · v2.4)**: `dsTabs({slide: true})` → `data-ds-tabs-slide`. 같은 엔진이 선택 탭의 `--ds-seg-x/w`를 재고, 목록의 `::after` 밑줄 하나가 미끄러진다(선택 탭 자체 밑줄은 투명). 가로 스크롤 목록은 `scrollLeft`를 더한다. 동작 줄이기에서는 전환 없음. 세그먼트(L3)에는 붙지 않는다.
   - 제자리 토글은 속성 변화를, `innerHTML` 재렌더는 직전 기하(600ms 안)를 이어받아 미끄러진다. **직전 요소가 아직 화면에 있으면 다른 컨트롤로 보고 이어받지 않는다.** 지문은 `data-ds-seg-key` › `id` › `aria-label` + 각 버튼의 `data-act:data-id`. 같은 화면에 비슷한 컨트롤이 둘 이상이면 `data-ds-seg-key`를 준다.
   - 위치는 CSS 좌표로 잰다: 화면 사각형을 `offsetWidth` 배율로 되돌려 조상의 `transform: scale()`·`zoom`·열림 애니메이션 중에도 어긋나지 않는다(가로 스크롤 목록은 `scrollLeft` 보정).
   - `display:none` → 표시, 글꼴 로딩, 크기 변화는 ResizeObserver·`document.fonts.ready`가 다시 맞춘다.
@@ -555,3 +557,13 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - **코드 한 벌**: `shared.js`의 `setActiveTab`·`tabsKeydown`은 `dsSetActiveTab`·`dsTabsKeydown`에 위임, `d3-chapter.js`는 `escapeHTML` 사용, 멍냥이 방 상태 칩은 `dsStatusChip`.
 - 남은 것(다음 판): 설정의 켜짐/꺼짐·선택지 `tower-btn` 토글 15개의 `dsSwitch`/`.ds-segmented` 전환, 우편 「고정 인물 (N)」 개수 토글, 장면 쓰기 방식 「행동|대화」(`d3-mode-tabs`), 안내 모아보기 단추, `ds-btn` 옆 레거시 클래스(`tower-btn secondary` 등) 동거 정리.
 - 잠금: 핵심 화면 14종을 Node에서 그려 금지 평문 기호 0건, 재화 변환 단위 테스트와 토스트·툴팁 적용, 우편·은행 「N닢」 0건, 장보기 수량 결합, 일기 닫기 `dsIcon('x')`, 버튼 순서, 본문 세리프·고정폭 0건, 탭 헬퍼 위임.
+
+### 묶음 6 · 모션·인터렉션 고도화
+- **오버레이 등장 모션**(CSS `@starting-style`만): `dialog.ds-modal[open]`(+ `::backdrop`), 떠 있는 드롭다운 목록(`.ds-dropdown__menu--floating:popover-open`), `.ds-toast`. 앱이 상태로 다시 그리는 `.ds-menu`에는 넣지 않는다(다시 그릴 때마다 깜빡임).
+- **동작 줄이기**: 위 오버레이, 체크·라디오·스위치·드롭다운, 슬라이딩 밑줄, 디스클로저 전환까지 `transition: none`. 벤더·새 의사 요소(`::-webkit-slider-thumb`, `::details-content`)는 선택자 목록에 섞으면 규칙 전체가 버려지므로 따로 둔다(기존 목록의 파이어폭스 무효화 결함도 함께 고침).
+- **L1/L2 슬라이딩 밑줄(옵트인)**: `data-ds-tabs-slide` — 위 4-1 참고. 리빙 가이드 L1·L2 스크롤 데모에 적용.
+- **디스클로저 펼침 전환**: `@supports selector(::details-content)` 안에서 `.ds-disclosure`에만 `interpolate-size: allow-keywords`, `block-size` + `content-visibility`(allow-discrete) 전환.
+- **range 채움**: 트랙이 `--ds-range-pct`까지 포인트, 나머지는 `--ds-border-control`. `dsRange()`가 첫 값을, `custom-select.js`가 입력·새로 그린 range를 맞춘다(`dsRangePercent`, `dsSyncRange`). 파이어폭스 썸 호버 규칙도 따로 둔다.
+- **입력류 경계 대비**: 새 의미 토큰 `--ds-border-control`(다크·양피지·다크 복귀 블록마다 다시 계산) — 입력·셀렉트·텍스트영역·드롭다운 트리거·스테퍼·칩·세그먼트·라디오 카드·체크·라디오·스위치. 대비 행렬이 6+6색 × 3표면에서 표면·우물 대비 3:1 이상을 계산한다.
+- **대화상자 제어기** `dsOpenDialog(dialog, {opener, restoreFocus, backdropClose, onClose})`: showModal, 닫히면 연 단추로 포커스 복귀(조건 함수 가능), 선택적 배경 클릭 닫기. 외곽 던전 입구 대화상자와 리빙 가이드 모달에 적용.
+- 잠금: 세 오버레이의 `@starting-style`, `.ds-menu` 제외, 동작 줄이기 범위, 벤더 의사 요소 목록 혼합 0건, 디스클로저 `@supports`, range 채움·백분율 함수, 슬라이딩 옵트인·엔진 선택자, 입력류 `--ds-border-control`, 대화상자 제어기 동작 단위 테스트.
