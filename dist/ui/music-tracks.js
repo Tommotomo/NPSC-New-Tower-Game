@@ -17,8 +17,12 @@ export const MUSIC_TRACKS = Object.freeze([
 ]);
 
 // 마을 · 던전별 배경 음악 (옵션에서 「마을에 따라 틀기」 선택 시 장소 이동에 맞춰 페이드인 재생).
+// loop: {start, end, crossfade?} — Web Audio API 무끊김 루프 구간(초). 인트로는 1회 재생 후 [start, end]를 반복.
 export const TOWN_BGM_TRACKS = Object.freeze({
-  bellgate: Object.freeze({id: 'town-bellgate', place: 'bellgate', title: '종문성 · Snowy Village 2', file: './assets/music/town-bellgate.mp3', credit: 'PeriTune (CC BY 4.0)'}),
+  bellgate: Object.freeze({
+    id: 'town-bellgate', place: 'bellgate', title: '종문성 · Snowy Village 2', file: './assets/music/town-bellgate.mp3', credit: 'PeriTune (CC BY 4.0)',
+    loop: Object.freeze({start: 15.853651, end: 118.126372, crossfade: 0.015}),
+  }),
   orchardfold: Object.freeze({id: 'town-orchardfold', place: 'orchardfold', title: '사과울 · Harvest 2', file: './assets/music/town-orchardfold.mp3', credit: 'PeriTune (CC BY 4.0)'}),
   fourways: Object.freeze({id: 'town-fourways', place: 'fourways', title: '네갈래 · Two Violins', file: './assets/music/town-fourways.mp3', credit: 'Amacha Music'}),
   sunveil: Object.freeze({id: 'town-sunveil', place: 'sunveil', title: '해가림 · Southern Cross', file: './assets/music/town-sunveil.mp3', credit: 'Amacha Music'}),
@@ -29,10 +33,19 @@ export const TOWN_BGM_TRACKS = Object.freeze({
   snowcrest: Object.freeze({id: 'town-snowcrest', place: 'snowcrest', title: '눈마루 · Holy Night', file: './assets/music/town-snowcrest.mp3', credit: 'Amacha Music'}),
   glowmarsh: Object.freeze({id: 'town-glowmarsh', place: 'glowmarsh', title: '반딧늪 · Sky of Fireflies', file: './assets/music/town-glowmarsh.mp3', credit: 'Amacha Music'}),
   feverbloom: Object.freeze({id: 'town-feverbloom', place: 'feverbloom', title: '열꽃성 · Starry Sky and Blossoms', file: './assets/music/town-feverbloom.mp3', credit: 'Amacha Music'}),
-  redforge: Object.freeze({id: 'town-redforge', place: 'redforge', title: '노을쇠 · Burnished Silver Tavern', file: './assets/music/town-redforge.mp3', credit: 'alaki paca / OpenTracks'}),
-  sailport: Object.freeze({id: 'town-sailport', place: 'sailport', title: '돛나루 · Memories', file: './assets/music/town-sailport.mp3', credit: 'PeriTune (CC BY 4.0)'}),
-  floodgarden: Object.freeze({id: 'town-floodgarden', place: 'floodgarden', title: '물버들뜰 · River Through the Woods', file: './assets/music/town-floodgarden.mp3', credit: 'Amacha Music'}),
-  tower: Object.freeze({id: 'town-tower', place: 'tower0', title: '문턱도시 · Dungeon Tower', file: './assets/music/town-tower.mp3', credit: 'PeriTune (CC BY 4.0)'}),
+  redforge: Object.freeze({
+    id: 'town-redforge', place: 'redforge', title: '노을쇠 · Burnished Silver Tavern', file: './assets/music/town-redforge.mp3', credit: 'alaki paca / OpenTracks',
+    loop: Object.freeze({start: 17.983832, end: 113.983832, crossfade: 0.015}),
+  }),
+  sailport: Object.freeze({
+    id: 'town-sailport', place: 'sailport', title: '돛나루 · Memories', file: './assets/music/town-sailport.mp3', credit: 'PeriTune (CC BY 4.0)',
+    loop: Object.freeze({start: 18.603764, end: 136.050567, crossfade: 0.015}),
+  }),
+  floodgarden: Object.freeze({id: 'town-floodgarden', place: 'floodgarden', title: '물버들뜰 · Sakuya 2', file: './assets/music/town-floodgarden.mp3', credit: 'PeriTune (CC BY 4.0)'}),
+  tower: Object.freeze({
+    id: 'town-tower', place: 'tower0', title: '문턱도시 · Dungeon Tower', file: './assets/music/town-tower.mp3', credit: 'PeriTune (CC BY 4.0)',
+    loop: Object.freeze({start: 3.544014, end: 88.294014, crossfade: 0.015}),
+  }),
 });
 
 export const CONTINENT_BGM_TRACKS = Object.freeze({
