@@ -1,8 +1,9 @@
 // 메인 화면 시간대 빛 연출 (A안 · 해의 궤도).
 // 기획 · 수치: 프로젝트 문서 claude/DAYLIGHT-MAIN-SCREEN-PLAN.md, 미리보기 「메인 화면 시간대 빛 연출 · A안」.
 //
-// - 해는 05시에 왼쪽 아래에서 떠서 12시에 화면 꼭대기를 지나 21시에 오른쪽으로 진다. 밤에는 같은 길로 달.
-// - 빛은 게임 시각(worldTime)에서 계산한다. 새벽(03:30–05:00) · 땅거미(21:00–22:30)로 밤과 낮을 잇는다.
+// - 해는 05시에 왼쪽 아래에서 떠서 12시에 화면 꼭대기를 지나 19시에 오른쪽으로 진다.
+//   달은 해 질 무렵(19시) 떠서 22시 반에 꼭대기, 05시에 진다. 캐릭터들이 자정 전에 잠들어도 높이 뜬 달을 보게(12월 19일 사용자 요청).
+// - 빛은 게임 시각(worldTime)에서 계산한다. 새벽(03:30–05:00) · 땅거미(19:00–20:30)로 밤과 낮을 잇는다.
 //   시간대 판정 넷(아침 · 낮 · 저녁 · 밤)은 world-clock.js 그대로이고, 여기서는 빛만 다룬다.
 // - 층 순서: 장소 그림(.play-desk::before) → .d3-sky(먹색 · 빛 · 구름 · 안개 · 캔버스 · 궤도) → .d3-grain → 화면 요소.
 //   켜져 있을 때는 책상의 ::after(주황 모서리 빛 · 궤도 원)를 끄고, 같은 먹색 그라데이션을 .d3-sky 맨 아래에 둔다.
@@ -57,13 +58,13 @@ export const LIGHT_KEYS = Object.freeze([
   [7.5,  200,222,255, .45,.36,0,  .06,.74,.80, .40,0,  .22,.10,0,  .48,.3, 0],
   [9.0,  240,240,250, .40,.16,0,  .02,.82,.86, .30,0,  .06,0,  0,  .5, .5, 0],
   [12,   255,244,214, .44,.03,.03,0,  .90,.95, .52,0,  0,  0,  0,  .7, .6, 0],
-  [14.5, 255,236,195, .40,0,  .10,.01,.88,.94, .40,0,  0,  0,  0,  .6, .55,0],
-  [17,   255,214,150, .42,0,  .24,.05,.80,.95, .36,0,  0,  0,  .05,.55,.35,0],
-  [19,   255,165,90,  .52,0,  .42,.14,.70,.95, .46,0,  .04,0,  .30,.55,.15,.1],
-  [20.5, 255,112,62,  .56,0,  .50,.28,.60,.88, .30,.05,.08,0,  .62,.35,0,  .5],
-  [21,   240,105,80,  .40,0,  .40,.34,.55,.82, .10,.15,.10,0,  .68,.15,0,  .7],
-  [21.7, 190,120,170, .10,0,  .14,.46,.48,.66, 0,  .55,.10,0,  .32,0,  0,  .9],
-  [22.5, 150,170,255, 0,  0,  0,  .55,.43,.56, 0,  .92,.10,0,  .04,0,  0,  1],
+  [14,   255,236,195, .40,0,  .10,.01,.88,.94, .40,0,  0,  0,  0,  .6, .55,0],
+  [16,   255,214,150, .42,0,  .24,.05,.80,.95, .36,0,  0,  0,  .05,.55,.35,0],
+  [17.5, 255,165,90,  .52,0,  .42,.14,.70,.95, .46,0,  .04,0,  .30,.55,.15,.1],
+  [18.5, 255,112,62,  .56,0,  .50,.28,.60,.88, .30,.05,.08,0,  .62,.35,0,  .5],
+  [19,   240,105,80,  .40,0,  .40,.34,.55,.82, .10,.15,.10,0,  .68,.15,0,  .7],
+  [19.7, 190,120,170, .10,0,  .14,.46,.48,.66, 0,  .55,.10,0,  .32,0,  0,  .9],
+  [20.5, 150,170,255, 0,  0,  0,  .55,.43,.56, 0,  .92,.10,0,  .04,0,  0,  1],
   [24,   150,170,255, 0,  0,  0,  .56,.42,.55, 0,  1,  .10,0,  0,  0,  0,  1],
 ]);
 
@@ -108,24 +109,28 @@ export function weatherLight(light, weatherId) {
 }
 
 /* ---------- 해 · 달의 길 ----------
-   가운데 (50%, 104%), 가로 반지름 56%, 세로 98%인 타원의 위쪽 반. 05–12시가 앞 절반, 12–21시가 뒤 절반. */
+   가운데 (50%, 104%), 가로 반지름 56%, 세로 98%인 타원의 위쪽 반.
+   해: 05–12시가 앞 절반, 12–19시가 뒤 절반. 달: 19–22:30이 앞 절반(빨리 오른다), 22:30–05시가 뒤 절반. */
 export const ORBIT = Object.freeze({cx:50, rx:56, cy:104, ry:98});
 export const arcPoint = t => [ORBIT.cx - ORBIT.rx * Math.cos(Math.PI * t), ORBIT.cy - ORBIT.ry * Math.sin(Math.PI * t)];
+export const SUNSET = 19;
+export const MOON_TOP = 22.5;
 export function sunT(hour) {
   const h = wrapHour(hour);
-  if (h < 5 || h >= 21) return null;
-  return h < 12 ? (h - 5) / 7 * .5 : .5 + (h - 12) / 9 * .5;
+  if (h < 5 || h >= SUNSET) return null;
+  return h < 12 ? (h - 5) / 7 * .5 : .5 + (h - 12) / (SUNSET - 12) * .5;
 }
 export function moonT(hour) {
   const h = wrapHour(hour);
-  if (h >= 5 && h < 21) return null;
-  return (h >= 21 ? h - 21 : h + 3) / 8;
+  if (h >= 5 && h < SUNSET) return null;
+  const since = h >= SUNSET ? h - SUNSET : h + 24 - SUNSET, rise = MOON_TOP - SUNSET;
+  return since <= rise ? since / rise * .5 : .5 + (since - rise) / (24 - MOON_TOP + 5) * .5;
 }
 
 /* 해(또는 해가 뜨기 전 · 진 뒤의 지평 자리)의 화면 위치 [x%, y%]. */
 export function sunPosition(hour) {
   const h = wrapHour(hour), t = sunT(h);
-  return arcPoint(t !== null ? t : (h >= 21 || h < 3) ? 1.02 : -.02);
+  return arcPoint(t !== null ? t : (h >= SUNSET || h < 3) ? 1.02 : -.02);
 }
 
 /* 읽기 그늘: 빛이 센 쪽 칸(아침 왼쪽 · 저녁 오른쪽) 뒤에만 옅게 까는 그늘의 세기(0–1).
@@ -144,7 +149,7 @@ export function sunBehindColumn(x, y) {
   return side * clamp((y - 6) / 6, 0, 1);
 }
 
-const PHASES = [[0,'밤'],[3.5,'새벽'],[5,'해돋이'],[6.5,'아침'],[9,'낮'],[11,'한낮'],[13.5,'오후'],[17,'저녁'],[19.5,'해넘이'],[21,'땅거미'],[22.5,'밤']];
+const PHASES = [[0,'밤'],[3.5,'새벽'],[5,'해돋이'],[6.5,'아침'],[9,'낮'],[11,'한낮'],[13.5,'오후'],[16.5,'저녁'],[17.5,'해넘이'],[19,'땅거미'],[20.5,'밤']];
 export function lightPhase(hour) {
   const h = wrapHour(hour);
   let name = '밤';
@@ -181,7 +186,7 @@ export function sunDialHTML(hour) {
 }
 
 /* ---------- 화면 ---------- */
-const TICK_HOURS = [5, 9, 12, 17, 21];
+const TICK_HOURS = [5, 9, 12, 17, SUNSET];
 const SKY_MARKUP = '<i class="d3-sky-base"></i><i class="d3-sky-dark"></i><i class="d3-sky-hzl"></i><i class="d3-sky-hzr"></i>'
   + '<i class="d3-sky-wash is-l"></i><i class="d3-sky-wash is-r"></i><i class="d3-sky-glow"></i><i class="d3-sky-mglow"></i>'
   + '<i class="d3-sky-clouds"></i><i class="d3-sky-mist is-a"></i><i class="d3-sky-mist is-b"></i>'
@@ -394,7 +399,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     st.setProperty('--sky-dusk', l.dusk.toFixed(3));
     st.setProperty('--sky-clouds', (l.clouds * .75).toFixed(3));
     st.setProperty('--sky-mist', l.mist.toFixed(3));
-    const t = sunT(hourNow), anchor = t !== null ? t : (hourNow >= 21 || hourNow < 3) ? 1.02 : -.02;
+    const t = sunT(hourNow), anchor = t !== null ? t : (hourNow >= SUNSET || hourNow < 3) ? 1.02 : -.02;
     const [sx, sy] = arcPoint(t !== null ? t : anchor);
     st.setProperty('--sky-sx', sx.toFixed(2) + '%');
     st.setProperty('--sky-sy', sy.toFixed(2) + '%');
@@ -423,7 +428,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     if (reduced()) frame(0, true);
   }
 
-  /* 궤도선: 하루 길 전체는 포인트 색으로 옅게, 오늘 지나온 길은 밝게(밤엔 달의 길을 푸르게), 05 · 09 · 12 · 17 · 21시 점. */
+  /* 궤도선: 하루 길 전체는 포인트 색으로 옅게, 오늘 지나온 길은 밝게(밤엔 달의 길을 푸르게), 05 · 09 · 12 · 17 · 19시 점. */
   function drawOrbit(t, m) {
     if (!cLine || !orbitPts.length) return;
     cLine.clearRect(0, 0, W, H);
@@ -452,7 +457,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
       cLine.stroke();
     }
     for (const hour of TICK_HOURS) {
-      const [px, py] = arcPoint(sunT(hour === 21 ? 20.999 : hour));
+      const [px, py] = arcPoint(sunT(hour === SUNSET ? SUNSET - .001 : hour));
       cLine.fillStyle = t !== null && hourNow >= hour ? 'rgba(255,236,204,.75)' : 'rgba(' + emRgb + ',.42)';
       cLine.beginPath(); cLine.arc(px * W / 100, py * H / 100, 2.6, 0, 6.283); cLine.fill();
     }

@@ -12,11 +12,12 @@ const memory = () => {
   return {getItem:key => map.has(key) ? map.get(key) : null, setItem:(key, value) => map.set(key, String(value))};
 };
 
-test('the sun rises at the left at 05, tops the screen at noon and sets at the right at 21', () => {
+test('the sun rises at the left at 05, tops the screen at noon and sets at the right at 19', () => {
   assert.equal(sunT(4.99), null);
   assert.equal(sunT(5), 0);
   assert.equal(sunT(12), .5);
-  assert.equal(sunT(21), null);
+  assert.equal(sunT(19), null);
+  assert.ok(sunT(18.9) > .95);
   const [rx] = arcPoint(0), [nx, ny] = arcPoint(.5), [sx] = arcPoint(1);
   assert.ok(rx < 0, '해는 왼쪽 화면 밖 아래에서 뜬다');
   assert.equal(nx, ORBIT.cx);
@@ -24,8 +25,12 @@ test('the sun rises at the left at 05, tops the screen at noon and sets at the r
   assert.ok(sx > 100, '해는 오른쪽 화면 밖으로 진다');
   // 밤에는 같은 길로 달이 지난다
   assert.equal(moonT(12), null);
-  assert.equal(moonT(21), 0);
-  assert.equal(moonT(1), .5);
+  assert.equal(moonT(19), 0);
+  assert.equal(moonT(22.5), .5);
+  assert.ok(Math.abs(moonT(4.999) - 1) < .01);
+  // 캐릭터들이 잠드는 자정 전에도 달이 높이 떠 있다(21시엔 화면 위쪽 1/3, 22시부터 위쪽 15% 안)
+  assert.ok(arcPoint(moonT(21))[1] < 33);
+  for (const hour of [22, 22.5, 23, 23.5]) assert.ok(arcPoint(moonT(hour))[1] < 15, hour + '시의 달이 너무 낮다');
 });
 
 test('dawn (03:30–05:00) and dusk (21:00–22:30) join night and day; the four judged periods stay as they are', () => {
@@ -34,15 +39,17 @@ test('dawn (03:30–05:00) and dusk (21:00–22:30) join night and day; the four
   assert.equal(lightPhase(4.9), '새벽');
   assert.equal(lightPhase(5.2), '해돋이');
   assert.equal(lightPhase(12), '한낮');
-  assert.equal(lightPhase(20), '해넘이');
-  assert.equal(lightPhase(21.5), '땅거미');
+  assert.equal(lightPhase(18), '해넘이');
+  assert.equal(lightPhase(19.5), '땅거미');
+  assert.equal(lightPhase(21), '밤');
   assert.equal(lightPhase(23), '밤');
   // 새벽: 별이 옅어지고 왼쪽 아래 지평이 밝아진다
   assert.ok(sampleLight(4.5).stars < sampleLight(2).stars);
   assert.ok(sampleLight(4.5).dawn > .3);
   assert.equal(sampleLight(12).dawn, 0);
   // 노을은 오른쪽
-  assert.ok(sampleLight(20.5).dusk > .5 && sampleLight(20.5).washR > sampleLight(20.5).washL);
+  assert.ok(sampleLight(18.5).dusk > .5 && sampleLight(18.5).washR > sampleLight(18.5).washL);
+  assert.ok(sampleLight(21).dark > .5 && sampleLight(21).stars > .9, '21시에는 이미 밤');
   // 아침의 푸른빛은 왼쪽
   assert.ok(sampleLight(6).washL > .4 && sampleLight(6).b > sampleLight(6).r);
 });
@@ -153,7 +160,7 @@ test('a soft reading shade goes behind the side column the light comes from, and
   const at = hour => sideShade(sampleLight(hour), sunPosition(hour)[0]);
   assert.ok(at(6).left > .7 && at(6).right < .1, '해돋이: 왼쪽 칸 뒤');
   assert.ok(at(8).left > .4, '아침에도 왼쪽');
-  assert.ok(at(19.5).right > .7 && at(19.5).left < .1, '저녁: 오른쪽 칸 뒤');
+  assert.ok(at(18).right > .7 && at(18).left < .1, '저녁: 오른쪽 칸 뒤');
   assert.ok(at(12).left < .3 && at(12).right < .3, '한낮은 옅게만');
   assert.deepEqual(at(23), {left:0, right:0});
   assert.deepEqual(at(2), {left:0, right:0});
