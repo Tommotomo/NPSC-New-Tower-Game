@@ -73,7 +73,8 @@ async function measure(width,page) {
     check(button && send && button.closest('.vx-compose-box')===picker.closest('.vx-compose-box') &&
       send.closest('.vx-compose-box')===picker.closest('.vx-compose-box'),'같은 입력창에 조작 세 개 표시 '+width);
     const [p,r,s,box]=[picker,button,send,picker.closest('.vx-compose-box')].map(el=>el.getBoundingClientRect());
-    check(Math.abs((s.top+s.bottom-p.top-p.bottom)/2)<2 && Math.abs((r.top+r.bottom-p.top-p.bottom)/2)<2 &&
+    // 입력줄 개편(12월 19일): 모델 선택 · 다시 받기는 위 띠 한 줄, 보내기는 상자 오른쪽 열을 위아래 끝까지 쓴다.
+    check(Math.abs(s.top-box.top)<2 && Math.abs(s.bottom-box.bottom)<2 && Math.abs((r.top+r.bottom-p.top-p.bottom)/2)<2 &&
       r.left-p.right>=0 && r.left-p.right<=10 && s.left>=r.right,'모델 선택·장면 다시 받기·전송 순서 '+width);
     check(r.width>=24 && r.height>=24 && Math.abs(r.width-r.height)<1 && p.left>=box.left && s.right<=box.right &&
       doc().documentElement.scrollWidth<=width+1,'재요청 버튼 크기와 입력창 가로 넘침 '+width);

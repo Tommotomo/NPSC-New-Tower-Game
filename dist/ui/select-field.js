@@ -10,8 +10,9 @@ export function selectOptions(options, value) {
         h(option.label)+'</span>'+selectOptions(option.options,value)+'</div>';
     }
     const id = option.value || EMPTY_CHOICE;
+    // short: 닫힌 칸에 보일 짧은 이름(wa-option label). 목록에는 원래 글자가 그대로 보인다.
     return '<wa-option value="'+h(id)+'"'+(option.value===value ? ' selected' : '')+
-      (option.disabled ? ' disabled' : '')+'>'+h(option.label)+'</wa-option>';
+      (option.disabled ? ' disabled' : '')+(option.short ? ' label="'+h(option.short)+'"' : '')+'>'+h(option.label)+'</wa-option>';
   }).join('');
 }
 

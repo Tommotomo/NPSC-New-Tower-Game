@@ -56,7 +56,7 @@ import {storyQuestionFor} from './game/personal-stories.js';
 import {startPatronageScene} from './game/companion-patronage.js';
 import {playerEdits} from './game/player-profile.js';
 import {applyStartPartyPick, campaignStartView, focusPartyMember, readPartyStart, readPartyAction, selectedCompanionName, syncPartyPicker} from './ui/party-controls.js';
-import {exitLabel, objective, sceneView, setActionsOpen, createView, characterView, journalView, companionView, chapterInfo, d3SheetKicker, topPurse, d3PartyPanel, insertRpItemTemplate, rpCommandBadgesHTML, mailDraftSuggestion} from './ui/views.js';
+import {exitLabel, objective, sceneView, setActionsOpen, createView, characterView, journalView, companionView, chapterInfo, d3SheetKicker, topPurse, d3PartyPanel, insertRpItemTemplate, rpCommandBadgesHTML, mailDraftSuggestion, composerSendContent} from './ui/views.js';
 import {bindPresencePopover, focusPresenceCard, objectiveTargetRoom, openPresencePopover, renderPresenceIntelPanel, selectPresencePickerPerson, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
 import {bindPlayerEditor, readPlayerForm, onPlayerResourceInput, validatePlayerForm} from './ui/player-editor.js';
 import {selectStatusTab} from './ui/status-notebook.js';
@@ -764,12 +764,16 @@ function saveDraft() {
   return state && draftDirty ? updateUI(()=>{}) : saving;
 }
 
-// 입력줄은 쓴 글 길이에 맞춰 여섯 줄까지 늘어난다(그 뒤로는 안쪽 스크롤). 높이는 리뉴얼 화면 결에서만 쓰인다.
+// 입력줄은 쓴 글 길이에 맞춰 여섯 줄까지 늘어난다(그 뒤로는 안쪽 스크롤). 한 줄 · 여섯 줄 높이는 글 칸의 실제 줄 높이와 위아래 여백으로 잰다.
 function growDraft(field) {
   if (!field) return;
-  field.style.setProperty('--composer-h','34px');
-  const need = field.value ? field.scrollHeight : 34;
-  field.style.setProperty('--composer-h',Math.max(34,Math.min(need,132))+'px');
+  const style = getComputedStyle(field);
+  const line = parseFloat(style.lineHeight) || 22;
+  const pad = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+  const min = Math.round(pad + line), max = Math.round(pad + line * 6);
+  field.style.setProperty('--composer-h',min+'px');
+  const need = field.value ? field.scrollHeight : min;
+  field.style.setProperty('--composer-h',Math.max(min,Math.min(need,max))+'px');
 }
 
 function rememberDraft(field) {
@@ -796,9 +800,7 @@ function updateSendButton() {
   const waiting = Boolean(activeReplyKind || changingModel || sending);
   send.disabled = !canAct() || !$('draft')?.value.trim();
   send.classList.toggle('is-waiting', waiting);
-  const nextHtml = waiting
-    ? '<span class="send-spinner" aria-hidden="true"></span><span>WAIT</span>'
-    : `${themeLabel('SEND','보내기')}<span aria-hidden="true">↗</span>`;
+  const nextHtml = composerSendContent(waiting);
   if (send.dataset.waitState !== String(waiting)) {
     send.innerHTML = nextHtml;
     send.dataset.waitState = String(waiting);

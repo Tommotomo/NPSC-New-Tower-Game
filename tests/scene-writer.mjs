@@ -18,12 +18,14 @@ test('every mode keeps the writer and two choices, including when replaying a co
     assert.match(html,/<textarea[^>]+id="draft"/);
     assert.equal(html.match(/data-act="choose"/g)?.length,2);
     assert.deepEqual([...html.matchAll(/class="choice-marker">([AB]\.)<\/span>/g)].map(match=>match[1]),['A.','B.']);
-    const controls = html.match(/data-composer-model><\/div>\s*(<button[^>]*>.*?)<\/button>\s*(<button[^>]*>)/s);
-    assert.ok(controls, '모델 선택 바로 뒤에 장면 다시 받기와 전송 버튼이 있어야 한다.');
+    // 입력줄 개편(12월 19일): 위 띠 오른쪽에 모델 선택 → 장면 다시 받기, 글 칸 다음 오른쪽 열에 보내기.
+    const controls = html.match(/data-composer-model><\/div>\s*(<button[^>]*>.*?)<\/button>\s*<\/div>/s);
+    assert.ok(controls, '모델 선택 바로 뒤에 장면 다시 받기가 있어야 한다.');
     assert.match(controls[1], /^<button type="button"[^>]*data-act="regenerate-scene"[^>]*id="regenerate-scene"/);
     assert.match(controls[1], /aria-label="장면 다시 받기"[^>]*title="[^"]+"[^>]*disabled>/);
     assert.match(controls[1], /aria-hidden="true"><svg/);
-    assert.match(controls[2], /^<button type="submit"[^>]*id="scene-send"/);
+    assert.match(html, /<div class="composer-main">[\s\S]*class="composer-actions"[\s\S]*<textarea[^>]+id="draft"[\s\S]*<\/textarea>\s*<\/div>\s*<button type="submit" class="vx-send"[^>]*id="scene-send"/);
+    assert.match(html, /id="scene-send"[^>]*>[\s\S]*class="composer-send-cut"[\s\S]*class="composer-send-label">보내기<\/span><kbd class="composer-send-key"[^>]*>Enter<\/kbd>/);
   }
 });
 

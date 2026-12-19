@@ -34,11 +34,12 @@ test('the composer offers available models and local narration while protecting 
     registeredModels:[{provider:'openai',model:'sample<1>'},{provider:'gemini',model:'sample-2'}]};
   const picker = modelPicker(link,{practice:true});
   assert.match(picker,/<wa-option value="@practice" selected>기본 서술</);
-  assert.match(picker,/<wa-option value="openai\/sample&lt;1&gt;">/);
-  assert.match(picker,/<wa-option value="gemini\/sample-2" disabled>/);
+  // 닫힌 칸에는 모델 ID만(label), 펼친 목록에는 제공사까지 보인다.
+  assert.match(picker,/<wa-option value="openai\/sample&lt;1&gt;" label="sample&lt;1&gt;">OpenAI · sample&lt;1&gt;</);
+  assert.match(picker,/<wa-option value="gemini\/sample-2" disabled label="sample-2">/);
   const pending = modelPicker(link,{pending:true,locked:true});
   assert.match(pending,/<wa-select[^>]*disabled>/);
-  assert.match(pending,/<wa-option value="openai\/sample&lt;1&gt;" selected>/);
+  assert.match(pending,/<wa-option value="openai\/sample&lt;1&gt;" selected label="sample&lt;1&gt;">/);
   assert.match(pending,/<wa-option value="@practice" disabled>/);
   assert.match(replyControls({pending:true,link,cachedAnswer:true}),/받은 장면 저장/);
   assert.match(replyControls({pending:true,link}),/기본 서술로 마치기/);

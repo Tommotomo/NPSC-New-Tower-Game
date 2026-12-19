@@ -1097,7 +1097,8 @@ test('v2.5 input & control: setting row, search, filter bar, link/busy buttons, 
   for (const f of ['climber-book-bonds.js', 'climber-book-mail.js']) assert.doesNotMatch(src(f), /class="cb-link"/u, f);
   const views = src('views.js');
   assert.match(views, /class="ds-segmented ds-segmented--sm d3-mode-tabs d3-only" role="group" aria-label="쓰기 방식"/u);
-  assert.match(views, /class="ds-chip ds-chip--sm rp-command-toggle"/u);
+  // 12월 19일 입력줄 개편: 「/명령 · /ooc」는 위 띠의 고스트 단추(테두리 없는 30px)로 옮겼다.
+  assert.match(views, /class="ds-btn ds-btn--ghost ds-btn--sm rp-command-toggle"/u);
   assert.match(views, /<kbd class="ds-kbd ds-kbd--outline">/u);
   const legacy = readdirSync(uiDir).filter(f => f.endsWith('.css')).map(f => stripCssComments(readFileSync(join(uiDir, f), 'utf8'))).join('\n');
   assert.doesNotMatch(legacy, /\.d3-mode-tabs>button|\.choice-key kbd \{|#game \.rp-command-toggle \{|\.settings-seg-bar|\.layout-width-btn \{|\.visual-theme-btn \{|\.settings-row \{|\.yard-buy-pack__btn/u);

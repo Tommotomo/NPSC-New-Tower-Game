@@ -7,7 +7,8 @@ const BASIC_NARRATION = '@practice';
 export function modelPicker(link, {practice=false, pending=false, locked=false} = {}) {
   const options = (link.registeredModels || []).map(({provider, model}) => {
     const available = link.configuredProviders?.includes(provider);
-    return {value:provider+'/'+model, label:(PROVIDER_NAMES[provider] || provider)+' · '+model+(available ? '' : ' · 키 미등록'), disabled:!available};
+    // 입력줄 위 띠의 닫힌 칸에는 모델 ID만 보이고, 펼친 목록에는 제공사까지 보인다.
+    return {value:provider+'/'+model, label:(PROVIDER_NAMES[provider] || provider)+' · '+model+(available ? '' : ' · 키 미등록'), short:model, disabled:!available};
   });
   const hasModels = options.length > 0;
   const activeModel = link.model ? link.provider+'/'+link.model : '';

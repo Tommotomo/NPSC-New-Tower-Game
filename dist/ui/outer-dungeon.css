@@ -290,14 +290,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-outer-dungeo
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout.is-outer-dungeon .play-stage.vx-scene:has(.od-dock) {
   grid-template-rows: auto auto minmax(64px, 1fr) auto auto auto auto !important;
 }
-/* 던전 안의 입력 칸은 탑 전투처럼 한 줄(52px)로 낮춰 장면 글에 높이를 돌려준다. 글 쓸 자리가 넉넉한 너비에서만. */
-@media (min-width: 1500px) {
-  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .play-desk.is-reading-layout.is-outer-dungeon .play-stage.vx-scene .scene-writer .vx-compose-box { grid-template-columns: auto minmax(0, 1fr) auto !important; grid-template-rows: 52px !important; height: 52px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .play-desk.is-reading-layout.is-outer-dungeon .play-stage.vx-scene .scene-writer .vx-compose-box > .composer-tools { grid-column: 1 !important; grid-row: 1 !important; align-self: center !important; margin: 0 0 0 16px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .play-desk.is-reading-layout.is-outer-dungeon .play-stage.vx-scene .scene-writer .vx-compose-box > .composer-input { grid-column: 2 !important; grid-row: 1 !important; padding: 15px 12px 0 16px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .play-desk.is-reading-layout.is-outer-dungeon .play-stage.vx-scene .scene-writer .vx-compose-box > .composer-actions { grid-column: 3 !important; grid-row: 1 !important; height: 52px !important; padding: 0 8px 0 4px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .play-desk.is-reading-layout.is-outer-dungeon .play-stage.vx-scene .scene-writer .vx-compose-box .vx-send { align-self: center !important; }
-}
+/* 던전 안의 입력 칸을 한 줄(52px)로 낮추는 규칙은 rp-commands.css 「입력줄 개편(12월 19일)」의 좁힘 갈래가 맡는다. */
 
 /* ------------------------------------------------------------ 입구 카드(팝업 · 폭 840) */
 dialog.od-gate { margin: auto; font-family: var(--ds-font-ui); }

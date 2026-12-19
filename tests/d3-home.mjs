@@ -248,8 +248,10 @@ test('combat dock: readable on narrower screens, single-row input only where the
   const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
   const part = css.slice(css.indexOf('전투 지휘줄(전투 시안 1안'), css.indexOf('장면 종이의 「일정」'));
   const dock = '#game \\.d3-actions \\.expedition-action-pad\\.is-dock';
-  // 한 줄 입력 칸은 1500px 이상에서만
-  assert.match(part, /@media \(min-width:1500px\) \{\s+html[^{]+:has\(\.expedition-action-pad\.is-dock\) \.scene-writer \.vx-compose-box \{ grid-template-columns:auto minmax\(0,1fr\) auto !important; grid-template-rows:52px !important; height:52px !important; \}/);
+  // 한 줄 입력 칸은 1500px 이상에서만(입력줄 개편 뒤로는 rp-commands.css 좁힘 갈래가 맡는다)
+  const rp = readFileSync(new URL('../dist/ui/rp-commands.css', import.meta.url), 'utf8');
+  assert.match(rp, /@media \(min-width:1500px\) \{\s+html\[data-visual-theme="d3"\]:not\(\[data-layout-width="narrow"\]\) #game :is\(\.play-desk\.is-reading-layout \.play-stage\.vx-scene:has\(\.expedition-action-pad\.is-dock\), \.play-desk\.is-reading-layout\.is-outer-dungeon \.play-stage\.vx-scene\) #action-form \.composer-main \{\s+grid-template-columns:auto minmax\(0,1fr\) auto; grid-template-rows:52px;/);
+  assert.doesNotMatch(part, /\.vx-compose-box \{ grid-template-columns/);
   // 좁을 때 동료 칸: 최대 체력 · 「자동」 · 행동 아이콘을 접는다
   assert.match(part, new RegExp('@media \\(min-width:961px\\) and \\(max-width:1499px\\) \\{[^@]*' + dock + ' \\.prc-hp>small>span \\{ display:none !important; \\}'));
   assert.match(part, new RegExp(dock + ' \\.prc-rnow>small,\\s+html[^{]*' + dock + ' \\.prc-rnow>svg \\{ display:none !important; \\}'));

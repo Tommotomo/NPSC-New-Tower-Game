@@ -281,28 +281,38 @@ export function sceneWriter(state, pickerHTML='') {
     attrs:`data-id="${index}" data-turn="${state.turn}"${pending}`,
     contentHTML:`<span class="choice-marker">${index === 0 ? 'A.' : 'B.'}</span><span class="choice-sigil">${sigil(CHOICE_SIGILS[choiceCategory(text)] || 'role')}</span><span class="choice-body"><span class="choice-meta dossier-mono"><span class="choice-cat">${themeLabel(choiceCategory(text), choiceCategory(text).split(' · ')[0])}</span><span class="choice-key"><kbd class="ds-kbd ds-kbd--outline">${index + 1}</kbd></span></span><span class="choice-text">${h(text)}</span></span>`,
   })).join('');
+  // 입력줄(12월 19일 개편): 왼쪽 열은 위 띠(쓰기 방식 · 명령 · 모델 · 다시 받기)와 글 칸, 오른쪽 열은 상자 높이 전체를 쓰는 보내기.
   return `<form id="action-form" class="scene-writer" data-turn="${state.turn}" aria-label="장면 이어 쓰기">
     ${options ? `<div class="scene-choices" data-composer-choices role="group" aria-label="다음 행동 선택지">${options}</div>` : '<template data-composer-choices></template>'}
     <div class="vx-compose-box">
-      <div class="composer-tools">${d3ModeTabs(state)}${rpCommandTool(state)}</div>
-      <div class="composer-badges" data-composer-badges aria-hidden="true">${rpCommandBadgesHTML(state)}</div>
-      <label class="sr-only" for="draft">말이나 행동 직접 입력</label>
-      <textarea class="ds-textarea composer-input" id="draft" name="draft" rows="2" maxlength="2000" placeholder="${h(stance.placeholder)}">${h(state.ui.draft)}</textarea>
-      <div class="composer-actions">${options ? `<button type="button" class="d3-choices-toggle d3-only" data-d3-choices-toggle aria-controls="action-form" aria-expanded="${globalThis.document?.documentElement?.dataset?.d3Choices === 'open'}" title="행동 선택지 펼치기 · 접기 (1 · 2 글쇠는 접혀 있어도 듣는다)">${icon('chevron-right')}<span>선택지</span><b>${getComposerChoices(state).length}</b></button>` : ''}<div class="composer-model" data-composer-model>${pickerHTML}</div>
-        ${renderButton({action:'regenerate-scene',glyph:'refresh',className:'scene-regenerate',
-          attrs:'id="regenerate-scene" aria-label="장면 다시 받기" title="다시 받을 장면이 없습니다." disabled'})}
-        ${renderButton({type:'submit',className:'vx-send dossier-mono',
-          contentHTML:`<span>${themeLabel('SEND', '보내기')}</span>${dsIcon('arrow-up-right',{size:'xs'})}`,
-          attrs:'id="scene-send" aria-label="장면에 보내기"'+(pending || (!state.ui.draft.trim() ? ' disabled' : ''))})}
+      <div class="composer-main">
+        <div class="composer-tools">${d3ModeTabs(state)}${rpCommandTool(state)}</div>
+        <div class="composer-actions">${options ? `<button type="button" class="d3-choices-toggle d3-only" data-d3-choices-toggle aria-controls="action-form" aria-expanded="${globalThis.document?.documentElement?.dataset?.d3Choices === 'open'}" title="행동 선택지 펼치기 · 접기 (1 · 2 글쇠는 접혀 있어도 듣는다)">${icon('chevron-right')}<span>선택지</span><b>${getComposerChoices(state).length}</b></button>` : ''}<div class="composer-model" data-composer-model>${pickerHTML}</div>
+          ${renderButton({action:'regenerate-scene',glyph:'refresh',className:'scene-regenerate',
+            attrs:'id="regenerate-scene" aria-label="장면 다시 받기" title="다시 받을 장면이 없습니다." disabled'})}
+        </div>
+        <div class="composer-badges" data-composer-badges aria-hidden="true">${rpCommandBadgesHTML(state)}</div>
+        <label class="sr-only" for="draft">말이나 행동 직접 입력</label>
+        <textarea class="ds-textarea composer-input" id="draft" name="draft" rows="2" maxlength="2000" placeholder="${h(stance.placeholder)}">${h(state.ui.draft)}</textarea>
       </div>
+      ${renderButton({type:'submit',className:'vx-send',contentHTML:composerSendContent(false),
+        attrs:'id="scene-send" aria-label="장면에 보내기" data-wait-state="false"'+(pending || (!state.ui.draft.trim() ? ' disabled' : ''))})}
     </div>
   </form>`;
+}
+
+// 보내기 칸 안쪽: 깎인 모서리 선 + 화살표 + 「보내기」 + Enter. 응답을 기다리는 동안은 돌림표 + 「받는 중」.
+export function composerSendContent(waiting = false) {
+  const cut = '<span class="composer-send-cut" aria-hidden="true"></span>';
+  return waiting
+    ? cut+'<span class="send-spinner" aria-hidden="true"></span><span class="composer-send-label">받는 중</span>'
+    : cut+dsIcon('arrow-right',{size:'md'})+'<span class="composer-send-label">'+themeLabel('SEND', '보내기')+'</span><kbd class="composer-send-key" aria-hidden="true">Enter</kbd>';
 }
 
 // 리뉴얼 입력줄의 「행동 / 대화」 갈피. 대화는 롤플레잉 집중 모드를 켠다.
 export function d3ModeTabs(state) {
   const talk = state.ui.rpFocus === true, off = state.pendingReply ? ' disabled' : '';
-  // v2.5 C13: 쓰기 방식은 하나 고르기라 DS 세그먼트(슬라이딩)로 그린다. 명령 · ooc는 옆의 칩.
+  // v2.5 C13: 쓰기 방식은 하나 고르기라 DS 세그먼트(슬라이딩)로 그린다. 명령 · ooc는 옆의 고스트 단추.
   return `<div class="ds-segmented ds-segmented--sm d3-mode-tabs d3-only" role="group" aria-label="쓰기 방식">
     <button type="button" class="ds-segmented__item" data-act="toggle-rp-focus" data-want="off" aria-pressed="${!talk}" title="행동 — 기본 탐사 규칙으로 진행"${off}>행동</button>
     <button type="button" class="ds-segmented__item" data-act="toggle-rp-focus" data-want="on" aria-pressed="${talk}" title="대화 — 롤플레잉 집중: 나레이션대로 흐르고 행동 선택지를 숨김"${off}>대화</button>
@@ -938,16 +948,17 @@ export function rpCommandBadgesHTML(state, text = state?.ui?.draft || '') {
   return out+h(value.slice(at))+'\u200b';
 }
 
-// 입력줄 왼쪽 아래 「명령」 단추와 고르는 목록. 고르면 쓰던 문장의 커서 자리에 명령이 들어간다.
+// 입력줄 위 띠의 「/명령」 단추와 고르는 목록. 고르면 쓰던 문장의 커서 자리에 명령이 들어간다.
+// 위 띠는 자주 안 바꾸는 설정 칸이라 테두리 없는 DS 고스트 단추(30px)로 둔다. 펼침(aria-expanded)은 rp-commands.css가 그린다.
 export function rpCommandTool(state) {
   const off = state.pendingReply ? ' disabled' : '';
   const items = RP_COMMANDS.map(row => '<li role="none"><button type="button" role="menuitem" tabindex="-1" data-act="rp-command-insert" data-command="'+h(row.sample)+'"'+off+'>'+
     '<span class="rp-badge is-menu">'+h(row.token)+'</span>'+(row.arg ? '<span class="rp-command-arg">'+h(row.arg)+'</span>' : '')+
     '<span class="rp-command-note">'+h(row.note)+'</span></button></li>').join('');
-  return '<div class="rp-command-tool"><button type="button" class="ds-chip ds-chip--sm rp-command-toggle" data-act="rp-command-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="rp-command-menu" title="명령어 넣기 — 서술 속에 넣으면 게임이 그대로 처리한다"'+off+'>'+
+  return '<div class="rp-command-tool"><button type="button" class="ds-btn ds-btn--ghost ds-btn--sm rp-command-toggle" data-act="rp-command-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="rp-command-menu" title="명령어 넣기 — 서술 속에 넣으면 게임이 그대로 처리한다"'+off+'>'+
     '<span class="rp-command-slash" aria-hidden="true">/</span>명령</button>'+
     '<div class="rp-command-menu" id="rp-command-menu" hidden><p class="rp-command-menu-head" id="rp-command-menu-head">명령은 커서 자리에, ooc-는 맨 앞에 들어간다</p><ul role="menu" aria-label="명령어" aria-describedby="rp-command-menu-head">'+items+'</ul></div></div>'+
-    '<button type="button" class="ds-chip ds-chip--sm rp-command-toggle" data-act="rp-ooc-open" aria-label="/ooc" aria-haspopup="dialog" title="장면 밖 대화 열기"'+off+'>'+
+    '<button type="button" class="ds-btn ds-btn--ghost ds-btn--sm rp-command-toggle" data-act="rp-ooc-open" aria-label="/ooc" aria-haspopup="dialog" title="장면 밖 대화 열기"'+off+'>'+
       '<span class="rp-command-slash" aria-hidden="true">/</span>ooc</button>';
 }
 
