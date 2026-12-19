@@ -2048,7 +2048,7 @@ html[data-skin="field"][data-visual-theme="d3"] .sb-tabs .tab-sigil .sigil { wid
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open [data-sb-page="bag"] .sb-bag-slot {
     position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; height:124px; padding:12px 8px; background:transparent; border:1px solid var(--d3-ln); border-radius:0;
   }
-  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open [data-sb-page="bag"] .sb-bag-slot>img { position:static; width:44px; height:44px; padding:6px; border:1px solid var(--d3-ls); background:var(--d3-g1); box-sizing:content-box; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open [data-sb-page="bag"] .sb-bag-slot>img { position:static; width:32px; height:32px; padding:6px; border:1px solid var(--d3-ls); background:var(--d3-g1); box-sizing:content-box; image-rendering:pixelated; }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open [data-sb-page="bag"] .sb-bag-slot:is([aria-pressed="true"],.is-selected,[aria-current]) { border-color:var(--d3-em); box-shadow:0 0 0 1px var(--d3-em); }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open [data-sb-page="bag"] .sb-bag-slot:hover { border-color:var(--d3-t3); }
   /* 양피지 상세 */
@@ -2943,7 +2943,7 @@ html[data-visual-theme="d3"] svg tspan.d3-hide { display:none; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-grid { display:grid !important; grid-template-columns:repeat(8,minmax(0,1fr)) !important; gap:6px !important; width:auto !important; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-slot { position:relative; width:auto !important; height:auto !important; aspect-ratio:1; min-height:0; display:grid; place-items:center; padding:0 !important; margin:0;
     background:var(--d3-g1) !important; border:1px solid var(--d3-ln) !important; border-radius:0 !important; box-shadow:none !important; }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-slot img { width:58% !important; height:58% !important; image-rendering:pixelated; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-slot img { width:32px !important; height:32px !important; image-rendering:pixelated; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-slot.is-empty { background:transparent !important; border:1px dashed var(--d3-dash) !important; pointer-events:none; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-slot[aria-pressed="true"] { border-color:var(--d3-em) !important; box-shadow:0 0 0 1px var(--d3-em) !important; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-slot:not(.is-empty):hover { border-color:var(--d3-em) !important; }
@@ -2963,7 +2963,7 @@ html[data-visual-theme="d3"] svg tspan.d3-hide { display:none; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock :is(small,dt,.kit-dock-sub) { color:var(--ds-ink-on-parchment-muted); }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-dock-head { display:flex; align-items:center; gap:14px; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-dock-ico { width:64px; height:64px; display:grid; place-items:center; background:var(--d3-g1); border:0; flex:none; }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-dock-ico img { width:46px; height:46px; image-rendering:pixelated; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-dock-ico img { width:32px; height:32px; image-rendering:pixelated; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-dock-title :is(strong,h3,h4) { font-family:var(--d3-ui); font-size:19px; font-weight:700; color:var(--ds-ink-on-parchment); }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock :is(.kit-dock-status,.kit-settle) { background:none !important; border:0 !important; border-top:1px solid var(--ds-border-parchment-subtle) !important; padding:10px 0 0 !important; margin:0; display:flex; align-items:center; justify-content:space-between; gap:10px; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-dock-status { margin-top:auto; }
@@ -4245,6 +4245,7 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"]
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit :is(.kit-bag-dock,.kit-shop-inspector:not(.is-empty)) :is(.kit-dock-ico,.kit-inspector-ico) img {
   width:32px !important;
   height:32px !important;
+  image-rendering:pixelated;
 }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit :is(.kit-bag-dock .kit-dock-head,.kit-shop-inspector .kit-inspector-head) {
   display:flex !important;

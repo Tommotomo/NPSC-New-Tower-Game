@@ -27,7 +27,8 @@ html[data-skin="field"][data-visual-theme="d3"] .field-kit {
   gap: var(--kit-gap);
 }
 .field-kit :is(.kit-card-head,.kit-item-head,.kit-settle,.kit-shop-route) { display: flex; align-items: center; }
-.field-kit :is(.kit-item-slot,.kit-bag-slot,.kit-tile-ico,.kit-inspector-ico,.kit-dock-ico,.kit-ico) img,
+.field-kit :is(.kit-item-slot,.kit-bag-slot,.kit-inspector-ico,.kit-dock-ico,.kit-ico,.kit-inventory-ico,.kit-fuse-slot,.kit-fuse-result,.kit-dismantle-swap,.ds-tile__media) img,
+.field-kit :is(.kit-tile-art,.kit-item-art,.kit-inventory-art,.kit-slot-art),
 .field-kit .kit-quest-marker,
 .kit-launch-art {
   image-rendering: pixelated;

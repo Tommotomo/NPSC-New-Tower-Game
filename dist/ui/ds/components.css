@@ -143,10 +143,12 @@
   .ds-thumb--item > img {
     object-fit: contain;
     padding: 3px;
+    image-rendering: pixelated;
   }
 
   /* v2.4: 픽셀아트는 원본 16px의 정수배로만 그린다. 틀 테두리를 안쪽 윤곽선으로 바꿔 내용 폭을 틀 크기 그대로 두고,
-     그림은 그 폭을 16px 단위로 내림한 크기(16/32/48/64…)에 맞춘다. */
+     그림은 그 폭을 16px 단위로 내림한 크기(16/32/48/64…)에 맞춘다.
+     Chromium에서 image-rendering: crisp-edges는 pixelated를 덮어쓰며 흐릿하게 보간하므로 pixelated만 선언한다. */
   .ds-thumb--pixel {
     border-width: 0;
     outline: 1px solid var(--ds-border-default);
@@ -160,7 +162,6 @@
     aspect-ratio: 1 / 1;
     object-fit: contain;
     image-rendering: pixelated;
-    image-rendering: crisp-edges;
   }
 
   .ds-entity {
@@ -3725,6 +3726,17 @@
     height: var(--ds-tile-media);
     border: 1px solid var(--ds-border-subtle);
     background: transparent;
+  }
+
+  .ds-tile__media > img {
+    display: block;
+    flex: none;
+    width: 32px;
+    width: round(down, 100%, 16px);
+    height: auto;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    image-rendering: pixelated;
   }
 
   .ds-tile__badges {

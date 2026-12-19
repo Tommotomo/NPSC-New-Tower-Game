@@ -238,8 +238,8 @@ LINE의 LAICON 원칙에 따라 모든 그래픽 심볼을 **3개 계층으로 �
   - `xl`: `96px` (캐릭터 시트 대표 초상화)
 - **맞춤 규칙**:
   - 초상화(`.ds-thumb--portrait`): `object-fit: cover; object-position: 50% 18%` (얼굴 상단 보존).
-  - 아이템(`.ds-thumb--item`): `object-fit: contain; padding: 3px`.
-  - 픽셀아트 스프라이트(`.ds-thumb--pixel`): `image-rendering: pixelated; image-rendering: crisp-edges;` 및 **원본 `16px`의 정수배(`16 / 32 / 48 / 64px`) 강제** (`tests/typeface.mjs` 규칙 연동). v2.4: 틀 테두리를 안쪽 윤곽선(`outline-offset: -1px`)으로 바꿔 내용 폭을 틀 크기 그대로 두고, 그림은 `width: round(down, 100%, 16px)`로 16px 단위로 내림한다(32px 틀에 16px 그림 = 정확히 2배, 44px 틀에 32px 그림 = 1배).
+  - 아이템(`.ds-thumb--item`): `object-fit: contain; padding: 3px; image-rendering: pixelated`.
+  - 픽셀아트 스프라이트(`.ds-thumb--pixel`): `image-rendering: pixelated;` 단독 선언(Chromium에서 뒤에 `crisp-edges`를 붙이면 `pixelated`를 덮어써 흐릿해지므로 금지) 및 **원본 `16px`의 정수배(`16 / 32 / 48 / 64px`) 강제** (`tests/typeface.mjs` 규칙 연동). v2.4: 틀 테두리를 안쪽 윤곽선(`outline-offset: -1px`)으로 바꿔 내용 폭을 틀 크기 그대로 두고, 그림은 `width: round(down, 100%, 16px)`로 16px 단위로 내림한다(32px 틀에 16px 그림 = 정확히 2배, 44px 틀에 32px 그림 = 1배).
 
 ### 금지 규칙 (Hard Governance)
 - **인라인 `<svg>` 직접 작성 금지**: 기능 JS/HTML에서 UI 아이콘용 `<svg>`를 하드코딩하지 않는다. 필요한 아이콘은 반드시 `dist/ui/scene/icons.mjs`에 Tabler `24×24` 규격으로 등록한 뒤 `dsIcon(name, {size})`로만 렌더링한다.
@@ -499,7 +499,7 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - **상태 띠 `.ds-status-bar` · `dsStatusBar({start, end})`**: 창 몸통 첫 줄. 왼쪽 상태 배지 묶음, 오른쪽 끝 칸 `__end`(재화 · 짧은 행동 **2개까지**, 더 많으면 메뉴). 높이 `--ds-status-bar-h`(38px), 간격 `--ds-space-1-5`, 메타 크기 · `tabular-nums`. 넘치면 배지가 먼저 줄을 바꾸고 끝 칸은 한 덩어리로 다음 줄 오른쪽에 붙는다. 뒤뜰 · 안채 7화면(멍냥이 · 강아지 · 텃밭 · 목장 · 평상 · 주방 · 의상실 · 연구실)이 쓴다.
 - **머리줄 `.ds-section-head`**: 칸 제목 + 개수 칩 + 메타(`__meta`) + 끝 칸(`__trail`). 제목 안에 단추를 넣지 않는다(시설 이동 같은 도구 줄은 머리줄 + 끝 칸으로). 뒤뜰 · 안채의 옛 `.yard-head` 17곳을 옮겼다.
 - **보조 설명 `.ds-hint` · `dsHint()`**: 메타 크기(11px) · 흐린 글자 · `word-break: keep-all`. 두 줄을 넘기면 `data-clamp="2"`로 자르고 `title`에 전문을 둔다. 더 긴 안내는 `.ds-alert`. 옛 `.yard-sub-note` · `.kx-hero-note` · `.kit-hint`(34곳)를 옮겼다. 화면이 색을 바꿔야 하면(막힘 사유 등) `.ds-hint.화면-클래스`로 덧붙인다.
-- **선택 타일 `.ds-tile` · `dsTile()`**: 누르는 카드. 머리(`__media` 38px 그림 · `__badges`) / 몸(`__title` > `__name` 한 줄 말줄임 · `__sub`) / 바닥(`__foot` 구분선 위 `__value` 값 · `__count` 수량). 높이 `--ds-tile-h`(124px)로 격자를 맞추고, 상태는 `aria-pressed`(선택 = 강조 테두리 + 안쪽 1px 링 + `--ds-accent-soft`). 막힌 타일은 흐리게, 고른 채로 막힌 타일은 그대로. 보급 상점 · 마고 수레 · 되팔기 · 마력석 합성 선반이 쓴다(옛 3겹 레거시 규칙 제거).
+- **선택 타일 `.ds-tile` · `dsTile()`**: 누르는 카드. 머리(`__media` 38px 그림 — 내부 `<img>`는 `image-rendering: pixelated` + `16px` 정수배 `32px` · `__badges`) / 몸(`__title` > `__name` 한 줄 말줄임 · `__sub`) / 바닥(`__foot` 구분선 위 `__value` 값 · `__count` 수량). 높이 `--ds-tile-h`(124px)로 격자를 맞추고, 상태는 `aria-pressed`(선택 = 강조 테두리 + 안쪽 1px 링 + `--ds-accent-soft`). 막힌 타일은 흐리게, 고른 채로 막힌 타일은 그대로. 보급 상점 · 마고 수레 · 되팔기 · 마력석 합성 선반이 쓴다(옛 3겹 레거시 규칙 제거).
 - **인스펙터 `.ds-inspector` · `dsInspector()`**: 고른 것의 상세. `__top`(그림 `__media` `--ds-inspector-media` 78px + `__head`) → 본문 → `__foot`(수량 결합 · 주 버튼 하나, 남은 높이 아래로). 이름 `__name`은 `--ds-text-panel`(18px) 굵게, 메타 `__meta`. 표면은 감싼 쪽이 정한다(뒤뜰 · 안채는 `.yard-bench[data-surface="parchment"]`). 비었을 때는 `--empty` + `.ds-empty`. 주방 · 연구실 · 의상실 집중 카드 19종이 쓴다.
 - **잠금**: 위 부품 규칙 · 채택 마크업, 옮긴 옛 클래스 0건(`yard-head` · `yard-sub-note` · `kx-hero-note` · `kit-hint` · `kit-tile-*` 틀), 화면별 클래스 수 래칫(늘리지 않는다): 머리줄 101 · 보조 설명 84 · 상태 띠 30 · 상세 칸 28 · 타일/카드 45종(v2.4 끝 103 · 88 · 30 · 28 · 45).
 

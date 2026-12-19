@@ -621,7 +621,12 @@ test('v2.4 primitive behaviour locks: fixed heights survive flex parents, closed
     assert.match(comp, pattern, `${label} must pin min-height to its fixed height`);
   }
   assert.match(comp, /dialog\.ds-modal:not\(\[open\]\) \{\s*display: none;/u, 'closed dialog.ds-modal must stay hidden');
-  assert.match(comp, /\.ds-thumb--pixel > img \{[^}]*width: round\(down, 100%, 16px\);/u, 'pixel sprites snap to 16px multiples');
+  assert.match(comp, /\.ds-thumb--pixel > img \{[^}]*width: round\(down, 100%, 16px\);[^}]*image-rendering: pixelated;/u, 'pixel sprites snap to 16px multiples and use pixelated rendering');
+  assert.match(comp, /\.ds-thumb--item > img \{[^}]*image-rendering: pixelated;/u, 'item thumbnails use pixelated rendering');
+  assert.match(comp, /\.ds-tile__media > img \{[^}]*width: round\(down, 100%, 16px\);[^}]*image-rendering: pixelated;/u, 'tile media pixel icons snap to 16px multiples and stay crisp');
+  assert.doesNotMatch(comp, /image-rendering:\s*crisp-edges/u, 'never override image-rendering: pixelated with crisp-edges (blurs in Chromium)');
+  const kitCss = stripCssComments(readFileSync(join(uiDir, 'field-kit.css'), 'utf8'));
+  assert.match(kitCss, /\.ds-tile__media\) img,[\s\S]*?\.kit-tile-art,\.kit-item-art,\.kit-inventory-art,\.kit-slot-art\)[\s\S]*?image-rendering:\s*pixelated;/u, 'bag and shop pixel icons enforce image-rendering: pixelated');
   assert.match(comp, /container: ds-pagination \/ inline-size;/u, 'pagination shrinks by its own width (container query)');
   assert.match(comp, /@container ds-pagination \(max-width: 380px\) \{[\s\S]*?\.ds-page-nav \{[^}]*height: 28px;/u, 'compact pagination keeps prev/next at the 28px number height');
 });
