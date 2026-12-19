@@ -167,12 +167,14 @@ test('축산: 같은 종 어른 두 마리를 짝지으면 새끼가 태어나�
   adopt(state,'cow');
   later(state,3*DAY_MIN);
   assert.match(claimBreeding(state,'barn').reason,/빈 자리가 없어/u);
-  // 화면: 가축 카드의 축산 · 출하 칸과 새끼 맞이 줄.
+  // 화면: 가축 카드의 출하가 사실표 · [관리 ∨] 팝오버 · 새끼 맞이 줄.
   const html=backyardWindowView(state,{tab:'ranch',ranchFacility:'barn',ranchSelected:born.animal.uid});
   assert.match(html,/<b>새끼 맞이<\/b>/u);
   assert.match(html,/data-act="ranch-breed-claim" data-id="barn" disabled/u);
-  assert.match(html,/<summary>축산 · 출하 <span class="ranch-value">출하가 <span class="ds-currency tower-money">.*<\/span><\/span><\/summary>/u);
-  assert.match(html,/data-act="ranch-sell" data-id="[^"]+"><span>가축 시장에 출하 · (?:금 |은 |동 )\d+/u);
+  assert.match(html,/<dt>출하가<\/dt><dd><span class="ds-currency tower-money">.*<\/span>/u);
+  assert.match(html,/data-act="ranch-more" data-id="menu" aria-haspopup="menu" aria-expanded="false"/u);
+  const sellHtml=backyardWindowView(state,{tab:'ranch',ranchFacility:'barn',ranchSelected:born.animal.uid,ranchMore:'sell'});
+  assert.match(sellHtml,/data-act="ranch-sell" data-id="[^"]+"><span>가축 시장에 출하 · (?:금 |은 |동 )\d+/u);
 });
 
 test('채 옮기기: 둘째 채가 있으면 가축을 다른 채로 옮기고, 새 식구는 빈 채에 든다', () => {
@@ -194,7 +196,7 @@ test('채 옮기기: 둘째 채가 있으면 가축을 다른 채로 옮기고, 
   assert.match(adoptLivestock(state,'chicken',breedOf(state,'chicken')).reason,/자리가 가득 찼어/u);
   validateRecord(state);
   assert.ok(restoreRecord(JSON.parse(JSON.stringify(state))));
-  const html=backyardWindowView(state,{tab:'ranch',ranchFacility:'coop',ranchSelected:first.uid});
+  const html=backyardWindowView(state,{tab:'ranch',ranchFacility:'coop',ranchSelected:first.uid,ranchMore:'move'});
   assert.match(html,/data-act="ranch-move" data-id="[^"]+" disabled title="둘째 채에 빈 자리가 없어\."><span>둘째 채로 옮기기<\/span>/u);
   // 둘째 채는 갈피와 맵이 따로 있다.
   assert.match(html,/data-act="ranch-facility" data-id="coop" aria-pressed="true"[^>]*>작은 우리 1 8\/8<\/button><button type="button" data-act="ranch-facility" data-id="coop2" aria-pressed="false"[^>]*>작은 우리 2 4\/4<\/button>/u);
@@ -247,5 +249,5 @@ test('말: 이틀마다 빗질해 갈기를 거두고, 짐말은 거름도 남�
   assert.ok(livestockValue(state,ranch(state).animals[2]).steps>=4);
   const html=backyardWindowView(state,{tab:'ranch',ranchFacility:'stable',ranchSelected:bay.uid});
   assert.match(html,/data-act="ranch-harvest" data-id="[^"]+" disabled title="아직 갈기가 덜 자랐어\."><span>빗질하기<\/span>/u);
-  assert.match(html,/생산 · 말갈기 · 짐말은 거름 · 도시 이동 단축 −16%/u);
+  assert.match(html,/<dt>생산품<\/dt><dd><b>말갈기 · 짐말은 거름 · 도시 이동 단축 −16%<\/b>/u);
 });

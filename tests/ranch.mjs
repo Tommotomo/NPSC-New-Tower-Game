@@ -376,7 +376,7 @@ test('ranch UI renders all 4 sub-tabs: live pasture, crew picker with synergy, p
     const at=pastureHtml.indexOf(part);
     assert.ok(at>left && at<right,part+' belongs to the left column');
   }
-  for (const part of ['class="yard-hero yard-plot ranch-hero"','class="yard-pet-subtabs is-four"','data-act="ranch-sub" data-id="crew" aria-selected="true"']) {
+  for (const part of ['class="ds-card yard-entity-card yard-hero yard-plot ranch-hero"','class="yard-pet-subtabs is-four"','data-act="ranch-sub" data-id="crew" aria-selected="true"']) {
     assert.ok(pastureHtml.indexOf(part)>right,part+' belongs to the right column');
   }
   assert.ok(pastureHtml.includes("background-image:url('./assets/yard/ranch.png')"),'the pasture uses the pixel-art map');
@@ -385,7 +385,7 @@ test('ranch UI renders all 4 sub-tabs: live pasture, crew picker with synergy, p
   const hen=state.tower.yard.ranch.animals[0];
   assert.ok(pastureHtml.includes(`class="ranch-actor is-selected" data-act="ranch-pet" data-id="${hen.uid}" data-ranch-actor="${hen.uid}"`));
   assert.ok(pastureHtml.includes(`class="ranch-tile is-selected" data-act="ranch-select" data-id="${hen.uid}"`));
-  assert.ok(pastureHtml.includes('<strong>꼬꼬</strong><span>Orpington</span>'));
+  assert.ok(pastureHtml.includes('<strong>꼬꼬</strong><span class="yard-entity-tag">닭</span>') && pastureHtml.includes('Orpington 품종'));
   assert.ok(pastureHtml.includes(`data-act="ranch-harvest" data-id="${hen.uid}" disabled title="아직 새끼야."`));
   assert.ok(/data-act="ranch-feed" data-id="[^"]+" disabled title="목장 건초·모이가 부족해\."/u.test(pastureHtml));
   // 처음 서는 자리는 풀밭 안(연못 · 축사 · 울타리 밖)이다.

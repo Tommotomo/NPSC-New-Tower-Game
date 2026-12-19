@@ -427,7 +427,7 @@ let kitchenUi = {sub:'cook',kind:'all',filter:'known',pick:null,qty:1,tablePick:
 let gateUi = {sub:'now',pick:null};
 let annexUi = freshResidence();
 let roomScenePending = false;
-let catSub = 'family', gardenSub = 'seeds', laboratoryUi = {}, ranchSub = 'crew', ranchCodex = 'chicken', ranchPicked = [], ranchFacility = 'coop', ranchSelected = null;
+let catSub = 'family', gardenSub = 'seeds', laboratoryUi = {}, ranchSub = 'crew', ranchCodex = 'chicken', ranchPicked = [], ranchFacility = 'coop', ranchSelected = null, ranchMore = null;
 startCatNest();
 // 글꼴은 쓰이는 굵기만 그때그때 받는다. 그런데 창을 열어 둔 채 새 판이 배포되면 그 뒤에 처음 쓰이는 굵기(굵은 글씨 등)는
 // 옛 파일이 사라져 받지 못하고, 그 글자만 기기 기본 고딕으로 보인다. 시작할 때 모든 굵기를 미리 받아 둔다.
@@ -2568,7 +2568,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
     }
     case 'atlas': body = atlasWindowView(state); break;
     case 'house': body = houseWindowView(state,{tab:houseTab,laboratory:laboratoryUi,kitchen:kitchenUi,wardrobe:wardrobeUi}); break;
-    case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore,catSub,gardenSub,ranchSub,ranchCodex,ranchPicked,ranchFacility,ranchSelected,gate:gateUi}); break;
+    case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore,ranchMore,catSub,gardenSub,ranchSub,ranchCodex,ranchPicked,ranchFacility,ranchSelected,gate:gateUi}); break;
     case 'guild': body = guildWindowView(state, guildWindowOptions()); syncGuildTitle(host); break;
     default: return;
   }
@@ -3144,6 +3144,7 @@ function openPanel(id,trigger=null,fromHistory=false) {
         resetGardenDutyPreview();
         ranchFacility = 'coop';
         ranchSelected = null;
+        ranchMore = null;
       }
       const host = playWindows.open(id,opener);
       if (questId) {
@@ -4000,17 +4001,18 @@ async function sendCompanionHome() {
   sfx.play(ok ? (dog ? 'bark' : 'meow') : 'click');
 }
 document.addEventListener('page-cat-home',()=>{ sendCompanionHome(); });
-// 멍냥이 방 [관리 ▾] 팝오버: 바깥을 누르거나 Esc를 누르면 닫는다.
+// 멍냥이 방 · 목장 [관리 ∨] 팝오버: 바깥을 누르거나 Esc를 누르면 닫는다.
 // 뒤뜰 창 안의 다른 단추를 눌렀다면 그 단추의 처리가 창을 다시 그리므로 여기서는 상태만 내린다.
 function closeCatMenu(redraw) {
-  if (catMore !== 'menu') return false;
-  catMore = null;
+  if (catMore !== 'menu' && ranchMore !== 'menu') return false;
+  if (catMore === 'menu') catMore = null;
+  if (ranchMore === 'menu') ranchMore = null;
   const host = redraw ? playWindows.get('cat') : null;
   if (host) renderInfoWindow('cat',host);
   return true;
 }
 document.addEventListener('click',event => {
-  if (catMore !== 'menu' || event.target.closest?.('.yard-pet-managewrap')) return;
+  if ((catMore !== 'menu' && ranchMore !== 'menu') || event.target.closest?.('.yard-pet-managewrap')) return;
   const inYard = event.target.closest?.('[data-act]')?.closest('.play-window[data-panel="cat"]');
   closeCatMenu(!inYard);
 },true);
@@ -4394,6 +4396,7 @@ document.addEventListener('click',async event => {
       if (nextTab === 'ranch' && yardTab !== 'ranch') {
         ranchFacility = 'coop';
         ranchSelected = null;
+        ranchMore = null;
         void settleShippingIfDue();
       }
       if (nextTab === 'gate') void settleGateIfDue();
@@ -5526,8 +5529,9 @@ document.addEventListener('click',async event => {
       return;
     }
   }
-  if (action === 'cat-more' || action === 'yard-zone') {
+  if (action === 'cat-more' || action === 'ranch-more' || action === 'yard-zone') {
     if (action === 'cat-more') catMore = catMore === id ? null : id;
+    else if (action === 'ranch-more') ranchMore = ranchMore === id ? null : id;
     else yardZone = id;
     sfx.play('click');
     const host = playWindows.get('cat');
@@ -5730,8 +5734,12 @@ document.addEventListener('click',async event => {
     if (action === 'ranch-facility') {
       ranchFacility = ['coop','coop2','barn','barn2','stable'].includes(id) ? id : 'coop';
       ranchSelected = null;
+      ranchMore = null;
     }
-    else ranchSelected = id || null;
+    else {
+      if (ranchSelected !== (id || null)) ranchMore = null;
+      ranchSelected = id || null;
+    }
     sfx.play('click');
     const host = playWindows.get('cat');
     if (host) renderInfoWindow('cat',host);
@@ -5994,6 +6002,7 @@ document.addEventListener('click',async event => {
       return;
     }
     catMore = null;
+    ranchMore = null;
     if (action === 'cat-select') catSelected = id;
     else if (action === 'cat-tab') catTab = ['all','collection'].includes(id) ? id : 'owned';
     else if (action === 'yard-tab') {
@@ -6003,6 +6012,7 @@ document.addEventListener('click',async event => {
       if (nextTab === 'ranch' && yardTab !== 'ranch') {
         ranchFacility = 'coop';
         ranchSelected = null;
+        ranchMore = null;
         void settleShippingIfDue();
       }
       if (nextTab === 'gate') void settleGateIfDue();
@@ -6031,6 +6041,7 @@ document.addEventListener('click',async event => {
     });
     if (ok) {
       ranchSelected = id;
+      ranchMore = null;
       show();
       showToast('목장',message || '가축의 이름을 바꿨어.');
     }
@@ -6067,7 +6078,7 @@ document.addEventListener('click',async event => {
     'pet-room-theme':next=>{const sp=button.dataset.species || (yardTab === 'dogs' ? 'dog' : 'cat');const part=button.dataset.part === 'accent' ? 'accent' : 'wallpaper';const result=setPetRoomTheme(next,sp,{[part]:id});if (!result.ok) throw new Error(result.reason);return result.note;},
     'ranch-upgrade':next=>{const r=upgradeFacility(next,id);if (!r.ok) throw new Error(r.reason);return r.message;},
     'ranch-buy-hay':next=>{const qty=Number(button.dataset.count) || 5;const r=buyHay(next,qty);if (!r.ok) throw new Error(r.reason);return '목장 건초·모이 '+r.count+'개를 샀다.';},
-    'ranch-adopt':next=>{const r=adoptLivestock(next,button.dataset.species,id);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;ranchFacility=(RANCH_SPECIES[r.animal.species]?.facility || 'coop')+(r.animal.house===2 ? '2' : '');return '목장에 들임 · '+r.animal.name;},
+    'ranch-adopt':next=>{const r=adoptLivestock(next,button.dataset.species,id);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;ranchMore=null;ranchFacility=(RANCH_SPECIES[r.animal.species]?.facility || 'coop')+(r.animal.house===2 ? '2' : '');return '목장에 들임 · '+r.animal.name;},
     'ranch-feed':next=>{const r=feedLivestock(next,id);if (!r.ok) throw new Error(r.reason);return '먹이를 나눠 줬다.';},
     'ranch-feed-all':next=>{const r=feedAllLivestock(next);if (!r.ok) throw new Error(r.reason);return '가축 '+r.fed+'마리에게 먹이를 줬다.';},
     'ranch-harvest':next=>{const r=harvestLivestock(next,id);if (!r.ok) throw new Error(r.reason);return r.batches>1 ? '쌓인 생산품 '+r.batches+'번분을 거뒀다.' : '생산품을 거뒀다.';},
@@ -6090,9 +6101,9 @@ document.addEventListener('click',async event => {
     'ranch-duty-remove':next=>{const r=removeDutyPet(next,id);if (!r.ok) throw new Error(r.reason);return '목장 당번을 해제했다.';},
     'ranch-exp-start':next=>{const r=startExpedition(next,id,(button.dataset.pets || '').split(',').filter(Boolean));if (!r.ok) throw new Error(r.reason);return '파견대가 출발했다.';},
     'ranch-exp-claim':next=>{const r=claimExpedition(next,id);if (!r.ok) throw new Error(r.reason);return r.message;},
-    'ranch-move':next=>{const r=moveLivestock(next,id);if (!r.ok) throw new Error(r.reason);ranchSelected=id;ranchFacility=ranchFacility.replace(/2$/u,'')+(r.house===2 ? '2' : '');return r.message;},
-    'ranch-sell':next=>{const r=sellLivestock(next,id);if (!r.ok) throw new Error(r.reason);ranchSelected=null;return r.message;},
-    'ranch-breed':next=>{const r=startBreeding(next,id,button.dataset.mate);if (!r.ok) throw new Error(r.reason);return r.message;},
+    'ranch-move':next=>{const r=moveLivestock(next,id);if (!r.ok) throw new Error(r.reason);ranchSelected=id;ranchMore=null;ranchFacility=ranchFacility.replace(/2$/u,'')+(r.house===2 ? '2' : '');return r.message;},
+    'ranch-sell':next=>{const r=sellLivestock(next,id);if (!r.ok) throw new Error(r.reason);ranchSelected=null;ranchMore=null;return r.message;},
+    'ranch-breed':next=>{const r=startBreeding(next,id,button.dataset.mate);if (!r.ok) throw new Error(r.reason);ranchMore=null;return r.message;},
     'ranch-ship':next=>{const r=shipRanchItem(next,id,button.dataset.count ? Number(button.dataset.count) : null);if (!r.ok) throw new Error(r.reason);return '납품 상자에 '+r.count+'개를 넣었다 · 수거 때 동화 '+r.coins+'닢';},
     'ranch-ship-all':next=>{const r=shipAllRanchItems(next);if (!r.ok) throw new Error(r.reason);return '납품 상자에 목장 물건 '+r.count+'개를 넣었다 · 수거 때 동화 '+r.coins+'닢';},
     'ranch-unship':next=>{const r=unshipRanchItem(next,id);if (!r.ok) throw new Error(r.reason);return '납품 상자에서 '+r.count+'개를 도로 꺼냈다.';},
@@ -6183,6 +6194,7 @@ document.addEventListener('click',async event => {
     });
     if (ok) {
       catMore = null;
+    ranchMore = null;
       if (['cat-rehome','cat-birth-rehome'].includes(action)) catTab = 'collection';
       else if (['cat-reclaim','cat-birth-keep'].includes(action)) catTab = 'owned';
       if (['cat-rehome','cat-reclaim','cat-birth-keep','cat-birth-rehome'].includes(action)) catSelected = result.id || id;
@@ -6201,6 +6213,7 @@ document.addEventListener('click',async event => {
     });
     if (ok) {
       catMore = null;
+    ranchMore = null;
       show();
       showToast('고양이 방','놓아줌 · '+name+' · 원래 살던 곳으로 돌아갔다');
     }
@@ -6216,6 +6229,7 @@ document.addEventListener('click',async event => {
     });
     if (ok) {
       catMore = null;
+    ranchMore = null;
       show();
       showToast('고양이 방','새 이름 · '+name.trim());
     }

@@ -291,7 +291,7 @@ test('the garden follows the two-column layout: map, plot tiles and log on the l
     const at=garden.indexOf(part);
     assert.ok(at>left && at<right,part+' belongs to the left column');
   }
-  for (const part of ['class="yard-hero yard-plot','class="yard-plot-bulk"','yard-garden-sub','class="yard-seeds"','class="yard-helpers"']) {
+  for (const part of ['class="ds-card yard-entity-card yard-hero yard-plot','class="yard-entity-aux yard-plot-bulk"','yard-garden-sub','class="yard-seeds"','class="yard-helpers"']) {
     assert.ok(garden.indexOf(part)>right,part+' belongs to the right column');
   }
   // 빈 칸: 그 칸의 단추는 없고 밭 전체 단추만 카드 아래에 붙는다.
@@ -313,13 +313,13 @@ test('the garden follows the two-column layout: map, plot tiles and log on the l
   plantSeed(state,0,YARD_ZONE_CROPS[0].seed.id);
   const growing=backyardWindowView(state,{tab:'garden',plot:0});
   assert.match(growing,/data-act="yard-water" data-id="0"><span>물 주기 · −6시간<\/span>/u);
-  assert.match(growing,/data-act="yard-water-all"><span>모두 물 주기<\/span><span class="ds-badge ds-badge--status yard-chip" data-tone="neutral">1칸<\/span>/u);
+  assert.match(growing,/data-act="yard-water-all"><span>모두 물 주기<\/span><span class="ds-badge ds-badge--count" data-tone="neutral">1칸<\/span>/u);
   waterPlot(state,0);
   assert.match(backyardWindowView(state,{tab:'garden',plot:0}),/data-act="yard-water" data-id="0" disabled title="오늘은 이미 물을 줬어\."><span>물 주기<\/span>/u);
   later(state,24*60);
   // 탭 배지는 거둘 칸 수만 적는다("텃밭 1").
   assert.match(backyardWindowView(state,{tab:'garden',plot:0}),/data-id="garden" aria-selected="true" title="거둘 칸 1개"><span class="ds-tab__label">텃밭<\/span><span class="ds-badge ds-badge--count yard-chip" data-tone="accent">1<\/span>/u);
-  assert.match(backyardWindowView(state,{tab:'garden',plot:0}),/class="ds-btn ds-btn--primary ds-btn--sm cat-btn is-ripe" data-act="yard-harvest-all"><span>모두 거두기<\/span><span class="ds-badge ds-badge--status yard-chip" data-tone="accent">1칸<\/span>/u);
+  assert.match(backyardWindowView(state,{tab:'garden',plot:0}),/class="ds-btn ds-btn--secondary ds-btn--sm cat-btn is-ripe" data-act="yard-harvest-all"><span>모두 거두기<\/span><span class="ds-badge ds-badge--count" data-tone="accent">1칸<\/span>/u);
   // 탑 안에서는 안내 글이 두 열 위에 걸친다.
   state.place='tower5';
   state.tower.activeFloor=5;
@@ -332,7 +332,7 @@ test('the garden follows the two-column layout: map, plot tiles and log on the l
   assert.match(app,/catSub,gardenSub,/u);
   const css=readFileSync(new URL('../dist/ui/yard.css',import.meta.url),'utf8');
   assert.match(css,/\.yard-pane\.is-pet-layout > \.yard-notice \{ grid-column: 1 \/ -1; \}/u);
-  assert.match(css,/\.yard-plot-acts, \.yard-plot-bulk \{ display: grid; grid-template-columns: 1fr 1fr;/u);
+  assert.match(css,/\.ds-card\.yard-entity-card \{/u);
   const d3=readFileSync(new URL('../dist/ui/d3-theme.css',import.meta.url),'utf8');
   assert.match(d3,/\.yard-pane\.is-pet-layout:has\(>\.yard-notice\)>:is\(\.yard-pet-left,\.yard-pet-right\) \{ grid-row:2 !important; \}/u);
   assert.match(d3,/\.yard-plots \.yard-plotbar>button\[aria-selected="true"\] \{ border-color:var\(--d3-em\) !important;/u);

@@ -160,8 +160,11 @@ test('the rename form targets the selected UID, escapes its current name and dis
   const name = '보리 "콩" & 달';
   ok(renameLivestock(state, second.uid, name));
   assert.deepEqual(first, originalFirst);
-  const html = ranchView(state, {selected:second.uid, facility:'coop'});
-  const form = html.match(/<form data-ranch-rename="[^"]+">[\s\S]*?<\/form>/u)?.[0];
+  const closed = ranchView(state, {selected:second.uid, facility:'coop'});
+  assert.ok(!closed.includes('data-ranch-rename='), 'rename form stays behind the manage popover until opened');
+  assert.match(closed, /data-act="ranch-more" data-id="menu" aria-haspopup="menu" aria-expanded="false"/u);
+  const html = ranchView(state, {selected:second.uid, facility:'coop', more:'rename'});
+  const form = html.match(/<form class="[^"]*" data-ranch-rename="[^"]+">[\s\S]*?<\/form>/u)?.[0];
   assert.ok(form);
   assert.ok(form.includes(`data-ranch-rename="${second.uid}"`));
   assert.ok(form.includes(`data-act="ranch-rename" data-id="${second.uid}"`));
@@ -169,7 +172,7 @@ test('the rename form targets the selected UID, escapes its current name and dis
   assert.ok(form.includes('value="보리 &quot;콩&quot; &amp; 달"'));
   assert.ok(!form.includes(`value="${name}"`));
   state.pendingReply = {id:'rename-pending'};
-  const pending = ranchView(state, {selected:second.uid, facility:'coop'});
+  const pending = ranchView(state, {selected:second.uid, facility:'coop', more:'rename'});
   assert.match(pending, /<input[^>]*name="ranch-name"[^>]* disabled/u);
   assert.match(pending, /<button[^>]*data-act="ranch-rename"[^>]* disabled/u);
 });

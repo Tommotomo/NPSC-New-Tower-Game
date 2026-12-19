@@ -53,14 +53,13 @@ test('the status strip shows the companion, both snack counts, the buy button an
   assert.match(noCharm, /data-act="cat-nest-play" disabled/u, 'without a charm animal the play button stays visible but disabled');
 });
 
-test('the selected animal is a dark compact card, and rename, rehome and release sit behind the manage popover', () => {
+test('the selected animal uses the unified DS parchment card, and rename, rehome and release sit behind the manage popover', () => {
   const state = fixture();
   const closed = backyardWindowView(state, {tab:'cats', selected:'mackerel'});
-  assert.ok(closed.includes('class="yard-pet-hero"'));
-  assert.ok(!/class="yard-hero[ "]/u.test(closed), 'the pet room no longer uses the parchment card');
-  assert.match(closed, /class="yard-pet-face">.*?<span class="ds-badge ds-badge--status yard-pet-badge" data-kind="nest">둥지<\/span>/su);
-  assert.match(closed, /<span class="dossier-mono">\d+ \/ 50<\/span>/u);
-  assert.equal(count(closed, /class="yard-bond"/gu), 1);
+  assert.ok(closed.includes('class="ds-card yard-entity-card yard-pet-hero"'));
+  assert.match(closed, /class="[^"]*yard-pet-face">.*?<span class="ds-badge ds-badge--status yard-pet-badge" data-kind="nest">둥지<\/span>/su);
+  assert.match(closed, /<span class="ds-metric__value dossier-mono">\d+ \/ 50<\/span>/u);
+  assert.equal(count(closed, /class="ds-metric yard-entity-metric yard-pet-bond"/gu), 1);
   assert.match(closed, /data-act="cat-more" data-id="menu" aria-haspopup="menu" aria-expanded="false"/u);
   assert.ok(!closed.includes('yard-pet-menu'));
   assert.ok(!closed.includes('data-act="cat-release"') && !closed.includes('data-cat-rename'));
@@ -90,7 +89,7 @@ test('the roster is a strip of horizontal cards with a room filter that can incl
   const all = backyardWindowView(state, {tab:'cats', list:'collection', selected:'calico'});
   assert.equal(count(all, /class="yard-pet-tile[ "]/gu), 4);
   assert.match(all, /class="yard-pet-tile is-selected is-rehomed" data-act="cat-select" data-id="calico"/u);
-  assert.match(all, /class="yard-pet-hero is-rehomed"/u);
+  assert.match(all, /class="ds-card yard-entity-card yard-pet-hero is-rehomed"/u);
   assert.match(all, /class="yard-pet-homerow">.*?data-act="cat-reclaim" data-id="calico"/su, 'the family tab lists the new home');
 });
 
@@ -130,11 +129,11 @@ test('four sub tabs hold visitors and family, room decor, the twelve duties, and
   assert.match(view('family'), /class="ds-progress yard-pet-progress" data-done="true" role="progressbar"[^>]*aria-valuenow="100"/u);
 });
 
-test('the garden keeps its own parchment plot card inside the shared two-column frame', () => {
+test('the garden uses the unified DS parchment plot card inside the shared two-column frame', () => {
   const state = fixture();
   const garden = backyardWindowView(state, {tab:'garden'});
-  assert.match(garden, /class="yard-hero yard-plot[ "]/u);
-  assert.ok(!garden.includes('yard-pet-hero'), 'the dark pet card stays in the pet rooms');
+  assert.match(garden, /class="ds-card yard-entity-card yard-hero yard-plot[ "]/u);
+  assert.ok(!garden.includes('yard-pet-hero'), 'the pet hero marker stays in the pet rooms');
   assert.ok(garden.includes('yard-pet-left') && garden.includes('yard-pet-right'));
 });
 
@@ -460,4 +459,43 @@ test('map-bearing menus unify L2 tabs, parchment surface tokens, corner badges, 
   const yardJs = readFileSync(new URL('../dist/ui/yard.js', import.meta.url), 'utf8');
   assert.match(yardJs, /'\.yard-kitchen','\.yard-wardrobe'/u);
   assert.match(yardJs, /classList\?\.contains\('wd-say'\)/u);
+});
+
+test('backyard selected-entity cards (pets, ranch, garden) unify DS primitives, button order, manage popover, and LAICON icons', async () => {
+  const {plantSeed} = await import('../dist/game/yard.js');
+  const {YARD_ZONE_CROPS} = await import('../dist/game/yard-data.js');
+  const {adoptLivestock} = await import('../dist/game/ranch.js');
+  const state = fixture();
+  state.tower.clearedFloors = Array.from({length: 21}, (_, i) => i);
+  state.tower.highestFloor = 20;
+  state.field.coins = 50000;
+  state.items[YARD_ZONE_CROPS[0].seed.id] = 2;
+  plantSeed(state, 0, YARD_ZONE_CROPS[0].seed.id);
+  const chick = adoptLivestock(state, 'chicken', 'Orpington');
+  assert.equal(chick.ok, true);
+  state.tower.cats.owned[0].happyUntil = (state.clock.elapsedMinutes || 0) + 600;
+
+  const petHtml = backyardWindowView(state, {tab: 'cats', selected: 'cheese'});
+  const ranchHtml = backyardWindowView(state, {tab: 'ranch', ranchFacility: 'coop', ranchSelected: chick.animal.uid});
+  const ranchMenuHtml = backyardWindowView(state, {tab: 'ranch', ranchFacility: 'coop', ranchSelected: chick.animal.uid, ranchMore: 'menu'});
+  const gardenHtml = backyardWindowView(state, {tab: 'garden', plot: 0});
+
+  for (const [label, html] of [['pets', petHtml], ['ranch', ranchHtml], ['garden', gardenHtml]]) {
+    assert.match(html, /class="ds-card yard-entity-card\b/u, `${label} uses .ds-card.yard-entity-card`);
+    assert.match(html, /class="ds-thumb ds-thumb--lg ds-thumb--pixel yard-entity-thumb\b/u, `${label} uses frameless 64px .ds-thumb--lg`);
+    assert.match(html, /class="ds-metric yard-entity-metric\b/u, `${label} uses .ds-metric progress bar`);
+    assert.match(html, /<dl class="yard-entity-facts\b/u, `${label} uses unified 2-col <dl class="yard-entity-facts">`);
+    assert.match(html, /class="ds-btn-group[^"]*" data-layout="hug"/u, `${label} uses .ds-btn-group[data-layout="hug"]`);
+    assert.ok(!html.includes('♥'), `${label} must not emit raw OS heart emoji`);
+  }
+
+  assert.ok(petHtml.indexOf('data-act="cat-feed-nest"') < petHtml.indexOf('data-act="cat-home"'), 'pets places feed (secondary) before companion (primary)');
+  assert.ok(ranchHtml.indexOf('data-act="ranch-feed"') < ranchHtml.indexOf('data-act="ranch-harvest"'), 'ranch places feed (secondary) before harvest (primary)');
+  assert.ok(gardenHtml.indexOf('data-act="yard-water"') < gardenHtml.indexOf('data-act="yard-harvest"'), 'garden places water (secondary) before harvest (primary)');
+
+  assert.ok(!ranchHtml.includes('ranch-husbandry'), 'ranch no longer renders legacy dashed <details class="ranch-husbandry">');
+  assert.match(ranchMenuHtml, /class="ds-popover yard-pet-menu" role="menu"/u);
+  for (const id of ['rename', 'breed', 'sell']) {
+    assert.match(ranchMenuHtml, new RegExp(`role="menuitem"[^>]*data-act="ranch-more" data-id="${id}"`, 'u'));
+  }
 });

@@ -2296,21 +2296,21 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-nest::before { left:-1px; top:-1px; border-left:2px solid var(--d3-em); border-top:2px solid var(--d3-em); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-nest::after { right:-1px; bottom:-1px; border-right:2px solid var(--d3-em); border-bottom:2px solid var(--d3-em); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-nest-scroll { background:var(--d3-deep, #120E0B); }
-/* 양피지 상세 (data-surface="parchment" DS 토큰 통일) */
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero {
+/* 양피지 상세 (data-surface="parchment" DS 토큰 통일 — 통합 .yard-entity-card는 DS 토큰을 직접 사용한다) */
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero:not(.yard-entity-card) {
   display:flex !important; flex-direction:column; align-items:stretch; gap:12px; padding:20px !important; background:var(--ds-bg-surface, var(--d3-pp)) !important; border:1px solid var(--ds-border-subtle) !important; color:var(--ds-ink-primary);
   --ink-primary:var(--ds-ink-primary); --ink-secondary:var(--ds-ink-secondary); --ink-muted:var(--ds-ink-muted); --border-strong:var(--ds-border-strong); --border-hair:var(--ds-border-subtle); --point-text:var(--ds-accent-on-parchment, var(--d3-em-ink)); --sub-text:var(--ds-accent-on-parchment, var(--d3-em-ink)); --point:var(--ds-accent-on-parchment, var(--d3-em-pp));
 }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero :is(strong,span,p,b,small,em) { color:inherit; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero :is(small,p,.yard-hero-sub) { color:var(--ds-ink-secondary); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero>:first-child { align-self:flex-start; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero :is(.yard-hero-pic,.cat-hero-pic,[class*="hero-pic"]) { width:72px; height:72px; background:var(--ds-bg-elevated); border:1px solid var(--ds-border-default); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero :is(.yard-hero-name strong,h3,h4,.cat-hero-name) { font-family:var(--d3-ui); font-size:20px; font-weight:700; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero :is(.yard-chip,[class*="chip"],[class*="tag"]) { background:none !important; border:1px solid var(--ds-border-default) !important; color:var(--ds-ink-secondary) !important; border-radius:0; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero .cat-btn { border-color:var(--ds-border-strong); color:var(--ds-ink-primary); height:40px; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero .cat-btn:disabled { color:var(--ds-ink-muted); border-color:var(--ds-border-subtle); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero>:last-child:has(.cat-btn) { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero>:last-child:has(.cat-btn)>.cat-btn:first-child { grid-column:1 / -1; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero:not(.yard-entity-card) :is(strong,span,p,b,small,em) { color:inherit; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero:not(.yard-entity-card) :is(small,p,.yard-hero-sub) { color:var(--ds-ink-secondary); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero:not(.yard-entity-card)>:first-child { align-self:flex-start; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero:not(.yard-entity-card) :is(.yard-hero-pic,.cat-hero-pic,[class*="hero-pic"]) { width:72px; height:72px; background:var(--ds-bg-elevated); border:1px solid var(--ds-border-default); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero:not(.yard-entity-card) :is(.yard-hero-name strong,h3,h4,.cat-hero-name) { font-family:var(--d3-ui); font-size:20px; font-weight:700; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero:not(.yard-entity-card) :is(.yard-chip,[class*="chip"],[class*="tag"]) { background:none !important; border:1px solid var(--ds-border-default) !important; color:var(--ds-ink-secondary) !important; border-radius:0; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero:not(.yard-entity-card) .cat-btn:not(.ds-btn) { border-color:var(--ds-border-strong); color:var(--ds-ink-primary); height:40px; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero:not(.yard-entity-card) .cat-btn:not(.ds-btn):disabled { color:var(--ds-ink-muted); border-color:var(--ds-border-subtle); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero:not(.yard-entity-card)>:last-child:has(.cat-btn) { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero:not(.yard-entity-card)>:last-child:has(.cat-btn)>.cat-btn:first-child { grid-column:1 / -1; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero [class*="bond"] :is(i,span[style]) { background:var(--ds-border-parchment-subtle); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero [class*="bond"] i.is-on { background:var(--d3-em-pp); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) :is(.yard-bond,.cat-pips) i { background:var(--d3-ls); }
@@ -2438,24 +2438,24 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat
 /* 텃밭 A안 (멍냥이 방과 같은 2열): 왼쪽 텃밭 장면 · 밭 칸 타일 · 일지 | 오른쪽 고른 칸 양피지 카드 · [씨앗 주머니 | 텃밭 도우미] */
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane.is-pet-layout>.yard-notice { grid-column:1 / -1 !important; grid-row:1 !important; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane.is-pet-layout:has(>.yard-notice)>:is(.yard-pet-left,.yard-pet-right) { grid-row:2 !important; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero.yard-plot { gap:14px; padding:20px !important; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot>.yard-plot-head { align-self:stretch; display:grid; grid-template-columns:72px minmax(0,1fr); gap:14px; align-items:start; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot .yard-hero-info { gap:5px; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot .yard-hero-name { justify-content:space-between; gap:10px; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot .yard-hero-name strong { font-size:22px; line-height:1.2; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot .yard-hero-name span { flex:none; font-family:var(--d3-ui); font-size:12.5px; color:var(--ds-ink-on-parchment-muted); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot .yard-hero-info p { font-size:12.5px; line-height:1.55; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot .yard-hero-info p.is-muted { color:var(--ds-ink-on-parchment-muted); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot .yard-hero-info .is-point { color:var(--d3-em-ink); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot .yard-hero-pic.is-soil { background:#85583A; box-shadow:inset 0 -14px 0 #6F4730; border-color:#8E7F68; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero.yard-plot:not(.yard-entity-card) { gap:14px; padding:20px !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot:not(.yard-entity-card)>.yard-plot-head { align-self:stretch; display:grid; grid-template-columns:72px minmax(0,1fr); gap:14px; align-items:start; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot:not(.yard-entity-card) .yard-hero-info { gap:5px; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot:not(.yard-entity-card) .yard-hero-name { justify-content:space-between; gap:10px; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot:not(.yard-entity-card) .yard-hero-name strong { font-size:22px; line-height:1.2; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot:not(.yard-entity-card) .yard-hero-name span { flex:none; font-family:var(--d3-ui); font-size:12.5px; color:var(--ds-ink-on-parchment-muted); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot:not(.yard-entity-card) .yard-hero-info p { font-size:12.5px; line-height:1.55; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot:not(.yard-entity-card) .yard-hero-info p.is-muted { color:var(--ds-ink-on-parchment-muted); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot:not(.yard-entity-card) .yard-hero-info .is-point { color:var(--d3-em-ink); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot .yard-hero-pic.is-soil { background:#85583A; box-shadow:inset 0 -14px 0 #6F4730; border:0; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot .yard-plot-plus { color:#E9DFC8; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot>:is(.yard-plot-acts,.yard-plot-bulk) { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero.yard-plot>:is(.yard-plot-acts,.yard-plot-bulk):has(.cat-btn)>.cat-btn:first-child { grid-column:auto; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot>.yard-plot-bulk { padding-top:14px; border-top:1px solid var(--ds-border-parchment-subtle); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot>.yard-plot-bulk .cat-btn { height:34px; gap:6px; font-size:12.5px; }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero.yard-plot>.yard-plot-bulk .cat-btn.is-ripe:enabled { border-color:var(--d3-em-pp) !important; color:var(--d3-em-ink) !important; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot>.yard-plot-bulk .cat-btn.is-ripe:enabled .yard-chip { border-color:var(--d3-em-pp) !important; color:var(--d3-em-ink) !important; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot .cat-btn:disabled .yard-chip { color:#8E7F68 !important; border-color:var(--ds-border-parchment-subtle) !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot:not(.yard-entity-card)>:is(.yard-plot-acts,.yard-plot-bulk) { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero.yard-plot:not(.yard-entity-card)>:is(.yard-plot-acts,.yard-plot-bulk):has(.cat-btn)>.cat-btn:first-child { grid-column:auto; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot:not(.yard-entity-card)>.yard-plot-bulk { padding-top:14px; border-top:1px solid var(--ds-border-parchment-subtle); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot:not(.yard-entity-card)>.yard-plot-bulk .cat-btn { height:34px; gap:6px; font-size:12.5px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-hero.yard-plot:not(.yard-entity-card)>.yard-plot-bulk .cat-btn.is-ripe:enabled { border-color:var(--d3-em-pp) !important; color:var(--d3-em-ink) !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot:not(.yard-entity-card)>.yard-plot-bulk .cat-btn.is-ripe:enabled .yard-chip { border-color:var(--d3-em-pp) !important; color:var(--d3-em-ink) !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plot:not(.yard-entity-card) .cat-btn:disabled .yard-chip { color:#8E7F68 !important; border-color:var(--ds-border-parchment-subtle) !important; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plots .yard-plotbar>button { background:transparent; border:1px solid var(--d3-ls) !important; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plots .yard-plotbar>button:hover { border-color:var(--d3-ln) !important; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-plots .yard-plotbar>button[aria-selected="true"] { border-color:var(--d3-em) !important; background:var(--d3-em-soft) !important; box-shadow:none; }
@@ -2497,7 +2497,7 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .ranch-incubator { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding-top:10px; border-top:1px solid var(--d3-ls); font-size:12.5px; color:var(--d3-t2); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .ranch-incubator>b { color:var(--d3-t1); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .ranch-incubator .is-muted { color:var(--d3-t3); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .ranch-hero .ranch-hero-pic { display:flex; align-items:center; justify-content:center; padding:0; background:#DDD0B4; border:1px solid #8E7F68; overflow:hidden; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .ranch-hero .ranch-hero-pic:not(.yard-entity-thumb) { display:flex; align-items:center; justify-content:center; padding:0; background:#DDD0B4; border:1px solid #8E7F68; overflow:hidden; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .ranch-ship-box { display:flex; flex-direction:column; gap:8px; padding:10px 12px; background:transparent; border:1px dashed var(--d3-ln); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .ranch-ship-box.has-items { border-style:solid; border-color:var(--d3-ln); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .ranch-ship-sum { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; margin:0; font-size:12.5px; color:var(--d3-t1); }
@@ -2921,14 +2921,14 @@ html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,.status-noteboo
   }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-quest-list .kit-quest.is-picked>.kit-quest-detail { top:var(--g-s5) !important; left:384px !important; right:0 !important; bottom:0 !important; padding:22px 24px !important; }
 }
-/* ---- 42-9. 양피지 위의 버튼·태그는 먹색 ---------------------------------------- */
+/* ---- 42-9. 양피지 위의 버튼·태그는 먹색 (.ds-btn은 DS v2.2 양피지 토큰을 그대로 쓴다) -------- */
 html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.status-notebook) :is([data-surface="parchment"],.cb-sheet,.cb-patron-body,.kit-quest-detail,.explore-dest,.yard-hero,.yard-bench,.kit-item-detail,.kit-shop-detail,.vx-partner,.journal-detail,.sb-sheets,.d3-pp,.wev-card.is-picked) .tower-btn.secondary:not([aria-pressed]):not(.ds-btn),
-html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.status-notebook) :is(.kit-quest-detail,.yard-hero,.yard-bench,.vx-partner,.sb-sheets) :is(.cat-btn,.sb-quest-action-btn,.sb-shortcut):not(.is-primary,.is-go) {
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.status-notebook) :is(.kit-quest-detail,.yard-hero,.yard-bench,.vx-partner,.sb-sheets) :is(.cat-btn,.sb-quest-action-btn,.sb-shortcut):not(.is-primary,.is-go,.ds-btn) {
   background:transparent !important; border:1px solid #8E7F68 !important; color:var(--ds-ink-on-parchment) !important;
 }
 /* 양피지 위에서 못 누르는 버튼은 흐린 먹색 (위 규칙이 누를 수 있는 버튼처럼 칠하던 것 보정) */
-html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.status-notebook) :is(.yard-hero,.yard-bench) .cat-btn:not(.is-primary,.is-go):disabled { border-color:var(--ds-border-parchment-subtle) !important; color:#8E7F68 !important; }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-window:is([data-panel="cat"],[data-panel="house"]) :is(.yard-hero,.yard-bench) .cat-btn:is(.is-primary,.is-go):disabled { border-color:var(--ds-border-parchment-subtle) !important; color:#8E7F68 !important; }
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.status-notebook) :is(.yard-hero,.yard-bench) .cat-btn:not(.is-primary,.is-go,.ds-btn):disabled { border-color:var(--ds-border-parchment-subtle) !important; color:#8E7F68 !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window:is([data-panel="cat"],[data-panel="house"]) :is(.yard-hero,.yard-bench) .cat-btn:is(.is-primary,.is-go):not(.ds-btn):disabled { border-color:var(--ds-border-parchment-subtle) !important; color:#8E7F68 !important; }
 html[data-skin="field"][data-visual-theme="d3"] #game :is(.play-window,#map-dialog,.status-notebook) :is(.kit-quest-detail,.explore-dest,.yard-hero,.kit-item-detail,.kit-shop-detail,.vx-partner,.sb-sheets) .tower-btn:not(.ds-btn,.secondary,[aria-pressed],.sb-stat-invest) { background:var(--d3-em) !important; border:1px solid var(--d3-em) !important; color:var(--d3-on-em) !important; font-weight:600; }
 /* 설정: 줄 안의 버튼과 미리듣기 단추는 작은 버튼 */
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog[data-panel="settings"] .tool-body .tower-btn:not(.ds-btn,[role="tab"],[aria-pressed],.is-primary) { height:var(--g-btn-sm) !important; padding:0 12px !important; font-size:var(--g-fs-label) !important; }
@@ -3921,45 +3921,15 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat
 /* 뒤뜰·안채 모든 탭은 탭 바 아래 동일한 14px 간격과 목장 기준 .yard-status 규격을 공유한다. */
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-tabs + .yard-room { margin-top:14px; }
 
-/* 멍냥이 방 A안 리뉴얼: 좌측 보더리스 다크 방 + 우측 양피지 집중 카드(.yard-pet-hero, data-surface="parchment" 토큰 상속) */
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-room[data-species] .yard-pet-hero {
+/* 뒤뜰 선택 개체 상세 카드(고양이·강아지 방 / 목장 / 텃밭) 공통 양피지 토큰 상속 */
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-entity-card {
   background:var(--ds-bg-surface);
   border:1px solid var(--ds-border-subtle);
-  color:var(--ds-ink-primary);
+  color:var(--ds-ink-secondary);
 }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-room[data-species] .cat-btn.is-mini:not(.yard-pet-care-btn):not(.ds-btn--xs) { height:30px; min-height:30px; padding:0 10px; font-family:var(--d3-ui); font-size:12px; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-room[data-species] .cat-btn.is-mini:not(.yard-pet-care-btn):not(.ds-btn--xs):not(.ds-btn--sm) { height:30px; min-height:30px; padding:0 10px; font-family:var(--d3-ui); font-size:12px; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-room[data-species] .cat-btn.is-play:not(:disabled) { border-color:rgba(var(--d3-em-rgb),.6); color:var(--d3-em-hi); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-room[data-species] .cat-btn:disabled { border-color:var(--ds-border-subtle); color:var(--ds-ink-muted); background:transparent; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pet-acts .cat-btn:not(.is-mini) { height:30px !important; min-height:0 !important; padding:0 12px !important; font-size:12px !important; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pet-hero .yard-pet-acts .cat-btn:not(.cat-home):not(.is-primary) {
-  background:transparent; border:1px solid var(--ds-border-default); color:var(--ds-ink-primary); font-weight:500;
-}
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pet-hero .yard-pet-acts .cat-btn:not(.cat-home):not(.is-primary):hover:not(:disabled) {
-  border-color:var(--ds-accent-on-parchment, var(--d3-em-pp)); color:var(--ds-accent-on-parchment, var(--d3-em-pp));
-}
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pet-hero .yard-pet-acts .cat-btn.yard-pet-manage {
-  padding:0 8px !important; border-color:transparent; color:var(--ds-ink-secondary); gap:4px;
-}
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pet-hero .yard-pet-acts .cat-btn:is(.cat-home,.is-primary):not(:disabled) {
-  background:var(--ds-accent-on-parchment, var(--d3-em-pp)); border-color:var(--ds-accent-on-parchment, var(--d3-em-pp)); color:var(--ds-ink-on-accent); font-weight:600;
-}
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pet-hero .yard-pet-acts .cat-btn:is(.cat-home,.is-primary):not(:disabled):hover {
-  filter:brightness(1.08); color:var(--ds-ink-on-accent);
-}
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pet-hero .yard-pet-care-btn {
-  height:30px !important; min-height:30px !important; padding:0 8px !important;
-  border:1px solid var(--ds-border-default); background:transparent; color:var(--ds-ink-primary); font-size:12px; font-weight:600;
-}
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pet-hero .yard-pet-care-btn:hover:not(:disabled) {
-  border-color:var(--ds-accent-on-parchment, var(--d3-em-pp)); color:var(--ds-accent-on-parchment, var(--d3-em-pp)); background:color-mix(in srgb, var(--ds-ink-primary) 8%, transparent);
-}
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pet-hero .yard-pet-care-btn:disabled {
-  border-color:var(--ds-border-subtle); color:var(--ds-ink-muted); background:transparent; opacity:.62;
-}
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pet-hero .yard-pet-care-btn small { color:var(--ds-ink-muted); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pet-hero .yard-pet-menu {
-  background:var(--ds-bg-surface); border-color:var(--ds-border-default); color:var(--ds-ink-primary);
-}
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-room[data-species] .cat-btn:not(.ds-btn):disabled { border-color:var(--ds-border-subtle); color:var(--ds-ink-muted); background:transparent; }
 /* 2열 공통 틀(멍냥이 방 · 텃밭 · 연구실): 좌측은 맵 폭, 우측이 남은 폭. 창을 좁히면(컨테이너 900 미만) 한 열. */
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane.is-pet-layout { display:grid !important; grid-template-columns:minmax(0,1fr); gap:20px; align-items:start; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane.is-pet-layout>:is(.yard-pet-left,.yard-pet-right) { grid-column:auto; grid-row:auto; }

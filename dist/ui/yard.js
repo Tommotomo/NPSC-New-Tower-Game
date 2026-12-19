@@ -1,6 +1,6 @@
 // 뒤뜰 창(고양이 방 · 강아지 방 · 텃밭 · 목장 · 평상)과 안채 창(주방 · 연구실)을 그린다.
 // A안 공통 틀: 상태 띠 + [왼쪽 552×336 장면과 고르는 타일 | 오른쪽 집중 카드와 서브 탭]. 멍냥이 방은 cats.js가 그린다.
-import {dsStatusChip, escapeHTML as h, formatDuration} from './shared.js';
+import {dsIcon, dsStatusChip, escapeHTML as h, formatDuration} from './shared.js';
 import {animalIcon,catSprite,catWindowView,setAnimalPose} from './cats.js';
 import {catDuties,catNestState,catRoster,CAT_FAMILIES,DUTY_TEXT,josa} from '../game/cats.js';
 import {resolveItemIcon} from '../game/icon-db.js';
@@ -363,53 +363,78 @@ const GARDEN_HELPERS = [
 ];
 const LEAD_WATER_MINUTES = 3*60;
 
-// 오른쪽 위 양피지 카드: 고른 밭 칸 + 그 칸의 거두기 · 물 주기 + 밭 전체 일괄 작업.
+// 오른쪽 위 양피지 카드 (DS v2.2 통합 4-Zone): 고른 밭 칸 + 거두기 · 물 주기 + 밭 전체 일괄 작업.
 function plotDetail(state,plot,block,{waterable=0,ready=0}={}) {
   if (!plot) return '';
   const off=block ? ` disabled title="${h(block)}"` : '';
   const lead=catDuties(state).lead;
   const waterGain=span(WATER_MINUTES+(lead ? LEAD_WATER_MINUTES : 0));
-  const bulk=`<div class="yard-plot-bulk" role="group" aria-label="밭 전체">
-      <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn" data-act="yard-water-all"${off || (waterable ? '' : ' disabled title="물을 줄 칸이 없어."')}><span>모두 물 주기</span>${chip(waterable+'칸')}</button>
-      <button type="button" class="ds-btn ${ready ? 'ds-btn--primary' : 'ds-btn--secondary'} ds-btn--sm cat-btn${ready ? ' is-ripe' : ''}" data-act="yard-harvest-all"${off || (ready ? '' : ' disabled title="거둘 칸이 없어."')}><span>모두 거두기</span>${chip(ready+'칸',ready ? 'point' : '')}</button>
+  const bulk=`<div class="yard-entity-aux yard-plot-bulk" role="group" aria-label="밭 전체">
+      <div class="ds-btn-group" data-layout="equal" style="--ds-btn-cols:2">
+        <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn" data-act="yard-water-all"${off || (waterable ? '' : ' disabled title="물을 줄 칸이 없어."')}><span>모두 물 주기</span><span class="ds-badge ds-badge--count" data-tone="neutral">${waterable}칸</span></button>
+        <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn${ready ? ' is-ripe' : ''}" data-act="yard-harvest-all"${off || (ready ? '' : ' disabled title="거둘 칸이 없어."')}><span>모두 거두기</span><span class="ds-badge ds-badge--count" data-tone="${ready ? 'accent' : 'neutral'}">${ready}칸</span></button>
+      </div>
     </div>`;
   if (plot.empty) {
-    return `<section class="yard-hero yard-plot is-empty" data-surface="parchment" aria-label="${plot.index+1}번 칸">
-      <div class="yard-plot-head">
-        <div class="yard-hero-pic is-soil"><span class="yard-plot-plus" aria-hidden="true">+</span></div>
-        <div class="yard-hero-info"><div class="yard-hero-name"><strong>빈 칸</strong><span>${plot.index+1}번 칸</span></div>
-          <p>아래 씨앗 주머니에서 씨앗을 누르면 바로 심는다. 물을 주면 하루 한 번 ${h(waterGain)} 앞당겨진다.</p></div>
+    return `<section class="ds-card yard-entity-card yard-hero yard-plot is-empty" data-surface="parchment" aria-label="${plot.index+1}번 칸">
+      <div class="yard-entity-top">
+        <div class="ds-thumb ds-thumb--lg ds-thumb--pixel yard-entity-thumb is-soil"><span class="yard-plot-plus" aria-hidden="true">${dsIcon('plus', {size: 'lg'})}</span></div>
+        <div class="yard-entity-id">
+          <div class="yard-entity-nameline">
+            <span class="yard-entity-nameset"><strong>빈 칸</strong><span class="yard-entity-tag">${plot.index+1}번 칸</span></span>
+            <span class="yard-entity-state">비어 있음</span>
+          </div>
+          <p class="yard-entity-sub">아래 씨앗 주머니에서 씨앗을 누르면 바로 심는다. 물을 주면 하루 한 번 ${h(waterGain)} 앞당겨진다.</p>
+        </div>
       </div>
       ${bulk}
     </section>`;
   }
   const crop=plot.crop;
-  const line=plot.ready
-    ? plot.inSeason ? `다 자랐다 · <b class="is-point">제철 ${h(span(plot.seasonLeft))} 남음</b>` : '다 자랐다 · 제철은 지났다(시들지 않는다)'
-    : `다 자라기까지 ${h(span(plot.left))}`+(plot.wateredToday ? ' · 오늘 물 줌' : '');
-  const reward=plot.ready && plot.inSeason ? '제철에 거두면 '+(crop.kind==='food' ? josa(crop.ripeName,'이','가')+' 되고' : '1개를 더 거두고')+' 씨앗이 돌아온다(50%로 1개 더)' : crop.origin+' · '+crop.use;
-  return `<section class="yard-hero yard-plot" data-surface="parchment" aria-label="${plot.index+1}번 칸">
-    <div class="yard-plot-head">
-      <div class="yard-hero-pic is-soil">${cropSprite(crop,plot.stage,'is-big')}</div>
-      <div class="yard-hero-info">
-        <div class="yard-hero-name"><strong>${h(crop.name)}</strong><span>${plot.index+1}번 칸</span></div>
-        <p>${line}</p>
-        <span class="ds-progress ds-progress--sm yard-progress" aria-hidden="true"><i style="width:${Math.round(plot.progress*100)}%"></i></span>
-        <p class="is-muted">${h(reward)}</p>
+  const pct=Math.round(plot.progress*100);
+  const statusBadge=plot.ready && plot.inSeason
+    ? '<span class="ds-badge ds-badge--status" data-tone="accent">제철 수확</span>'
+    : plot.ready
+      ? '<span class="ds-badge ds-badge--status" data-tone="success">수확 가능</span>'
+      : plot.wateredToday
+        ? '<span class="ds-badge ds-badge--status" data-tone="info">오늘 물 줌</span>'
+        : '';
+  const metricLabel=plot.ready
+    ? (plot.inSeason ? `성장 · <b>제철 ${h(span(plot.seasonLeft))} 남음</b>` : '성장 · <b>다 자람 (시들지 않음)</b>')
+    : `성장 · <b>${h(span(plot.left))} 남음</b>`;
+  const compostBtn=(()=>{
+    if (!hasYardUpgrade(state,'garden-compost') || plot.ready) return '';
+    const richCount=state.items?.[COMPOST_SPEC[2].id] || 0;
+    const manureCount=state.items?.[COMPOST_SPEC[1].id] || 0;
+    const have=richCount+manureCount;
+    if (plot.compost) return '<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn" disabled title="이미 발효 퇴비가 투입돼 수확 +1이 예약되어 있어."><span>퇴비 투입됨 (+1)</span></button>';
+    const label=richCount>0 ? `고급 퇴비 (${richCount})` : `말 거름 (${manureCount})`;
+    return `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn" data-act="yard-compost" data-id="${plot.index}"${off || (have>0 ? '' : ' disabled title="가방에 말 거름이나 고급 발효 퇴비가 없어."')}><span>${h(label)}</span></button>`;
+  })();
+  const waterBtn=`<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn" data-act="yard-water" data-id="${plot.index}"${off || (plot.canWater ? '' : ` disabled title="${plot.ready ? '다 자랐어.' : plot.autoWatered ? '돌우물 물길로 자동 물주기 중이야.' : '오늘은 이미 물을 줬어.'}"`)}><span>${plot.autoWatered ? '자동 물 줌' : '물 주기'+(plot.canWater ? ' · −'+h(waterGain) : '')}</span></button>`;
+  const harvestBtn=`<button type="button" class="ds-btn ds-btn--primary ds-btn--sm cat-btn is-primary" data-act="yard-harvest" data-id="${plot.index}"${off || (plot.ready ? '' : ' disabled title="아직 자라는 중이야."')}><span>거두기</span></button>`;
+  return `<section class="ds-card yard-entity-card yard-hero yard-plot" data-surface="parchment" aria-label="${plot.index+1}번 칸">
+    <div class="yard-entity-top">
+      <div class="ds-thumb ds-thumb--lg ds-thumb--pixel yard-entity-thumb is-soil">${cropSprite(crop,plot.stage,'is-big')}</div>
+      <div class="yard-entity-id">
+        <div class="yard-entity-nameline">
+          <span class="yard-entity-nameset"><strong>${h(crop.name)}</strong><span class="yard-entity-tag">${plot.index+1}번 칸</span>${statusBadge}</span>
+          <span class="yard-entity-state">${plot.ready ? '성장 완료' : '재배 중'}</span>
+        </div>
+        <p class="yard-entity-sub">${h(crop.origin)} · ${h(crop.use)}</p>
+        <div class="ds-metric yard-entity-metric" data-tone="accent" style="--ds-metric-pct:${pct}%">
+          <div class="ds-metric__head"><span class="ds-metric__label">${metricLabel}</span><span class="ds-metric__value">${pct}%</span></div>
+          <div class="ds-metric__track" role="progressbar" aria-label="작물 성장도" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span class="ds-metric__fill"></span></div>
+        </div>
       </div>
     </div>
-    <div class="yard-hero-acts yard-plot-acts">
-      <button type="button" class="ds-btn ds-btn--primary ds-btn--sm cat-btn is-primary" data-act="yard-harvest" data-id="${plot.index}"${off || (plot.ready ? '' : ' disabled title="아직 자라는 중이야."')}><span>거두기</span></button>
-      <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn" data-act="yard-water" data-id="${plot.index}"${off || (plot.canWater ? '' : ` disabled title="${plot.ready ? '다 자랐어.' : plot.autoWatered ? '돌우물 물길로 자동 물주기 중이야.' : '오늘은 이미 물을 줬어.'}"`)}><span>${plot.autoWatered ? '자동 물 줌' : '물 주기'+(plot.canWater ? ' · −'+h(waterGain) : '')}</span></button>
-      ${(()=>{
-        if (!hasYardUpgrade(state,'garden-compost') || plot.ready) return '';
-        const richCount=state.items?.[COMPOST_SPEC[2].id] || 0;
-        const manureCount=state.items?.[COMPOST_SPEC[1].id] || 0;
-        const have=richCount+manureCount;
-        if (plot.compost) return '<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn" disabled title="이미 발효 퇴비가 투입돼 수확 +1이 예약되어 있어."><span>퇴비 투입됨 (+1)</span></button>';
-        const label=richCount>0 ? `고급 퇴비 (${richCount})` : `말 거름 (${manureCount})`;
-        return `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn" data-act="yard-compost" data-id="${plot.index}"${off || (have>0 ? '' : ' disabled title="가방에 말 거름이나 고급 발효 퇴비가 없어."')}><span>${h(label)}</span></button>`;
-      })()}
+    <dl class="yard-entity-facts">
+      <dt>제철 보상</dt><dd><b>${h(crop.kind==='food' ? crop.ripeName : crop.name+' +1')}</b> <span>${plot.ready && !plot.inSeason ? '· 제철 경과(기본 수확)' : '· 씨앗 반환 (50%로 +1)'}</span></dd>
+      <dt>물 주기</dt><dd><b>${plot.autoWatered ? '자동 물길 적용' : plot.wateredToday ? '오늘 물 줌' : '가능'}</b> <span>· 물 주기 −${h(waterGain)}</span></dd>
+      ${hasYardUpgrade(state,'garden-compost') && !plot.ready ? `<dt>퇴비</dt><dd><b>${plot.compost ? '투입됨 (수확 +1)' : '미투입'}</b></dd>` : ''}
+    </dl>
+    <div class="yard-entity-acts">
+      <div class="ds-btn-group yard-plot-acts" data-layout="hug">${compostBtn}${waterBtn}${harvestBtn}</div>
     </div>
     ${bulk}
   </section>`;
@@ -627,12 +652,12 @@ export function houseWindowView(state,{tab='kitchen',laboratory={},kitchen={},wa
   return `<div class="yard-window is-house-window">${houseTabs(state,effectiveTab)}${body}${homeBar(state)}</div>`;
 }
 
-export function backyardWindowView(state,{tab='cats',selected=null,list='owned',plot=0,zone=null,more=null,catSub='family',gardenSub='seeds',laboratory={},ranchSub='crew',ranchCodex='chicken',ranchPicked=[],ranchFacility='coop',ranchSelected=null,kitchen={},gate={}}={}) {
+export function backyardWindowView(state,{tab='cats',selected=null,list='owned',plot=0,zone=null,more=null,ranchMore=null,catSub='family',gardenSub='seeds',laboratory={},ranchSub='crew',ranchCodex='chicken',ranchPicked=[],ranchFacility='coop',ranchSelected=null,kitchen={},gate={}}={}) {
   if (HOUSE_TABS.includes(tab)) return houseWindowView(state,{tab,laboratory,kitchen});
   if (!catNestState(state).open) return catWindowView(state,{selected,tab:list});
   const effectiveTab=YARD_TABS.includes(tab) ? tab : 'cats';
   const body=effectiveTab==='garden' ? gardenView(state,plot,gardenSub)
-    : effectiveTab==='ranch' ? ranchView(state,{sub:ranchSub,codexSpecies:ranchCodex,pickedPets:ranchPicked,facility:ranchFacility,selected:ranchSelected})
+    : effectiveTab==='ranch' ? ranchView(state,{sub:ranchSub,codexSpecies:ranchCodex,pickedPets:ranchPicked,facility:ranchFacility,selected:ranchSelected,more:ranchMore})
       : effectiveTab==='gate' ? gateView(state,gate)
         : catWindowView(state,{selected,tab:list,species:effectiveTab==='dogs' ? 'dog' : 'cat',more,sub:catSub});
   return `<div class="yard-window">${tabs(state,effectiveTab)}${body}${homeBar(state)}</div>`;

@@ -72,7 +72,9 @@ test('each facility has its own real pixel map, livestock list and matching anim
     assert.deepEqual(tileTags(html).map(row => row['data-id']), ids);
     assert.equal(html.includes('class="ranch-incubator"'), facility === 'coop', 'the incubator belongs to the coop');
     assert.deepEqual(actorTags(html).filter(row => row['aria-pressed'] === 'true').map(row => row['data-ranch-actor']), [selected]);
-    assert.ok(html.includes(`data-ranch-rename="${selected}"`));
+    assert.ok(html.includes(`data-ranch-selected="${selected}"`));
+    const renameHtml = backyardWindowView(state, {tab:'ranch', ranchFacility:facility, ranchSelected:selected, ranchMore:'rename'});
+    assert.ok(renameHtml.includes(`data-ranch-rename="${selected}"`));
     const png = readFileSync(new URL('../dist/assets/yard/' + BACKGROUNDS[facility], import.meta.url));
     assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [276, 168]);
@@ -86,8 +88,8 @@ test('an unavailable selection falls back inside its facility and an empty facil
     const foreign = herd(state).animals.find(animal => RANCH_SPECIES[animal.species].facility !== facility).uid;
     for (const selected of ['missing-animal', foreign]) {
       const html = ranchView(state, {facility, selected});
-      assert.ok(html.includes(`data-ranch-rename="${expectedIds(state, facility)[0]}"`));
-      assert.ok(!html.includes(`data-ranch-rename="${foreign}"`));
+      assert.ok(html.includes(`data-ranch-selected="${expectedIds(state, facility)[0]}"`));
+      assert.ok(!html.includes(`data-ranch-selected="${foreign}"`));
     }
   }
   herd(state).animals = herd(state).animals.filter(animal => RANCH_SPECIES[animal.species].facility !== 'barn');
