@@ -82,12 +82,30 @@ export const TOWN_BGM_TRACKS = Object.freeze({
 });
 
 export const CONTINENT_BGM_TRACKS = Object.freeze({
-  svalen: Object.freeze({id: 'continent-svalen', continent: 'svalen', title: '스발렌 · Snowy Day 4', file: './assets/music/continent-svalen.mp3', credit: 'PeriTune (CC BY 4.0)'}),
-  valtera: Object.freeze({id: 'continent-valtera', continent: 'valtera', title: '발테라 · Nostalgic 2', file: './assets/music/continent-valtera.mp3', credit: 'PeriTune (CC BY 4.0)'}),
-  ardena: Object.freeze({id: 'continent-ardena', continent: 'ardena', title: '아르데나 · Folk Roma', file: './assets/music/continent-ardena.mp3', credit: 'PeriTune (CC BY 4.0)'}),
-  mirzar: Object.freeze({id: 'continent-mirzar', continent: 'mirzar', title: '미르자르 · Deep Valley 2', file: './assets/music/continent-mirzar.mp3', credit: 'PeriTune (CC BY 4.0)'}),
-  sarawa: Object.freeze({id: 'continent-sarawa', continent: 'sarawa', title: '사라와 · Holy Place', file: './assets/music/continent-sarawa.mp3', credit: 'PeriTune (CC BY 4.0)'}),
-  nevra: Object.freeze({id: 'continent-nevra', continent: 'nevra', title: '네브라 · Whisper 3', file: './assets/music/continent-nevra.mp3', credit: 'PeriTune (CC BY 4.0)'}),
+  svalen: Object.freeze({
+    id: 'continent-svalen', continent: 'svalen', title: '스발렌 · Snowy Day 4', file: './assets/music/continent-svalen.mp3', credit: 'PeriTune (CC BY 4.0)',
+    loop: Object.freeze({start: 39.2273, end: 146.5214, crossfade: 0.015}),
+  }),
+  valtera: Object.freeze({
+    id: 'continent-valtera', continent: 'valtera', title: '발테라 · Nostalgic 2', file: './assets/music/continent-valtera.mp3', credit: 'PeriTune (CC BY 4.0)',
+    loop: Object.freeze({start: 14.9577, end: 166.9249, crossfade: 0.015}),
+  }),
+  ardena: Object.freeze({
+    id: 'continent-ardena', continent: 'ardena', title: '아르데나 · Folk Roma', file: './assets/music/continent-ardena.mp3', credit: 'PeriTune (CC BY 4.0)',
+    loop: Object.freeze({start: 15.1623, end: 86.001, crossfade: 0.015}),
+  }),
+  mirzar: Object.freeze({
+    id: 'continent-mirzar', continent: 'mirzar', title: '미르자르 · Deep Valley 2', file: './assets/music/continent-mirzar.mp3', credit: 'PeriTune (CC BY 4.0)',
+    loop: Object.freeze({start: 14.7915, end: 172.9091, crossfade: 0.015}),
+  }),
+  sarawa: Object.freeze({
+    id: 'continent-sarawa', continent: 'sarawa', title: '사라와 · Holy Place', file: './assets/music/continent-sarawa.mp3', credit: 'PeriTune (CC BY 4.0)',
+    loop: Object.freeze({start: 11.2497, end: 120.3406, crossfade: 0.015}),
+  }),
+  nevra: Object.freeze({
+    id: 'continent-nevra', continent: 'nevra', title: '네브라 · Whisper 3', file: './assets/music/continent-nevra.mp3', credit: 'PeriTune (CC BY 4.0)',
+    loop: Object.freeze({start: 34.3797, end: 135.713, crossfade: 0.015}),
+  }),
 });
 
 const OVERSEAS_PLACE_CONTINENT = Object.freeze({

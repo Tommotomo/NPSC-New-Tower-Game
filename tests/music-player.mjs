@@ -435,8 +435,8 @@ const fetchWithArrayBuffer = async () => ({
   blob: async () => new Blob(['x']),
 });
 
-test('내륙 마을 · 던전 15곡 전체에 루프 구간이 설정되어 있다', () => {
-  for (const [id, track] of Object.entries(TOWN_BGM_TRACKS)) {
+test('내륙 마을 · 던전 15곡과 먼 대륙 6곡 전체(21곡)에 루프 구간이 설정되어 있다', () => {
+  for (const [id, track] of [...Object.entries(TOWN_BGM_TRACKS), ...Object.entries(CONTINENT_BGM_TRACKS)]) {
     const loop = track.loop;
     assert.ok(loop, `${id}에 loop 설정이 있어야 한다`);
     assert.ok(loop.start >= 0 && loop.end > loop.start + 30, `${id} loop 범위 오류`);
@@ -515,18 +515,19 @@ test('Web Audio 무끊김 루프: 인트로 유지, 일시정지 복원, 보류 
   p.toggleMute();
   assert.equal(ctx.gains[0].gain.value, 0.4);
 
-  // 루프 미설정 지역(먼 대륙 스발렌) 이동 -> Web Audio 정지하고 <audio>로 전환
-  p.setPlace('havvik');
+  // 플레이리스트 모드(루프 미설정 일반 곡)로 전환 -> Web Audio 정지하고 <audio>로 전환
+  p.setMode('playlist');
   await new Promise(r => setTimeout(r, 40));
   assert.equal(src2.stopped, true);
-  assert.equal(p.view().trackId, 'continent-svalen');
+  assert.equal(p.view().trackId, MUSIC_TRACKS[0].id);
   assert.equal(p.view().gaplessLoop, false);
   assert.equal(p.audio.paused, false);
 
-  // 물버들뜰(Sakuya 2) 이동 -> <audio> 멈추고 Web Audio로 전환
-  p.setPlace('floodgarden');
+  // 다시 마을 모드로 돌아가 먼 대륙(스발렌) 이동 -> <audio> 멈추고 Web Audio로 전환
+  p.setMode('town');
+  p.setPlace('havvik');
   await new Promise(r => setTimeout(r, 40));
-  assert.equal(p.view().trackId, 'town-floodgarden');
+  assert.equal(p.view().trackId, 'continent-svalen');
   assert.equal(p.view().gaplessLoop, true);
   assert.equal(p.audio.paused, true);
   p.pause();
