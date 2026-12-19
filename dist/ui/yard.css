@@ -161,11 +161,11 @@ button.lab-bench-card.is-empty:hover { border-color: var(--ds-border-strong); }
 }
 .yard-notice[data-kind="blocked"] { border-left-color: var(--point, var(--ds-accent-default)); }
 /* .yard-progress track/fill is unified in ds/components.css (.ds-progress) */
-.cat-btn.is-primary { justify-content: center; border-color: var(--point, var(--ds-accent-default)); background: var(--point, var(--ds-accent-default)); color: #fff; }
-.cat-btn.is-primary > span, .cat-btn.is-primary small { color: #fff; }
-.cat-btn.is-primary:hover:not(:disabled) { background: var(--point, var(--ds-accent-default)); filter: brightness(1.1); }
-.cat-btn.is-primary:disabled { border-color: var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-elevated, var(--ds-bg-elevated)); }
-.cat-btn.is-primary:disabled > span, .cat-btn.is-primary:disabled small { color: var(--ink-muted, var(--ds-ink-muted)); }
+.cat-btn.is-primary:not(.ds-btn) { justify-content: center; border-color: var(--point, var(--ds-accent-default)); background: var(--point, var(--ds-accent-default)); color: #fff; }
+.cat-btn.is-primary:not(.ds-btn) > span, .cat-btn.is-primary:not(.ds-btn) small { color: #fff; }
+.cat-btn.is-primary:not(.ds-btn):hover:not(:disabled) { background: var(--point, var(--ds-accent-default)); filter: brightness(1.1); }
+.cat-btn.is-primary:not(.ds-btn):disabled { border-color: var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-elevated, var(--ds-bg-elevated)); }
+.cat-btn.is-primary:not(.ds-btn):disabled > span, .cat-btn.is-primary:not(.ds-btn):disabled small { color: var(--ink-muted, var(--ds-ink-muted)); }
 .yard-lab-bubble {
   position: absolute; left: 50%; top: 126px; z-index: 400; transform: translateX(-50%);
   padding: 3px 10px 5px; border: 1px solid #d4a36a;
@@ -732,15 +732,16 @@ html[data-theme="day"] .yard-window {
   padding-inline: 8px;
   white-space: nowrap;
 }
-.yard-care-gain {
+.yard-entity-aux .yard-care-gain {
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  margin-left: 0;
   font-size: 11px;
   font-weight: 500;
   color: var(--ds-ink-muted);
 }
-.yard-care-gain .ds-icon { color: var(--ds-status-danger); }
+.yard-entity-aux .yard-care-gain .ds-icon { color: var(--ds-status-danger); }
 .yard-pet-hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ds-ink-muted); overflow-wrap: anywhere; word-break: keep-all; }
 .yard-entity-card > .yard-pet-hint,
 .yard-pet-hero > .yard-pet-hint { margin-top: 8px; }

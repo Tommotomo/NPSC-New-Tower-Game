@@ -499,9 +499,12 @@ test('backyard selected-entity cards (pets, ranch, garden) unify DS primitives, 
     assert.match(ranchMenuHtml, new RegExp(`role="menuitem"[^>]*data-act="ranch-more" data-id="${id}"`, 'u'));
   }
 
-  // Legacy .yard-hero / .yard-plot-bulk grid rules must never squish .yard-entity-card or .yard-entity-aux
+  // Legacy .yard-hero / .yard-plot-bulk / .cat-btn rules must never override .ds-btn or .yard-entity-card
   const yardCss = readFileSync(new URL('../dist/ui/yard.css', import.meta.url), 'utf8');
+  const d3Css = readFileSync(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8');
   assert.match(yardCss, /\.ds-card\.yard-entity-card\s*\{[^}]*align-items:\s*stretch;/u);
   assert.match(yardCss, /\.yard-hero:not\(\.yard-entity-card\)\s*\{/u);
   assert.match(yardCss, /\.yard-plot-bulk:not\(\.yard-entity-aux\):not\(\.ds-btn-group\)/u);
+  assert.match(yardCss, /\.yard-entity-aux \.yard-care-gain\s*\{[^}]*margin-left:\s*0;/u);
+  assert.match(d3Css, /\.play-window:is\(\[data-panel="cat"\],\[data-panel="house"\]\) \.cat-btn:not\(\.ds-btn\)\s*\{/u);
 });

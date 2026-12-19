@@ -2270,14 +2270,14 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-room,
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-window>:nth-child(2) { border:0 !important; background:none !important; padding:0 !important; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-status { background:none; border:0; margin:0; padding:0 0 12px; min-height:38px; font-size:11px; color:var(--d3-t2); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn { border-radius:0; background:transparent; border:1px solid var(--d3-ln); color:var(--d3-t1); font-family:var(--d3-ui); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn.is-mini:not(.yard-pet-care-btn):not(.ds-btn--xs) { height:30px; min-height:30px; padding:0 12px; font-size:12px; font-weight:600; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:enabled:hover:not(.is-primary):not(.is-go) { border-color:var(--d3-em); color:var(--d3-em); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:is(.is-primary,.is-go):not(:disabled) { background:var(--d3-em); border-color:var(--d3-em); color:var(--d3-on-em); font-weight:600; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:is(.is-primary,.is-go):not(:disabled) > span { color:var(--d3-on-em); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:is(.is-primary,.is-go):not(:disabled):hover { background:var(--d3-em-hi); border-color:var(--d3-em-hi); color:var(--d3-on-em); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:disabled { background:transparent; border-color:var(--d3-ls); color:var(--d3-t3); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:disabled > span { color:inherit; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:not(.ds-btn) { border-radius:0; background:transparent; border:1px solid var(--d3-ln); color:var(--d3-t1); font-family:var(--d3-ui); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn.is-mini:not(.yard-pet-care-btn):not(.ds-btn--xs):not(.ds-btn--sm) { height:30px; min-height:30px; padding:0 12px; font-size:12px; font-weight:600; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:not(.ds-btn):enabled:hover:not(.is-primary):not(.is-go) { border-color:var(--d3-em); color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:not(.ds-btn):is(.is-primary,.is-go):not(:disabled) { background:var(--d3-em); border-color:var(--d3-em); color:var(--d3-on-em); font-weight:600; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:not(.ds-btn):is(.is-primary,.is-go):not(:disabled) > span { color:var(--d3-on-em); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:not(.ds-btn):is(.is-primary,.is-go):not(:disabled):hover { background:var(--d3-em-hi); border-color:var(--d3-em-hi); color:var(--d3-on-em); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:not(.ds-btn):disabled { background:transparent; border-color:var(--d3-ls); color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:not(.ds-btn):disabled > span { color:inherit; }
 @media (min-width:961px) {
   html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pane {
     display:grid !important; grid-template-columns:minmax(0,1fr) 340px; grid-auto-flow:row dense; gap:14px 22px; align-items:start;
@@ -2477,8 +2477,8 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-ranch-scene .cat-nest-scroll,
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-ranch-scene { background:#AFC259 !important; }
 /* 어두운 바탕 위에서 못 누르는 버튼은 흐리게 (양피지 카드는 42-9에서 따로 칠한다) */
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:not(.is-primary,.is-go):disabled { border-color:var(--d3-ls); color:var(--d3-t3); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:not(.is-primary,.is-go):disabled>span { color:inherit; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:not(.is-primary,.is-go,.ds-btn):disabled { border-color:var(--d3-ls); color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:not(.is-primary,.is-go,.ds-btn):disabled>span { color:inherit; }
 /* 목장 A안 (멍냥이 방과 같은 2열): 왼쪽 방목장 · 시설 걸러 보기 · 가축 타일 · 부화기 | 오른쪽 가축 양피지 카드 · [당번 · 파견대 | 가공 · 분양 | 도감] */
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .ranch-actor.is-selected .cat-nest-name { color:var(--d3-em-hi); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .ranch-actor.is-selected::after { border-top-color:var(--d3-em); }
@@ -3684,7 +3684,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .status-notebook .sb-rel-t
 html[data-skin="field"][data-visual-theme="d3"] #game .status-notebook .sb-rel-toolbar :is(.sb-rel-filter,.sb-rel-sort):hover { color:var(--d3-em-ink) !important; border-color:var(--d3-em-ink) !important; }
 html[data-skin="field"][data-visual-theme="d3"] #game .status-notebook .sb-rel-toolbar .sb-rel-filter.is-active { color:var(--d3-em-ink) !important; border-color:var(--d3-em-ink) !important; }
 /* A7 누를 수 없는 주황 버튼은 테두리만 남긴다(주황 바탕 + 회색 글자 금지) */
-html[data-skin="field"][data-visual-theme="d3"] #game .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:is(.is-primary,.is-go):disabled { background:transparent !important; border:1px solid var(--d3-ln) !important; color:var(--d3-t3) !important; opacity:1; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:is(.is-primary,.is-go):not(.ds-btn):disabled { background:transparent !important; border:1px solid var(--d3-ln) !important; color:var(--d3-t3) !important; opacity:1; }
 /* A9 수정 칸에서 글을 선택했을 때도 읽히게 */
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .log-edit-form .log-edit-input::selection { background:var(--d3-em-ink); color:#F1E9D6; }
 
