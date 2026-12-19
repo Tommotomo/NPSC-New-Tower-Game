@@ -46,7 +46,7 @@ html[data-visual-theme="d3"] #game #action-form .composer-model .model-quick-sel
   height:30px; min-height:30px; padding-inline:8px; gap:6px; border:1px solid transparent; border-radius:0; background:transparent; box-shadow:none;
 }
 html[data-visual-theme="d3"] #game #action-form .composer-model .model-quick-select:is(:hover, [open])::part(combobox) { background:var(--composer-hover); }
-html[data-visual-theme="d3"] #game #action-form .composer-model .model-quick-select::part(display-input) { font-size:12px; font-weight:600; color:var(--d3-t2); text-overflow:ellipsis; }
+html[data-visual-theme="d3"] #game #action-form .composer-model .model-quick-select::part(display-input) { font-size:12px; font-weight:600; color:var(--d3-t2); text-align:start; text-overflow:ellipsis; }
 html[data-visual-theme="d3"] #game #action-form .scene-regenerate {
   display:inline-grid; place-items:center; flex:none; align-self:center; width:30px; height:30px; min-width:30px; min-height:30px;
   margin:0; padding:0; border:1px solid transparent; border-radius:0; background:none; box-shadow:none; color:var(--d3-t2); cursor:pointer;
@@ -98,9 +98,9 @@ html[data-visual-theme="d3"] #game #action-form.is-waiting :is(.composer-tools, 
 @container refined-scene (max-width:380px) {
   html[data-visual-theme="d3"] #game #action-form .composer-main { grid-template-columns:minmax(0,1fr); grid-template-rows:var(--composer-strip-h) var(--composer-strip-h) auto; }
   html[data-visual-theme="d3"] #game #action-form .composer-tools { grid-column:1; grid-row:1; }
-  html[data-visual-theme="d3"] #game #action-form .composer-actions { grid-column:1; grid-row:2; }
+  html[data-visual-theme="d3"] #game #action-form .composer-actions { grid-column:1; grid-row:2; justify-content:flex-start; }
   html[data-visual-theme="d3"] #game #action-form .composer-input { grid-row:3; }
-  html[data-visual-theme="d3"] #game #action-form .composer-model { flex:1 1 auto; width:auto; }
+  html[data-visual-theme="d3"] #game #action-form .composer-model { flex:1 1 auto; width:auto; max-width:none; }
 }
 /* 손가락으로 쓰는 화면: 글자를 16px로 키워 휴대폰이 확대하지 않게 한다(높이는 growDraft가 실제 줄 높이로 잰다). */
 @media (pointer:coarse) {
