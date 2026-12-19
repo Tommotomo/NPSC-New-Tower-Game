@@ -17,22 +17,7 @@
 
 /* 좌측 하단: 작업대 3칸 현황 카드 (주방 화덕 현황과 동일 규격 + 클릭 전환) */
 .lab-strip-hint { font-size: 11px; color: var(--ds-ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lab-bench-card { transition: border-color 120ms ease, background-color 120ms ease; }
-button.lab-bench-card.is-empty { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; }
-button.lab-bench-card.is-empty:hover { border-color: var(--ds-border-strong); }
-.lab-bench-card.is-done:not(.is-selected) { border-color: color-mix(in srgb, var(--ds-status-success) 58%, transparent); background: var(--ds-status-success-soft); }
-.lab-bench-card.is-done:not(.is-selected) .kx-stove-info small { color: var(--ds-status-success); }
-.lab-bench-card.is-selected { border-style: solid; border-color: var(--ds-accent-default); background: var(--ds-accent-soft); box-shadow: inset 3px 0 0 var(--ds-accent-default); }
-.lab-bench-card.is-selected .kx-stove-plus { border-color: var(--ds-accent-default); color: var(--ds-accent-hover); }
-.lab-bench-card.is-empty.is-selected .kx-stove-info b { color: var(--ds-ink-primary); font-weight: 700; }
-.lab-bench-card.is-empty.is-selected .kx-stove-info small { color: var(--ds-accent-hover); }
-.lab-bench-pick {
-  display: flex; align-items: center; gap: 8px; min-width: 0; width: 100%; padding: 0; border: 0;
-  background: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
-}
-.lab-bench-pick:hover .kx-stove-info b { color: var(--ds-accent-hover); }
-.lab-bench-ico { width: 42px; height: 42px; box-sizing: border-box; padding: 0; display: flex; align-items: center; justify-content: center; }
-.lab-bench-card .kx-stove-foot .cat-btn.is-mini { flex: none; white-space: nowrap; }
+/* v2.5 C8: 작업대 칸(비어 있음 · 진행 · 완료 · 고름)은 DS .ds-work-slot이 맡는다. 완료는 화덕 · 재봉틀과 같은 포인트 강조로 맞췄다. */
 
 /* 우측 상단: 양피지 집중 카드 세부 요소 (제작 · 연구 · 강화) */
 .lab-cost-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
@@ -116,7 +101,7 @@ button.lab-bench-card.is-empty:hover { border-color: var(--ds-border-strong); }
   display: flex; align-items: center; gap: 8px; padding-top: 6px;
   border-top: 1px solid var(--ds-border-subtle); font-size: 11.5px; color: var(--ds-ink-muted);
 }
-.lab-workshop :is(.lab-bench-card,.lab-bench-pick,.lab-ore-seg button,.lab-fuse-slot,.lab-search-input):focus-visible { outline: 2px solid var(--ds-accent-default); outline-offset: 1px; }
+.lab-workshop :is(.lab-ore-seg button,.lab-fuse-slot,.lab-search-input):focus-visible { outline: 2px solid var(--ds-accent-default); outline-offset: 1px; }
 
 /* 텃밭 */
 .yard-field .cat-nest-stage { background-color: #94bf5c; }
@@ -892,27 +877,7 @@ button.lab-bench-card.is-empty:hover { border-color: var(--ds-border-strong); }
 .kx-strip-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 26px; }
 .kx-stove-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .kx-stove-grid[data-cols="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.kx-stove-card {
-  display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 8px;
-  border: 1px solid var(--ds-border-strong); background: transparent;
-}
-.kx-stove-card.is-empty {
-  flex-direction: row; align-items: center; gap: 8px; border-style: dashed; border-color: var(--ds-border-subtle);
-}
-.kx-stove-card.is-done { border-color: var(--ds-accent-default); background: var(--ds-accent-soft); }
-.kx-stove-plus {
-  flex: none; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
-  border: 1px dashed var(--ds-border-strong); font-size: 16px; color: var(--ds-ink-muted);
-}
-.kx-stove-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.kx-stove-ico { flex: none; padding: 3px; border: 1px solid var(--ds-border-subtle); background: var(--ds-bg-elevated); }
-.kx-stove-info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.kx-stove-info b { font-size: 12px; color: var(--ds-ink-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kx-stove-card.is-empty .kx-stove-info b { color: var(--ds-ink-muted); font-weight: 600; }
-.kx-stove-info small { font-size: 11px; color: var(--ds-ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kx-stove-card.is-done .kx-stove-info small { color: var(--ds-accent-hover); font-weight: 700; }
-.kx-stove-foot { display: flex; align-items: center; gap: 8px; }
-.kx-bar { flex: 1; }
+/* v2.5 C8: 화덕 · 작업대 · 재봉틀 칸은 DS .ds-work-slot(비어 있음 → 진행 → 완료)이 맡는다. */
 
 /* 좌측 식사 효과 1줄 배너 */
 .kx-meal-bar {
@@ -1501,9 +1466,7 @@ button.lab-bench-card.is-empty:hover { border-color: var(--ds-border-strong); }
 .yard-pet-cozy-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--ds-ink-secondary); }
 .yard-pet-cozy-head b { font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 14px; font-weight: 600; color: var(--ds-ink-primary); }
 .yard-pet-cozy-head .dossier-mono { font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 14px; font-variant-numeric: tabular-nums; color: var(--ds-accent-hover); font-weight: 600; }
-.yard-pet-cozy-pips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; height: 5px; background: var(--ds-border-subtle); overflow: hidden; }
-.yard-pet-cozy-pips i { height: 5px; border: 0; background: transparent; }
-.yard-pet-cozy-pips i.is-on { background: var(--ds-accent-default); }
+/* v2.5 C7: 포근함 눈금은 DS .ds-meter(16칸)가 맡는다. */
 
 .yard-pet-decor-slots { display: flex; flex-direction: column; gap: 14px; }
 .yard-pet-decor-slot { display: flex; flex-direction: column; gap: 6px; }
@@ -1846,7 +1809,7 @@ button.lab-bench-card.is-empty:hover { border-color: var(--ds-border-strong); }
 /* 재봉 · 도감 */
 .wd-cost { margin-left: auto; align-self: center; font-size: 11.5px; font-weight: 600; color: var(--ink-secondary, var(--ds-ink-secondary)); white-space: nowrap; }
 .wd-job { min-height: 0; }
-.wd-job-ico, .ds-list-row__media.wd-row-pic { display: flex; align-items: flex-start; justify-content: center; width: 44px; height: 44px; padding: 0; overflow: hidden; }
+.ds-work-slot__media.wd-job-ico, .ds-list-row__media.wd-row-pic { display: flex; align-items: flex-start; justify-content: center; width: 44px; height: 44px; padding: 0; overflow: hidden; }
 .wd-job-ico img, .wd-row-pic img { margin-top: -2px; }
 .wd-sew-row.is-todo .wd-row-pic img { opacity: .55; }
 .wd-miles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }

@@ -403,18 +403,7 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
   color: var(--ink-secondary, var(--console-secondary));
 }
 .field-kit .kit-steps b { flex: none; font: 700 10.5px/1.4 var(--field-type); color: var(--ink-muted, var(--field-muted)); }
-.field-kit .kit-checklist {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 3px;
-  font: 500 11px/1.45 var(--field-type);
-  color: var(--ink-secondary, var(--field-muted));
-}
-.field-kit .kit-checklist li { display: flex; align-items: baseline; gap: 6px; }
-.field-kit .kit-checklist li.is-done { color: var(--ink-primary, var(--field-ink)); }
-.field-kit .kit-checklist li.is-done span { color: var(--ds-status-success); font-weight: 800; }
+/* v2.5 C6: 의뢰 체크리스트는 DS .ds-steps가 맡는다. */
 .field-kit .kit-quest-source { display: flex; align-items: center; }
 .field-kit .kit-quest-rewards { min-width: 0; flex: 1 1 160px; }
 .field-kit .kit-quest-ongoing { color: var(--ink-muted, var(--console-secondary)); font-size: 11px; font-weight: 700; }

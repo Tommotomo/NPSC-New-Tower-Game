@@ -1,5 +1,5 @@
 // 고양이·강아지 화면. 동물 방 창과 페이지 바깥 동행을 그린다. 그림은 32px 프레임 시트를 CSS로 잘라 쓴다.
-import {escapeHTML as h, actionButton, dsEmpty, dsIcon, dsQtyAction, dsStatusBar, formatDuration, dsStatusChip} from './shared.js';
+import {escapeHTML as h, actionButton, dsEmpty, dsIcon, dsMeter, dsQtyAction, dsStatusBar, formatDuration, dsStatusChip} from './shared.js';
 import {formatCompactMoney} from './money.js';
 import {sfx} from './sfx.js';
 import {cityActions} from '../game/city-exploration.js';
@@ -460,7 +460,7 @@ function homesBox(state,view,species) {
 // 서브 탭 ② 방 꾸미기 — 슬롯 8개 × 2소품, 포근함 등급이 전투 참여 배율과 놀기 보너스를 올려 준다.
 function decorPanel(state,species,decor) {
   const cozy=decor.cozy;
-  const pips=Array.from({length:PET_ROOM_COZY_MAX},(_,i)=>`<i${i<cozy.score ? ' class="is-on"' : ''}></i>`).join('');
+  const pips=dsMeter({value:cozy.score,max:PET_ROOM_COZY_MAX,label:'포근함',decorative:true,className:'yard-pet-cozy-meter'});
   const tierHint='3점 아늑함(+15%) · 6점 포근함(+30%·놀이+1) · 10점 최고(+50%)';
   const bonusText=cozy.combatBonusPct
     ? `전투 참여 배율 +${cozy.combatBonusPct}%${cozy.playBonus ? ' · 놀기 정 +'+cozy.playBonus : ''}`
@@ -501,7 +501,7 @@ function decorPanel(state,species,decor) {
   return `<section class="yard-pet-decor" aria-label="${h(SPECIES[species].room)} 꾸미기">
     <div class="yard-pet-cozy-box">
       <div class="yard-pet-cozy-head"><span><b>${h(cozy.label)}</b> · ${h(bonusText)}</span><span class="dossier-mono">${cozy.score} / ${PET_ROOM_COZY_MAX}</span></div>
-      <div class="yard-pet-cozy-pips" aria-hidden="true">${pips}</div>
+      ${pips}
       <p class="yard-pet-hint">${h(tierHint)}${decor.blocked ? ' · '+h(decor.blocked) : ''}</p>
     </div>
     ${themeBox}

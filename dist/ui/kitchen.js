@@ -85,24 +85,24 @@ function stoveStrip(state,stoves,block) {
   const coins=state.field?.coins ?? 0;
   const cards=stoves.map(stove=>{
     if (stove.empty) {
-      return `<div class="kx-stove-card is-empty">
-        <span class="kx-stove-plus" aria-hidden="true">+</span>
-        <span class="kx-stove-info"><b>화덕 ${stove.index+1} · 비어 있음</b><small>요리를 골라 올린다</small></span>
+      return `<div class="ds-work-slot" data-state="empty">
+        <span class="ds-work-slot__plus" aria-hidden="true">+</span>
+        <span class="ds-work-slot__info"><b class="ds-work-slot__title">화덕 ${stove.index+1} · 비어 있음</b><small class="ds-work-slot__meta">요리를 골라 올린다</small></span>
       </div>`;
     }
     const act=stove.done
       ? `<button type="button" class="ds-btn ds-btn--primary ds-btn--sm cat-btn is-primary is-mini" data-act="kitchen-take" data-id="${stove.index}"${off}><span>꺼내기</span></button>`
       : `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn is-mini" data-act="kitchen-cancel" data-id="${stove.index}"${off} title="재료를 돌려받는다"><span>내리기</span></button>`;
-    return `<div class="kx-stove-card${stove.done ? ' is-done' : ''}">
-      <div class="kx-stove-top">
-        <span class="kx-stove-ico">${px(stove.dish.icon,36)}</span>
-        <span class="kx-stove-info">
-          <b>${h(stove.dish.name)}${stove.quality>1 ? ` <span class="kx-stars">${stars(stove.quality)}</span>` : ''}</b>
-          <small>화덕 ${stove.index+1} · ${stove.qty}인분 · ${stove.done ? '완성!' : h(span(stove.left))+' 남음'}</small>
+    return `<div class="ds-work-slot" data-state="${stove.done ? 'done' : 'running'}">
+      <div class="ds-work-slot__top">
+        <span class="ds-work-slot__media">${px(stove.dish.icon,36)}</span>
+        <span class="ds-work-slot__info">
+          <b class="ds-work-slot__title">${h(stove.dish.name)}${stove.quality>1 ? ` <span class="kx-stars">${stars(stove.quality)}</span>` : ''}</b>
+          <small class="ds-work-slot__meta">화덕 ${stove.index+1} · ${stove.qty}인분 · ${stove.done ? '완성!' : h(span(stove.left))+' 남음'}</small>
         </span>
       </div>
-      <div class="kx-stove-foot">
-        <span class="ds-progress kx-bar"${stove.done ? ' data-done="true"' : ''}><i style="width:${Math.round(stove.progress*100)}%"></i></span>
+      <div class="ds-work-slot__foot">
+        <span class="ds-progress"${stove.done ? ' data-done="true"' : ''}><i style="width:${Math.round(stove.progress*100)}%"></i></span>
         ${act}
       </div>
     </div>`;

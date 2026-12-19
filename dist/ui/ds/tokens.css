@@ -281,6 +281,9 @@
     --ds-inspector-media: 78px;
     --ds-setting-copy-w: 130px;
     --ds-search-w: 180px;
+    --ds-work-slot-media: 44px;
+    --ds-meter-h: 6px;
+    --ds-meter-gap: 2px;
     --ds-btn-h-lg: 44px;
 
     --ds-btn-px-xs: 8px;

@@ -1434,6 +1434,33 @@ export function dsBindSearch(root = document) {
   }, true);
 }
 
+// v2.5 C6: 단계 목록. steps = [{label, state:'done'|'current'|'todo'}]. 완료는 체크 아이콘.
+export function dsSteps({steps = [], orientation = 'vertical', label = '', className = ''} = {}) {
+  const cls = joinClasses('ds-steps', className);
+  const orient = orientation === 'horizontal' ? ' data-orientation="horizontal"' : '';
+  const aria = label ? ` aria-label="${h(label)}"` : '';
+  const items = steps.map(step => {
+    const state = ['done', 'current', 'todo'].includes(step?.state) ? step.state : (step?.done ? 'done' : 'todo');
+    const mark = state === 'done' ? dsIcon('check', {size: 'xs'}) : '';
+    const sr = state === 'done' ? '<span class="ds-sr-only">완료 </span>' : state === 'current' ? '<span class="ds-sr-only">지금 </span>' : '';
+    return `<li class="ds-steps__item" data-state="${state}"${state === 'current' ? ' aria-current="step"' : ''}><span class="ds-steps__mark" aria-hidden="true">${mark}</span><span class="ds-steps__label">${sr}${h(step?.label ?? '')}</span></li>`;
+  }).join('');
+  return `<ol class="${h(cls)}"${orient}${aria}>${items}</ol>`;
+}
+
+// v2.5 C7: 눈금 막대. cells 칸에 value/max 비율만큼 불을 켠다. decorative=true면 옆 글자가 값을 말하므로 숨긴다.
+export function dsMeter({value = 0, max = 1, cells = null, label = '', tone = '', thin = false, decorative = false, className = ''} = {}) {
+  const safeMax = Math.max(1, Number(max) || 1);
+  const v = Math.max(0, Math.min(safeMax, Number(value) || 0));
+  const count = Math.max(1, Math.min(48, Math.round(cells ?? safeMax)));
+  const on = Math.round((v / safeMax) * count);
+  const cls = joinClasses('ds-meter', thin ? 'ds-meter--thin' : '', className);
+  const toneAttr = ['success', 'warning', 'danger'].includes(tone) ? ` data-tone="${tone}"` : '';
+  const role = decorative ? ' aria-hidden="true"' : ` role="meter" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="${safeMax}"${label ? ` aria-label="${h(label)}"` : ''}`;
+  const items = Array.from({length: count}, (_, i) => `<span class="ds-meter__cell"${i < on ? ' data-on="true"' : ''}></span>`).join('');
+  return `<div class="${h(cls)}"${toneAttr}${role}>${items}</div>`;
+}
+
 // v2.5 C3: 선택 타일. mediaHTML · badgesHTML · valueHTML · countHTML은 이미 안전한 HTML, name · sub는 글자.
 export function dsTile({
   mediaHTML = '',

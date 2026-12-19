@@ -761,15 +761,15 @@ function sewBody(state,ui,block,codex,picked) {
   const job=codex.job;
   const off=block ? ` disabled title="${h(block)}"` : '';
   const bench=!codex.open
-    ? `<div class="kx-stove-card is-empty wd-job"><span class="kx-stove-plus" aria-hidden="true">+</span><span class="kx-stove-info"><b>재봉틀 · 잠김</b><small>${h(codex.block)}</small></span></div>`
+    ? `<div class="ds-work-slot wd-job" data-state="empty"><span class="ds-work-slot__plus" aria-hidden="true">+</span><span class="ds-work-slot__info"><b class="ds-work-slot__title">재봉틀 · 잠김</b><small class="ds-work-slot__meta">${h(codex.block)}</small></span></div>`
     : job
-      ? `<div class="kx-stove-card wd-job${job.done ? ' is-done' : ''}">
-          <div class="kx-stove-top"><span class="kx-stove-ico wd-job-ico">${thumb(job.outfit)}</span>
-            <span class="kx-stove-info"><b>${h(job.outfit.name)}</b><small>재봉틀 · ${job.done ? '완성!' : h(span(job.left))+' 남음'}</small></span></div>
-          <div class="kx-stove-foot"><span class="ds-progress kx-bar"${job.done ? ' data-done="true"' : ''}><i style="width:${Math.round(job.progress*100)}%"></i></span>
+      ? `<div class="ds-work-slot wd-job" data-state="${job.done ? 'done' : 'running'}">
+          <div class="ds-work-slot__top"><span class="ds-work-slot__media wd-job-ico">${thumb(job.outfit)}</span>
+            <span class="ds-work-slot__info"><b class="ds-work-slot__title">${h(job.outfit.name)}</b><small class="ds-work-slot__meta">재봉틀 · ${job.done ? '완성!' : h(span(job.left))+' 남음'}</small></span></div>
+          <div class="ds-work-slot__foot"><span class="ds-progress"${job.done ? ' data-done="true"' : ''}><i style="width:${Math.round(job.progress*100)}%"></i></span>
             ${job.done ? button('받기','wd-sew-claim',{primary:true,off}) : button('내리기','wd-sew-cancel',{off:off || ' title="재료와 동화를 돌려받는다"'})}</div>
         </div>`
-      : `<div class="kx-stove-card is-empty wd-job"><span class="kx-stove-plus" aria-hidden="true">+</span><span class="kx-stove-info"><b>재봉틀 · 비어 있음</b><small>아래 도감에서 지을 옷을 고른다${codex.steam ? ' · 증기 다림질 −25%' : ''}</small></span></div>`;
+      : `<div class="ds-work-slot wd-job" data-state="empty"><span class="ds-work-slot__plus" aria-hidden="true">+</span><span class="ds-work-slot__info"><b class="ds-work-slot__title">재봉틀 · 비어 있음</b><small class="ds-work-slot__meta">아래 도감에서 지을 옷을 고른다${codex.steam ? ' · 증기 다림질 −25%' : ''}</small></span></div>`;
   const titled=state?.player?.sheet?.title===WARDROBE_TITLE;
   const miles=codex.milestones.map(m=>`<li class="wd-mile${m.reached ? ' is-reached' : ''}" title="${h(m.text)}">
       <span class="dossier-mono">${m.reached ? dsIcon('check', {size: 'xs'}) : ''}${m.at}벌</span><b>${h(m.label)}</b>

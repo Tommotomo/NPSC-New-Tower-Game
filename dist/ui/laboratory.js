@@ -119,11 +119,11 @@ function benchStrip(state,sel,benches,researchBlock) {
     const task=benches.find(row=>row.bench===bench.id);
     const picked=bench.id===sel.bench;
     if (!task.project) {
-      return `<button type="button" class="kx-stove-card lab-bench-card is-empty${picked ? ' is-selected' : ''}" data-act="lab-bench" data-id="${bench.id}" aria-pressed="${picked}" title="${h(bench.name+' · '+bench.description)}">
-        <span class="kx-stove-plus" aria-hidden="true">+</span>
-        <span class="kx-stove-info">
-          <b>${h(bench.name)}</b>
-          <small>${open ? (picked ? '선택 중 · 비어 있음' : '비어 있음') : '20층 해금'}</small>
+      return `<button type="button" class="ds-work-slot lab-bench-card" data-state="empty" data-act="lab-bench" data-id="${bench.id}" aria-pressed="${picked}" title="${h(bench.name+' · '+bench.description)}">
+        <span class="ds-work-slot__plus" aria-hidden="true">+</span>
+        <span class="ds-work-slot__info">
+          <b class="ds-work-slot__title">${h(bench.name)}</b>
+          <small class="ds-work-slot__meta">${open ? (picked ? '선택 중 · 비어 있음' : '비어 있음') : '20층 해금'}</small>
         </span>
       </button>`;
     }
@@ -131,16 +131,16 @@ function benchStrip(state,sel,benches,researchBlock) {
     const act=task.done
       ? projectCraftButton(task.project,{mini:true})
       : `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn is-mini" data-act="yard-research-cancel" data-id="${bench.id}" data-project="${h(task.project.id)}"${disabled(researchBlock)} title="연구를 취소하고 연구비를 돌려받는다"><span>취소</span></button>`;
-    return `<div class="kx-stove-card lab-bench-card${task.done ? ' is-done' : ''}${picked ? ' is-selected' : ''}">
-      <button type="button" class="lab-bench-pick" data-act="lab-bench" data-id="${bench.id}" aria-pressed="${picked}" title="${h(bench.name+' · '+task.project.result.name)}">
-        <span class="kx-stove-ico lab-bench-ico">${art(task.project.result,'sm')}</span>
-        <span class="kx-stove-info">
-          <b>${h(task.project.result.name)}</b>
-          <small>${h(bench.label)} · ${task.done ? '연구 완료!' : h(duration(task.left))+' 남음'}</small>
+    return `<div class="ds-work-slot lab-bench-card" data-state="${task.done ? 'done' : 'running'}" data-selected="${picked}">
+      <button type="button" class="ds-work-slot__pick" data-act="lab-bench" data-id="${bench.id}" aria-pressed="${picked}" title="${h(bench.name+' · '+task.project.result.name)}">
+        <span class="ds-work-slot__media">${art(task.project.result,'sm')}</span>
+        <span class="ds-work-slot__info">
+          <b class="ds-work-slot__title">${h(task.project.result.name)}</b>
+          <small class="ds-work-slot__meta">${h(bench.label)} · ${task.done ? '연구 완료!' : h(duration(task.left))+' 남음'}</small>
         </span>
       </button>
-      <div class="kx-stove-foot">
-        <span class="ds-progress kx-bar"${task.done ? ' data-done="true"' : ''} role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${h(task.project.result.name)} 연구 진행률"><i style="width:${pct}%"></i></span>
+      <div class="ds-work-slot__foot">
+        <span class="ds-progress"${task.done ? ' data-done="true"' : ''} role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${h(task.project.result.name)} 연구 진행률"><i style="width:${pct}%"></i></span>
         ${act}
       </div>
     </div>`;

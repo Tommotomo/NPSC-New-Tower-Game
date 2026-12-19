@@ -109,7 +109,7 @@ test('unified 3-tab popover renders immersive News dossier, weekly ribbon, RP en
   performFieldAction(state, {type: 'stroll-sweep', id: 'stroll', expectedRevision: state.field.revision});
   const strollHtml = strollPopupContents(state);
   assert.match(strollHtml, /stroll-vista/);
-  assert.match(strollHtml, /stroll-atlas-pips/);
+  assert.match(strollHtml, /class="ds-meter ds-meter--thin stroll-atlas-meter" aria-hidden="true"/);
   assert.match(strollHtml, /stroll-cue-medal/);
   assert.match(strollHtml, /stroll-way-medal/);
 });

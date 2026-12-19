@@ -3789,6 +3789,274 @@
   }
 
   /* ---------------------------------------------------------------------------
+     v2.5 진행 · 상태: 진행 슬롯 · 단계 · 눈금
+     --------------------------------------------------------------------------- */
+
+  /* C8: 진행 슬롯 — data-state="empty"(올리기) → "running"(남은 시간 + 막대) → "done"(꺼내기 · 강조).
+     남은 시간은 __meta에 「N분 남음」으로 쓰고 게임 시각이 바뀔 때 화면을 다시 그려 갱신한다. 고른 칸은 data-selected="true"(단추면 aria-pressed). */
+  .ds-work-slot {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-2);
+    box-sizing: border-box;
+    min-width: 0;
+    padding: var(--ds-space-2);
+    border: 1px solid var(--ds-border-strong);
+    background: transparent;
+    color: var(--ds-ink-primary);
+    transition:
+      border-color var(--ds-motion-fast) var(--ds-ease-standard),
+      background-color var(--ds-motion-fast) var(--ds-ease-standard);
+  }
+
+  .ds-work-slot[data-state="empty"] {
+    flex-direction: row;
+    align-items: center;
+    border-style: dashed;
+    border-color: var(--ds-border-subtle);
+  }
+
+  .ds-work-slot[data-state="done"] {
+    border-color: var(--ds-accent-default);
+    background: var(--ds-accent-soft);
+  }
+
+  button.ds-work-slot {
+    width: 100%;
+    margin: 0;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  button.ds-work-slot:hover:not(:disabled) {
+    border-color: var(--ds-border-strong);
+  }
+
+  .ds-work-slot:is([data-selected="true"], button[aria-pressed="true"]) {
+    border-style: solid;
+    border-color: var(--ds-accent-default);
+    background: var(--ds-accent-soft);
+    box-shadow: inset 3px 0 0 var(--ds-accent-default);
+  }
+
+  :is(button.ds-work-slot, .ds-work-slot__pick):focus-visible {
+    outline: 2px solid var(--ds-accent-default);
+    outline-offset: 1px;
+  }
+
+  .ds-work-slot__plus {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: calc(var(--ds-work-slot-media) - var(--ds-space-2));
+    height: calc(var(--ds-work-slot-media) - var(--ds-space-2));
+    border: 1px dashed var(--ds-border-strong);
+    color: var(--ds-ink-muted);
+    font-size: var(--ds-text-section);
+  }
+
+  .ds-work-slot:is([data-selected="true"], button[aria-pressed="true"]) .ds-work-slot__plus {
+    border-color: var(--ds-accent-default);
+    color: var(--ds-accent-ink);
+  }
+
+  .ds-work-slot__top,
+  .ds-work-slot__pick {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    min-width: 0;
+  }
+
+  .ds-work-slot__pick {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .ds-work-slot__media {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: var(--ds-work-slot-media);
+    height: var(--ds-work-slot-media);
+    overflow: hidden;
+    border: 1px solid var(--ds-border-subtle);
+    background: var(--ds-bg-elevated);
+  }
+
+  .ds-work-slot__info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .ds-work-slot__title {
+    overflow: hidden;
+    color: var(--ds-ink-primary);
+    font-family: var(--ds-font-ui);
+    font-size: var(--ds-text-label);
+    font-weight: var(--ds-weight-bold);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ds-work-slot__pick:hover .ds-work-slot__title {
+    color: var(--ds-accent-ink);
+  }
+
+  .ds-work-slot[data-state="empty"]:not([data-selected="true"], [aria-pressed="true"]) .ds-work-slot__title {
+    color: var(--ds-ink-muted);
+    font-weight: var(--ds-weight-semibold);
+  }
+
+  .ds-work-slot__meta {
+    overflow: hidden;
+    color: var(--ds-ink-muted);
+    font-family: var(--ds-font-ui);
+    font-size: var(--ds-text-meta);
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ds-work-slot:is([data-state="done"], [data-selected="true"], [aria-pressed="true"]) .ds-work-slot__meta {
+    color: var(--ds-accent-ink);
+  }
+
+  .ds-work-slot[data-state="done"] .ds-work-slot__meta {
+    font-weight: var(--ds-weight-bold);
+  }
+
+  .ds-work-slot__foot {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    min-width: 0;
+  }
+
+  .ds-work-slot__foot > .ds-progress {
+    flex: 1;
+  }
+
+  .ds-work-slot__foot > .ds-btn {
+    flex: none;
+  }
+
+  /* C6: 단계 — 체크리스트 · 진행 단계 · 지도 단계 공통. data-state="done"(체크) · "current"(지금) · "todo"(남음). */
+  .ds-steps {
+    display: grid;
+    gap: var(--ds-space-1);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ds-ink-secondary);
+    font-family: var(--ds-font-ui);
+    font-size: var(--ds-text-meta);
+    line-height: var(--ds-leading-meta);
+  }
+
+  .ds-steps[data-orientation="horizontal"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ds-space-1) var(--ds-space-3);
+  }
+
+  .ds-steps__item {
+    display: flex;
+    align-items: baseline;
+    gap: var(--ds-space-1-5);
+    min-width: 0;
+  }
+
+  .ds-steps__mark {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    align-self: center;
+    width: var(--ds-icon-xs);
+    height: var(--ds-icon-xs);
+    color: var(--ds-ink-muted);
+  }
+
+  .ds-steps__item[data-state="todo"] .ds-steps__mark::before {
+    content: "";
+    width: var(--ds-space-1);
+    height: var(--ds-space-1);
+    background: currentColor;
+  }
+
+  .ds-steps__item[data-state="done"] {
+    color: var(--ds-ink-primary);
+  }
+
+  .ds-steps__item[data-state="done"] .ds-steps__mark {
+    color: var(--ds-status-success);
+  }
+
+  .ds-steps__item[data-state="current"] {
+    color: var(--ds-ink-primary);
+    font-weight: var(--ds-weight-semibold);
+  }
+
+  .ds-steps__item[data-state="current"] .ds-steps__mark {
+    color: var(--ds-accent-default);
+  }
+
+  .ds-steps__item[data-state="current"] .ds-steps__mark::before {
+    content: "";
+    width: var(--ds-space-1-5);
+    height: var(--ds-space-1-5);
+    background: currentColor;
+  }
+
+  /* C7: 눈금 막대 — 칸 나뉜 수치(포근함 16칸 · 도감 칸 · 마나 칸). 연속 값은 .ds-progress. 위험 임계는 data-tone. */
+  .ds-meter {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: var(--ds-meter-gap);
+    height: var(--ds-meter-h);
+    min-width: 0;
+  }
+
+  .ds-meter--thin {
+    --ds-meter-h: var(--ds-space-1);
+  }
+
+  .ds-meter__cell {
+    background: var(--ds-border-subtle);
+  }
+
+  .ds-meter__cell[data-on="true"] {
+    background: var(--ds-accent-default);
+  }
+
+  .ds-meter[data-tone="success"] > .ds-meter__cell[data-on="true"] {
+    background: var(--ds-status-success);
+  }
+
+  .ds-meter[data-tone="warning"] > .ds-meter__cell[data-on="true"] {
+    background: var(--ds-status-warning);
+  }
+
+  .ds-meter[data-tone="danger"] > .ds-meter__cell[data-on="true"] {
+    background: var(--ds-status-danger);
+  }
+
+  /* ---------------------------------------------------------------------------
      v2.5 입력 · 제어: 설정 한 줄 · 검색 · 도구 줄 · 글자 링크 · 처리 중
      --------------------------------------------------------------------------- */
 
@@ -3966,7 +4234,8 @@
       opacity: 0.65;
     }
 
-    .ds-tile {
+    .ds-tile,
+    .ds-work-slot {
       transition: none;
     }
 

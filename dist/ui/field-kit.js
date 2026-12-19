@@ -1,4 +1,4 @@
-import {actionButton, dsIcon, dsQtyAction, dsSearch, escapeHTML as h, renderButton, renderDisclosure} from './shared.js';
+import {actionButton, dsIcon, dsQtyAction, dsSearch, dsSteps, escapeHTML as h, renderButton, renderDisclosure} from './shared.js';
 import {fieldView} from '../game/field-kit.js';
 import {bankPane} from './bank.js';
 import {MAX_GIFTS_PER_DAY} from '../game/gift-system.js';
@@ -247,9 +247,7 @@ function questCard(quest, revision) {
     ? '<div class="kit-steps"><b>롤플레이 갈림길</b><span>' + quest.options.map(o => h(o.label + (o.branch ? ' (' + o.branch + ')' : ''))).join(' / ') + '</span></div>'
     : '';
   const checklist = status !== 'claimed' && quest.steps?.length
-    ? '<ul class="kit-checklist">' + quest.steps.map(step =>
-      '<li class="' + (step.done ? 'is-done' : '') + '"><span>' + (step.done ? dsIcon('check', {size: 'xs'}) : '·') + '</span>' + h(step.label) + '</li>'
-    ).join('') + '</ul>'
+    ? dsSteps({steps: quest.steps.map(step => ({label: step.label, state: step.done ? 'done' : 'todo'})), label: '의뢰 단계', className: 'kit-checklist'})
     : '';
   const fullObjective = status !== 'claimed' && status !== 'offered' && quest.objective && quest.objective !== next
     ? '<div class="kit-steps"><b>전체 목표</b><span>' + h(quest.objective) + '</span></div>'

@@ -15,7 +15,7 @@ import {localNpcPortrait, NPC_PORTRAITS} from '../game/portraits.js';
 import {townAtlas, townStanding} from '../game/town-standing.js';
 import {standingMarks} from './world-events.js';
 import {sceneActivityContents} from './scene-activities.js';
-import {escapeHTML as h, icon} from './shared.js';
+import {dsMeter, escapeHTML as h, icon} from './shared.js';
 
 const KIND_ICON = {story: 'book', hand: 'hand', talk: 'users', eye: 'eye', zone: 'location-filled', hidden: 'star', rumor: 'bell', after: 'repeat', event: 'bell'};
 const WAY_ICON = {hand: 'hand', eye: 'eye', talk: 'chat', give: 'gift'};
@@ -47,7 +47,8 @@ function vistaHeaderHTML(state, {zone, moment, standing, atlasZone, sweep, busy}
   const atlasBar = atlasZone
     ? '<span class="stroll-vista-atlas' + (atlasZone.complete ? ' is-done' : '') + '" title="이 구역 도감 · 칸을 다 채우면 구역 기념물과 30 XP">' +
         '<span>도감 ' + h(atlasZone.seen) + ' / ' + h(atlasZone.total) + '</span>' +
-        '<span class="stroll-atlas-pips" aria-hidden="true">' + Array.from({length: Math.min(10, atlasZone.total)}, (_, i) => '<i' + (i < atlasZone.seen ? ' class="f"' : '') + '></i>').join('') + '</span>' +
+        // v2.5 C7: 칸이 10보다 많은 구역도 비율대로 켜지게 DS 눈금 막대(옛 점은 앞 10칸만 셌다).
+        dsMeter({value: atlasZone.seen, max: atlasZone.total, cells: Math.min(10, atlasZone.total), decorative: true, thin: true, className: 'stroll-atlas-meter'}) +
       '</span>'
     : '';
   const revision = h(state.field.revision);

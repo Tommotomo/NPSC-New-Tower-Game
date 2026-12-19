@@ -137,7 +137,7 @@ test('independent completion vacates workbench slots immediately, unlocks each r
   const emptyView=backyardWindowView(s,{tab:'lab',laboratory:{bench:'medicine',mode:'craft'}});
   assert.match(emptyView,/<div class="ds-section-head"><h3 class="ds-section-head__title">작업대 현황<\/h3><span class="ds-badge ds-badge--status yard-chip" data-tone="neutral">0 \/ 3칸<\/span>/);
   assert.doesNotMatch(emptyView,/연구 완료!/);
-  assert.equal((emptyView.match(/class="kx-stove-card lab-bench-card is-empty/gu) || []).length,3);
+  assert.equal((emptyView.match(/class="ds-work-slot lab-bench-card" data-state="empty"/gu) || []).length,3);
   startResearch(s,'lab.orban-spear');
   assert.deepEqual(s.tower.yard.lab.done,ids);
   assert.equal(s.tower.yard.lab.log,undefined);
@@ -234,7 +234,7 @@ test('laboratory tab shares the kitchen unified layout: 3-bench strip, parchment
   const enhanceView=backyardWindowView(s,{tab:'lab',laboratory:{bench:'equipment',mode:'enhance'}});
   for (const html of [craftView,enhanceView]) {
     assert.match(html,/class="kx-stove-strip lab-bench-strip"/);
-    assert.equal((html.match(/class="kx-stove-card lab-bench-card/gu) || []).length,3,'all three benches appear below the map');
+    assert.equal((html.match(/class="ds-work-slot lab-bench-card"/gu) || []).length,3,'all three benches appear below the map');
     assert.match(html,/class="kx-meal-bar lab-helper-bar/);
     assert.match(html,/class="yard-bench ds-inspector kx-hero lab-hero"/);
     assert.match(html,/class="yard-pet-subpanel kx-subpanel lab-subpanel"/);

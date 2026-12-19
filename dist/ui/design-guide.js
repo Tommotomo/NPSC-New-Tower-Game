@@ -33,6 +33,7 @@ import {
   dsKv,
   dsListRow,
   dsMenu,
+  dsMeter,
   dsMetric,
   dsModal,
   dsPagination,
@@ -49,6 +50,7 @@ import {
   dsSkeleton,
   dsStatusBar,
   dsStepper,
+  dsSteps,
   dsSwitch,
   dsTable,
   dsTabs,
@@ -350,8 +352,8 @@ function renderOverviewSection() {
           </tr>
           <tr>
             <td><strong>v2.5 · 레이아웃 · 정보 표시</strong></td>
-            <td>창 해부 · 좌우 분할 · 기준점 허용 목록, 상태 띠 · 선택 타일 · 행 단추 · 인스펙터 · 보조 설명 · 머리줄 채택, 설정 한 줄 · 검색 · 도구 줄 · 글자 링크 · 처리 중 · 작은 수량 결합 · 주 버튼 하나</td>
-            <td><code class="guide-code-inline">[data-ds-window]</code> · <code class="guide-code-inline">[data-ds-split]</code> · <code class="guide-code-inline">.ds-status-bar</code> · <code class="guide-code-inline">.ds-tile</code> · <code class="guide-code-inline">.ds-inspector</code> · <code class="guide-code-inline">.ds-list-row--interactive</code> · <code class="guide-code-inline">.ds-hint</code> · <code class="guide-code-inline">.ds-setting-row</code> · <code class="guide-code-inline">.ds-search</code> · <code class="guide-code-inline">.ds-btn--link</code> · <code class="guide-code-inline">--ds-space-0-5/1-5</code></td>
+            <td>창 해부 · 좌우 분할 · 기준점 허용 목록, 상태 띠 · 선택 타일 · 행 단추 · 인스펙터 · 보조 설명 · 머리줄 채택, 설정 한 줄 · 검색 · 도구 줄 · 글자 링크 · 처리 중 · 작은 수량 결합 · 주 버튼 하나, 진행 슬롯 · 단계 · 눈금 막대</td>
+            <td><code class="guide-code-inline">[data-ds-window]</code> · <code class="guide-code-inline">[data-ds-split]</code> · <code class="guide-code-inline">.ds-status-bar</code> · <code class="guide-code-inline">.ds-tile</code> · <code class="guide-code-inline">.ds-inspector</code> · <code class="guide-code-inline">.ds-list-row--interactive</code> · <code class="guide-code-inline">.ds-hint</code> · <code class="guide-code-inline">.ds-setting-row</code> · <code class="guide-code-inline">.ds-search</code> · <code class="guide-code-inline">.ds-btn--link</code> · <code class="guide-code-inline">.ds-work-slot</code> · <code class="guide-code-inline">.ds-steps</code> · <code class="guide-code-inline">.ds-meter</code> · <code class="guide-code-inline">--ds-space-0-5/1-5</code></td>
             <td>${dsBadge({variant: 'status', tone: 'accent', label: '최신 v2.5', icon: 'spark'})}</td>
           </tr>
         </tbody>
@@ -1542,6 +1544,27 @@ function renderOverlaysFormsSection() {
                   })}
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ds-card guide-progress-demo">
+          ${dsSectionHead({kicker: 'v2.5 · 진행 · 상태', title: '진행 슬롯 · 단계 · 눈금 막대'})}
+          <div class="ds-card__body guide-stack" style="gap:16px">
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:var(--ds-space-2)">
+              <div class="ds-work-slot" data-state="empty"><span class="ds-work-slot__plus" aria-hidden="true">+</span><span class="ds-work-slot__info"><b class="ds-work-slot__title">화덕 2 · 비어 있음</b><small class="ds-work-slot__meta">요리를 골라 올린다</small></span></div>
+              <div class="ds-work-slot" data-state="running"><div class="ds-work-slot__top"><span class="ds-work-slot__media">${dsIcon('flame', {size: 'lg'})}</span><span class="ds-work-slot__info"><b class="ds-work-slot__title">원정 비상식</b><small class="ds-work-slot__meta">화덕 1 · 2인분 · 12분 남음</small></span></div><div class="ds-work-slot__foot">${dsProgress({value: 60, label: '조리 진행률'})}${dsButton({label: '내리기', variant: 'secondary', size: 'sm'})}</div></div>
+              <div class="ds-work-slot" data-state="done"><div class="ds-work-slot__top"><span class="ds-work-slot__media">${dsIcon('cup', {size: 'lg'})}</span><span class="ds-work-slot__info"><b class="ds-work-slot__title">향기로운 원정 차</b><small class="ds-work-slot__meta">화덕 3 · 완성!</small></span></div><div class="ds-work-slot__foot">${dsProgress({value: 100, label: '조리 진행률'})}${dsButton({label: '꺼내기', variant: 'primary', size: 'sm'})}</div></div>
+            </div>
+            ${dsHint('진행 슬롯: 비어 있음(점선 · 올리기) → 진행 중(남은 시간 + 막대) → 완료(포인트 강조 · 꺼내기). 고른 칸은 data-selected.')}
+            <div class="guide-row" style="gap:32px; align-items:flex-start; flex-wrap:wrap">
+              ${dsSteps({label: '예시 의뢰 단계', steps: [{label: '마을 우물 살피기', state: 'done'}, {label: '약초 세 묶음 모으기', state: 'current'}, {label: '의뢰인에게 돌아가기', state: 'todo'}]})}
+              ${dsSteps({orientation: 'horizontal', label: '예시 지도 단계', steps: [{label: '입구', state: 'done'}, {label: '곁방', state: 'current'}, {label: '보스', state: 'todo'}]})}
+            </div>
+            <div class="guide-stack" style="gap:8px; max-width:320px">
+              <span class="ds-hint">포근함 9 / 16</span>${dsMeter({value: 9, max: 16, label: '포근함'})}
+              <span class="ds-hint">마나 1 / 4 (위험)</span>${dsMeter({value: 1, max: 4, label: '마나', tone: 'danger'})}
+              <span class="ds-hint">구역 도감 23 / 30 (10칸 비율)</span>${dsMeter({value: 23, max: 30, cells: 10, thin: true, label: '구역 도감'})}
             </div>
           </div>
         </div>

@@ -1097,3 +1097,32 @@ test('v2.5 input & control: setting row, search, filter bar, link/busy buttons, 
   const legacy = readdirSync(uiDir).filter(f => f.endsWith('.css')).map(f => stripCssComments(readFileSync(join(uiDir, f), 'utf8'))).join('\n');
   assert.doesNotMatch(legacy, /\.d3-mode-tabs>button|\.choice-key kbd \{|#game \.rp-command-toggle \{|\.settings-seg-bar|\.layout-width-btn \{|\.visual-theme-btn \{|\.settings-row \{|\.yard-buy-pack__btn/u);
 });
+
+// v2.5 묶음 D — 진행 · 상태 잠금
+test('v2.5 progress & state: work slot state machine, steps, segmented meter adopted', async () => {
+  const comp = stripCssComments(readFileSync(join(dsDir, 'components.css'), 'utf8'));
+  for (const re of [
+    /\.ds-work-slot\[data-state="empty"\] \{[^}]*border-style: dashed;/u,
+    /\.ds-work-slot\[data-state="done"\] \{[^}]*background: var\(--ds-accent-soft\);/u,
+    /\.ds-work-slot:is\(\[data-selected="true"\], button\[aria-pressed="true"\]\) \{[^}]*box-shadow: inset 3px 0 0 var\(--ds-accent-default\);/u,
+    /\.ds-work-slot__media \{[^}]*width: var\(--ds-work-slot-media\);/u,
+    /\.ds-steps__item\[data-state="done"\] \.ds-steps__mark \{[^}]*color: var\(--ds-status-success\);/u,
+    /\.ds-meter \{[^}]*height: var\(--ds-meter-h\);/u,
+    /\.ds-meter\[data-tone="danger"\] > \.ds-meter__cell\[data-on="true"\]/u,
+  ]) assert.match(comp, re);
+  assert.match(shared.dsSteps({steps: [{label: '가', state: 'done'}, {label: '나', state: 'current'}]}), /<ol class="ds-steps">[\s\S]*data-state="done"[\s\S]*class="ds-sr-only">완료 [\s\S]*data-state="current" aria-current="step"/u);
+  const meter = shared.dsMeter({value: 23, max: 30, cells: 10});
+  assert.equal((meter.match(/data-on="true"/gu) || []).length, 8, 'meter lights cells by ratio (23/30 of 10 → 8)');
+  assert.match(meter, /role="meter" aria-valuenow="23" aria-valuemin="0" aria-valuemax="30"/u);
+  const src = f => readFileSync(join(uiDir, f), 'utf8');
+  for (const f of ['kitchen.js', 'laboratory.js', 'wardrobe.js']) {
+    assert.match(src(f), /class="ds-work-slot[^"]*" data-state="empty"/u, f);
+    assert.match(src(f), /data-state="\$\{[a-z]+\.done \? 'done' : 'running'\}"/u, f);
+    assert.doesNotMatch(src(f), /kx-stove-(?:card|plus|info|top|ico|foot)|lab-bench-(?:pick|ico)/u, f);
+  }
+  assert.match(src('field-kit.js'), /dsSteps\(\{steps: quest\.steps/u);
+  assert.match(src('cats.js'), /dsMeter\(\{value:cozy\.score,max:PET_ROOM_COZY_MAX/u);
+  assert.match(src('stroll.js'), /dsMeter\(\{value: atlasZone\.seen, max: atlasZone\.total/u);
+  const legacy = readdirSync(uiDir).filter(f => f.endsWith('.css')).map(f => stripCssComments(readFileSync(join(uiDir, f), 'utf8'))).join('\n');
+  assert.doesNotMatch(legacy, /\.kx-stove-card|\.lab-bench-card|\.kit-checklist|\.yard-pet-cozy-pips|\.stroll-atlas-pips/u);
+});

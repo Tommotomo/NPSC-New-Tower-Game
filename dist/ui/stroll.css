@@ -20,9 +20,8 @@
 .scene-popover .stroll-vista-pill { display:inline-flex; align-items:center; gap:5px; padding:2px 8px; background:rgba(var(--d3-deep-rgb, 16,16,20),.66); border:1px solid rgba(255,255,255,.18); font-size:11px; color:#F3F0EA; }
 .scene-popover .stroll-vista-atlas { display:inline-flex; align-items:center; gap:6px; padding:2px 8px; background:rgba(var(--d3-deep-rgb, 16,16,20),.66); border:1px solid var(--sub-border, rgba(255,255,255,.28)); font-size:11px; color:var(--d3-sub, var(--sub)); }
 .scene-popover .stroll-vista-atlas.is-done { border-color:var(--d3-em, var(--point, var(--sub))); color:var(--d3-em, var(--point-text, var(--sub))); font-weight:700; }
-.scene-popover .stroll-atlas-pips { display:inline-flex; gap:2px; }
-.scene-popover .stroll-atlas-pips i { width:6px; height:6px; display:block; background:rgba(255,255,255,.22); }
-.scene-popover .stroll-atlas-pips i.f { background:var(--d3-em, var(--point, var(--sub))); }
+/* v2.5 C7: 구역 도감 눈금은 DS .ds-meter--thin. 폭만 정한다(칸당 8px). */
+.scene-popover .stroll-atlas-meter { width:80px; }
 
 .scene-popover .stroll-vista-bottom { position:relative; z-index:1; display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:28px 11px 10px; }
 .scene-popover .stroll-vista-id { display:flex; flex-direction:column; gap:2px; }

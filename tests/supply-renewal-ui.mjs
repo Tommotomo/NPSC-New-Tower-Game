@@ -34,7 +34,7 @@ test('unified supply renewal renders Quest A without details accordion, fixed 4-
   assert.doesNotMatch(questsHtml, /kit-quest-details/);
   assert.ok(questsHtml.includes('오래된 서고 구석에 남겨진 등반 기록을 확인한다.'));
   assert.match(questsHtml, /class="kit-quest-box"/);
-  assert.match(questsHtml, /class="kit-checklist"/);
+  assert.match(questsHtml, /class="ds-steps kit-checklist" aria-label="의뢰 단계"/);
   assert.match(questsHtml, new RegExp(`data-command="cancel" data-id="${rp.id.replace(/\./g, '\\.')}"`));
 
   // 2) Shop + Blacksmith: worn badge on store chip & unified section headers
