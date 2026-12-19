@@ -122,6 +122,28 @@ export function moonT(hour) {
   return (h >= 21 ? h - 21 : h + 3) / 8;
 }
 
+/* 해(또는 해가 뜨기 전 · 진 뒤의 지평 자리)의 화면 위치 [x%, y%]. */
+export function sunPosition(hour) {
+  const h = wrapHour(hour), t = sunT(h);
+  return arcPoint(t !== null ? t : (h >= 21 || h < 3) ? 1.02 : -.02);
+}
+
+/* 읽기 그늘: 빛이 센 쪽 칸(아침 왼쪽 · 저녁 오른쪽) 뒤에만 옅게 까는 그늘의 세기(0–1).
+   그 쪽 번짐 + 해가 그 쪽에 있을수록의 해빛 + 그림이 기본보다 밝아진 만큼. 밤에는 0. */
+export function sideShade(light, sunX) {
+  const left = clamp((30 - sunX) / 30, 0, 1), right = clamp((sunX - 70) / 30, 0, 1), lift = Math.max(0, light.artBright - .72);
+  return {
+    left:clamp(light.washL + light.glow * left * .8 + lift, 0, 1),
+    right:clamp(light.washR + light.glow * right * .8 + lift, 0, 1),
+  };
+}
+
+/* 해가 왼쪽 · 오른쪽 칸 뒤(윗줄 아래)를 지나는 정도(0–1). 이때 해 원반 · 잔광을 조금 줄여 글자를 가리지 않게 한다. */
+export function sunBehindColumn(x, y) {
+  const side = Math.max(clamp((30 - x) / 6, 0, 1), clamp((x - 70) / 6, 0, 1));
+  return side * clamp((y - 6) / 6, 0, 1);
+}
+
 const PHASES = [[0,'밤'],[3.5,'새벽'],[5,'해돋이'],[6.5,'아침'],[9,'낮'],[11,'한낮'],[13.5,'오후'],[17,'저녁'],[19.5,'해넘이'],[21,'땅거미'],[22.5,'밤']];
 export function lightPhase(hour) {
   const h = wrapHour(hour);
@@ -163,7 +185,7 @@ const TICK_HOURS = [5, 9, 12, 17, 21];
 const SKY_MARKUP = '<i class="d3-sky-base"></i><i class="d3-sky-dark"></i><i class="d3-sky-hzl"></i><i class="d3-sky-hzr"></i>'
   + '<i class="d3-sky-wash is-l"></i><i class="d3-sky-wash is-r"></i><i class="d3-sky-glow"></i><i class="d3-sky-mglow"></i>'
   + '<i class="d3-sky-clouds"></i><i class="d3-sky-mist is-a"></i><i class="d3-sky-mist is-b"></i>'
-  + '<canvas class="d3-sky-ray"></canvas><canvas class="d3-sky-pt"></canvas><i class="d3-sky-lantern"></i>'
+  + '<canvas class="d3-sky-ray"></canvas><canvas class="d3-sky-pt"></canvas><i class="d3-sky-lantern"></i><i class="d3-sky-shade"></i>'
   + '<div class="d3-sky-orb"><canvas class="d3-sky-line"></canvas>'
   + '<i class="d3-sky-ghost"></i><i class="d3-sky-ghost"></i><i class="d3-sky-ghost"></i>'
   + '<div class="d3-sky-sun"><i class="is-co"></i><i class="is-co2"></i><i class="is-disc"></i></div>'
@@ -310,13 +332,16 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     return (cum[i] + ((cum[Math.min(orbitN, i + 1)] ?? cum[i]) - cum[i]) * f) / total;
   }
 
-  function setDeskVars(l) {
+  // 책상 변수는 시각이 바뀔 때 한 번만(책상 아래 전체가 다시 계산되므로 매 프레임 바꾸지 않는다).
+  function setDeskVars(l, hour) {
     if (!desk) return;
-    const key = l.artBright.toFixed(2) + '|' + l.artSat.toFixed(2);
+    const glare = sideShade(l, sunPosition(hour)[0]);
+    const key = l.artBright.toFixed(2) + '|' + l.artSat.toFixed(2) + '|' + glare.left.toFixed(2);
     if (key === deskVarsKey) return;
     deskVarsKey = key;
     desk.style.setProperty('--d3-sky-ab', l.artBright.toFixed(3));
     desk.style.setProperty('--d3-sky-as', l.artSat.toFixed(3));
+    desk.style.setProperty('--d3-sky-glare-l', glare.left.toFixed(2));
   }
 
   function applyHour(hour) {
@@ -337,8 +362,11 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     const [sx, sy] = arcPoint(t !== null ? t : anchor);
     st.setProperty('--sky-sx', sx.toFixed(2) + '%');
     st.setProperty('--sky-sy', sy.toFixed(2) + '%');
-    const edge = t !== null ? clamp(Math.min(t, 1 - t) / .04, 0, 1) : 0;
-    st.setProperty('--sky-so', edge.toFixed(2));
+    const edge = t !== null ? clamp(Math.min(t, 1 - t) / .04, 0, 1) : 0, behind = t !== null ? sunBehindColumn(sx, sy) : 0;
+    st.setProperty('--sky-so', (edge * (1 - .45 * behind)).toFixed(2));
+    const shade = sideShade(l, sx);
+    st.setProperty('--sky-shade-l', shade.left.toFixed(3));
+    st.setProperty('--sky-shade-r', shade.right.toFixed(3));
     sun = {x:sx * W / 100, y:sy * H / 100, up:t !== null};
     const m = moonT(hourNow);
     if (m !== null) {
@@ -353,7 +381,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
       el.style.transform = 'translate(' + (gx - size / 2).toFixed(1) + 'px,' + (gy - size / 2).toFixed(1) + 'px)';
       el.style.width = el.style.height = size + 'px';
       el.style.background = 'radial-gradient(circle,rgba(' + rgb + ',' + alpha + '),rgba(' + rgb + ',' + (alpha * .3).toFixed(3) + ') 55%,transparent 72%)';
-      el.dataset.a = String(edge * alpha * 6 * clamp(l.glow / .4, 0, 1.2));
+      el.dataset.a = String(edge * (1 - behind) * alpha * 6 * clamp(l.glow / .4, 0, 1.2));
     });
     drawOrbit(t, m);
     if (reduced()) frame(0, true);
@@ -547,6 +575,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     desk?.classList.remove('has-daylight');
     desk?.style.removeProperty('--d3-sky-ab');
     desk?.style.removeProperty('--d3-sky-as');
+    desk?.style.removeProperty('--d3-sky-glare-l');
     deskVarsKey = '';
     sky?.remove();
     desk = null;
@@ -584,7 +613,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     try { epoch = Number(worldEpochMinutes(state.clock)) || 0; } catch {}
     const hour = daylightHour(state);
     const target = weatherLight(sampleLight(hour), weather);
-    setDeskVars(target);
+    setDeskVars(target, hour);
     if (weather !== weatherId || lastEpoch === null || hourNow === null) {
       weatherId = weather;
       if (lastEpoch === null || hourNow === null || epoch <= lastEpoch) applyHour(hour);

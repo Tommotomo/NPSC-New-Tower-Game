@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createGame} from '../dist/game/engine.js';
 import {
   DAYLIGHT_KEY, LIGHT_KEYS, ORBIT, SUN_ORBIT_KEY, arcPoint, daylightApplies, daylightHour, lightPhase, moonT, sampleLight,
-  daylightPrefs, sunDialHTML, sunOrbitPrefs, sunT, topClockMarkHTML, weatherLight,
+  daylightPrefs, sideShade, sunBehindColumn, sunDialHTML, sunOrbitPrefs, sunPosition, sunT, topClockMarkHTML, weatherLight,
 } from '../dist/ui/daylight.js';
 
 const memory = () => {
@@ -147,4 +147,27 @@ test('the sky layer sits between the place art and the grain, and replaces the o
     else if (ch === '}') { depth -= 1; assert.ok(depth >= 0, 'daylight.css: 여는 괄호 없는 닫는 괄호'); }
   }
   assert.equal(depth, 0, 'daylight.css: 닫히지 않은 블록');
+});
+
+test('a soft reading shade goes behind the side column the light comes from, and is gone at night', () => {
+  const at = hour => sideShade(sampleLight(hour), sunPosition(hour)[0]);
+  assert.ok(at(6).left > .7 && at(6).right < .1, '해돋이: 왼쪽 칸 뒤');
+  assert.ok(at(8).left > .4, '아침에도 왼쪽');
+  assert.ok(at(19.5).right > .7 && at(19.5).left < .1, '저녁: 오른쪽 칸 뒤');
+  assert.ok(at(12).left < .3 && at(12).right < .3, '한낮은 옅게만');
+  assert.deepEqual(at(23), {left:0, right:0});
+  assert.deepEqual(at(2), {left:0, right:0});
+  // 해가 칸 뒤(윗줄 아래)를 지날 때만 원반을 줄인다. 정오 꼭대기(윗줄 높이)는 그대로
+  const [mx, my] = sunPosition(8), [nx, ny] = sunPosition(12);
+  assert.equal(sunBehindColumn(mx, my), 1);
+  assert.equal(sunBehindColumn(nx, ny), 0);
+  const css = readFileSync(new URL('../dist/ui/daylight.css', import.meta.url), 'utf8');
+  const js = readFileSync(new URL('../dist/ui/daylight.js', import.meta.url), 'utf8');
+  // 그늘은 해 · 궤도 아래에 깐다(은은하게: 가장 진한 곳도 그 쪽 빛 세기의 절반 아래)
+  assert.ok(js.indexOf('d3-sky-shade') < js.indexOf('d3-sky-orb'));
+  assert.match(css, /calc\(var\(--sky-shade-l\)\*\.48\)/);
+  assert.match(js, /'--sky-so', \(edge \* \(1 - \.45 \* behind\)\)/);
+  // 글자는 빛 세기만큼만 한 단계 쪽으로(누르거나 잠긴 서브메뉴는 건드리지 않는다)
+  assert.match(css, /\.d3-menu-page:not\(:hover\):not\(:focus-visible\):not\(\.is-locked\)/);
+  assert.match(css, /color-mix\(in srgb,var\(--d3-t1\) calc\(var\(--d3-sky-glare-l,0\)\*55%\),var\(--d3-t2\)\)/);
 });
