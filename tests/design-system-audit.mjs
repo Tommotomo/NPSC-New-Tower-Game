@@ -915,3 +915,39 @@ test('v2.4 motion & interaction: overlay entry motion, reduced motion, sliding t
   assert.deepEqual(log, ['showModal', 'onClose', 'focus-opener']);
   assert.match(readFileSync(join(uiDir, 'outer-dungeon.js'), 'utf8'), /dsOpenDialog\(modal, \{opener: button/u);
 });
+
+// v2.4 묶음 7 — 문서·가이드·코드 3자 동기화 잠금
+test('v2.4 three-way sync: documented tokens exist, guide speaks v2.4 in Korean, icons are registered', async () => {
+  const doc = readFileSync(join(root, 'docs', 'DESIGN-SYSTEM.md'), 'utf8');
+  assert.match(doc, /v2\.4/u);
+  const spec = doc.split('## 6. v2.4 변경 기록')[0]; // 변경 기록은 걷어 낸 토큰 이름을 역사로 남긴다
+  const dsCss = readFileSync(join(dsDir, 'tokens.css'), 'utf8') + readFileSync(join(dsDir, 'components.css'), 'utf8');
+  const declared = [...new Set([...dsCss.matchAll(/(--ds-[a-z0-9-]+)\s*:/gu)].map(m => m[1]))];
+  const runtime = new Set(['--ds-btn-cols', '--ds-seg-x', '--ds-seg-y', '--ds-seg-w', '--ds-seg-h', '--ds-range-pct']);
+  const unknown = [];
+  for (const m of spec.matchAll(/--ds-[a-z0-9-]*[a-z0-9](-\*|-?\{[^}]*\})?/gu)) {
+    const base = m[0].replace(/-?(\*|\{[^}]*\})$/u, '').replace(/-$/u, '');
+    const family = Boolean(m[1]);
+    const ok = runtime.has(base) || (family ? declared.some(d => d === base || d.startsWith(base + '-')) : declared.includes(base));
+    if (!ok) unknown.push(m[0]);
+  }
+  assert.deepEqual([...new Set(unknown)], [], 'every --ds-* token named in DESIGN-SYSTEM.md must exist in tokens.css/components.css');
+  // 리빙 가이드: 판 표기 v2.4, 한국어 목차, 표면 전환은 세그먼트, 프리미티브가 받는 이름(description)만 넘긴다
+  const html = readFileSync(join(root, 'dist', 'design-system.html'), 'utf8');
+  assert.doesNotMatch(html, /v2\.3/u);
+  assert.match(html, /디자인 시스템 v2\.4/u);
+  assert.doesNotMatch(html.match(/<nav class="guide-nav"[\s\S]*?<\/nav>/u)[0], /Overview|Foundation|Iconography|Data Representation|Do &amp; Don't/u);
+  const guide = readFileSync(join(uiDir, 'design-guide.js'), 'utf8');
+  assert.doesNotMatch(guide, /ds(?:Checkbox|Switch)\(\{[^}]*\bhint:/u, 'dsCheckbox/dsSwitch take description, not hint');
+  assert.doesNotMatch(guide, /\{value: '[a-z]+', label: '[^']*', hint:/u, 'radio options take description, not hint');
+  assert.match(guide, /class="ds-segmented ds-segmented--sm" role="group" aria-label="미리보기 표면"/u);
+  assert.match(guide, /최신 v2\.4/u);
+  // dsIcon('이름') 문자열은 모두 등록된 LAICON 이름
+  const names = new Set(ICON_NAMES);
+  const missingIcons = [];
+  for (const file of readdirSync(uiDir).filter(f => f.endsWith('.js'))) {
+    const src = readFileSync(join(uiDir, file), 'utf8');
+    for (const m of src.matchAll(/dsIcon\(\s*'([a-z0-9-]+)'\s*[,)]/gu)) if (!names.has(m[1])) missingIcons.push(`${file}:${m[1]}`);
+  }
+  assert.deepEqual(missingIcons, [], 'dsIcon() names must exist in scene/icons.mjs');
+});

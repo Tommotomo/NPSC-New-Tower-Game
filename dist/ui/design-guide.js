@@ -157,25 +157,9 @@ function renderToolbar() {
 
   const surfaceHost = document.getElementById('guide-surface-switcher');
   if (surfaceHost) {
-    surfaceHost.innerHTML =
-      dsButton({
-        label: '다크 크롬',
-        variant: state.surface === 'dark' ? 'primary' : 'secondary',
-        size: 'sm',
-        icon: 'moon',
-        action: 'set-surface',
-        id: 'dark',
-        pressed: state.surface === 'dark',
-      }) +
-      dsButton({
-        label: '양피지',
-        variant: state.surface === 'parchment' ? 'primary' : 'secondary',
-        size: 'sm',
-        icon: 'sun',
-        action: 'set-surface',
-        id: 'parchment',
-        pressed: state.surface === 'parchment',
-      });
+    // v2.4: 표면 전환은 2택 토글이라 .ds-segmented(슬라이딩 썸)로 그린다.
+    const seg = (id, label, glyph) => `<button type="button" data-act="set-surface" data-id="${id}" aria-pressed="${state.surface === id}">${dsIcon(glyph, {size: 'xs'})}<span>${label}</span></button>`;
+    surfaceHost.innerHTML = `<div class="ds-segmented ds-segmented--sm" role="group" aria-label="미리보기 표면" data-ds-seg-key="guide-surface">${seg('dark', '다크 크롬', 'moon')}${seg('parchment', '양피지', 'sun')}</div>`;
   }
 
   const vpHost = document.getElementById('guide-viewport-switcher');
@@ -240,12 +224,12 @@ function renderOverviewSection() {
   const el = document.getElementById('overview');
   el.innerHTML = `
     <header class="guide-sec-head">
-      <span class="guide-sec-kicker">01 · Overview · v2.3</span>
+      <span class="guide-sec-kicker">01 · 개요 · v2.4</span>
       <h1 id="sec-overview">NPSC 공식 디자인 시스템</h1>
       <p class="guide-sec-desc">
         LINE Design System(LDSM)의 <strong>2단 계층 구조 · 광학 아이콘 규격</strong>과
         Gmarket Design System(GDS)의 <strong>3계층 토큰 · 정보 표현 경계 · Do/Don't</strong> 원칙을
-        순수 Vanilla ES Modules + CSS 아키텍처로 구현한 <strong>v2.3 리빙 가이드</strong>입니다.
+        순수 Vanilla ES Modules + CSS 아키텍처로 구현한 <strong>v2.4 리빙 가이드</strong>입니다.
         상단 툴바에서 <strong>7종 포인트 컬러</strong>와 <strong>다크 크롬 / 양피지 표면</strong>을 실시간으로 전환하며 모든 공통 프리미티브를 직접 점검할 수 있습니다.
       </p>
     </header>
@@ -293,7 +277,7 @@ function renderOverviewSection() {
           </tr>
           <tr>
             <td><strong>Tier 2B · Domain</strong></td>
-            <td>전역 셸·장면·전투·지도·수첩·보급·뒤뜰·길드·은행·소식/안내·음악 (v2.3 전 화면 완료)</td>
+            <td>전역 셸·장면·전투·지도·수첩·보급·뒤뜰·길드·은행·소식/안내·음악 (v2.4 전 화면 완료)</td>
             <td><code class="guide-code-inline">dist/ui/*.css</code> · <code class="guide-code-inline">dist/ui/*.js</code></td>
             <td><code class="guide-code-inline">tests/design-system-audit.mjs</code> Zero-Lock 상시 검증 (인라인 UI SVG 0 · 비표준 탭 0 · 그림자 별칭 0 · 중괄호 균형)</td>
           </tr>
@@ -329,7 +313,13 @@ function renderOverviewSection() {
             <td><strong>v2.3 · 전역 완성</strong></td>
             <td>누락 프리미티브 8종 신설, 전 화면 폼·아이콘·Z-Index·폐기 테마 정비</td>
             <td><code class="guide-code-inline">.ds-disclosure</code> · <code class="guide-code-inline">.ds-alert</code> · <code class="guide-code-inline">.ds-toast</code> · <code class="guide-code-inline">.ds-range</code> · <code class="guide-code-inline">.ds-menu</code> · <code class="guide-code-inline">.ds-kbd</code> · <code class="guide-code-inline">.ds-table</code> · <code class="guide-code-inline">.ds-section-head</code> · <code class="guide-code-inline">.ds-scroll</code> 신설, 금지 평문 기호 LAICON 교체, 퇴역 original/rpg 블록 0건 잠금</td>
-            <td>${dsBadge({variant: 'status', tone: 'accent', label: '최신 v2.3', icon: 'spark'})}</td>
+            <td>${dsBadge({variant: 'status', tone: 'accent', label: '잠금됨', icon: 'lock'})}</td>
+          </tr>
+          <tr>
+            <td><strong>v2.4 · 독립 감사 후속</strong></td>
+            <td>양피지·다홍 대비 재보정, 프리미티브 결함, 메뉴·탭 접근성, 레거시 감축, 화면 이관, 모션·인터렉션</td>
+            <td><code class="guide-code-inline">--ds-border-control</code> · <code class="guide-code-inline">dsBindMenus</code> · <code class="guide-code-inline">dsOpenDialog</code> · <code class="guide-code-inline">data-ds-tabs-slide</code> · <code class="guide-code-inline">normalizeCurrencyText</code></td>
+            <td>${dsBadge({variant: 'status', tone: 'accent', label: '최신 v2.4', icon: 'spark'})}</td>
           </tr>
         </tbody>
       </table>
@@ -1214,7 +1204,7 @@ function renderOverlaysFormsSection() {
             <div class="ds-card__body guide-stack">
               <div class="guide-stack" style="gap:8px">
                 <strong style="font-size:12px;color:var(--ds-ink-secondary)">커스텀 체크박스 (.ds-checkbox)</strong>
-                ${dsCheckbox({id: 'demo-chk-a', name: 'demo-chk-a', label: '매일 반복 일정 함께 표시', hint: '체크 시 시맨틱 포인트 채움 + 먹색 체크 마크', checked: state.checkA, attrs: 'data-guide-check="checkA"'})}
+                ${dsCheckbox({id: 'demo-chk-a', name: 'demo-chk-a', label: '매일 반복 일정 함께 표시', description: '체크 시 시맨틱 포인트 채움 + 먹색 체크 마크', checked: state.checkA, attrs: 'data-guide-check="checkA"'})}
                 ${dsCheckbox({id: 'demo-chk-b', name: 'demo-chk-b', label: '동거인이 없어도 뒤뜰 돌아다니기', checked: state.checkB, size: 'sm', attrs: 'data-guide-check="checkB"'})}
                 ${dsCheckbox({id: 'demo-chk-ind', name: 'demo-chk-ind', label: '일부 선택 상태 (Indeterminate)', indeterminate: true})}
                 ${dsCheckbox({id: 'demo-chk-dis', name: 'demo-chk-dis', label: '비활성 체크됨 (Disabled)', checked: true, disabled: true})}
@@ -1240,15 +1230,15 @@ function renderOverlaysFormsSection() {
                   layout: 'cards',
                   value: state.radioCard,
                   options: [
-                    {value: 'scout', label: '선봉 정찰', hint: '선제 발견 · 함정 감지'},
-                    {value: 'warden', label: '후방 호위', hint: '일행 방어 · 위기 철수'},
+                    {value: 'scout', label: '선봉 정찰', description: '선제 발견 · 함정 감지'},
+                    {value: 'warden', label: '후방 호위', description: '일행 방어 · 위기 철수'},
                   ],
                 })}
               </div>
 
               <div class="guide-stack" style="gap:8px">
                 <strong style="font-size:12px;color:var(--ds-ink-secondary)">토글 스위치 (.ds-switch · role="switch")</strong>
-                ${dsSwitch({id: 'demo-sw-sfx', label: '효과음 재생', hint: '클릭·발걸음·우편 도착음 포함', checked: state.switchSfx, attrs: 'data-guide-switch="switchSfx"'})}
+                ${dsSwitch({id: 'demo-sw-sfx', label: '효과음 재생', description: '클릭·발걸음·우편 도착음 포함', checked: state.switchSfx, attrs: 'data-guide-switch="switchSfx"'})}
                 ${dsSwitch({id: 'demo-sw-auto', label: '소식 시계 자동 멈춤 (sm)', checked: state.switchAuto, size: 'sm', attrs: 'data-guide-switch="switchAuto"'})}
                 ${dsSwitch({id: 'demo-sw-dis', label: '비활성 스위치', checked: true, disabled: true})}
               </div>
@@ -1520,7 +1510,7 @@ function renderOverlaysFormsSection() {
 
     ${stageWrap('폼 컨트롤 · 툴바 30px 정렬 · 오버레이 · 알림/토스트 · 메뉴 · 표 · 유틸리티 라이브 데모', '체크박스·라디오·스위치·슬라이더·드롭다운·메뉴·모달·페이지네이션 모두 직접 조작 가능', body)}
 
-    ${snippetBox('v2.3 공용 프리미티브 호출 스니펫 (JS)', `import {
+    ${snippetBox('v2.4 공용 프리미티브 호출 스니펫 (JS)', `import {
   dsAlert, dsToast, dsDisclosure, dsRange, dsMenu, dsKbd, dsTable, dsSectionHead,
   dsCheckbox, dsRadioGroup, dsSwitch, dsSelect, dsDropdown, dsPagination,
 } from './shared.js';

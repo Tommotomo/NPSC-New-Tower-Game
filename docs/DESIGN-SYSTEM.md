@@ -14,7 +14,7 @@ LDSM의 2단 계층 구조를 NPSC 게임 UI에 적용한다.
 | 계층 | 구성 요소 | 파일 위치 | 거버넌스 규칙 |
 |---|---|---|---|
 | **Tier 1 · Foundation** | 3계층 디자인 토큰(Color, Typography, Spacing, Radius, Elevation, Z-Index) · 아이콘 규격(System / Sigil / Artwork) | `dist/ui/ds/tokens.css`, `dist/ui/scene/icons.mjs` | 모든 기능 CSS와 컴포넌트는 **시맨틱 토큰만 참조**. 임의 hex/rgba 하드코딩 금지 |
-| **Tier 2A · Common Primitives** | `ds-tabs`, `ds-btn`, `ds-btn-group`, `ds-stepper`, `ds-qty-action`, `ds-badge`, `ds-chip`, `ds-kv`, `ds-metric`, `ds-progress`, `ds-card` (`--parchment`), `ds-list-row`, `ds-modal`, `ds-field`, `ds-range`, `ds-disclosure`, `ds-alert`, `ds-toast`, `ds-menu`, `ds-kbd`, `ds-table`, `ds-section-head`, `ds-scroll`, `ds-icon`, `ds-thumb`, `ds-empty` (`--compact`/`--inline`), `ds-skeleton`, `ds-pagination`, `ds-name-outline` | `dist/ui/ds/components.css`, `dist/ui/ds/primitives.js` | 전역에서 동일한 높이·색·상태·키보드 계약을 강제. 기능별 덮어쓰기(`!important` 등) 금지 |
+| **Tier 2A · Common Primitives** | `ds-tabs`, `ds-btn`, `ds-btn-group`, `ds-stepper`, `ds-qty-action`, `ds-badge`, `ds-chip`, `ds-kv`, `ds-metric`, `ds-progress`, `ds-card` (`--parchment`), `ds-list-row`, `ds-modal`, `ds-field`, `ds-range`, `ds-disclosure`, `ds-alert`, `ds-toast`, `ds-menu`, `ds-kbd`, `ds-table`, `ds-section-head`, `ds-scroll`, `ds-icon`, `ds-thumb`, `ds-empty` (`--compact`/`--inline`), `ds-skeleton`, `ds-pagination`, `ds-name-outline`, `ds-currency`, `ds-entity`, `ds-segmented`, `ds-toolbar`, `ds-control-group`, `ds-popover`, `ds-dropdown`, `ds-checkbox`, `ds-radio`, `ds-switch`, `ds-input`, `ds-select`, `ds-textarea`, `ds-chip-group`, `ds-sigil`, `ds-badge--dot` (v2.4 목록 보강) | `dist/ui/ds/components.css`, `dist/ui/ds/primitives.js` | 전역에서 동일한 높이·색·상태·키보드 계약을 강제. 기능별 덮어쓰기(`!important` 등) 금지 |
 | **Tier 2B · Domain Extensions** | 장면 포스터, 전투 인카운터 바, 등반자 수첩, 마당 디오라마, 길드 신문, 6각 레이더 차트 등 게임 고유 위젯 | `dist/ui/*.css`, `dist/ui/*.js` | 내부 버튼·탭·배지·칩·입력창·수치는 **반드시 Tier 2A 프리미티브를 조립**해서 구성 |
 
 ### CSS Cascade 계층 전략
@@ -26,8 +26,8 @@ LDSM의 2단 계층 구조를 NPSC 게임 UI에 적용한다.
 
 - `ds-tokens`: 원시/시맨틱/컴포넌트 토큰 선언 (`tokens.css`)
 - `ds-base`: `.ds-*` 공통 리셋 및 접근성 포커스/모션 기반
-- `ds-components`: 모든 `.ds-*` 컴포넌트 스타일 (`components.css`)
-- 기존 레거시 CSS(레이어 미지정)는 기존 게임 화면을 건드리지 않으면서, `.ds-*` 클래스를 적용한 신규/리팩토링 영역은 컴포넌트 토큰으로 일관 동작한다.
+- `ds-components`: 이름만 예약된 층(현재 비어 있음).
+- **실제 동작 (v2.4 정정)**: `components.css`의 컴포넌트 규칙은 **레이어 밖(unlayered)** 이고 레거시 CSS 뒤에 로드된다. 그래서 같은 명시도에서는 `.ds-*`가 이기고, 레거시가 더 높은 명시도나 `!important`로 덮는 경우만 문제가 된다(→ 레거시 쪽 `:not(.ds-btn)` 가드, 묶음 5). 토큰은 `ds-tokens` 층이라 레거시가 같은 이름을 비레이어로 다시 선언하면 그쪽이 이긴다 — DS 토큰 이름을 레거시에서 재선언하지 않는다.
 
 ---
 
@@ -113,10 +113,10 @@ GDS의 **Primitive → Semantic → Component** 3계층을 따른다.
 
 #### Tier 3: Component Tokens
 컴포넌트 내부 치수·상태는 전용 변수로만 제어한다:
-- `--ds-btn-h-{xs,sm,md,lg}`, `--ds-btn-px-{xs,sm,md,lg}`, `--ds-btn-radius`
+- `--ds-btn-h-{xs,sm,md,lg}`, `--ds-btn-px-{xs,sm,md,lg}` (모서리는 `--ds-control-radius` 하나)
 - `--ds-tab-h-{primary,panel,segmented}`, `--ds-tab-indicator-h: 2px`
-- `--ds-badge-h-{sm,md}`, `--ds-chip-h-{sm,md}`
-- `--ds-field-h-{sm,md,lg}`, `--ds-modal-max-w-{sm,md,lg}`
+- `--ds-badge-h-{count,status}`, `--ds-chip-h-{sm,md}`
+- `--ds-field-h-{sm,md,lg}`, `--ds-modal-w-{sm,md,lg}`
 
 ---
 
@@ -133,12 +133,12 @@ GDS의 **Primitive → Semantic → Component** 3계층을 따른다.
 | **Display** (`--ds-text-display`) | `--ds-font-display` | `32px` (장소 포스터 확장 `56px`) | `600` | `1.2` | `-0.02em` | 페이지 히어로, 장소명 포스터 |
 | **Page Title** (`--ds-text-page`) | `--ds-font-display` | `24px` | `600` | `1.3` | `-0.015em` | 가이드 대제목, 전체 화면 헤더 |
 | **Panel Title** (`--ds-text-panel`) | `--ds-font-display` | `18px` | `600` | `1.35` | `0` | **모달·드로어 최상단 헤더 제목 전용** (키커·부가설명은 `--ds-font-ui`) |
-| **Section Title** (`--ds-text-section`) | `--ds-font-ui` | `14.5~15px` | `600` | `1.35` | `0` | **모든 모달 컨텐츠 본문의 섹션·구획 소제목 (페이퍼로지 통일)** |
-| **Card / Item Title** (`--ds-text-card`) | `--ds-font-ui` | `13.5px` | `600` | `1.35` | `0` | **모든 모달 본문 카드 제목, 품목·동물·시설·요리·의뢰명 (페이퍼로지 통일)** |
+| **Section Title** (`--ds-text-section`) | `--ds-font-ui` | `14px` | `600` | `1.35` | `0` | **모든 모달 컨텐츠 본문의 섹션·구획 소제목 (페이퍼로지 통일)** |
+| **Card Title** (`.ds-card__title` → `--ds-text-panel`) / **Item Title** (`--ds-text-section`) | `--ds-font-ui` | `18px` / `14px` | `600` | `1.35` | `0` | **모든 모달 본문 카드 제목, 품목·동물·시설·요리·의뢰명 (페이퍼로지 통일)** |
 | **Body** (`--ds-text-body`) | `--ds-font-ui` | `13px` (서사 본문은 `--scene-font-size`, 기본 `15px`) | `400` | `1.6` | `0` | 설명 텍스트, 다이얼로그 본문 (**모든 설명·본문은 페이퍼로지**) |
 | **UI Label** (`--ds-text-label`) | `--ds-font-ui` | `12px` | `600` | `1.35` | `0.01em` | 버튼, 탭, 칩, 폼 라벨 |
 | **Meta** (`--ds-text-meta`) | `--ds-font-ui` | `11px` | `500` | `1.4` | `0.02em` | 보조 설명, 날짜·시간, 배지, 카운터 |
-| **Numeric** (`--ds-text-numeric-*`) | **모달·금액·UI 수치 `--ds-font-ui`** / 메인·수첩 대형 장식 `--ds-font-numeric` | `12px` / `16px` / `24px` | `600` (대형 세리프 `500`) | `1.1` | `0` | **모든 모달 내 금액(`금/은/동`), 수량, HP/MP, 스탯, 카운트는 페이퍼로지 + `tabular-nums` 통일** |
+| **Numeric** (별도 토큰 없음 — 위 단계 크기 재사용 + `tabular-nums`) | **모달·금액·UI 수치 `--ds-font-ui`** / 메인·수첩 대형 장식 `--ds-font-numeric` | `12px` / `16px` / `24px` | `600` (대형 세리프 `500`) | `1.1` | `0` | **모든 모달 내 금액(`금/은/동`), 수량, HP/MP, 스탯, 카운트는 페이퍼로지 + `tabular-nums` 통일** |
 
 > **모달 상단 헤더 vs 컨텐츠 본문 서체 원칙 (엄격 준수)**: **을유1945 명조(`--ds-font-display`, `600`) + 부가설명 페이퍼로지(`--ds-font-ui`)** 조합은 **모달 최상단 헤더(`.ds-modal__title`, `.window-titlebar h2`, `#map-dialog .drawer-top h2`, `.popup-head > h2` 등)**와 메인/등반자 수첩 대형 디스플레이 제목에만 적용한다. **모든 모달의 컨텐츠 본문**(섹션 제목, 카드·항목·동물·시설 타이틀, 부가설명, 금액 표기)은 예외 없이 **100% 페이퍼로지(`--ds-font-ui`)**로 통일한다.
 
@@ -165,7 +165,7 @@ D-3 리뉴얼의 시각 언어는 **정교한 직각(`0px`) 크롬**이다. 둥�
 - `--ds-radius-sm`: `4px` — Original/RPG 호환 보조 컨트롤
 - `--ds-radius-md`: `8px` — 툴팁/플로팅 카드(Original)
 - `--ds-radius-lg`: `12px` — 대형 패널(Original)
-- `--ds-radius-pill`: `999px` — **오직 `ds-badge--dot`(알림 점) 및 원형 초상화 옵션(`.ds-thumb--circle`)에만 허용**
+- `--ds-radius-pill`: `999px` — **오직 `ds-badge--dot`(알림 점), 원형 초상화 옵션(`.ds-thumb--circle`), 라디오 점(`.ds-radio` 안쪽 점), 원형 스켈레톤(`.ds-skeleton--circle`)에만 허용** (v2.4 목록 정정)
 
 #### Borders, Elevation & Z-Index
 - **테두리**: `1px solid` (`--ds-border-subtle` 구획선, `--ds-border-default` 카드/입력, `--ds-border-strong` 상호작용 컨트롤), `2px solid` (활성 탭 언더라인, 강조 좌측 스트라이프, 포커스 링).
@@ -343,7 +343,7 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 | 프리미티브 | 클릭 가능? | ARIA / 태그 | 역할 | 크기 / 형태 규격 |
 |---|---|---|---|---|
 | **`.ds-badge`** | ❌ **불가** | `<span>` | 상태, 등급(레어리티), 미확인 카운트, 알림 닷 | `dot`(6px 원형), `count`(높이 18px, `tabular-nums`, 직각), `status`(높이 20px, 4색 시맨틱), `rarity`(높이 20px, 5단계 고정색) |
-| **`.ds-chip`** | ✅ **가능** | `<button aria-pressed>` | 목록 필터, 카테고리 선택, 조건 토글 | 높이 `md: 30px` / `sm: 26px`, `1px` 테두리, 비선택(`--ds-bg-deep` + `--ds-ink-secondary`) vs 선택(`--ds-accent-soft` + `--ds-border-accent` + `--ds-accent-ink` + 하단 2px 강조) |
+| **`.ds-chip`** | ✅ **가능** | `<button aria-pressed>` | 목록 필터, 카테고리 선택, 조건 토글 | 높이 `md: 30px` / `sm: 26px`, `1px` 테두리, 비선택(`transparent` + `--ds-ink-secondary` · 경계 `--ds-border-control`) vs 선택(`--ds-accent-soft` + `--ds-border-accent` + `--ds-accent-ink` + 하단 2px 강조) |
 | **`.ds-kv` / `.ds-metric`** | ❌ **불가** | `<dl>` / `<div>` | 구조화된 키-값 쌍(능력치, 비용, 소요 시간), 프로그레스 바(HP/MP/호감도) | 라벨(`--ds-ink-muted`, 11~12px) + 값(`--ds-ink-primary`, 13~14px `tabular-nums`). **불필요한 캡슐/테두리 남발 금지** |
 | **`.ds-thumb`** | 컨테이너에 위임 | `<span>` + `<img>` | 시각 식별이 핵심인 도메인 개체 (초상화, 아이템, 반려동물) | 정사각 5단계 (`xs:24 / sm:32 / md:44 / lg:64 / xl:96px`) |
 
@@ -403,7 +403,7 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - **닫힌 상태 (v2.4)**: `dialog.ds-modal:not([open]) { display: none; }` — `.ds-modal`의 `display: flex`가 UA 규칙을 이겨 닫힌 대화상자가 보이던 문제를 막는다.
 
 #### 3. Card & List Row (`.ds-card`, `.ds-list-row`)
-- **`.ds-card`**: 표면 `--ds-bg-surface` (양피지 확장 시 `data-surface="parchment"`), 테두리 `1px solid var(--ds-border-subtle)`, 패딩 `var(--ds-space-4)`. 선택/강조 상태는 `border-color: var(--ds-border-accent)` 또는 좌측 `3px solid var(--ds-accent-default)`.
+- **`.ds-card`**: 표면 `transparent`(Depth 2 투명 원칙 · 바깥 표면을 그대로 비침, 양피지 확장 시 `data-surface="parchment"`), 테두리 `1px solid var(--ds-border-subtle)`, 패딩 `var(--ds-space-4)`. 선택/강조 상태는 `border-color: var(--ds-border-accent)` 또는 좌측 `3px solid var(--ds-accent-default)`.
 - **`.ds-list-row`**: `[ .ds-thumb / .ds-icon ]` + `[ .ds-list-row__body (제목 + 보조 메타) ]` + `[ .ds-list-row__trail (수치·배지·액션 버튼) ]`. 최소 높이 `48px`, `gap: var(--ds-space-3)`, 하단 `1px solid var(--ds-border-subtle)` 구분선.
 
 #### 4. Tooltip & Popover
@@ -476,7 +476,7 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - **Toast Notification (`.ds-toast-stack`, `.ds-toast` / `dsToast()`)**: `z-index: var(--ds-z-toast)`, 좌측 `3px` 톤 강조선 + `--ds-bg-surface` + `--ds-shadow-md` + `.ds-toast__progress`. `.dossier-toast-container` / `.dossier-toast`와 라이브 가이드 토스트가 동일 규격을 따른다.
   - **상단 레이어 범위 (v2.4)**: 모달 `<dialog>`가 열려 있으면 그 안에 스택을 만들고, 상단 레이어 팝오버(`popover="manual"` — 안내 모아보기·소식 허브 등)가 열려 있으면 페이지 스택을 `popover="manual"`로 올려 그 위에 띄운다. 툴팁도 같은 규칙으로 트리거가 놓인 모달 또는 열린 팝오버 안에 붙는다. z-index만 올려서는 상단 레이어를 넘을 수 없다.
 - **Range Slider (`.ds-range`, `.ds-range--sm` / `dsRange()`)**: 직각 `0px` 트랙(`4px`, `--sm: 2px`) + `--ds-accent-solid` 사각 노브(`14px`, `--sm: 10px`). 설정 효과음 볼륨(`.sfx-volume-slider`), 배경 음악 음량(`.mp-vol`), 라이브 가이드 슬라이더가 공유한다.
-- **Context / Action Menu (`.ds-menu`, `.ds-menu__item` / `dsMenu()`)**: `role="menu"` / `role="menuitem"`, `z-index: var(--ds-z-dropdown)`, 상단 `2px` 포인트 바 + `--ds-menu__item--danger` 파괴적 항목 + `.ds-menu__sep` 구분선. 멍냥이 방 관리 메뉴(`.yard-pet-menu`) 등이 공유한다.
+- **Context / Action Menu (`.ds-menu`, `.ds-menu__item` / `dsMenu()`)**: `role="menu"` / `role="menuitem"`, `z-index: var(--ds-z-dropdown)`, 상단 `2px` 포인트 바 + `.ds-menu__item--danger` 파괴적 항목 + `.ds-menu__sep` 구분선. 멍냥이 방 관리 메뉴(`.yard-pet-menu`) 등이 공유한다.
   - **키보드·닫기 계약 (v2.4)**: 트리거는 `aria-haspopup="menu"` + `aria-expanded` + `aria-controls="<메뉴 id>"`, 항목은 `tabindex="-1"`(`dsMenu({id})`가 함께 붙인다). `dsBindMenus(document)`(커스텀 셀렉트 초기화가 한 번 묶는다)가 열린 메뉴의 첫 항목에 포커스하고, `↑/↓` 순환 · `Home/End` · 첫 글자 점프 · `Esc` 닫고 트리거 복귀(창 닫기 단축키보다 먼저) · `Tab` 닫기 · 메뉴 밖 클릭 닫기를 맡는다. 트리거에서 `↓`를 누르면 열고 첫 항목으로 간다. 앱이 메뉴를 상태로 다시 그리는 구조는 그대로 두고, 닫기는 열린 트리거를 한 번 더 누르는 방식이다. 장면 명령 목록은 바깥 `#rp-command-menu`(숨김 토글) 안의 `<ul role="menu">`에 `<li role="none">`로 항목을 담는다.
 - **Keyboard Shortcut Keycap (`.ds-kbd` / `dsKbd()`)**: 높이 `22px`, 하단 `2px` 입체 테두리, 직각 `0px`, `tabular-nums`. 단축키 설정표([shortcuts.js](file:///d:/NPSC-Tower-Game/NPSC-New-Tower-Game/dist/ui/shortcuts.js))와 장면 선택지 키 표기([views.js](file:///d:/NPSC-Tower-Game/NPSC-New-Tower-Game/dist/ui/views.js))가 공유한다.
 - **Data Table (`.ds-table-wrap`, `.ds-table` / `dsTable()`)**: 가로 스크롤 래퍼 + 수평 구획선 + 우측 정렬 숫자 열(`.is-num` `tabular-nums`). 은행 거래 내역([bank.js](file:///d:/NPSC-Tower-Game/NPSC-New-Tower-Game/dist/ui/bank.js))과 문서 표가 공유한다.
@@ -567,3 +567,9 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - **입력류 경계 대비**: 새 의미 토큰 `--ds-border-control`(다크·양피지·다크 복귀 블록마다 다시 계산) — 입력·셀렉트·텍스트영역·드롭다운 트리거·스테퍼·칩·세그먼트·라디오 카드·체크·라디오·스위치. 대비 행렬이 6+6색 × 3표면에서 표면·우물 대비 3:1 이상을 계산한다.
 - **대화상자 제어기** `dsOpenDialog(dialog, {opener, restoreFocus, backdropClose, onClose})`: showModal, 닫히면 연 단추로 포커스 복귀(조건 함수 가능), 선택적 배경 클릭 닫기. 외곽 던전 입구 대화상자와 리빙 가이드 모달에 적용.
 - 잠금: 세 오버레이의 `@starting-style`, `.ds-menu` 제외, 동작 줄이기 범위, 벤더 의사 요소 목록 혼합 0건, 디스클로저 `@supports`, range 채움·백분율 함수, 슬라이딩 옵트인·엔진 선택자, 입력류 `--ds-border-control`, 대화상자 제어기 동작 단위 테스트.
+
+### 묶음 7 · 3자 동기화 마감
+- **문서 정정**: 계층 전략(컴포넌트는 실제로 레이어 밖 · 레거시 뒤 로드), Tier 2A 목록 보강(통화·엔티티·세그먼트·툴바·컨트롤 묶음·팝오버·드롭다운·체크·라디오·스위치·입력·셀렉트·텍스트영역·칩 묶음·시길·점 배지), 토큰 이름(`--ds-badge-h-{count,status}`, `--ds-modal-w-*`, 버튼 모서리는 `--ds-control-radius`), 서체 표(섹션 14px, 카드 제목 `--ds-text-panel`, 숫자 전용 토큰 없음), 칩 비선택·카드 바탕 `transparent`, 999px 예외(라디오 점·원형 스켈레톤 추가), 메뉴 위험 항목 클래스 표기.
+- **리빙 가이드**: 판 표기 v2.4(머리글·배지·소개·판 기록 표), 한국어 목차, 표면 전환을 `.ds-segmented`로, 체크·스위치·라디오 설명을 프리미티브가 받는 `description`으로(사라지던 설명 3곳 복구), 메뉴 트리거·L1/L2 슬라이딩·대화상자 제어기 데모, `--ds-border-control` 견본, 변경 처리기 `ReferenceError` 제거(묶음 3).
+- **잠금**: 문서에 적힌 `--ds-*` 토큰(계열 표기 포함)이 실제 선언에 있는지 교차 검사, 가이드 v2.4·한국어 목차·세그먼트·`description`, `dsIcon('이름')` 등록 여부.
+- **남은 과제(정직 기록)**: ① 768/390 미리보기는 여전히 무대 폭만 줄인다(미디어 쿼리는 창 폭 기준 — 실폭 `iframe` 미리보기는 다음 판) ② 레거시 `!important` 전반의 `@layer legacy` 편입(P2-07)과 동일 hex 기계 치환(P2-09)은 시각 검증 범위가 커서 보류(래칫 1,298 유지) ③ 손글씨 글꼴 원격 CORS(P1-24)는 운영 화면 네트워크 확인 필요 ④ 설정 토글·우편 개수 토글·쓰기 방식 탭 DS화(묶음 4 남은 것).
