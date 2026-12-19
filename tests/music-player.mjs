@@ -442,7 +442,7 @@ test('내륙 마을 · 던전 15곡과 먼 대륙 6곡 전체(21곡)에 루프 �
     assert.ok(loop.start >= 0 && loop.end > loop.start + 30, `${id} loop 범위 오류`);
     assert.ok(Number.isFinite(loop.crossfade) && loop.crossfade >= 0 && loop.crossfade <= 3, `${id} crossfade 범위 오류`);
   }
-  assert.equal(TOWN_BGM_TRACKS.floodgarden.title, '물버들뜰 · Sakuya 2');
+  assert.equal(TOWN_BGM_TRACKS.floodgarden.title, '물버들뜰 · Starry');
 });
 
 test('prepareLoopBuffer와 loopPlaybackPosition이 경계와 반복 시각을 정확히 계산한다', () => {
