@@ -438,9 +438,9 @@ test('map-bearing menus unify L2 tabs, parchment surface tokens, corner badges, 
   assert.doesNotMatch(ranchHtml, /cat-nest-note dossier-mono/u);
 
   // 5. Hotspots declare aria-pressed and use standard tone values (no orphan data-tone="table")
-  assert.match(kitchenHtml, /class="kx-spot[^"]*" data-act="kitchen-map" data-id="stove" aria-pressed="/u);
+  assert.match(kitchenHtml, /class="ds-hotspot" data-act="kitchen-map" data-id="stove" aria-pressed="/u);
   assert.doesNotMatch(kitchenHtml, /data-tone="table"/u);
-  assert.match(wardrobeHtml, /class="kx-spot wd-spot[^"]*" data-act="wd-sub" data-id="mirror" aria-pressed="/u);
+  assert.match(wardrobeHtml, /class="ds-hotspot wd-spot" data-act="wd-sub" data-id="mirror" aria-pressed="/u);
 
   // 6. CSS rules: 554px 2-col layout + 20px gap + 900px breakpoint + borderless below-map strip + speech bubble z-index 430 + bouncing caret
   const yardCss = readFileSync(new URL('../dist/ui/yard.css', import.meta.url), 'utf8');
@@ -449,11 +449,12 @@ test('map-bearing menus unify L2 tabs, parchment surface tokens, corner badges, 
   const diaryCss = readFileSync(new URL('../dist/ui/residence-diary.css', import.meta.url), 'utf8');
 
   assert.match(yardCss, /\.gate-bubble\.wd-say\s*\{[^}]*z-index:\s*430;/u);
-  assert.match(yardCss, /\.kx-spot\s*\{[^}]*z-index:\s*380;/u);
+  const dsTokens = readFileSync(new URL('../dist/ui/ds/tokens.css', import.meta.url), 'utf8');
+  assert.match(dsTokens, /--ds-hotspot-z: 380;/u);
   assert.match(yardCss, /\.kx-stove-strip\s*\{[^}]*border:\s*0;\s*border-top:\s*1px solid/u);
   assert.match(yardCss, /\.ranch-actor\.is-selected::after\s*\{[^}]*animation:\s*cat-hop 900ms/u);
   assert.match(guildCss, /\.guild-hall-grid\s*\{[^}]*grid-template-columns:554px minmax\(0,1fr\);\s*gap:20px;/u);
-  assert.match(guildCss, /\.guild-stage \.kx-spot\s*\{\s*z-index:150;\s*\}/u);
+  assert.match(guildCss, /\.guild-stage \.ds-hotspot\s*\{\s*--ds-hotspot-z: 150;\s*\}/u);
   assert.match(guildCss, /\.guild-stage-roster\s*\{\s*border:0;\s*border-top:1px solid/u);
   assert.match(guildCss, /\.guild-person\.is-selected::after\s*\{[^}]*animation:cat-hop 900ms/u);
   assert.match(guildCss, /@container guild-hall \(max-width:\s*899px\)/u);

@@ -123,7 +123,7 @@ test('kitchen tab renders Proposal 1 unified layout with clickable map zones, st
   assert.match(view,/data-act="house-tab" data-id="kitchen" aria-selected="true">(?:<span class="ds-tab__label">)?주방/u);
   assert.match(view,/background-image:url\('\.\/assets\/yard\/kitchen\.png'\)/u);
   assert.equal((view.match(/data-act="kitchen-map"/gu) || []).length,3,'stove, counter, and table clickable map zones');
-  assert.equal((view.match(/class="kx-floor"/gu) || []).length,3,'stove, counter, and table floor pills');
+  assert.equal((view.match(/class="ds-hotspot__label"/gu) || []).length,3,'stove, counter, and table floor pills');
   assert.equal((view.match(/role="tab" data-act="kitchen-sub"/gu) || []).length,3,'cook, table, and pantry sub-tabs');
   // 장보기는 수량 토글 + 사기 단추 결합(DS 4-4-7) — 고정 묶음 「1개 | 5개」를 쓰지 않는다.
   assert.match(view,/class="ds-qty-action ds-qty-action--sm kx-pantry-qty" data-ds-qty-action>[\s\S]*?data-act="kitchen-buy" data-id="item\.kitchen\.flour" data-count="1"/u);

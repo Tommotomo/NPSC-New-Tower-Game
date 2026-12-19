@@ -46,6 +46,11 @@ function makeMockDocument() {
         if (!listeners.has(type)) listeners.set(type, []);
         listeners.get(type).push(fn);
       },
+      removeEventListener(type, fn) {
+        const list = listeners.get(type) || [];
+        const i = list.indexOf(fn);
+        if (i >= 0) list.splice(i, 1);
+      },
       dispatch(type, event = {}) {
         event.preventDefault ??= () => {};
         event.stopPropagation ??= () => {};
@@ -78,7 +83,7 @@ function makeMockDocument() {
     body: {append(el) { appended.push(el); }},
     createElement,
     querySelector(sel) {
-      if (sel === '.app-confirm-dialog[open]') return appended.find(e => e.open) || null;
+      if (sel === 'dialog.ds-confirm[open]') return appended.find(e => e.open) || null;
       return null;
     },
   };
@@ -98,8 +103,8 @@ test('confirmDialog opens an in-page modal, splits question/body, and resolves t
   assert.equal(doc.appended.length, 1);
   const modal1 = doc.appended[0];
   assert.equal(modal1.open, true);
-  assert.match(modal1.className, /\bscene-travel-dialog\b/);
-  assert.match(modal1.className, /\bapp-confirm-dialog\b/);
+  assert.match(modal1.className, /\bds-modal ds-modal--sm ds-confirm ds-confirm--danger\b/);
+  assert.equal(modal1.getAttribute('role'), 'alertdialog');
   assert.ok(modal1.innerHTML.includes('돛나루 거처를 정리할까요?'));
   assert.ok(modal1.innerHTML.includes('동화 20닢으로 바로 재정착할 수 있습니다.'));
   assert.ok(modal1.innerHTML.includes('거처 정리'));
@@ -111,14 +116,14 @@ test('confirmDialog opens an in-page modal, splits question/body, and resolves t
   trigger.focused = false;
   const p2 = confirmDialog({message: '정말 삭제할까요?', trigger});
   const modal2 = doc.appended[0];
-  modal2.querySelector('[data-confirm-cancel]').dispatch('click');
+  modal2.querySelector('[data-ds-confirm-cancel]').dispatch('click');
   assert.equal(await p2, false);
   assert.equal(doc.appended.length, 0);
   assert.equal(trigger.focused, true);
 
   const p3 = alertDialog({title: '안내', message: '완료했습니다.', trigger});
   const modal3 = doc.appended[0];
-  assert.ok(!modal3.innerHTML.includes('data-confirm-cancel'));
+  assert.ok(!modal3.innerHTML.includes('data-ds-confirm-cancel'));
   modal3.querySelector('form').dispatch('submit');
   assert.equal(await p3, true);
 });

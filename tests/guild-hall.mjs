@@ -270,8 +270,8 @@ test('맵 핫스팟(.kx-spot) · 디자인 시스템 하위 탭(L2 panel 통일)
     const html = guildWindowView(s, {tab, selectedWho:'단우주'});
     assert.match(html, /class="cat-nest guild-stage-wrap"/u, `${tab} map frame wrapper`);
     assert.match(html, /class="cat-nest-scroll"/u, `${tab} map scroll container`);
-    assert.match(html, /class="kx-spot guild-map-spot is-active"/u, `${tab} active hotspot`);
-    assert.match(html, /class="kx-floor"/u, `${tab} floor badge`);
+    assert.match(html, /class="ds-hotspot guild-map-spot"[^>]*aria-pressed="true"/u, `${tab} active hotspot`);
+    assert.match(html, /class="ds-hotspot__label"/u, `${tab} floor badge`);
     assert.match(html, /구역을 눌러 이동/u, `${tab} map note`);
     assert.doesNotMatch(html, /ds-tab__num/u, `${tab} L2 modal tabs forbid Roman numerals`);
   }

@@ -451,9 +451,8 @@
     color-mix(in srgb, var(--ds-bg-deep) 44%, transparent) 78%
   );
 }
-/* 길드 4개 탭 모두 캐릭터 클릭이 가능하므로 영역 박스는 인물(z:162~342) 아래(150)에 두고 표지(.kx-floor)는 클릭 가능 유지 */
-.guild-stage .kx-spot { z-index:150; }
-.guild-stage .kx-floor { pointer-events:auto; }
+/* 길드 4개 탭 모두 캐릭터 클릭이 가능하므로 영역 박스는 인물(z:162~342) 아래(150)에 둔다(이름표는 DS가 클릭 가능으로 둔다). */
+.guild-stage .ds-hotspot { --ds-hotspot-z: 150; }
 
 .guild-person:focus-visible { outline:2px solid var(--ds-accent-default); outline-offset:-2px; }
 .guild-person.is-selected::after {

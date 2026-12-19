@@ -188,7 +188,7 @@ function renderOneStopBar(state, view, ctx, merit) {
 }
 
 function renderMapSpot({act, id, active = false, label, status, tone = '', title = '', left, top, width, height}) {
-  return `<button type="button" class="kx-spot guild-map-spot${active ? ' is-active' : ''}" data-act="${h(act)}" data-id="${h(id)}" aria-pressed="${Boolean(active)}" title="${h(title || `${label} · ${status}`)}" style="left:${left}px;top:${top}px;width:${width}px;height:${height}px" data-guild-overlay><span class="kx-floor"${tone ? ` data-tone="${tone}"` : ''}><b>${h(label)}</b><small>${h(status)}</small></span></button>`;
+  return `<button type="button" class="ds-hotspot guild-map-spot" data-act="${h(act)}" data-id="${h(id)}" aria-pressed="${Boolean(active)}" title="${h(title || `${label} · ${status}`)}" style="left:${left}px;top:${top}px;width:${width}px;height:${height}px" data-guild-overlay><span class="ds-hotspot__label"${tone ? ` data-tone="${tone}"` : ''}><b>${h(label)}</b><small>${h(status)}</small></span></button>`;
 }
 
 function renderStageHotspots(state, ui, view, merit, nav, hall, activeProps) {

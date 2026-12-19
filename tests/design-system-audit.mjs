@@ -1126,3 +1126,40 @@ test('v2.5 progress & state: work slot state machine, steps, segmented meter ado
   const legacy = readdirSync(uiDir).filter(f => f.endsWith('.css')).map(f => stripCssComments(readFileSync(join(uiDir, f), 'utf8'))).join('\n');
   assert.doesNotMatch(legacy, /\.kx-stove-card|\.lab-bench-card|\.kit-checklist|\.yard-pet-cozy-pips|\.stroll-atlas-pips/u);
 });
+
+// v2.5 묶음 E — 오버레이 · 표면 잠금
+test('v2.5 overlay & surface: dsConfirm, stage surface tokens, hotspot contract', async () => {
+  const comp = stripCssComments(readFileSync(join(dsDir, 'components.css'), 'utf8'));
+  const tokens = stripCssComments(readFileSync(join(dsDir, 'tokens.css'), 'utf8'));
+  // 장면 위 표면: 원시값 4단 + 표면 블록이 테두리와 입력 테두리를 함께 다시 계산
+  for (const a of ['14', '24', '40', '72']) assert.match(tokens, new RegExp(`--ds-p-white-a${a}: rgb\\(255 255 255 / 0\\.${a.replace(/0$/u, '')}\\);`, 'u'));
+  assert.match(tokens, /\[data-surface="stage"\] \{[^}]*--ds-border-subtle: var\(--ds-p-white-a14\);[^}]*--ds-border-default: var\(--ds-p-white-a24\);[^}]*--ds-border-strong: var\(--ds-p-white-a40\);[^}]*--ds-border-control: var\(--ds-p-white-a40\);/u);
+  const home = stripCssComments(readFileSync(join(uiDir, 'd3-home.css'), 'utf8'));
+  assert.match(home, /--d3-home-bd: var\(--ds-p-white-a24\);/u);
+  assert.doesNotMatch(home, /--ds-border-(?:subtle|default|strong):var\(--d3-home-bd/u, 'stage surface owns DS border rebinding');
+  assert.match(readFileSync(join(uiDir, 'views.js'), 'utf8'), /class="d3-left" data-surface="stage"/u);
+  assert.match(readFileSync(join(uiDir, 'outer-dungeon.js'), 'utf8'), /visualTheme === 'd3' \? ' data-surface="stage"'/u);
+  // 지도 자리
+  assert.match(comp, /\.ds-hotspot \{[^}]*z-index: var\(--ds-hotspot-z\);[^}]*min-width: var\(--ds-hotspot-min\);/u);
+  assert.match(comp, /\.ds-hotspot:focus-visible \.ds-hotspot__label \{[^}]*outline: 2px solid var\(--ds-accent-default\);/u);
+  for (const f of ['kitchen.js', 'laboratory.js', 'wardrobe.js', 'guild-hall.js']) {
+    const src = readFileSync(join(uiDir, f), 'utf8');
+    assert.match(src, /class="ds-hotspot[^"]*"[^>]*aria-pressed=/u, f);
+    assert.doesNotMatch(src, /kx-spot|kx-floor/u, f);
+  }
+  // 확인 대화상자: 한 함수, confirm-dialog.js는 위임만
+  assert.match(comp, /\.ds-confirm \.ds-modal__body \{[^}]*font-family: var\(--ds-font-ui\);/u);
+  const confirmSrc = readFileSync(join(uiDir, 'confirm-dialog.js'), 'utf8');
+  assert.match(confirmSrc, /return dsConfirm\(\{title: heading, body: paragraphs/u);
+  assert.doesNotMatch(confirmSrc, /createElement\('dialog'\)|popupHead|scene-travel-dialog/u);
+  const legacy = readdirSync(uiDir).filter(f => f.endsWith('.css')).map(f => stripCssComments(readFileSync(join(uiDir, f), 'utf8'))).join('\n');
+  assert.doesNotMatch(legacy, /\.app-confirm-dialog|\.kx-spot|\.kx-floor/u);
+  // DS 해부가 아닌 대화상자는 늘리지 않는다(새 대화상자는 ds-modal)
+  const allowed = new Set(['campfire.js', 'ooc-dialog.js', 'regeneration-dialog.js', 'residence-diary.js', 'scene-travel.js']);
+  const offenders = [];
+  for (const f of readdirSync(uiDir).filter(x => x.endsWith('.js') && x !== 'design-guide.js')) {
+    const src = readFileSync(join(uiDir, f), 'utf8');
+    if (/createElement\('dialog'\)|<dialog class=/u.test(src) && !allowed.has(f) && !/ds-modal/u.test(src)) offenders.push(f);
+  }
+  assert.deepEqual(offenders, [], 'new dialogs must use the ds-modal anatomy');
+});

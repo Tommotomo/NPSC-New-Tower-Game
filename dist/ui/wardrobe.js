@@ -151,8 +151,8 @@ function scene(state,sub,ui,codex,crew) {
     </button>`;
   }).join('');
   const sewLine=!codex.open ? '15층에서 열림' : codex.job ? (codex.job.done ? '다 됨!' : span(codex.job.left)+' 남음') : `도감 ${codex.count}/${codex.total}`;
-  const spot=(id,label,line,style,tone='')=>`<button type="button" class="kx-spot wd-spot${sub===id ? ' is-active' : ''}" data-act="wd-sub" data-id="${id}" aria-pressed="${sub===id}" style="${style}" title="${h(label)}">
-      <span class="kx-floor"${tone ? ` data-tone="${tone}"` : ''}><b>${h(label)}</b><small>${h(line)}</small></span>
+  const spot=(id,label,line,style,tone='')=>`<button type="button" class="ds-hotspot wd-spot" data-act="wd-sub" data-id="${id}" aria-pressed="${sub===id}" style="${style}" title="${h(label)}">
+      <span class="ds-hotspot__label"${tone ? ` data-tone="${tone}"` : ''}><b>${h(label)}</b><small>${h(line)}</small></span>
     </button>`;
   return `<section class="cat-nest yard-field yard-lab-scene kx-scene wd-scene" aria-label="의상실">
     <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${WARDROBE_ART}map.png')">

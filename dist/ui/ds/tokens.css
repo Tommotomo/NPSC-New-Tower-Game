@@ -24,6 +24,11 @@
     --ds-p-dark-ink-1: rgb(239 230 214);
     --ds-p-dark-ink-2: rgb(201 187 165);
     --ds-p-dark-ink-3: rgb(166 151 130);
+    /* v2.5: 장면 위 표면(Stage)의 순백 알파 테두리 4단 */
+    --ds-p-white-a14: rgb(255 255 255 / 0.14);
+    --ds-p-white-a24: rgb(255 255 255 / 0.24);
+    --ds-p-white-a40: rgb(255 255 255 / 0.4);
+    --ds-p-white-a72: rgb(255 255 255 / 0.72);
     --ds-p-accent-ember: rgb(255 110 32);
     --ds-p-accent-ember-hi: rgb(255 138 69);
     --ds-p-accent-ember-ink: rgb(150 64 10);
@@ -284,6 +289,8 @@
     --ds-work-slot-media: 44px;
     --ds-meter-h: 6px;
     --ds-meter-gap: 2px;
+    --ds-hotspot-min: 32px;
+    --ds-hotspot-z: 380;
     --ds-btn-h-lg: 44px;
 
     --ds-btn-px-xs: 8px;
@@ -420,6 +427,18 @@
     --ds-shadow-sm: 0 2px 8px color-mix(in srgb, var(--ds-p-ink-900) 12%, transparent);
     --ds-shadow-md: 0 10px 28px color-mix(in srgb, var(--ds-p-ink-900) 18%, transparent);
     color-scheme: light;
+  }
+
+  /* ---------------------------------------------------------------------------
+     v2.5 C15: Stage Surface — 장면 그림 · 어두운 배경 바로 위의 표면(메인 화면 왼쪽 칸 · 던전 도크 · 방 지도).
+     글자 · 포인트는 다크 그대로, 테두리만 순백 알파 4단(14 · 24 · 40 · 72%)으로 다시 계산한다.
+     입력 테두리(--ds-border-control)도 같은 블록에서 맞춘다(뿌리에서 계산된 값을 물려받지 않게).
+     --------------------------------------------------------------------------- */
+  [data-surface="stage"] {
+    --ds-border-subtle: var(--ds-p-white-a14);
+    --ds-border-default: var(--ds-p-white-a24);
+    --ds-border-strong: var(--ds-p-white-a40);
+    --ds-border-control: var(--ds-p-white-a40);
   }
 
   /* ---------------------------------------------------------------------------

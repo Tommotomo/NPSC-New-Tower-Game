@@ -602,33 +602,11 @@ html[data-skin="field"] dialog.scene-travel-dialog form {
   margin: 0;
 }
 
-html[data-skin="field"] dialog.app-confirm-dialog {
-  width: min(420px, calc(100% - 32px));
-}
-
-html[data-skin="field"] dialog.app-confirm-dialog .app-confirm-body {
-  padding: 14px 16px 2px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--ink-secondary);
-}
-
-html[data-skin="field"] dialog.app-confirm-dialog .app-confirm-body p {
-  margin: 0;
-}
-
+/* v2.5 C14: 확인 · 안내 대화상자는 DS dsConfirm(.ds-modal.ds-confirm)이 그린다. */
 
 html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions.ds-btn-group {
   margin: 0;
   padding: 16px 20px 18px;
-}
-
-html[data-skin="field"] dialog.app-confirm-dialog .app-confirm-body + .scene-travel-actions.ds-btn-group {
-  padding-top: 14px;
-  border-top: 1px solid var(--border-hair);
 }
 
 html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions:not(.ds-btn-group) {

@@ -104,8 +104,8 @@ export function laboratoryMapZones(state,ui={}) {
     const tone=task.project ? task.done ? 'done' : 'on' : '';
     const label=`${bench.name} · ${status} · ${task.project ? task.project.result.name+(task.done ? '' : ' · '+duration(task.left)+' 남음') : bench.description}`;
     const [x,y,width,height]=zones[bench.id];
-    return `<button type="button" class="kx-spot lab-map-spot${selected===bench.id ? ' is-active' : ''}" data-act="lab-bench" data-id="${bench.id}" aria-pressed="${selected===bench.id}" aria-controls="lab-workbench-panel" aria-label="${h(label)}" title="${h(label)}" style="left:${x}px;top:${y}px;width:${width}px;height:${height}px">
-      <span class="kx-floor"${tone ? ` data-tone="${tone}"` : ''}><b>${h(bench.label)}</b><small>${status}</small></span>
+    return `<button type="button" class="ds-hotspot lab-map-spot" data-act="lab-bench" data-id="${bench.id}" aria-pressed="${selected===bench.id}" aria-controls="lab-workbench-panel" aria-label="${h(label)}" title="${h(label)}" style="left:${x}px;top:${y}px;width:${width}px;height:${height}px">
+      <span class="ds-hotspot__label"${tone ? ` data-tone="${tone}"` : ''}><b>${h(bench.label)}</b><small>${status}</small></span>
     </button>`;
   }).join('');
 }

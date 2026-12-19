@@ -1362,6 +1362,62 @@ export function dsOpenDialog(dialog, {opener = null, restoreFocus = true, backdr
   return {close: value => dialog.close(value)};
 }
 
+// v2.5 C14: 확인 대화상자 한 함수. 네이티브 <dialog class="ds-modal ds-modal--sm ds-confirm"> + ds-modal 해부(머리 · 본문 · 바닥 단추 묶음)
+// + dsOpenDialog(배경 누르면 닫힘 · 연 단추로 포커스 복귀). 확인하면 true, 취소 · 닫기면 false. 이미 열린 확인 창이 있으면 false.
+export function dsConfirm({
+  title = '확인할까요?',
+  body = [],
+  kicker = '',
+  danger = false,
+  confirmLabel = '확인',
+  cancelLabel = '취소',
+  showCancel = true,
+  opener = null,
+  className = '',
+} = {}) {
+  const doc = opener?.ownerDocument || globalThis.document;
+  if (!doc || typeof doc.createElement !== 'function') return Promise.resolve(false);
+  if (doc.querySelector('dialog.ds-confirm[open]')) return Promise.resolve(false);
+  const paragraphs = (Array.isArray(body) ? body : [body]).map(p => String(p ?? '').trim()).filter(Boolean);
+  const modal = doc.createElement('dialog');
+  modal.className = joinClasses('ds-modal', 'ds-modal--sm', 'ds-confirm', danger ? 'ds-confirm--danger' : '', className);
+  modal.setAttribute('aria-labelledby', 'ds-confirm-title');
+  if (paragraphs.length) modal.setAttribute('aria-describedby', 'ds-confirm-desc');
+  if (danger) modal.setAttribute('role', 'alertdialog');
+  const head = '<header class="ds-modal__header"><div class="ds-modal__heading"><div class="ds-modal__heading-copy">' +
+    (kicker ? `<span class="ds-modal__kicker">${h(kicker)}</span>` : '') +
+    `<h2 class="ds-modal__title" id="ds-confirm-title">${h(title)}</h2></div></div>` +
+    dsButton({variant: 'icon', size: 'sm', icon: 'x', ariaLabel: showCancel ? cancelLabel : '닫기', attrs: 'data-ds-confirm-close'}) + '</header>';
+  const bodyHTML = paragraphs.length ? `<div class="ds-modal__body" id="ds-confirm-desc">${paragraphs.map(p => `<p>${h(p)}</p>`).join('')}</div>` : '';
+  const buttons = [
+    showCancel ? dsButton({label: cancelLabel, variant: 'secondary', attrs: 'data-ds-confirm-cancel autofocus'}) : '',
+    dsButton({label: confirmLabel, variant: danger ? 'danger' : 'primary', type: 'submit', attrs: `data-ds-confirm-ok${showCancel ? '' : ' autofocus'}`}),
+  ].filter(Boolean);
+  modal.innerHTML = `<form method="dialog" class="ds-confirm__form">${head}${bodyHTML}<footer class="ds-modal__footer">${dsButtonGroup({buttons, layout: 'equal'})}</footer></form>`;
+  return new Promise(resolve => {
+    let confirmed = false;
+    const form = modal.querySelector('form');
+    const ok = modal.querySelector('[data-ds-confirm-ok]');
+    const dismiss = () => modal.close();
+    if (showCancel) modal.querySelector('[data-ds-confirm-cancel]')?.addEventListener('click', dismiss);
+    modal.querySelector('[data-ds-confirm-close]')?.addEventListener('click', dismiss);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!modal.open || ok?.disabled) return;
+      confirmed = true;
+      if (ok) ok.disabled = true;
+      modal.close();
+    });
+    modal.addEventListener('keydown', event => {
+      event.stopPropagation();
+      if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
+    });
+    doc.body.append(modal);
+    dsOpenDialog(modal, {opener, backdropClose: true, onClose: () => { modal.remove(); resolve(confirmed); }});
+  });
+}
+
 export function dsKbd(keys = '', {className = ''} = {}) {
   const list = Array.isArray(keys) ? keys : [keys];
   const cls = joinClasses('ds-kbd', className);

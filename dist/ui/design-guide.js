@@ -19,6 +19,7 @@ import {
   dsCheckbox,
   dsChip,
   dsChipGroup,
+  dsConfirm,
   dsCurrency,
   dsDisclosure,
   dsDropdown,
@@ -352,8 +353,8 @@ function renderOverviewSection() {
           </tr>
           <tr>
             <td><strong>v2.5 · 레이아웃 · 정보 표시</strong></td>
-            <td>창 해부 · 좌우 분할 · 기준점 허용 목록, 상태 띠 · 선택 타일 · 행 단추 · 인스펙터 · 보조 설명 · 머리줄 채택, 설정 한 줄 · 검색 · 도구 줄 · 글자 링크 · 처리 중 · 작은 수량 결합 · 주 버튼 하나, 진행 슬롯 · 단계 · 눈금 막대</td>
-            <td><code class="guide-code-inline">[data-ds-window]</code> · <code class="guide-code-inline">[data-ds-split]</code> · <code class="guide-code-inline">.ds-status-bar</code> · <code class="guide-code-inline">.ds-tile</code> · <code class="guide-code-inline">.ds-inspector</code> · <code class="guide-code-inline">.ds-list-row--interactive</code> · <code class="guide-code-inline">.ds-hint</code> · <code class="guide-code-inline">.ds-setting-row</code> · <code class="guide-code-inline">.ds-search</code> · <code class="guide-code-inline">.ds-btn--link</code> · <code class="guide-code-inline">.ds-work-slot</code> · <code class="guide-code-inline">.ds-steps</code> · <code class="guide-code-inline">.ds-meter</code> · <code class="guide-code-inline">--ds-space-0-5/1-5</code></td>
+            <td>창 해부 · 좌우 분할 · 기준점 허용 목록, 상태 띠 · 선택 타일 · 행 단추 · 인스펙터 · 보조 설명 · 머리줄 채택, 설정 한 줄 · 검색 · 도구 줄 · 글자 링크 · 처리 중 · 작은 수량 결합 · 주 버튼 하나, 진행 슬롯 · 단계 · 눈금 막대, 확인 대화상자 · 장면 위 표면 · 지도 자리</td>
+            <td><code class="guide-code-inline">[data-ds-window]</code> · <code class="guide-code-inline">[data-ds-split]</code> · <code class="guide-code-inline">.ds-status-bar</code> · <code class="guide-code-inline">.ds-tile</code> · <code class="guide-code-inline">.ds-inspector</code> · <code class="guide-code-inline">.ds-list-row--interactive</code> · <code class="guide-code-inline">.ds-hint</code> · <code class="guide-code-inline">.ds-setting-row</code> · <code class="guide-code-inline">.ds-search</code> · <code class="guide-code-inline">.ds-btn--link</code> · <code class="guide-code-inline">.ds-work-slot</code> · <code class="guide-code-inline">.ds-steps</code> · <code class="guide-code-inline">.ds-meter</code> · <code class="guide-code-inline">dsConfirm</code> · <code class="guide-code-inline">data-surface="stage"</code> · <code class="guide-code-inline">.ds-hotspot</code> · <code class="guide-code-inline">--ds-space-0-5/1-5</code></td>
             <td>${dsBadge({variant: 'status', tone: 'accent', label: '최신 v2.5', icon: 'spark'})}</td>
           </tr>
         </tbody>
@@ -1632,6 +1633,23 @@ function renderOverlaysFormsSection() {
       </div>
     </div>
 
+    <div class="ds-card guide-overlay-demo" style="margin-top:var(--ds-space-4)">
+      ${dsSectionHead({kicker: 'v2.5 · 오버레이 · 표면', title: '확인 대화상자 · 장면 위 표면 · 지도 자리'})}
+      <div class="ds-card__body guide-stack" style="gap:14px">
+        <div class="guide-row" style="gap:8px; flex-wrap:wrap">
+          ${dsButton({label: '확인 대화상자 열기', variant: 'secondary', size: 'sm', attrs: 'data-guide-confirm="plain"'})}
+          ${dsButton({label: '위험한 확인 열기', variant: 'secondary', size: 'sm', attrs: 'data-guide-confirm="danger"'})}
+        </div>
+        ${dsHint('dsConfirm({title, body, danger}) 한 함수: 머리 · 본문 · 같은 폭 단추 묶음, 배경을 누르거나 Esc로 닫으면 false, 연 단추로 포커스가 돌아간다.')}
+        <div data-surface="stage" style="position:relative; height:150px; border:1px solid var(--ds-border-default); background:linear-gradient(160deg, var(--ds-bg-deep), var(--ds-bg-elevated))">
+          <button type="button" class="ds-hotspot" aria-pressed="true" style="left:24px; top:22px; width:150px; height:60px" title="화덕 · 요리하기"><span class="ds-hotspot__label"><b>화덕</b><small>2칸 조리 중</small></span></button>
+          <button type="button" class="ds-hotspot" aria-pressed="false" style="left:210px; top:30px; width:120px; height:50px" title="조리대"><span class="ds-hotspot__label" data-tone="on"><b>조리대</b><small>새 요리책</small></span></button>
+          <button type="button" class="ds-hotspot" aria-pressed="false" style="left:360px; top:26px; width:120px; height:56px" title="식탁"><span class="ds-hotspot__label" data-tone="done"><b>식탁</b><small>완성 2</small></span></button>
+          <span class="ds-hint" style="position:absolute; right:8px; bottom:6px">data-surface="stage": 테두리 순백 14 · 24 · 40%</span>
+        </div>
+      </div>
+    </div>
+
     ${snippetBox('v2.4 공용 프리미티브 호출 스니펫 (JS)', `import {
   dsAlert, dsToast, dsDisclosure, dsRange, dsMenu, dsKbd, dsTable, dsSectionHead,
   dsCheckbox, dsRadioGroup, dsSwitch, dsSelect, dsDropdown, dsPagination,
@@ -1851,6 +1869,19 @@ document.addEventListener('keydown', dsTabsKeydown);
 document.addEventListener('keydown', dsDropdownKeydown);
 dsBindSteppers(document);
 dsBindSearch(document); // v2.5: 검색 지우기 단추 · Esc
+// v2.5 C14: dsConfirm 데모
+document.addEventListener('click', event => {
+  const btn = event.target.closest?.('[data-guide-confirm]');
+  if (!btn) return;
+  const danger = btn.dataset.guideConfirm === 'danger';
+  dsConfirm({
+    title: danger ? '거처를 정리할까요?' : '이 요리를 화덕에 올릴까요?',
+    body: danger ? ['정리하면 보관함이 비워지고 되돌릴 수 없어.', '동화 20닢으로 바로 다시 정착할 수 있어.'] : ['재료 3개를 쓰고 30분 뒤에 완성돼.'],
+    danger,
+    confirmLabel: danger ? '거처 정리' : '올리기',
+    opener: btn,
+  }).then(ok => { btn.dataset.guideResult = String(ok); });
+});
 
 document.addEventListener('ds:stepper-change', event => {
   const stepper = event.target?.closest?.('[data-ds-stepper]');

@@ -339,10 +339,16 @@ test('left column pins the player profile at the bottom and uses slim Proposal A
 
 test('main page borders use pure white with opacity tiers across topbar, left, center and right columns', () => {
   const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
-  assert.match(css, /--d3-home-bd-subtle:\s*rgba\(255,\s*255,\s*255,\s*\.14\);/);
-  assert.match(css, /--d3-home-bd:\s*rgba\(255,\s*255,\s*255,\s*\.24\);/);
-  assert.match(css, /--d3-home-bd-mid:\s*rgba\(255,\s*255,\s*255,\s*\.40\);/);
-  assert.match(css, /--d3-home-bd-strong:\s*rgba\(255,\s*255,\s*255,\s*\.72\);/);
+  // v2.5 C15: 순백 오퍼시티 4단은 DS Stage 표면 원시값(tokens.css)에서 오고, 메인 화면 변수는 별칭이다.
+  const dsTokens = readFileSync(new URL('../dist/ui/ds/tokens.css', import.meta.url), 'utf8');
+  assert.match(dsTokens, /--ds-p-white-a14: rgb\(255 255 255 \/ 0\.14\);/);
+  assert.match(dsTokens, /--ds-p-white-a24: rgb\(255 255 255 \/ 0\.24\);/);
+  assert.match(dsTokens, /--ds-p-white-a40: rgb\(255 255 255 \/ 0\.4\);/);
+  assert.match(dsTokens, /--ds-p-white-a72: rgb\(255 255 255 \/ 0\.72\);/);
+  assert.match(css, /--d3-home-bd-subtle:\s*var\(--ds-p-white-a14\);/);
+  assert.match(css, /--d3-home-bd:\s*var\(--ds-p-white-a24\);/);
+  assert.match(css, /--d3-home-bd-mid:\s*var\(--ds-p-white-a40\);/);
+  assert.match(css, /--d3-home-bd-strong:\s*var\(--ds-p-white-a72\);/);
   assert.match(css, /#game\.tower-app \.topbar \.topinner\[data-in-play="1"\] \.top-planner-bar/);
   assert.match(css, /#game \.topbar \.mp-box \{ --mp-ln:var\(--d3-home-bd\); --mp-ls:var\(--d3-home-bd-subtle\); \}/);
   assert.match(css, /#game \.d3-left \.d3-menu \{ border-top-color:var\(--d3-home-bd\); \}/);

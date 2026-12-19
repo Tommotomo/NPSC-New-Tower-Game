@@ -63,14 +63,14 @@ function sceneView(stoves,table,local,sub) {
   const tableLine=tableTotal ? '요리 '+tableTotal+'개' : '비어 있음';
   return `<section class="cat-nest yard-field yard-lab-scene kx-scene" aria-label="주방">
     <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${ART}kitchen.png')">
-      <button type="button" class="kx-spot${sub==='cook' ? ' is-active' : ''}" data-act="kitchen-map" data-id="stove" aria-pressed="${sub==='cook'}" style="left:102px;top:40px;width:210px;height:88px" title="화덕 · 요리하기">
-        <span class="kx-floor"${stoveTone ? ` data-tone="${stoveTone}"` : ''}><b>화덕</b><small>${h(stoveLine)}</small></span>
+      <button type="button" class="ds-hotspot" data-act="kitchen-map" data-id="stove" aria-pressed="${sub==='cook'}" style="left:102px;top:40px;width:210px;height:88px" title="화덕 · 요리하기">
+        <span class="ds-hotspot__label"${stoveTone ? ` data-tone="${stoveTone}"` : ''}><b>화덕</b><small>${h(stoveLine)}</small></span>
       </button>
-      <button type="button" class="kx-spot${sub==='pantry' ? ' is-active' : ''}" data-act="kitchen-map" data-id="counter" aria-pressed="${sub==='pantry'}" style="left:316px;top:52px;width:144px;height:74px" title="조리대 · 장보기와 향토 요리책">
-        <span class="kx-floor"${hasNewBook ? ' data-tone="on"' : ''}><b>조리대</b><small>${h(counterLine)}</small></span>
+      <button type="button" class="ds-hotspot" data-act="kitchen-map" data-id="counter" aria-pressed="${sub==='pantry'}" style="left:316px;top:52px;width:144px;height:74px" title="조리대 · 장보기와 향토 요리책">
+        <span class="ds-hotspot__label"${hasNewBook ? ' data-tone="on"' : ''}><b>조리대</b><small>${h(counterLine)}</small></span>
       </button>
-      <button type="button" class="kx-spot${sub==='table' ? ' is-active' : ''}" data-act="kitchen-map" data-id="table" aria-pressed="${sub==='table'}" style="left:154px;top:150px;width:244px;height:104px" title="식탁 · 만든 요리 먹기와 선물">
-        <span class="kx-floor"${tableTotal ? ' data-tone="on"' : ''}><b>식탁</b><small>${h(tableLine)}</small></span>
+      <button type="button" class="ds-hotspot" data-act="kitchen-map" data-id="table" aria-pressed="${sub==='table'}" style="left:154px;top:150px;width:244px;height:104px" title="식탁 · 만든 요리 먹기와 선물">
+        <span class="ds-hotspot__label"${tableTotal ? ' data-tone="on"' : ''}><b>식탁</b><small>${h(tableLine)}</small></span>
       </button>
       <span class="cat-nest-note" aria-hidden="true">구역을 눌러 이동</span>
     </div></div>

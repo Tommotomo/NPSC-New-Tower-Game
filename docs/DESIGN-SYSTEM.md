@@ -520,6 +520,12 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - **눈금 막대 `.ds-meter` · `dsMeter({value, max, cells, tone})`**: 칸 나뉜 수치(포근함 16칸 · 구역 도감 · 마나 칸). `cells`칸에 비율만큼 불을 켠다(값이 칸 수보다 크면 비율로). 높이 `--ds-meter-h`(6px, `--thin` 4px), 칸 사이 `--ds-meter-gap`(2px), 위험 임계 `data-tone="warning|danger"`, 값 글자가 옆에 있으면 `decorative`(숨김), 아니면 `role="meter"`. 연속 값은 `.ds-progress`.
   - 적용: 멍냥이 방 포근함, 산책 구역 도감(옛 점은 앞 10칸만 세어 30칸 구역에서 틀렸다 — 비율로 고쳤다).
 
+### 4-10. 오버레이 · 표면 계약 (v2.5)
+- **확인 대화상자 `dsConfirm({title, body, danger, confirmLabel, cancelLabel, showCancel, opener})`**: 네이티브 `<dialog class="ds-modal ds-modal--sm ds-confirm">`에 ds-modal 해부(머리 · 본문 문단 · 바닥 같은 폭 단추 묶음)를 그리고 `dsOpenDialog`로 연다(배경 · Esc · × = 취소, 연 단추로 포커스 복귀, 두 번 누르기 막기). 위험한 확인은 `danger`(확인 단추 = `--danger`, `role="alertdialog"`). 확인하면 `true`. 이미 열린 확인 창이 있으면 바로 `false`. 게임의 `confirmDialog` · `alertDialog`(9곳 호출)는 이 함수로 그린다.
+  - 아직 DS 해부가 아닌 대화상자(래칫 — 새로 만들지 않는다): 이동 · ooc · 모닥불 2종 · 장면 다시 받기 · 거처 일기. 새 대화상자는 `ds-modal`로 만든다.
+- **장면 위 표면 `data-surface="stage"`**: 장면 그림 · 어두운 배경 바로 위의 표면(메인 화면 왼쪽 칸, 던전 도크, 방 지도). 글자 · 포인트는 다크 그대로, 테두리만 순백 알파 4단 원시값(`--ds-p-white-a14/24/40/72`)으로 다시 계산하고 `--ds-border-control`까지 같은 블록에서 맞춘다. 메인 화면의 옛 `--d3-home-bd-*` 변수는 이 원시값의 별칭이 됐고, 도크 · 방 지도에서 DS 테두리를 다시 묶던 d3-home 규칙 2개는 지웠다.
+- **지도 자리 `.ds-hotspot` · `.ds-hotspot__label`(Domain 2B)**: 그림 위 누르는 자리. 영역 상자는 투명(그림을 가리지 않음), 최소 누름 영역 `--ds-hotspot-min`(32px), 쌓임 `--ds-hotspot-z`(380, 인물을 눌러야 하는 길드는 150). 이름표는 자리 아래 가운데, 고른 자리 `aria-pressed="true"`(포인트 테두리 · 포인트 이름), 포커스 링은 이름표에, 강조 `data-tone="on"`(새 소식) · `"done"`(완료 채움). 키보드 순서는 마크업 순서. 주방 · 연구실 · 의상실 · 길드 지도 4곳이 쓴다.
+
 ### 4-5. 공용 UI 헬퍼 및 렌더러 계약 (Single Source of Truth)
 
 동일한 UI 포맷·렌더러·DOM 유틸리티를 파일마다 복사 선언하지 않고 아래 공용 진입점을 재사용한다.
@@ -641,4 +647,10 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - 레거시 제거: `.kx-stove-card` 틀 16규칙, `.lab-bench-card` 상태 10규칙(고른 칸 테두리가 점선 규칙에 덮이던 문제도 함께 사라짐), `.kit-checklist` 4규칙, `.yard-pet-cozy-pips` · `.stroll-atlas-pips` 6규칙.
 - 고친 것: 산책 구역 도감 점이 칸 수가 10을 넘으면 앞 10칸만 세던 문제(비율로).
 - 남긴 것(래칫): 목장 숙성 · 파견 · 텃밭(목록 행 구조), 수첩 의뢰 체크(`cb-checks`, 양피지 전용 표면 토큰 정리 후), 단계 · 진행 막대 화면별 구현.
+
+### 묶음 E · 오버레이 · 표면
+- 신설: `dsConfirm`(C14) + `.ds-confirm`, `[data-surface="stage"]` + 원시값 `--ds-p-white-a14/24/40/72`(C15), `.ds-hotspot` + 토큰 `--ds-hotspot-min` · `--ds-hotspot-z`(C16).
+- C14: `confirm-dialog.js`를 dsConfirm 위임으로 줄였다(메시지 → 제목 · 문단 나누기만 남김). 옛 `.app-confirm-dialog` 규칙(scene-refinement · d3, `!important` 1개 포함) 제거. 나머지 대화상자 6곳은 래칫.
+- C15: 메인 화면 왼쪽 칸 · 던전 도크 · 방 지도에 `data-surface="stage"`. `--d3-home-bd-*` → DS 원시값 별칭, 도크 · 지도 DS 테두리 재지정 규칙 제거. 왼쪽 칸은 픽셀 비교 동일.
+- C16: `.kx-spot` · `.kx-floor`(주방 · 연구실 · 의상실 · 길드) → `.ds-hotspot`. 고른 자리 표시를 `is-active` 클래스 대신 `aria-pressed`로.
 

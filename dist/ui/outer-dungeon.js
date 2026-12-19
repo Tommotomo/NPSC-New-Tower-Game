@@ -15,7 +15,8 @@ const ACT_SIGIL = Object.freeze({clue:'clue', rest:'rest', gather:'gather', move
 
 export const inOuterDungeon = state => Boolean(insideOuterDungeon(state));
 // 리뉴얼(D-3) 결에서는 행동 띠와 방 지도가 어두운 책상 위에 놓인다. 다른 결에서는 종이 표면으로 그려 글자가 읽히게 한다.
-const paperAttr = () => globalThis.document?.documentElement?.dataset?.visualTheme === 'd3' ? '' : ' data-surface="parchment"';
+// v2.5 C15: D-3에서는 장면 위 표면(stage, 순백 알파 테두리), 그 밖에서는 양피지.
+const paperAttr = () => globalThis.document?.documentElement?.dataset?.visualTheme === 'd3' ? ' data-surface="stage"' : ' data-surface="parchment"';
 
 // 게이지 한 줄. 색만으로 알리지 않도록 숫자를 함께 적는다.
 function gauge(rule, {size = 'md'} = {}) {

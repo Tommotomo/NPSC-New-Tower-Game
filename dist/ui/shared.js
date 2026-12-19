@@ -188,6 +188,7 @@ export {
   dsCheckbox,
   dsChip,
   dsChipGroup,
+  dsConfirm,
   dsCurrency,
   dsDisclosure,
   dsDropdown,

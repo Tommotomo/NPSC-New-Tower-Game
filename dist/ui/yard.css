@@ -7,8 +7,7 @@
 .lab-workshop .yard-pane .yard-lab-scene .cat-nest-scroll { justify-content: flex-start; padding-inline-start: round(down, calc((100% - 552px) / 2), 1px); box-sizing: border-box; }
 .lab-workshop .cat-btn > span, .lab-workshop .cat-btn > small { line-height: 14px !important; }
 .lab-workshop .kx-hero :not(.ds-inspector__name), .lab-workshop .kx-stove-strip *, .lab-workshop .kx-subpanel * { line-height: 18px; }
-.lab-workshop .lab-map-spot[data-id="equipment"] .kx-floor { left: 100%; }
-.lab-workshop .lab-map-spot:focus-visible { outline: none; }
+.lab-workshop .lab-map-spot[data-id="equipment"] .ds-hotspot__label { left: 100%; }
 
 /* 상태 띠 · 집중 카드 재화 정렬 */
 .lab-status-money .tower-money, .lab-hero .tower-money { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
@@ -847,27 +846,7 @@
 .kx-root .kx-hero :not(.ds-inspector__name), .kx-root .kx-stove-strip *, .kx-root .kx-subpanel * { line-height: 18px; }
 
 /* 클릭 가능한 맵 구역 표지 (주방 · 의상실 · 연구실 · 길드 공통) — 픽셀아트를 가리지 않게 영역 상자는 투명 유지하고 표지만 강조한다. */
-.kx-spot {
-  position: absolute; box-sizing: border-box; padding: 0; border: 0; background: transparent;
-  cursor: pointer; z-index: 380; outline: none;
-}
-.kx-floor {
-  position: absolute; left: 50%; bottom: -22px; transform: translateX(-50%);
-  display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; white-space: nowrap;
-  background: color-mix(in srgb, var(--ds-bg-deep, rgb(18 14 11)) 90%, transparent);
-  border: 1px solid var(--ds-border-strong, var(--ds-border-strong)); color: var(--ds-ink-primary, var(--ds-ink-primary));
-  box-shadow: 0 2px 8px rgba(0, 0, 0, .45); pointer-events: auto;
-  transition: border-color 120ms ease, transform 120ms ease;
-}
-.kx-floor b { font-size: 11px; line-height: 16px; font-weight: 700; color: var(--ds-ink-primary, var(--ds-ink-primary)); }
-.kx-floor small { font-size: 11px; line-height: 16px; color: var(--ds-ink-secondary, var(--ds-ink-secondary)); }
-.kx-spot:hover .kx-floor, .kx-spot.is-active .kx-floor, .kx-spot:focus-visible .kx-floor, .kx-floor[data-tone="on"] { border-color: var(--ds-accent-default, var(--ds-accent-default)); }
-.kx-spot:hover .kx-floor { transform: translate(-50%, -1px); }
-.kx-spot.is-active .kx-floor b { color: var(--ds-accent-hover, var(--ds-accent-hover)); }
-.kx-spot:focus-visible .kx-floor { outline: 2px solid var(--ds-accent-default, var(--ds-accent-default)); outline-offset: 1px; }
-.kx-floor[data-tone="on"] small { color: var(--ds-accent-hover, var(--ds-accent-hover)); font-weight: 700; }
-.kx-floor[data-tone="done"] { background: var(--ds-accent-solid, var(--ds-accent-default)); border-color: var(--ds-accent-hover, var(--ds-accent-hover)); color: var(--ds-ink-on-accent, var(--ds-ink-on-accent)); }
-.kx-floor[data-tone="done"] b, .kx-floor[data-tone="done"] small { color: var(--ds-ink-on-accent, var(--ds-ink-on-accent)); font-weight: 700; }
+/* v2.5 C16: 맵 구역 표지(.kx-spot · .kx-floor)는 DS .ds-hotspot · .ds-hotspot__label이 맡는다. */
 
 /* 좌측 하단: 화덕 · 작업대 · 마네킹 현황 띠 (Depth 1 보더리스 섹션 — Box-in-Box 금지) */
 .kx-stove-strip {

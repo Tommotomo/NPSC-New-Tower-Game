@@ -2508,6 +2508,113 @@
     background: transparent;
   }
 
+  /* v2.5 C16: 지도 자리(Domain 2B) — 그림 위 누르는 자리. 영역 상자는 투명하게 두어 픽셀 그림을 가리지 않고,
+     이름표(__label)만 강조한다. 자리 · 크기는 화면이 style로 준다(최소 누름 영역 --ds-hotspot-min).
+     고른 자리는 aria-pressed="true", 이름표 강조는 data-tone="on"(새 소식) · "done"(완료). 키보드 순서는 마크업 순서. */
+  .ds-hotspot {
+    position: absolute;
+    z-index: var(--ds-hotspot-z);
+    box-sizing: border-box;
+    min-width: var(--ds-hotspot-min);
+    min-height: var(--ds-hotspot-min);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .ds-hotspot__label {
+    position: absolute;
+    bottom: calc(-1 * var(--ds-space-5) - var(--ds-space-0-5));
+    left: 50%;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-space-1);
+    padding: var(--ds-space-0-5) var(--ds-space-2);
+    border: 1px solid var(--ds-border-strong);
+    background: color-mix(in srgb, var(--ds-bg-deep) 90%, transparent);
+    box-shadow: var(--ds-shadow-sm);
+    color: var(--ds-ink-primary);
+    font-family: var(--ds-font-ui);
+    white-space: nowrap;
+    pointer-events: auto;
+    transform: translateX(-50%);
+    transition:
+      border-color var(--ds-motion-fast) var(--ds-ease-standard),
+      transform var(--ds-motion-fast) var(--ds-ease-standard);
+  }
+
+  .ds-hotspot__label > b,
+  .ds-hotspot__label > small {
+    font-size: var(--ds-text-meta);
+    line-height: var(--ds-leading-meta);
+  }
+
+  .ds-hotspot__label > b {
+    color: var(--ds-ink-primary);
+    font-weight: var(--ds-weight-bold);
+  }
+
+  .ds-hotspot__label > small {
+    color: var(--ds-ink-secondary);
+  }
+
+  .ds-hotspot:is(:hover, :focus-visible, [aria-pressed="true"]) .ds-hotspot__label,
+  .ds-hotspot__label[data-tone="on"] {
+    border-color: var(--ds-accent-default);
+  }
+
+  .ds-hotspot:hover .ds-hotspot__label {
+    transform: translate(-50%, -1px);
+  }
+
+  .ds-hotspot[aria-pressed="true"] .ds-hotspot__label > b {
+    color: var(--ds-accent-ink);
+  }
+
+  .ds-hotspot:focus-visible .ds-hotspot__label {
+    outline: 2px solid var(--ds-accent-default);
+    outline-offset: 1px;
+  }
+
+  .ds-hotspot__label[data-tone="on"] > small {
+    color: var(--ds-accent-ink);
+    font-weight: var(--ds-weight-bold);
+  }
+
+  .ds-hotspot__label[data-tone="done"] {
+    border-color: var(--ds-accent-hover);
+    background: var(--ds-accent-solid);
+  }
+
+  .ds-hotspot__label[data-tone="done"] > :is(b, small) {
+    color: var(--ds-ink-on-accent);
+    font-weight: var(--ds-weight-bold);
+  }
+
+  /* v2.5 C14: 확인 대화상자(dsConfirm) — 본문은 UI 글꼴 문단, 바닥은 같은 폭 단추 묶음. */
+  .ds-confirm > .ds-confirm__form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+  }
+
+  .ds-confirm .ds-modal__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-2);
+    color: var(--ds-ink-secondary);
+    font-family: var(--ds-font-ui);
+    font-size: var(--ds-text-body);
+    line-height: var(--ds-leading-body);
+  }
+
+  .ds-confirm .ds-modal__body > p {
+    margin: 0;
+  }
+
   .ds-popover {
     border: 1px solid var(--ds-border-strong);
     border-top: 2px solid var(--ds-accent-default);
@@ -4235,7 +4342,8 @@
     }
 
     .ds-tile,
-    .ds-work-slot {
+    .ds-work-slot,
+    .ds-hotspot__label {
       transition: none;
     }
 

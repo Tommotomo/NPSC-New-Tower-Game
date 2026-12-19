@@ -860,7 +860,7 @@ export function d3PartyPanel(state) {
 export function d3Left(state, {yard = false, activeBookTab = null} = {}) {
   const model = hudStatusData(state);
   const res = playResourceValues(state);
-  return `<aside class="d3-left" aria-label="지금 있는 곳과 등반자" data-slot="${h(state.id || '')}">
+  return `<aside class="d3-left" data-surface="stage" aria-label="지금 있는 곳과 등반자" data-slot="${h(state.id || '')}">
     ${scenePoster(state)}
     ${d3Menu(state, model, {yard, activeBookTab})}
     <section class="d3-party" aria-label="등반자">
