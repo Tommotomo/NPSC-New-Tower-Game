@@ -189,7 +189,7 @@ function ingredientSource(model,ids) {
 }
 
 function emptyHero(bench,mode) {
-  return `<section class="yard-bench kx-hero lab-hero is-empty" aria-label="${h(bench.name)} 상세">
+  return `<section class="yard-bench kx-hero lab-hero is-empty" data-surface="parchment" aria-label="${h(bench.name)} 상세">
     <span class="yard-label">${h(bench.name)} · ${h(modes[mode])}</span>
     <p class="kx-hero-note">아래 목록에서 항목을 고르면 재료와 효과를 확인하고 바로 작업할 수 있다.</p>
   </section>`;
@@ -215,7 +215,7 @@ function craftHero(state,model,row,sel,block) {
   const canUp=qty<maxQty && recipe.maxCraftable>1;
   const enhanceJump=(recipe.result.wearSlot || wearSlot(recipe.result)) && recipe.ownedResult
     ? `<button type="button" class="cat-btn is-mini" data-act="lab-enhance" data-id="${h(recipe.result.id)}"><span>강화하기</span></button>` : '';
-  return `<section class="yard-bench kx-hero lab-hero" aria-label="${h(row.item.name)} 상세">
+  return `<section class="yard-bench kx-hero lab-hero" data-surface="parchment" aria-label="${h(row.item.name)} 상세">
     <div class="kx-hero-top">
       <div class="kx-hero-pic">${art(row.item,'lg')}</div>
       <div class="kx-hero-info">
@@ -258,7 +258,7 @@ function researchHero(state,row,block) {
     : source.active
       ? `<span class="kx-need" data-ok="true"><span>이 작업대에서 연구 중</span></span>`
       : `<button type="button" class="cat-btn is-primary" data-act="yard-research" data-id="${h(project.id)}"${disabled(reason)}><span>연구 시작 · ${h(duration(source.minutes))}</span></button>`;
-  return `<section class="yard-bench kx-hero lab-hero" aria-label="${h(row.item.name)} 상세">
+  return `<section class="yard-bench kx-hero lab-hero" data-surface="parchment" aria-label="${h(row.item.name)} 상세">
     <div class="kx-hero-top">
       <div class="kx-hero-pic">${art(row.item,'lg')}</div>
       <div class="kx-hero-info">
@@ -298,7 +298,7 @@ function enhanceHero(state,model,row,sel,block) {
   const discountNames=[...new Set([model.guildFacilities.some(f=>f.id==='private-bench') && '전용 작업대',option.discountBy?.name].filter(Boolean))].join(' · ');
   const desc=manaRecoveryDescription(state,item.description || gear.baseStatsSummary || '');
   const oreButtons=gear.options.map(opt=>`<button type="button" data-act="lab-tier" data-id="${h(opt.tierId)}" aria-pressed="${opt===option}">${h(opt.label)}</button>`).join('');
-  return `<section class="yard-bench kx-hero lab-hero" aria-label="${h(row.item.name)} 상세">
+  return `<section class="yard-bench kx-hero lab-hero" data-surface="parchment" aria-label="${h(row.item.name)} 상세">
     <div class="kx-hero-top">
       <div class="kx-hero-pic">${art(row.item,'lg')}${level>0 ? `<span class="kx-hero-badge lab-enh-badge">+${level}</span>` : ''}</div>
       <div class="kx-hero-info">
@@ -347,7 +347,7 @@ function fuseHero(state,model,view,block) {
   const reason=block || (view.full ? view.blocked : '');
   const ready=view.full && !reason;
   const goDisabled=ready ? '' : (reason || '같은 등급의 마력석 셋을 담아 줘.');
-  return `<section class="yard-bench kx-hero lab-hero lab-fuse-hero" aria-label="마력석 합성 상세">
+  return `<section class="yard-bench kx-hero lab-hero lab-fuse-hero" data-surface="parchment" aria-label="마력석 합성 상세">
     <div class="kx-hero-title">
       <strong>마력석 합성</strong>
       <span class="yard-kind" data-kind="artifact">마력석</span>
@@ -496,7 +496,7 @@ export function laboratoryView(state,ui={},scene='') {
 
   const modeCounts={craft:benchCrafts.length,research:benchResearches.length,enhance:benchEnhances.length,fuse:fuseView?.stones.length || 0};
   const modeEntries=Object.entries(modes).filter(([id])=>(id!=='enhance' || sel.bench==='equipment') && (id!=='fuse' || sel.bench==='other'));
-  const subtabs=modeEntries.map(([id,label])=>`<button type="button" tabindex="${sel.mode===id ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="lab-mode" data-id="${id}" aria-selected="${sel.mode===id}">${h(label)}<span class="ds-badge ds-badge--count">${modeCounts[id]}</span></button>`).join('');
+  const subtabs=modeEntries.map(([id,label])=>`<button type="button" tabindex="${sel.mode===id ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="lab-mode" data-id="${id}" aria-selected="${sel.mode===id}"><span class="ds-tab__label">${h(label)}</span><span class="ds-badge ds-badge--count" data-tone="${sel.mode===id ? 'accent' : 'neutral'}">${modeCounts[id]}</span></button>`).join('');
 
   const filterButtons=filterDefs.map(([id,label])=>`<button type="button" class="ds-chip" data-act="lab-filter" data-id="${id}" aria-pressed="${id===filterId}">${h(label)}</button>`).join('');
   const kindSelect=kinds.length>1

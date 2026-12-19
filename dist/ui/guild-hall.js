@@ -373,9 +373,13 @@ export function renderGuildLeftColumn(state, ui, view, ctx, merit, nav, briefing
   const activeProps = activeGuildPropIds(state);
   const night = hall.theme === 'lantern-night';
   return `<div class="guild-left-col">
-    <div class="guild-stage${night ? ' is-lantern-night' : ''}" data-guild-stage="${h(ui.topTab)}" data-guild-save="${h(state?.id || 'slot')}" data-selected-who="${h(ui.selectedWho)}" data-briefing-key="${h(briefingKey)}" style="background-image:url(&quot;${h(spec.bg)}&quot;)">
-      ${renderStageHotspots(state, ui, view, merit, nav, hall, activeProps)}
-    </div>
+    <section class="cat-nest guild-stage-wrap" aria-label="${h(spec.label || '길드 회관')}">
+      <div class="cat-nest-scroll">
+        <div class="guild-stage${night ? ' is-lantern-night' : ''}" data-guild-stage="${h(ui.topTab)}" data-guild-save="${h(state?.id || 'slot')}" data-selected-who="${h(ui.selectedWho)}" data-briefing-key="${h(briefingKey)}" style="background-image:url(&quot;${h(spec.bg)}&quot;)">
+          ${renderStageHotspots(state, ui, view, merit, nav, hall, activeProps)}
+        </div>
+      </div>
+    </section>
     ${renderStageFooter(state, ui, view, merit)}
   </div>`;
 }
@@ -783,7 +787,7 @@ function renderLoungeStudioSub(state, ui, view, ctx, merit) {
 
 export function renderLoungeRightColumn(state, ui, view, ctx, merit) {
   const gearTable = companionGearTable(state);
-  const subTabs = `<nav class="ds-tabs ds-tabs--segmented guild-sub-tabs" data-layout="fixed" role="tablist" aria-label="휴게실 세부 갈피">${LOUNGE_SUBS.map(([id, label]) => {
+  const subTabs = `<nav class="ds-tabs ds-tabs--panel guild-sub-tabs" data-layout="fixed" role="tablist" aria-label="휴게실 세부 갈피">${LOUNGE_SUBS.map(([id, label]) => {
     const sel = ui.loungeSub === id;
     return `<button type="button" class="ds-tab" role="tab" data-act="guild-lounge-sub" data-id="${id}" aria-selected="${sel}" tabindex="${sel ? 0 : -1}"><span class="ds-tab__label">${h(label)}</span></button>`;
   }).join('')}</nav>`;
@@ -813,7 +817,7 @@ function renderTrainingFocusCard(sim) {
 
 export function renderTrainingRightColumn(state, ui) {
   const sim = simulateGuildDummyRound(state);
-  const subTabs = `<nav class="ds-tabs ds-tabs--segmented guild-sub-tabs" data-layout="fixed" role="tablist" aria-label="훈련장 세부 갈피">${TRAINING_SUBS.map(([id, label]) => {
+  const subTabs = `<nav class="ds-tabs ds-tabs--panel guild-sub-tabs" data-layout="fixed" role="tablist" aria-label="훈련장 세부 갈피">${TRAINING_SUBS.map(([id, label]) => {
     const sel = ui.trainingSub === id;
     return `<button type="button" class="ds-tab" role="tab" data-act="guild-training-sub" data-id="${id}" aria-selected="${sel}" tabindex="${sel ? 0 : -1}"><span class="ds-tab__label">${h(label)}</span></button>`;
   }).join('')}</nav>`;
@@ -1054,7 +1058,7 @@ export function renderGuildHallShell(state, rawOptions, helpers) {
     const isGazette = ui.pressSub === 'gazette' || ui.pressSub === 'gazette-write';
     const isLedger = ui.pressSub === 'ledger';
     const isChronicle = ui.pressSub === 'chronicle';
-    const pressTabs = `<nav class="ds-tabs ds-tabs--segmented guild-sub-tabs" data-layout="fixed" role="tablist" aria-label="회보실 세부 갈피">`
+    const pressTabs = `<nav class="ds-tabs ds-tabs--panel guild-sub-tabs" data-layout="fixed" role="tablist" aria-label="회보실 세부 갈피">`
       + `<button type="button" class="ds-tab" role="tab" data-act="guild-tab" data-id="ledger" aria-selected="${isLedger}" tabindex="${isLedger ? 0 : -1}"><span class="ds-tab__label">장부</span>${view.stipend.floors.length ? '<span class="ds-badge ds-badge--dot guild-tab-due" role="img" aria-label="받을 공략 수당이 있다"></span>' : ''}</button>`
       + `<button type="button" class="ds-tab" role="tab" data-act="guild-tab" data-id="gazette" aria-selected="${isGazette}" tabindex="${isGazette ? 0 : -1}"><span class="ds-tab__label">회보</span></button>`
       + `<button type="button" class="ds-tab" role="tab" data-act="guild-press-sub" data-id="chronicle" aria-selected="${isChronicle}" tabindex="${isChronicle ? 0 : -1}"><span class="ds-tab__label">귀환록 · 승급</span></button>`

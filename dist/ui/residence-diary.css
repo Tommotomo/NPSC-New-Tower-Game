@@ -445,7 +445,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   .talk-row button[aria-busy="true"] { opacity:.55; }
   .speech,.letter-body,.mine,.diary-reply { overscroll-behavior:contain; overflow-wrap:anywhere; }
   .keepsakes button b { display:block; width:100%; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; font-weight:400; }
-  .pixel { container-type:inline-size; background:var(--rd-panel); }
+  .pixel { container-type:inline-size; background:var(--rd-panel); border:1px solid var(--ds-border-strong, var(--ln)); }
   .pixel .annex-stage { position:absolute; top:0; left:0; width:552px; height:336px; min-height:0; overflow:hidden; margin:0; padding:0; transform-origin:top left; transform:scale(calc(100cqw / 552px)); background-size:552px 336px; image-rendering:pixelated; isolation:isolate; }
   .annex-stage .annex-pet { position:absolute; width:32px; height:32px; z-index:310; }
   .room-pin,.room-hit { position:absolute; transform:translate(-50%,-50%); width:32px; height:32px; z-index:330; }

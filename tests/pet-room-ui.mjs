@@ -391,3 +391,73 @@ test('all backyard tabs unify top status strip height, borderless bar, chip sizi
   assert.doesNotMatch(yardCss, /\.yard-pet-status\s*\{[^}]*border-bottom:/u);
   assert.match(yardCss, /\.yard-pet-cozy-pill\s*\{[^}]*height:\s*20px;[^}]*font-size:\s*11px;/u);
 });
+
+test('map-bearing menus unify L2 tabs, parchment surface tokens, corner badges, hotspots, overlays, and 2-col layout', async () => {
+  const {houseWindowView} = await import('../dist/ui/yard.js');
+  const {guildWindowView} = await import('../dist/ui/guild.js');
+  const state = fixture();
+  state.tower.clearedFloors = Array.from({length: 21}, (_, i) => i);
+  state.tower.highestFloor = 20;
+
+  // 1. L2 top tabs: house (3 tabs) uses fixed, backyard (5 tabs) uses scrollable, guild (4 tabs) uses fixed
+  const kitchenHtml = houseWindowView(state, {tab: 'kitchen'});
+  const wardrobeHtml = houseWindowView(state, {tab: 'wardrobe'});
+  const labHtml = houseWindowView(state, {tab: 'lab'});
+  const gardenHtml = backyardWindowView(state, {tab: 'garden'});
+  const ranchHtml = backyardWindowView(state, {tab: 'ranch'});
+  const catsHtml = backyardWindowView(state, {tab: 'cats'});
+  const guildHtml = guildWindowView(state, {tab: 'lounge'});
+
+  assert.match(kitchenHtml, /class="yard-tabs" data-ds-tabs="panel" data-layout="fixed"/u);
+  assert.match(gardenHtml, /class="yard-tabs" data-ds-tabs="panel" data-layout="scrollable"/u);
+  assert.match(guildHtml, /class="ds-tabs ds-tabs--panel scene-tabs guild-tabs" data-layout="fixed"/u);
+
+  // 2. Right-column subtabs use L2 panel + ds-tab__label + tone badges everywhere
+  assert.match(kitchenHtml, /class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="cook" aria-selected="true"><span class="ds-tab__label">요리하기<\/span><span class="ds-badge ds-badge--count" data-tone="accent">/u);
+  assert.match(labHtml, /class="yard-pet-subtab" role="tab" data-act="lab-mode"[^>]*aria-selected="true"><span class="ds-tab__label">[^<]+<\/span><span class="ds-badge ds-badge--count" data-tone="accent">/u);
+  assert.match(wardrobeHtml, /class="yard-pet-subtab" role="tab" data-act="wd-sub" data-id="mirror"[^>]*aria-selected="true"><span class="ds-tab__label">옷장 · 거울<\/span>/u);
+  assert.match(guildHtml, /class="ds-tabs ds-tabs--panel guild-sub-tabs" data-layout="fixed"/u);
+
+  // 3. All right-column parchment focus cards declare data-surface="parchment"
+  for (const [label, html] of [
+    ['garden', gardenHtml], ['ranch', ranchHtml], ['kitchen', kitchenHtml],
+    ['wardrobe', wardrobeHtml], ['lab', labHtml], ['guild', guildHtml],
+  ]) {
+    assert.match(html, /data-surface="parchment"/u, `${label} parchment card declares data-surface="parchment"`);
+  }
+
+  // 4. All 552x336 maps include unified .cat-nest-note without dossier-mono
+  for (const [label, html] of [['cats', catsHtml], ['garden', gardenHtml], ['ranch', ranchHtml], ['kitchen', kitchenHtml], ['wardrobe', wardrobeHtml], ['guild', guildHtml]]) {
+    assert.match(html, /class="cat-nest-note"/u, `${label} map has unified .cat-nest-note`);
+  }
+  assert.doesNotMatch(catsHtml, /cat-nest-note dossier-mono|cat-nest-cozy dossier-mono/u);
+  assert.doesNotMatch(ranchHtml, /cat-nest-note dossier-mono/u);
+
+  // 5. Hotspots declare aria-pressed and use standard tone values (no orphan data-tone="table")
+  assert.match(kitchenHtml, /class="kx-spot[^"]*" data-act="kitchen-map" data-id="stove" aria-pressed="/u);
+  assert.doesNotMatch(kitchenHtml, /data-tone="table"/u);
+  assert.match(wardrobeHtml, /class="kx-spot wd-spot[^"]*" data-act="wd-sub" data-id="mirror" aria-pressed="/u);
+
+  // 6. CSS rules: 554px 2-col layout + 20px gap + 900px breakpoint + borderless below-map strip + speech bubble z-index 430 + bouncing caret
+  const yardCss = readFileSync(new URL('../dist/ui/yard.css', import.meta.url), 'utf8');
+  const guildCss = readFileSync(new URL('../dist/ui/guild.css', import.meta.url), 'utf8');
+  const catsCss = readFileSync(new URL('../dist/ui/cats.css', import.meta.url), 'utf8');
+  const diaryCss = readFileSync(new URL('../dist/ui/residence-diary.css', import.meta.url), 'utf8');
+
+  assert.match(yardCss, /\.gate-bubble\.wd-say\s*\{[^}]*z-index:\s*430;/u);
+  assert.match(yardCss, /\.kx-spot\s*\{[^}]*z-index:\s*380;/u);
+  assert.match(yardCss, /\.kx-stove-strip\s*\{[^}]*border:\s*0;\s*border-top:\s*1px solid/u);
+  assert.match(yardCss, /\.ranch-actor\.is-selected::after\s*\{[^}]*animation:\s*cat-hop 900ms/u);
+  assert.match(guildCss, /\.guild-hall-grid\s*\{[^}]*grid-template-columns:554px minmax\(0,1fr\);\s*gap:20px;/u);
+  assert.match(guildCss, /\.guild-stage \.kx-spot\s*\{\s*z-index:150;\s*\}/u);
+  assert.match(guildCss, /\.guild-stage-roster\s*\{\s*border:0;\s*border-top:1px solid/u);
+  assert.match(guildCss, /\.guild-person\.is-selected::after\s*\{[^}]*animation:cat-hop 900ms/u);
+  assert.match(guildCss, /@container guild-hall \(max-width:\s*899px\)/u);
+  assert.match(catsCss, /\.cat-nest-cat\.is-selected \.cat-nest-name\s*\{\s*color:\s*var\(--ds-accent-hover/u);
+  assert.match(diaryCss, /\.pixel\s*\{[^}]*border:1px solid var\(--ds-border-strong/u);
+
+  // 7. Wardrobe map-preserving patch includes .yard-wardrobe and preserves .wd-say
+  const yardJs = readFileSync(new URL('../dist/ui/yard.js', import.meta.url), 'utf8');
+  assert.match(yardJs, /'\.yard-kitchen','\.yard-wardrobe'/u);
+  assert.match(yardJs, /classList\?\.contains\('wd-say'\)/u);
+});

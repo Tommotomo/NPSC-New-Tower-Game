@@ -253,7 +253,7 @@ test('다과 초대 · 소모임 드레스코드 만담 · 회보 「휴게실 �
   assert.ok(guildHallPropsView(s).length === 5);
 });
 
-test('맵 핫스팟(.kx-spot) · 디자인 시스템 하위 탭(L3) · 필터 칩 그룹 · 버튼 좌우 정렬 · 비커플 가드 검증', async () => {
+test('맵 핫스팟(.kx-spot) · 디자인 시스템 하위 탭(L2 panel 통일) · 필터 칩 그룹 · 버튼 좌우 정렬 · 비커플 가드 검증', async () => {
   const {withWardrobeSheet} = await import('../dist/ui/wardrobe-render.js');
   const {setHousemate, yardCast} = await import('../dist/game/yard.js');
   const s = climber(20);
@@ -265,18 +265,20 @@ test('맵 핫스팟(.kx-spot) · 디자인 시스템 하위 탭(L3) · 필터 �
     form:{title:'출정 기념', backdrop:'guild-lounge', actors:[{who:'', x:260, y:230, dir:0, anim:'idle', frame:0}]},
   });
 
-  // 4개 탭 모두 주방·연구실과 동일한 .kx-spot > .kx-floor + .cat-nest-note 구조를 갖추고 L2 모달 탭에 로마숫자를 쓰지 않는다.
+  // 4개 탭 모두 뒤뜰·안채와 동일한 .cat-nest > .cat-nest-scroll > .guild-stage 및 .kx-spot > .kx-floor + .cat-nest-note 구조를 갖추고 L2 모달 탭에 로마숫자를 쓰지 않는다.
   for (const tab of ['lounge', 'board', 'training', 'press']) {
     const html = guildWindowView(s, {tab, selectedWho:'단우주'});
+    assert.match(html, /class="cat-nest guild-stage-wrap"/u, `${tab} map frame wrapper`);
+    assert.match(html, /class="cat-nest-scroll"/u, `${tab} map scroll container`);
     assert.match(html, /class="kx-spot guild-map-spot is-active"/u, `${tab} active hotspot`);
     assert.match(html, /class="kx-floor"/u, `${tab} floor badge`);
     assert.match(html, /구역을 눌러 이동/u, `${tab} map note`);
     assert.doesNotMatch(html, /ds-tab__num/u, `${tab} L2 modal tabs forbid Roman numerals`);
   }
 
-  // 뷰 전환 하위 탭(휴게실·훈련장·회보실)은 L3 .ds-tabs--segmented, 목록 필터(게시판·동향판)는 .ds-chip-group(tablist 아님)
+  // 뷰 전환 하위 탭(휴게실·훈련장·회보실)은 뒤뜰·안채와 동일한 L2 .ds-tabs--panel, 목록 필터(게시판·동향판)는 .ds-chip-group(tablist 아님)
   const loungeParty = guildWindowView(s, {tab:'lounge', loungeSub:'party', selectedWho:'단우주'});
-  assert.match(loungeParty, /class="ds-tabs ds-tabs--segmented guild-sub-tabs"/u);
+  assert.match(loungeParty, /class="ds-tabs ds-tabs--panel guild-sub-tabs"/u);
   assert.ok(loungeParty.indexOf('의상실 거울로 부르기') < loungeParty.indexOf('동행 합류'), '보조 버튼이 왼쪽, 주 행동 버튼이 오른쪽');
   assert.ok(loungeParty.indexOf('>비우기<') < loungeParty.indexOf('>덮어쓰기<') && loungeParty.indexOf('>덮어쓰기<') < loungeParty.indexOf('>파티 유니폼 입히기<'), '룩북 버튼 좌(보조/비우기) -> 우(주 행동)');
 
@@ -298,10 +300,10 @@ test('맵 핫스팟(.kx-spot) · 디자인 시스템 하위 탭(L3) · 필터 �
   assert.ok(boardHtml.indexOf('class="guild-detail guild-parch"') < boardHtml.indexOf('class="ds-chip-group guild-filter-bar"'), '상단 인스펙터가 필터·목록 위에 고정');
   assert.ok(boardHtml.indexOf('class="ds-chip-group guild-filter-bar"') < boardHtml.indexOf('class="guild-list"'), '필터 바가 목록 바로 위에 위치');
 
-  // 훈련장: 상단 모의전 카드 -> L3 하위 탭 통일 위계, 수련 .ds-kv, 비급 도감 정적 커서 + 페이지네이션
+  // 훈련장: 상단 모의전 카드 -> L2 패널 하위 탭 통일 위계, 수련 .ds-kv, 비급 도감 정적 커서 + 페이지네이션
   changeParty(s, 'join', '단우주');
   const trainGrowth = guildWindowView(s, {tab:'training', trainingSub:'growth'});
-  assert.ok(trainGrowth.indexOf('aria-label="목인 1합 모의전 결과"') < trainGrowth.indexOf('aria-label="훈련장 세부 갈피"'), '훈련장도 상단 집중 카드가 L3 서브탭 위에 위치');
+  assert.ok(trainGrowth.indexOf('aria-label="목인 1합 모의전 결과"') < trainGrowth.indexOf('aria-label="훈련장 세부 갈피"'), '훈련장도 상단 집중 카드가 L2 서브탭 위에 위치');
   assert.match(trainGrowth, /class="ds-kv ds-kv--grid-3 guild-stat-kv"/u);
   const trainCodex = guildWindowView(s, {tab:'training', trainingSub:'codex'});
   assert.match(trainCodex, /class="guild-radar-who is-static"/u);

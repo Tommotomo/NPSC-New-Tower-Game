@@ -70,14 +70,14 @@ function sceneView(stoves,table,local,sub) {
   const tableLine=tableTotal ? '요리 '+tableTotal+'개' : '비어 있음';
   return `<section class="cat-nest yard-field yard-lab-scene kx-scene" aria-label="주방">
     <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${ART}kitchen.png')">
-      <button type="button" class="kx-spot${sub==='cook' ? ' is-active' : ''}" data-act="kitchen-map" data-id="stove" style="left:102px;top:40px;width:210px;height:88px" title="화덕 · 요리하기">
+      <button type="button" class="kx-spot${sub==='cook' ? ' is-active' : ''}" data-act="kitchen-map" data-id="stove" aria-pressed="${sub==='cook'}" style="left:102px;top:40px;width:210px;height:88px" title="화덕 · 요리하기">
         <span class="kx-floor"${stoveTone ? ` data-tone="${stoveTone}"` : ''}><b>화덕</b><small>${h(stoveLine)}</small></span>
       </button>
-      <button type="button" class="kx-spot${sub==='pantry' ? ' is-active' : ''}" data-act="kitchen-map" data-id="counter" style="left:316px;top:52px;width:144px;height:74px" title="조리대 · 장보기와 향토 요리책">
+      <button type="button" class="kx-spot${sub==='pantry' ? ' is-active' : ''}" data-act="kitchen-map" data-id="counter" aria-pressed="${sub==='pantry'}" style="left:316px;top:52px;width:144px;height:74px" title="조리대 · 장보기와 향토 요리책">
         <span class="kx-floor"${hasNewBook ? ' data-tone="on"' : ''}><b>조리대</b><small>${h(counterLine)}</small></span>
       </button>
-      <button type="button" class="kx-spot${sub==='table' ? ' is-active' : ''}" data-act="kitchen-map" data-id="table" style="left:154px;top:150px;width:244px;height:104px" title="식탁 · 만든 요리 먹기와 선물">
-        <span class="kx-floor"${tableTotal ? ' data-tone="table"' : ''}><b>식탁</b><small>${h(tableLine)}</small></span>
+      <button type="button" class="kx-spot${sub==='table' ? ' is-active' : ''}" data-act="kitchen-map" data-id="table" aria-pressed="${sub==='table'}" style="left:154px;top:150px;width:244px;height:104px" title="식탁 · 만든 요리 먹기와 선물">
+        <span class="kx-floor"${tableTotal ? ' data-tone="on"' : ''}><b>식탁</b><small>${h(tableLine)}</small></span>
       </button>
       <span class="cat-nest-note" aria-hidden="true">구역을 눌러 이동</span>
     </div></div>
@@ -144,7 +144,7 @@ function mealBanner(state,meal,hasTable) {
 
 function cookHero(state,row,qty,freeStove,block,local) {
   if (!row) {
-    return `<section class="yard-bench kx-hero is-empty" aria-label="요리 상세">
+    return `<section class="yard-bench kx-hero is-empty" data-surface="parchment" aria-label="요리 상세">
       <span class="yard-label">요리 상세</span>
       <p class="kx-hero-note">아래 요리 수첩에서 요리를 고르면 재료와 효과를 확인하고 바로 화덕에 올릴 수 있다.</p>
     </section>`;
@@ -156,7 +156,7 @@ function cookHero(state,row,qty,freeStove,block,local) {
   if (!row.known) {
     const book=row.book;
     const here=Boolean(local?.book && book && local.book.region===book.region && !local.bought);
-    return `<section class="yard-bench kx-hero is-locked" aria-label="${h(dish.name)}">
+    return `<section class="yard-bench kx-hero is-locked" data-surface="parchment" aria-label="${h(dish.name)}">
       <div class="kx-hero-top">
         <div class="kx-hero-pic is-locked">${px(dish.icon,72)}</div>
         <div class="kx-hero-info">
@@ -187,7 +187,7 @@ function cookHero(state,row,qty,freeStove,block,local) {
   const qualityLine=dish.legacyId ? ''
     : `<p class="kx-hero-line"><em>예상 품질</em> ${q>1 ? `<strong class="kx-hero-star">${stars(q)}</strong> 제철 작물 · 목장 가공품 투입 (회복 ×${QUALITY_MULT[q]})` : '★ 기본 · 제철 작물이나 치즈 · 마요네즈 · 트러플을 넣으면 ★★↑'}</p>`;
   const place=dish.starter ? '' : (row.book?.city || '');
-  return `<section class="yard-bench kx-hero" aria-label="${h(dish.name)}">
+  return `<section class="yard-bench kx-hero" data-surface="parchment" aria-label="${h(dish.name)}">
     <div class="kx-hero-top">
       <div class="kx-hero-pic">${px(dish.icon,72)}${row.ok && q>1 ? `<span class="kx-hero-badge">${stars(q)}</span>` : ''}</div>
       <div class="kx-hero-info">
@@ -219,7 +219,7 @@ function cookHero(state,row,qty,freeStove,block,local) {
 
 function tableHero(state,table,sel,model) {
   if (!table.length || !sel) {
-    return `<section class="yard-bench kx-hero is-empty" aria-label="식탁">
+    return `<section class="yard-bench kx-hero is-empty" data-surface="parchment" aria-label="식탁">
       <span class="yard-label">식탁 · 만든 요리</span>
       <p class="kx-hero-note">아직 식탁에 올린 요리가 없다. 화덕에서 다 된 요리를 꺼내면 여기서 바로 먹거나 동료에게 선물할 수 있다.</p>
     </section>`;
@@ -239,7 +239,7 @@ function tableHero(state,table,sel,model) {
     : '';
   const buff=sel.dish.buff ? MEAL_BUFFS[sel.dish.buff] : null;
   const taste=kitchenTasteLabel(sel.dish.tasteTag);
-  return `<section class="yard-bench kx-hero" aria-label="${h(sel.dish.name)}">
+  return `<section class="yard-bench kx-hero" data-surface="parchment" aria-label="${h(sel.dish.name)}">
     <div class="kx-hero-top">
       <div class="kx-hero-pic">${px(sel.dish.icon,72)}${sel.quality>1 ? `<span class="kx-hero-badge">${stars(sel.quality)}</span>` : ''}</div>
       <div class="kx-hero-info">
@@ -268,7 +268,7 @@ function pantryHero(state,local,block) {
         ${local.bought ? chip('소장 중','ok') : `<button type="button" class="cat-btn is-primary is-mini" data-act="kitchen-book" data-id="${h(book.region)}"${off || (coins>=book.price ? '' : ' disabled title="동화가 모자라."')}><span>요리책 사기 · ${h(formatCompactMoney(book.price))}</span></button>`}
       </div>`
     : `<p class="kx-hero-note">0층과 모든 도시에서 기본 식재 11종을 살 수 있다. 다른 도시에 머물면 그 도시의 향토 요리책과 지역 식재가 여기 열린다.</p>`;
-  return `<section class="yard-bench kx-hero" aria-label="장터 특산">
+  return `<section class="yard-bench kx-hero" data-surface="parchment" aria-label="장터 특산">
     <div class="kx-hero-title">
       <strong>${h(placeName)} 장터</strong>
       <span class="yard-status-gap"></span>
@@ -431,9 +431,9 @@ export function kitchenView(state,{sub='cook',kind='all',filter='known',pick=nul
         ${hero}
         <section class="yard-pet-subpanel kx-subpanel" aria-label="주방 작업">
           <div class="yard-pet-subtabs is-three" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="주방 메뉴">
-            <button type="button" tabindex="${subId==='cook' ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="cook" aria-selected="${subId==='cook'}">요리하기<span class="ds-badge ds-badge--count">${readyAll.length}</span></button>
-            <button type="button" tabindex="${subId==='table' ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="table" aria-selected="${subId==='table'}">식탁<span class="ds-badge ds-badge--count">${tableTotal}</span></button>
-            <button type="button" tabindex="${subId==='pantry' ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="pantry" aria-selected="${subId==='pantry'}">장보기${hasNewBook ? '<span class="ds-badge ds-badge--dot yard-dot" aria-label="새 요리책 있음"></span>' : ''}</button>
+            <button type="button" tabindex="${subId==='cook' ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="cook" aria-selected="${subId==='cook'}"><span class="ds-tab__label">요리하기</span><span class="ds-badge ds-badge--count" data-tone="${subId==='cook' ? 'accent' : 'neutral'}">${readyAll.length}</span></button>
+            <button type="button" tabindex="${subId==='table' ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="table" aria-selected="${subId==='table'}"><span class="ds-tab__label">식탁</span><span class="ds-badge ds-badge--count" data-tone="${subId==='table' ? 'accent' : 'neutral'}">${tableTotal}</span></button>
+            <button type="button" tabindex="${subId==='pantry' ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="pantry" aria-selected="${subId==='pantry'}"><span class="ds-tab__label">장보기</span>${hasNewBook ? '<span class="ds-badge ds-badge--dot yard-dot" aria-label="새 요리책 있음"></span>' : ''}</button>
           </div>
           <div class="yard-pet-subbody kx-subbody" role="tabpanel" aria-label="요리하기"${subId==='cook' ? '' : ' hidden'}>${cookBody}</div>
           <div class="yard-pet-subbody kx-subbody" role="tabpanel" aria-label="식탁"${subId==='table' ? '' : ' hidden'}>${tableGrid(table,tableSel)}</div>

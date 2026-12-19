@@ -771,10 +771,10 @@ function nestRoom(state,rows,nest,selected,species,decor,decorMode=false) {
   }).join('');
   const note=list.length ? `총 ${list.length}마리`
     : rows.some(row=>row.owned) ? `지금 방에 남아 있는 ${josa(word,'이','가')} 없다` : `아직 ${SPECIES[species].room}이 비어 있다`;
-  const cozyTag=decor ? `<span class="cat-nest-cozy dossier-mono">소품 ${decor.placedCount}/${decor.slotCount} · 포근함 ${decor.cozy.score}/${PET_ROOM_COZY_MAX}</span>` : '';
+  const cozyTag=decor ? `<span class="cat-nest-cozy">소품 ${decor.placedCount}/${decor.slotCount} · 포근함 ${decor.cozy.score}/${PET_ROOM_COZY_MAX}</span>` : '';
   return `<section class="cat-nest" data-species="${species}" aria-label="0층 ${h(SPECIES[species].room)}">
     <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${ROOM_PATH}${ROOM_ART[species]}${PROP_ART_VER}')">
-      ${themeHtml}${propsHtml}${cats}${cozyTag}<span class="cat-nest-note dossier-mono">${h(note)}</span>
+      ${themeHtml}${propsHtml}${cats}${cozyTag}<span class="cat-nest-note">${h(note)}</span>
     </div></div>
   </section>`;
 }

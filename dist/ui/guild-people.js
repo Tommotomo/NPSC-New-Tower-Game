@@ -290,7 +290,7 @@ function popSay(doc, stage, text, person, head = 28, extraClass = '') {
   el.className = 'gate-bubble wd-say guild-say' + (extraClass ? ' ' + extraClass : '');
   el.setAttribute('aria-hidden', 'true');
   el.textContent = text;
-  el.style.left = Math.round(person.x) + 'px';
+  el.style.left = Math.max(76, Math.min(476, Math.round(person.x))) + 'px';
   el.style.top = Math.max(18, Math.round(person.y - head * 2 - 14)) + 'px';
   stage.append(el);
   setTimeout(() => el.remove(), SAY_MS);
@@ -303,7 +303,16 @@ function popHeart(doc, stage, x, y) {
   heart.setAttribute('aria-hidden', 'true');
   heart.style.cssText = `position:absolute;left:${Math.round(x - 8)}px;top:${Math.round(y - 16)}px;width:16px;height:16px;z-index:999;pointer-events:none;image-rendering:pixelated;background:url("${HEART_URL}") 0 0/16px 16px no-repeat`;
   stage.append(heart);
-  setTimeout(() => heart.remove(), 1600);
+  const done = () => heart.remove();
+  const reduced = doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (!reduced && typeof heart.animate === 'function') {
+    const run = heart.animate(
+      [{transform:'translateY(0)', opacity:1}, {transform:'translateY(-8px)', opacity:1, offset:0.75}, {transform:'translateY(-12px)', opacity:0}],
+      {duration:1500, easing:'steps(12,end)', fill:'forwards'},
+    );
+    run.onfinish = done;
+  }
+  setTimeout(done, 1700);
 }
 
 // 같은 상위 탭 안에서 우측 서브 탭·카드·수량을 바꿀 때 .guild-stage와 걷고 있는 인물 노드를 보존한다.

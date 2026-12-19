@@ -128,7 +128,7 @@ function houseTabs(state,tab) {
   const sewJob=sewingJob(state);
   const wardrobeChip=sewJob ? (sewJob.done ? tabBadge('재봉 완료','point') : tabBadge('재봉 중')) : '';
   const item=(id,label,badge)=>`<button type="button" class="yard-tab" role="tab" tabindex="${tab===id ? 0 : -1}" data-act="house-tab" data-id="${id}" aria-selected="${tab===id}"><span class="ds-tab__label">${label}</span>${badge}</button>`;
-  return `<div class="yard-tabs" data-ds-tabs="panel" data-layout="scrollable" role="tablist" aria-label="안채">
+  return `<div class="yard-tabs" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="안채">
     ${item('kitchen','주방',kitchenChip)}
     ${item('wardrobe','의상실',wardrobeChip)}
     ${item('lab','연구실',labChip)}
@@ -380,7 +380,7 @@ function plotDetail(state,plot,block,{waterable=0,ready=0}={}) {
       <button type="button" class="cat-btn${ready ? ' is-ripe' : ''}" data-act="yard-harvest-all"${off || (ready ? '' : ' disabled title="거둘 칸이 없어."')}><span>모두 거두기</span>${chip(ready+'칸',ready ? 'point' : '')}</button>
     </div>`;
   if (plot.empty) {
-    return `<section class="yard-hero yard-plot is-empty" aria-label="${plot.index+1}번 칸">
+    return `<section class="yard-hero yard-plot is-empty" data-surface="parchment" aria-label="${plot.index+1}번 칸">
       <div class="yard-plot-head">
         <div class="yard-hero-pic is-soil"><span class="yard-plot-plus" aria-hidden="true">+</span></div>
         <div class="yard-hero-info"><div class="yard-hero-name"><strong>빈 칸</strong><span>${plot.index+1}번 칸</span></div>
@@ -394,7 +394,7 @@ function plotDetail(state,plot,block,{waterable=0,ready=0}={}) {
     ? plot.inSeason ? `다 자랐다 · <b class="is-point">제철 ${h(span(plot.seasonLeft))} 남음</b>` : '다 자랐다 · 제철은 지났다(시들지 않는다)'
     : `다 자라기까지 ${h(span(plot.left))}`+(plot.wateredToday ? ' · 오늘 물 줌' : '');
   const reward=plot.ready && plot.inSeason ? '제철에 거두면 '+(crop.kind==='food' ? josa(crop.ripeName,'이','가')+' 되고' : '1개를 더 거두고')+' 씨앗이 돌아온다(50%로 1개 더)' : crop.origin+' · '+crop.use;
-  return `<section class="yard-hero yard-plot" aria-label="${plot.index+1}번 칸">
+  return `<section class="yard-hero yard-plot" data-surface="parchment" aria-label="${plot.index+1}번 칸">
     <div class="yard-plot-head">
       <div class="yard-hero-pic is-soil">${cropSprite(crop,plot.stage,'is-big')}</div>
       <div class="yard-hero-info">
@@ -489,6 +489,7 @@ function gardenView(state,selected,sub='seeds') {
           <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${ART}garden.png')">
             ${plots.map(plot=>bedMarkup(plot,pick)).join('')}${Array.from({length:Math.max(0,YARD_MAX_PLOTS-plots.length)},(_,i)=>lockedBedMarkup(plots.length+i)).join('')}
             ${dutyCats(state)}
+            <span class="cat-nest-note" aria-hidden="true">밭 ${growing.length}/${plots.length}칸 · 칸을 눌러 선택</span>
           </div></div>
         </section>
         <section class="yard-block yard-plots" aria-label="밭 칸 현황">
@@ -515,17 +516,18 @@ function gardenView(state,selected,sub='seeds') {
   </div>`;
 }
 
-// 텃밭 · 연구실 · 목장이 이미 열려 있으면 장면(.cat-nest)은 그대로 두고 바뀐 곳만 갈아 끼운다.
+// 텃밭 · 연구실 · 목장 · 주방 · 의상실이 이미 열려 있으면 장면(.cat-nest)은 그대로 두고 바뀐 곳만 갈아 끼운다.
 // 칸 · 구역 · 가축이나 서브 탭을 고를 때 지도가 깜빡이지 않고, 누른 단추의 초점과 창 스크롤도 그대로 남는다.
 // 목장은 같은 시설의 모션을 유지하고, 시설 이동 때는 배경과 가축을 함께 바꾼다(syncRanchStage).
 export function patchYardSurface(surface,html) {
   if (!surface || typeof document==='undefined') return false;
   if (surface.querySelector('.gate-stage')) return patchPorchSurface(surface,html);
-  const room=['.yard-garden','.yard-lab','.yard-ranch','.yard-kitchen'].find(sel=>surface.querySelector(sel+' .yard-pet-left>.cat-nest'));
+  const room=['.yard-garden','.yard-lab','.yard-ranch','.yard-kitchen','.yard-wardrobe'].find(sel=>surface.querySelector(sel+' .yard-pet-left>.cat-nest'));
   if (!room) return false;
   const tpl=document.createElement('template');
   tpl.innerHTML=html;
   const pick=root=>({
+    el:root.querySelector(room),
     pane:root.querySelector(room+'>.yard-pane'),
     left:root.querySelector(room+' .yard-pet-left'),
     nest:root.querySelector(room+' .yard-pet-left>.cat-nest'),
@@ -533,24 +535,38 @@ export function patchYardSurface(surface,html) {
     right:root.querySelector(room+' .yard-pet-right'),
   });
   const cur=pick(surface), next=pick(tpl.content);
-  if (!cur.stage || !cur.right || !next.stage || !next.right) return false;
+  if (!cur.el || !next.el || !cur.stage || !cur.right || !next.stage || !next.right) return false;
   if (Boolean(cur.pane.querySelector(':scope>.yard-notice'))!==Boolean(next.pane.querySelector(':scope>.yard-notice'))) return false;
   const active=document.activeElement;
-  const focusKey=active && surface.contains(active) && active.dataset?.act
-    ? `[data-act="${active.dataset.act}"]`+(active.dataset.id!==undefined ? `[data-id="${CSS.escape(active.dataset.id)}"]` : '')
-      +(active.dataset.count!==undefined ? `[data-count="${CSS.escape(active.dataset.count)}"]` : '')
-      +(active.dataset.seed ? `[data-seed="${CSS.escape(active.dataset.seed)}"]` : '')+(active.dataset.kind ? `[data-kind="${CSS.escape(active.dataset.kind)}"]` : '')
+  const focusKey=active && surface.contains(active)
+    ? (active.dataset?.act
+      ? `[data-act="${active.dataset.act}"]`+(active.dataset.id!==undefined ? `[data-id="${CSS.escape(active.dataset.id)}"]` : '')
+        +(active.dataset.count!==undefined ? `[data-count="${CSS.escape(active.dataset.count)}"]` : '')
+        +(active.dataset.seed ? `[data-seed="${CSS.escape(active.dataset.seed)}"]` : '')+(active.dataset.kind ? `[data-kind="${CSS.escape(active.dataset.kind)}"]` : '')
+      : active.dataset?.wdCrew!==undefined
+        ? `[data-wd-crew="${CSS.escape(active.dataset.wdCrew)}"][data-slot="${CSS.escape(active.dataset.slot || '')}"]`
+        : active.dataset?.wdMqName!==undefined
+          ? `[data-wd-mq-name="${CSS.escape(active.dataset.wdMqName)}"]`
+          : active.dataset?.wdFullName!==undefined
+            ? `[data-wd-full-name="${CSS.escape(active.dataset.wdFullName)}"]`
+            : '')
     : '';
   const focusInNest=Boolean(focusKey && cur.nest.contains(active));
   const oldList=cur.right.querySelector('.kx-list,.lab-list');
   const listScroll=oldList?.scrollTop || 0;
+  for (const attr of [...cur.el.attributes]) {
+    if (attr.name.startsWith('data-') && !next.el.hasAttribute(attr.name)) cur.el.removeAttribute(attr.name);
+  }
+  for (const attr of next.el.attributes) {
+    if (attr.name.startsWith('data-')) cur.el.setAttribute(attr.name,attr.value);
+  }
   if (room==='.yard-ranch') syncRanchStage(cur.stage,next.stage);
   else {
-    // 텃밭·주방·연구실에서 돌아다니는 동거인과 당번 동물의 움직임을 이어 간다.
+    // 텃밭·주방·연구실·의상실에서 돌아다니는 동거인·말풍선·당번 동물의 움직임을 이어 간다.
     const curKids=[...cur.stage.children], nextKids=[...next.stage.children];
     const curPets=new Map(curKids.filter(el=>el.dataset?.petId).map(el=>[el.dataset.petId,el]));
     for (const el of curKids) {
-      if (el.classList?.contains('yard-person') || el.classList?.contains('yard-pet-heart')) continue;
+      if (el.classList?.contains('yard-person') || el.classList?.contains('yard-pet-heart') || el.classList?.contains('wd-say')) continue;
       if (!el.dataset?.petId || !nextKids.some(n=>n.dataset?.petId===el.dataset.petId)) el.remove();
     }
     for (const el of nextKids) {

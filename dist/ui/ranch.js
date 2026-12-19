@@ -476,7 +476,7 @@ function pastureScene(state,view,facility,list,pickUid) {
       <div class="cat-nest-stage ranch-pasture-stage" data-ranch-facility="${facility}" role="group" aria-label="${h(label)} 지도" style="background-image:url('${YARD_ART}${scene.image}')">
         ${animalNodes || '<span class="ranch-empty-note">아직 가축이 없다</span>'}
         ${petNodes}
-        <span class="cat-nest-note dossier-mono">${h(label)} · 가축 ${list.length}마리 · 당번 ${dutyCount}마리</span>
+        <span class="cat-nest-note">${h(label)} · 가축 ${list.length}마리 · 당번 ${dutyCount}마리</span>
       </div>
     </div>
   </section>`;
@@ -590,7 +590,7 @@ function mountButtons(a,mounts,blocked) {
 
 function animalCard(state,view,a,mounts) {
   if (!a) {
-    return `<section class="yard-hero yard-plot ranch-hero is-empty" aria-label="가축">
+    return `<section class="yard-hero yard-plot ranch-hero is-empty" data-surface="parchment" aria-label="가축">
       <div class="yard-plot-head">
         <div class="yard-hero-pic ranch-hero-pic"></div>
         <div class="yard-hero-info"><div class="yard-hero-name"><strong>가축이 없다</strong></div>
@@ -651,7 +651,7 @@ function animalCard(state,view,a,mounts) {
       <p class="ranch-rename-note">출하하면 ${h(josa(a.name,'은','는'))} 목장을 떠나고 되돌릴 수 없다. ${h(sellNote)}${a.tack?.bridle || a.tack?.saddle ? ' 채워 둔 마구는 가방으로 돌아온다.' : ''}</p>
       <div class="ranch-mates"><button type="button" class="cat-btn is-mini is-danger" data-act="ranch-sell" data-id="${h(a.uid)}"${off || (a.breeding ? ' disabled title="새끼를 맞이한 뒤에 출하할 수 있어."' : '')}><span>가축 시장에 출하 · ${h(formatCompactMoney(value.price))}</span></button></div>
     </details>`;
-  return `<section class="yard-hero yard-plot ranch-hero" aria-label="${h(a.name)}">
+  return `<section class="yard-hero yard-plot ranch-hero" data-surface="parchment" aria-label="${h(a.name)}">
     <div class="yard-plot-head">
       <div class="yard-hero-pic ranch-hero-pic">${ranchSprite(a.sheet,a.spriteType,{size:picSize,row:1,col:0,tack:a.tack})}</div>
       <div class="yard-hero-info">

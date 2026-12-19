@@ -90,13 +90,13 @@ function wardrobeSeeker() {
   };
 }
 // 사람 머리 위에 잠깐 뜨는 말풍선(의상실 손질 대사).
-const SAY_MS = 2600;
+const SAY_MS = 2800;
 function popSay(doc,stage,text,name,person) {
   const el=doc.createElement('span');
   el.className='gate-bubble wd-say';
   el.setAttribute('aria-hidden','true');
   el.textContent=text;
-  el.style.left=Math.round(person.x)+'px';
+  el.style.left=Math.max(76,Math.min(476,Math.round(person.x)))+'px';
   el.style.top=bubbleTop(name,person)+'px';
   stage.append(el);
   setTimeout(()=>el.remove(),SAY_MS);
@@ -381,7 +381,8 @@ function popHeart(doc,stage,x,y) {
     `pointer-events:none;image-rendering:pixelated;background:url("${HEART_URL}") 0 0/16px 16px no-repeat`;
   stage.append(heart);
   const done=()=>heart.remove();
-  if (typeof heart.animate==='function') {
+  const reduced=doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (!reduced && typeof heart.animate==='function') {
     const run=heart.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(-8px)',opacity:1,offset:.75},{transform:'translateY(-12px)',opacity:0}],
       {duration:1500,easing:'steps(12,end)',fill:'forwards'});
     run.onfinish=done;
