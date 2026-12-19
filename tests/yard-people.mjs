@@ -474,6 +474,7 @@ test('방의 강아지는 가구와 방석을 피해 걷고 화면 갱신·쓰�
   const dogStyle=markup=>markup.match(/data-pet-species="dog"[^>]*style="([^"]+)"/)[1];
   const sprite={dataset:{sheet:'dog/Golden_01_medium_gold'},style:{setProperty(){}},classList:['cat-sprite']};
   const el={dataset:{petId:'bori'},style:Object.fromEntries(dogStyle(html).split(';').map(part=>part.split(':'))),querySelector:()=>sprite};
+  el.style.zIndex=el.style['z-index'];
   const stage={classList:{contains:name=>name==='annex-stage'},closest:()=>null,dataset:{},querySelector:()=>el};
   const floor=stageGeo(stage);
   const foot=()=>({x:parseInt(el.style.left)+16,y:parseInt(el.style.top)+32});
@@ -481,12 +482,16 @@ test('방의 강아지는 가구와 방석을 피해 걷고 화면 갱신·쓰�
   const rand=()=>((seed=(seed*16807)%2147483647)/2147483647);
   const tick=(still=false)=>tickAnnexDog(stage,50,now+=50,still,rand);
   const start=foot();
+  assert.equal(el.style.zIndex,String(start.y),'강아지 초기 z-index는 발끝 y와 같다');
   for (let i=0;i<55;i++) tick();
   const walking=foot();
   assert.notDeepEqual(walking,start);
   assert.match(sprite.className,/is-walk/);
-  assert.equal(dogStyle(petRoom(s)),`left:${el.style.left};top:${el.style.top}`);
-  assert.match(petRoom(s),/data-pet-species="cat"[^>]*left:477px;top:214px[^>]*><span class="cat-sprite is-sleep/);
+  assert.equal(el.style.zIndex,String(walking.y),'강아지가 걸을 때도 z-index가 발끝 y를 따른다');
+  assert.equal(dogStyle(petRoom(s)),`left:${el.style.left};top:${el.style.top};z-index:${el.style.zIndex}`);
+  assert.match(petRoom(s),/data-pet-species="cat"[^>]*left:477px;top:214px;z-index:246[^>]*><span class="cat-sprite is-sleep/);
+  assert.ok(246 < floor.depth(286),'방석 위 고양이(y=246)는 앞쪽 사람(y=286)보다 뒤에 그려진다');
+  assert.ok(246 > floor.depth(220),'방석 위 고양이(y=246)는 뒤쪽 사람(y=220)보다 앞에 그려진다');
   el.dataset.petHold=String(now+2000);
   for (let i=0;i<30;i++) tick();
   assert.deepEqual(foot(),walking);

@@ -46,7 +46,8 @@ function roomPets(animals) {
   return animals.map(pet=>{
     const {species}=pet;
     const {x,y,pose,dir}=species==='dog' ? dogWalk : {...ANNEX_CAT_BED,pose:'sleep',dir:0};
-    return `<button type="button" class="annex-pet yard-duty-cat" data-act="annex-pet" data-pet-id="${h(pet.id)}" data-pet-species="${species}" data-duty="annex" style="left:${Math.round(x)-16}px;top:${Math.round(y)-32}px" title="${h(pet.name+' 쓰다듬기')}" aria-label="${h(pet.name+' 쓰다듬기')}">${catSprite(pet.sheet,{size:32,pose,dir})}</button>`;
+    const depth=Math.round(y);
+    return `<button type="button" class="annex-pet yard-duty-cat" data-act="annex-pet" data-pet-id="${h(pet.id)}" data-pet-species="${species}" data-duty="annex" style="left:${Math.round(x)-16}px;top:${depth-32}px;z-index:${depth}" title="${h(pet.name+' 쓰다듬기')}" aria-label="${h(pet.name+' 쓰다듬기')}">${catSprite(pet.sheet,{size:32,pose,dir})}</button>`;
   }).join('');
 }
 
@@ -77,9 +78,11 @@ export function tickAnnexDog(stage,elapsed,now,still,rand=Math.random) {
       m.pose='walk';
       m.dir=Math.abs(dy)>Math.abs(dx) ? (dy>0 ? 0 : 4) : (dx>0 ? 6 : 2);
     }
-    const left=Math.round(m.x)-16+'px',top=Math.round(m.y)-32+'px';
+    const depth=Math.round(m.y);
+    const left=Math.round(m.x)-16+'px',top=depth-32+'px',zIndex=String(depth);
     if (el.style.left!==left) el.style.left=left;
     if (el.style.top!==top) el.style.top=top;
+    if (el.style.zIndex!==zIndex) el.style.zIndex=zIndex;
   }
   if (pose!==m.pose || dir!==m.dir) setAnimalPose(el.querySelector('.cat-sprite'),m.pose,m.dir);
 }

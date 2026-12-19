@@ -1306,10 +1306,10 @@ html[data-theme="day"] .yard-window {
 }
 .annex-prop.is-dish { width: 36px; height: 36px; }
 .annex-prop.has-shadow, .annex-prop.is-dish { filter: drop-shadow(0 2px 1px rgba(42, 24, 14, .45)); }
-.annex-name-bubble { pointer-events: none; cursor: default; z-index: 340; } /* 사람(z=발끝 y) · 멍냥이(310) 위 */
+.annex-name-bubble { pointer-events: none; cursor: default; z-index: 340; } /* 사람·멍냥이(z=발끝 y) 위 */
 .annex-pet {
   position: absolute; width: 32px; height: 32px; padding: 0; margin: 0; border: 0;
-  background: transparent; cursor: pointer; pointer-events: auto; z-index: 28;
+  background: transparent; cursor: pointer; pointer-events: auto;
   transition: transform 120ms ease;
 }
 .annex-pet:hover { transform: scale(1.08); }
