@@ -20,6 +20,7 @@ import {
 import {activeExpeditionView, pairNotes} from '../game/guild-expedition.js';
 import {gazetteDeskView} from '../game/guild-gazette.js';
 import {sharedGuildBoardEntries} from '../game/account-world.js';
+import {visibleBoardQuests} from '../game/board-quests.js';
 import {DUMMY_TIERS, currentDummyTier, simulateGuildDummyRound} from '../game/guild-dummy-sim.js';
 import {
   GUILD_BELL_TITLE, GUILD_CLUB_TITLE, GUILD_CLUB_TITLE_AT, GUILD_FRAME_TITLE_MAX,
@@ -27,7 +28,8 @@ import {
 } from '../game/guild-hall-data.js';
 import {
   activeGuildPropIds, effectiveGuildContext, guildClubCodexView, guildHallPropsView, guildHallState,
-  guildLoungeCast, guildMeritView, guildNavSummary, guildPressCast, guildRosterRadar, guildTrainingCast,
+  guildLoungeCast, guildMeritView, guildNavSummary, guildNpcFocusSummary, guildPressCast, guildRosterRadar,
+  guildTrainingCast, invitedTodayNames,
 } from '../game/guild-hall.js';
 
 const LOUNGE_SUBS = Object.freeze([
@@ -47,7 +49,7 @@ const TRAINING_SUBS = Object.freeze([
   ['codex',  '전술 비급 도감'],
 ]);
 const RADAR_FILTERS = Object.freeze([
-  ['all',    '전체 27'],
+  ['all',    '전체'],
   ['here',   '동행 · 체류'],
   ['train',  '수련 가능'],
   ['invite', '초대 가능'],
@@ -79,28 +81,30 @@ function spriteThumb(state, who = '', {dir = 0, anim = 'idle'} = {}) {
   const animBase = anim === 'walk' ? 5 : anim === 'act' ? 10 : 0;
   const row = animBase + d.row;
   const url = d.flip && sheet.leftUrl ? sheet.leftUrl : sheet.url;
-  const flipStyle = d.flip && !sheet.leftUrl ? 'transform:scaleX(-1);' : '';
+  const flipStyle = d.flip ? 'transform:scaleX(-1);' : '';
   return `<span class="guild-sprite-thumb" aria-hidden="true"><i style="background-image:url(&quot;${h(url)}&quot;);background-position:0px ${-row * 96}px;${flipStyle}"></i></span>`;
 }
 
-function fieldBtn(command, id, revision, label, {className = 'guild-btn', size = 'sm', disabled = false, choice = '', extra = '', title = ''} = {}) {
+function fieldBtn(command, id, revision, label, {className = 'guild-btn', size = 'sm', icon = '', disabled = false, choice = '', extra = '', title = ''} = {}) {
   const isPrimary = /\bis-primary\b/u.test(className);
   const dsCls = `ds-btn ${isPrimary ? 'ds-btn--primary' : 'ds-btn--secondary'} ds-btn--${size} ${className}`;
+  const iconHTML = icon ? dsIcon(icon, {size:size === 'md' ? 'sm' : 'xs'}) : '';
   return renderButton({
     action:'field-action',
     className:dsCls,
     attrs:`data-command="${h(command)}" data-id="${h(id)}" data-revision="${h(revision)}"${choice ? ` data-choice="${h(choice)}"` : ''}${title ? ` title="${h(title)}"` : ''}${extra}${disabled ? ' disabled' : ''}`,
-    contentHTML:`<span>${h(label)}</span>`,
+    contentHTML:`${iconHTML}<span class="ds-btn__label">${h(label)}</span>`,
   });
 }
 
-function uiBtn(actName, id, label, {className = 'guild-btn', size = 'sm', primary = false, disabled = false, pressed = null, extra = '', title = ''} = {}) {
+function uiBtn(actName, id, label, {className = 'guild-btn', size = 'sm', icon = '', primary = false, disabled = false, pressed = null, extra = '', title = ''} = {}) {
   const dsCls = `ds-btn ${primary ? 'ds-btn--primary' : 'ds-btn--secondary'} ds-btn--${size} ${className}`;
+  const iconHTML = icon ? dsIcon(icon, {size:size === 'md' ? 'sm' : 'xs'}) : '';
   return renderButton({
     action:actName,
     className:dsCls,
     attrs:`data-id="${h(id)}"${pressed !== null ? ` aria-pressed="${Boolean(pressed)}"` : ''}${title ? ` title="${h(title)}"` : ''}${extra}${disabled ? ' disabled' : ''}`,
-    contentHTML:`<span>${h(label)}</span>`,
+    contentHTML:`${iconHTML}<span class="ds-btn__label">${h(label)}</span>`,
   });
 }
 
@@ -171,44 +175,130 @@ function renderOneStopBar(state, view, ctx, merit) {
   </div>`;
 }
 
-function renderStageHotspots(topTab, hall, activeProps) {
+function renderMapSpot({act, id, active = false, label, status, tone = '', title = '', left, top, width, height}) {
+  return `<button type="button" class="kx-spot guild-map-spot${active ? ' is-active' : ''}" data-act="${h(act)}" data-id="${h(id)}" aria-pressed="${Boolean(active)}" title="${h(title || `${label} · ${status}`)}" style="left:${left}px;top:${top}px;width:${width}px;height:${height}px" data-guild-overlay><span class="kx-floor"${tone ? ` data-tone="${tone}"` : ''}><b>${h(label)}</b><small>${h(status)}</small></span></button>`;
+}
+
+function renderStageHotspots(state, ui, view, merit, nav, hall, activeProps) {
+  const {topTab} = ui;
+  const note = '<span class="cat-nest-note" aria-hidden="true" data-guild-overlay>구역을 눌러 이동</span>';
   if (topTab === 'lounge') {
-    const frames = (hall.frames || []).filter(Boolean);
-    const frameOverlay = frames.length
-      ? `<div class="guild-stage-frames" data-guild-overlay>${frames.map((f, idx) =>
-        `<button type="button" class="guild-wall-frame" data-act="guild-sub" data-id="studio" data-tab="lounge" title="벽 액자 ${idx + 1} · 「${h(f.title)}」 (${h(f.actors?.length || 1)}인)">🖼 <span>${h(f.title)}</span></button>`
-      ).join('')}</div>`
-      : '';
-    const propLabels = [];
-    if (activeProps.has('tea-samovar')) propLabels.push('차주전자');
-    if (activeProps.has('pigeon-perch')) propLabels.push('전서구 횃대');
-    if (activeProps.has('mannequin-rack')) propLabels.push('제복 진열대');
-    if (activeProps.has('world-globe')) propLabels.push('항해 지구본');
-    if (activeProps.has('rescue-lantern')) propLabels.push('귀환 등불');
-    const propOverlay = propLabels.length
-      ? `<div class="guild-stage-props" data-guild-overlay>${propLabels.map(l => `<span>✦ ${h(l)}</span>`).join('')}</div>`
-      : '';
-    return frameOverlay + propOverlay;
+    const partyCount = travellingParty(state).length;
+    const invitedCount = invitedTodayNames(state).length;
+    const frameCount = (hall.frames || []).filter(Boolean).length;
+    return [
+      renderMapSpot({
+        act:'guild-lounge-sub', id:'party', active:ui.loungeSub === 'party',
+        label:'제복 사물함', status:`${partyCount}/${MAX_PARTY_SIZE}인 편성`,
+        title:'제복 사물함 · 출정 4인 편성과 코디 룩북',
+        left:356, top:52, width:82, height:76,
+      }),
+      renderMapSpot({
+        act:'guild-lounge-sub', id:'radar', active:ui.loungeSub === 'radar',
+        label:'다과 카운터', status:invitedCount ? `초대 ${invitedCount}명` : '27인 동향',
+        tone:invitedCount ? 'on' : '',
+        title:'다과 카운터 · 27인 동향판과 다과 초대',
+        left:72, top:148, width:100, height:100,
+      }),
+      renderMapSpot({
+        act:'guild-lounge-sub', id:'studio', active:ui.loungeSub === 'studio',
+        label:'응접실 · 액자', status:frameCount ? `액자 ${frameCount}점` : `설비 ${activeProps.size}종`,
+        tone:frameCount ? 'on' : '',
+        title:'응접실 · 휴게실 설비와 소모임·사진관',
+        left:366, top:180, width:124, height:90,
+      }),
+      note,
+    ].join('');
   }
   if (topTab === 'board') {
-    return `<div class="guild-stage-spots" data-guild-overlay>
-      <button type="button" class="guild-spot-pill" data-act="guild-board-filter" data-id="expedition">붉은 핀 · 작전 지도</button>
-      <button type="button" class="guild-spot-pill" data-act="guild-board-filter" data-id="daily">일일 공고판</button>
-      <button type="button" class="guild-spot-pill" data-act="guild-board-filter" data-id="purchase">황동 저울 수매대</button>
-    </div>`;
+    const activeExp = activeExpeditionView(state);
+    const activeWork = Boolean(view.rescue.active || activeExp);
+    const dailyQuests = visibleBoardQuests(state).filter(q => q.place === state.place);
+    const dailyReady = dailyQuests.some(q => state.field?.quests?.[q.id] === 'ready');
+    const deliverable = view.purchase.offers.filter(o => o.max > 0).length;
+    return [
+      renderMapSpot({
+        act:'guild-board-filter', id:'all', active:ui.boardSub === 'all',
+        label:'전체 공고판', status:view.rescue.pin ? '붉은 핀!' : '전체 보기',
+        tone:view.rescue.pin ? 'done' : '',
+        title:'전체 공고판 · 수매·구조·원정·일일 의뢰 모아보기',
+        left:144, top:30, width:104, height:74,
+      }),
+      renderMapSpot({
+        act:'guild-board-filter', id:'expedition', active:ui.boardSub === 'expedition',
+        label:'작전 지도', status:activeWork ? '작전 진행 중' : view.rescue.pin ? '붉은 핀 대기' : '구조 · 원정',
+        tone:view.rescue.pin ? 'done' : activeWork ? 'on' : '',
+        title:'작전 지도 · 붉은 핀 구조와 합동 원정 공고',
+        left:98, top:170, width:136, height:80,
+      }),
+      renderMapSpot({
+        act:'guild-board-filter', id:'daily', active:ui.boardSub === 'daily',
+        label:'일일 공고판', status:dailyReady ? '정산 대기!' : `공고 ${dailyQuests.length}건`,
+        tone:dailyReady ? 'done' : '',
+        title:'일일 공고판 · 현지 게시판 일일 의뢰',
+        left:308, top:30, width:100, height:74,
+      }),
+      renderMapSpot({
+        act:'guild-board-filter', id:'purchase', active:ui.boardSub === 'purchase',
+        label:'수매 저울대', status:deliverable ? `납품 ${deliverable}종` : '전리품 수매',
+        tone:deliverable ? 'on' : '',
+        title:'수매 저울대 · 주간 세 배 전리품 수매',
+        left:376, top:186, width:118, height:86,
+      }),
+      note,
+    ].join('');
   }
   if (topTab === 'training') {
-    return `<div class="guild-stage-spots" data-guild-overlay>
-      <button type="button" class="guild-spot-pill is-em" data-act="guild-dummy-demo" data-id="run">⚔ 목인 1합 시연</button>
-      <button type="button" class="guild-spot-pill" data-act="guild-training-sub" data-id="growth">수련 명부</button>
-      <button type="button" class="guild-spot-pill" data-act="guild-training-sub" data-id="codex">전술 칠판</button>
-    </div>`;
+    const dummy = currentDummyTier(state);
+    return [
+      renderMapSpot({
+        act:'guild-training-spot', id:'sim', active:ui.trainingSub === 'sim',
+        label:'짚 목인', status:ui.trainingSub === 'sim' ? '1합 시연' : dummy.tier.name,
+        title:'짚 목인 · 모의전 열람 및 1합 타격 시연',
+        left:64, top:144, width:104, height:128,
+      }),
+      renderMapSpot({
+        act:'guild-training-sub', id:'growth', active:ui.trainingSub === 'growth',
+        label:'수련 대련장', status:nav.byTab.training ? '수련 가능!' : '수련 · 활동',
+        tone:nav.byTab.training ? 'done' : '',
+        title:'수련 대련장 · 동행 및 수련 준비 동료 관리',
+        left:282, top:166, width:194, height:102,
+      }),
+      renderMapSpot({
+        act:'guild-training-sub', id:'codex', active:ui.trainingSub === 'codex',
+        label:'전술 칠판', status:`합동 ${COMBO_SKILLS.length}종`,
+        title:'전술 칠판 · 목인 승급 및 27인 전술 비급 도감',
+        left:316, top:28, width:98, height:76,
+      }),
+      note,
+    ].join('');
   }
-  return `<div class="guild-stage-spots" data-guild-overlay>
-    <button type="button" class="guild-spot-pill" data-act="guild-tab" data-id="ledger">귀환 장부대</button>
-    <button type="button" class="guild-spot-pill" data-act="guild-tab" data-id="gazette">주철 인쇄기 · 회보</button>
-    <button type="button" class="guild-spot-pill" data-act="guild-press-sub" data-id="chronicle">6지부 인장 벽</button>
-  </div>`;
+  const desk = gazetteDeskView(state);
+  const stipendCount = view.stipend.floors.length;
+  const gazetteDraft = desk.assignments.some(a => a.article?.status === 'interviewed');
+  return [
+    renderMapSpot({
+      act:'guild-tab', id:'ledger', active:ui.pressSub === 'ledger',
+      label:'귀환 장부대', status:stipendCount ? `수당 ${stipendCount}층!` : view.route ? view.route.toName : '정산 완료',
+      tone:stipendCount ? 'done' : view.route ? 'on' : '',
+      title:'귀환 장부대 · 공략 수당과 귀환 장부·등반패 도장',
+      left:52, top:172, width:88, height:100,
+    }),
+    renderMapSpot({
+      act:'guild-tab', id:'gazette', active:ui.pressSub === 'gazette' || ui.pressSub === 'gazette-write',
+      label:'주철 인쇄기', status:gazetteDraft ? '원고 대기!' : `제${desk.issue}호 (${desk.submitted}/3)`,
+      tone:gazetteDraft ? 'done' : desk.submitted ? 'on' : '',
+      title:'주철 인쇄기 · 정기 길드 회보 열람 및 취재 기고',
+      left:258, top:158, width:162, height:102,
+    }),
+    renderMapSpot({
+      act:'guild-press-sub', id:'chronicle', active:ui.pressSub === 'chronicle',
+      label:'인장 · 귀환록', status:`${merit.rank.name} ${merit.score}점`,
+      title:'인장 벽 · 등반패 4단계 승급 및 귀환록 도감',
+      left:324, top:30, width:88, height:74,
+    }),
+    note,
+  ].join('');
 }
 
 function renderStageFooter(state, ui, view, merit) {
@@ -260,21 +350,21 @@ function renderStageFooter(state, ui, view, merit) {
   </div>`;
 }
 
-export function renderGuildLeftColumn(state, ui, view, ctx, merit, briefingKey = '') {
+export function renderGuildLeftColumn(state, ui, view, ctx, merit, nav, briefingKey = '') {
   const spec = GUILD_MAP_SPECS[ui.topTab] || GUILD_MAP_SPECS.lounge;
   const hall = guildHallState(state);
   const activeProps = activeGuildPropIds(state);
   const night = hall.theme === 'lantern-night';
   return `<div class="guild-left-col">
     <div class="guild-stage${night ? ' is-lantern-night' : ''}" data-guild-stage="${h(ui.topTab)}" data-guild-save="${h(state?.id || 'slot')}" data-selected-who="${h(ui.selectedWho)}" data-briefing-key="${h(briefingKey)}" style="background-image:url(&quot;${h(spec.bg)}&quot;)">
-      ${renderStageHotspots(ui.topTab, hall, activeProps)}
+      ${renderStageHotspots(state, ui, view, merit, nav, hall, activeProps)}
     </div>
     ${renderStageFooter(state, ui, view, merit)}
   </div>`;
 }
 
 // ---------------------------------------------------------------- TAB I: 휴게실 (lounge)
-function renderLoungeFocusCard(state, ui, ctx) {
+function renderLoungeFocusCard(state, ui, ctx, gearTable) {
   const wdOpen = wardrobeOpen(state);
   const who = ui.selectedWho && ui.selectedWho !== '__player__' && Object.hasOwn(WARDROBE_NPC_HEADS, ui.selectedWho)
     ? ui.selectedWho
@@ -295,13 +385,13 @@ function renderLoungeFocusCard(state, ui, ctx) {
             <h3 class="guild-ptitle">${h(state?.player?.name || '등반자')}</h3>
             <p class="guild-pnote">착용 차림: <b>${h(outfitLabel)}</b>${mine?.follows ? ' (「그 외」 차림 연동 중)' : ' (길드·원정 전용 지정)'} · 칭호: ${h(titleText)}</p>
           </div>
-          <div class="guild-focus-actions">
+          <div class="ds-btn-group guild-focus-actions" data-layout="hug" data-align="end">
             ${uiBtn('guild-open-wardrobe', '__player__', '의상실 거울 열기', {primary:true, disabled:!wdOpen, title:wdOpen ? '안채 의상실 거울에서 길드·원정 차림 꾸미기' : '10층 공략 후 안채 의상실이 열린다'})}
           </div>
         </div>
         ${wdOpen && mList.some(Boolean) ? `<div class="guild-mannequin-strip">
           <small>마네킹 빠른 환장</small>
-          <div class="guild-mannequin-chips">${mList.map((m, idx) => m
+          <div class="ds-btn-group guild-mannequin-chips" data-layout="hug">${mList.map((m, idx) => m
             ? uiBtn('wd-mq-apply', String(idx), `${idx + 1}. ${m.name}`, {disabled:ctx.readOnly, title:ctx.readOnly ? ctx.block : `마네킹 ${idx + 1} 장비로 즉시 갈아입기`})
             : `<span class="guild-mannequin-empty">${idx + 1}번 비어 있음</span>`
           ).join('')}</div>
@@ -310,7 +400,7 @@ function renderLoungeFocusCard(state, ui, ctx) {
     </section>`;
   }
 
-  const radar = guildRosterRadar(state).find(r => r.name === who);
+  const summary = guildNpcFocusSummary(state, who);
   const dressOk = wdOpen && npcDressable(state, who);
   const party = travellingParty(state);
   const inParty = party.includes(who);
@@ -319,7 +409,6 @@ function renderLoungeFocusCard(state, ui, ctx) {
     : npcOnActivity(state, who) ? '독립 활동 중에는 합류할 수 없다'
     : (!inParty && admission?.blocked) ? admission.blocked
     : '';
-  const gearTable = companionGearTable(state);
   const gearRow = gearTable.rows.find(r => r.name === who);
 
   return `<section class="guild-focus-card guild-parch" data-surface="parchment" aria-label="${h(who)} 집중 카드">
@@ -327,18 +416,18 @@ function renderLoungeFocusCard(state, ui, ctx) {
       <div class="guild-focus-top">
         ${spriteThumb(state, who)}
         <div class="guild-focus-meta">
-          <span class="guild-ph">${h(radar?.branchName || '자유 이동')} · ${h(radar?.stage || '동료')} (호감 ${h(radar?.score ?? 0)}) · Lv.${h(radar?.level ?? 1)}</span>
+          <span class="guild-ph">${h(summary?.branchName || '자유 이동')} · ${h(summary?.stage || '동료')} (호감 ${h(summary?.score ?? 0)}) · Lv.${h(summary?.level ?? 1)}</span>
           <h3 class="guild-ptitle">${face(who, 'guild-mini')} ${h(who)}</h3>
-          <p class="guild-pnote">${h(radar?.whereLabel || '')}${radar?.why ? ` — ${h(radar.why)}` : ''}${radar?.dressedOutfitName ? ` · 길드 차림: <b>${h(radar.dressedOutfitName)}</b>` : ''}</p>
+          <p class="guild-pnote">${h(summary?.whereLabel || '')}${summary?.why ? ` — ${h(summary.why)}` : ''}${summary?.dressedOutfitName ? ` · 길드 차림: <b>${h(summary.dressedOutfitName)}</b>` : ''}</p>
         </div>
-        <div class="guild-focus-actions">
-          ${inParty
-            ? renderButton({action:'party-change', className:'ds-btn ds-btn--secondary ds-btn--sm guild-btn', attrs:`data-command="leave" data-name="${h(who)}"${ctx.readOnly || state.pendingReply ? ' disabled' : ''}`, contentHTML:'<span>동행 해제</span>'})
-            : renderButton({action:'party-change', className:'ds-btn ds-btn--primary ds-btn--sm guild-btn is-primary', attrs:`data-command="join" data-name="${h(who)}"${joinBlocked || state.pendingReply ? ` disabled title="${h(joinBlocked)}"` : ''}`, contentHTML:'<span>동행 합류</span>'})}
+        <div class="ds-btn-group guild-focus-actions" data-layout="hug" data-align="end">
           ${uiBtn('guild-open-wardrobe', who, '의상실 거울로 부르기', {
             disabled:!dressOk,
             title:!wdOpen ? '10층 공략 후 안채 의상실이 열린다' : !dressOk ? '신뢰(호감도) 80 이상인 동료에게 옷을 맞춰 줄 수 있다' : `${who}의 길드·원정 유니폼 꾸미기`,
           })}
+          ${inParty
+            ? renderButton({action:'party-change', className:'ds-btn ds-btn--secondary ds-btn--sm guild-btn', attrs:`data-command="leave" data-name="${h(who)}"${ctx.readOnly || state.pendingReply ? ' disabled' : ''}`, contentHTML:'<span class="ds-btn__label">동행 해제</span>'})
+            : renderButton({action:'party-change', className:'ds-btn ds-btn--primary ds-btn--sm guild-btn is-primary', attrs:`data-command="join" data-name="${h(who)}"${joinBlocked || state.pendingReply ? ` disabled title="${h(joinBlocked)}"` : ''}`, contentHTML:'<span class="ds-btn__label">동행 합류</span>'})}
         </div>
       </div>
       ${gearRow ? `<div class="guild-comp-gear-row">
@@ -354,13 +443,12 @@ function renderLoungeFocusCard(state, ui, ctx) {
   </section>`;
 }
 
-function renderLoungePartySub(state, ui, ctx, merit) {
+function renderLoungePartySub(state, ui, ctx, merit, gearTable) {
   const wdOpen = wardrobeOpen(state);
   const party = travellingParty(state).filter(n => n !== state?.player?.name);
   const activeProps = activeGuildPropIds(state);
   const maxBooks = activeProps.has('mannequin-rack') ? WARDROBE_LOOKBOOK_MAX : merit.rank.lookbooks;
   const books = wdOpen ? lookbooks(state, maxBooks) : [];
-  const gearTable = companionGearTable(state);
 
   return `<div class="guild-sub-pane">
     <section class="guild-box">
@@ -409,10 +497,10 @@ function renderLoungePartySub(state, ui, ctx, merit) {
               <input type="text" class="ds-input ds-input--sm guild-lookbook-name" maxlength="14" data-guild-input="lookbook-name-${idx}" value="${h(slot?.name || '')}" placeholder="제복 도안 ${idx + 1}"${ctx.readOnly ? ' disabled' : ''}>
             </div>
             <p class="guild-lookbook-desc">${slot ? h([hatName, topName].filter(Boolean).join(' · ') || '기본 단품 조합') : '아직 저장된 차림이 없습니다.'}</p>
-            <div class="ds-btn-group guild-lookbook-acts" data-layout="hug">
+            <div class="ds-btn-group guild-lookbook-acts" data-layout="hug" data-align="end">
+              ${slot ? uiBtn('guild-lookbook-clear', String(idx), '비우기', {className:'guild-btn guild-btn-split', disabled:ctx.readOnly}) : ''}
               ${uiBtn('guild-lookbook-save', String(idx), slot ? '덮어쓰기' : '내 차림 저장', {disabled:ctx.readOnly})}
               ${slot ? uiBtn('guild-lookbook-apply', String(idx), '파티 유니폼 입히기', {primary:true, disabled:ctx.readOnly}) : ''}
-              ${slot ? uiBtn('guild-lookbook-clear', String(idx), '비우기', {disabled:ctx.readOnly}) : ''}
             </div>
           </div>`;
         }).join('')}</div>`}
@@ -423,6 +511,12 @@ function renderLoungePartySub(state, ui, ctx, merit) {
 function renderLoungeRadarSub(state, ui, view, ctx, merit) {
   const rows = guildRosterRadar(state);
   const hasTea = activeGuildPropIds(state).has('tea-samovar') || merit.score >= 60;
+  const counts = {
+    all:rows.length,
+    here:rows.filter(r => r.inParty || r.invited || r.atHere).length,
+    train:rows.filter(r => r.trainingReady).length,
+    invite:rows.filter(r => !r.inParty && !r.busy && !r.invited && r.score >= 60).length,
+  };
   const filtered = rows.filter(r => {
     if (ui.radarFilter === 'here') return r.inParty || r.invited || r.atHere;
     if (ui.radarFilter === 'train') return r.trainingReady;
@@ -431,10 +525,12 @@ function renderLoungeRadarSub(state, ui, view, ctx, merit) {
   });
 
   return `<div class="guild-sub-pane">
-    <div class="guild-filter-row" role="group" aria-label="동료 동향 필터">
-      ${RADAR_FILTERS.map(([id, label]) =>
-        `<button type="button" class="ds-chip${ui.radarFilter === id ? ' is-active' : ''}" data-act="guild-radar-filter" data-id="${id}" aria-pressed="${ui.radarFilter === id}">${h(label)}</button>`
-      ).join('')}
+    <div class="guild-filter-bar">
+      <div class="ds-chip-group" role="group" aria-label="동료 동향 필터">
+        ${RADAR_FILTERS.map(([id, label]) =>
+          `<button type="button" class="ds-chip" data-act="guild-radar-filter" data-id="${id}" aria-pressed="${ui.radarFilter === id}"><span>${h(label)}</span><span class="ds-badge ds-badge--count" data-tone="neutral">${h(counts[id] ?? 0)}</span></button>`
+        ).join('')}
+      </div>
       <span class="guild-filter-note">다과 초대 ${hasTea ? `가능 (하루 ${merit.rank.invites}명 · 신뢰 60+)` : '은패 또는 차주전자 설비 필요'}</span>
     </div>
     <div class="guild-radar-list">
@@ -458,9 +554,9 @@ function renderLoungeRadarSub(state, ui, view, ctx, merit) {
             ${r.trainingReady ? '<span class="guild-kind is-named">수련 가능</span>' : `<span class="guild-kind">사건 ${h(r.trainingCount)}/${h(r.trainingRequired)}</span>`}
             ${r.dressedOutfitName ? `<span class="guild-kind is-status">${h(r.dressedOutfitName)}</span>` : ''}
           </div>
-          <div class="guild-radar-acts">
-            ${fieldBtn('guild-invite', r.name, view.revision, r.invited ? '초대됨' : '다과 초대', {disabled:!canInvite, title:inviteWhy})}
+          <div class="ds-btn-group guild-radar-acts" data-layout="hug" data-align="end">
             ${uiBtn('guild-open-mail', r.name, '편지')}
+            ${fieldBtn('guild-invite', r.name, view.revision, r.invited ? '초대됨' : '다과 초대', {className:r.invited ? 'guild-btn' : 'guild-btn is-primary', disabled:!canInvite, title:inviteWhy})}
           </div>
         </div>`;
       }).join('') || '<p class="guild-empty">조건에 맞는 동료가 없습니다.</p>'}
@@ -554,9 +650,9 @@ function renderLoungeStudioSub(state, ui, view, ctx, merit) {
     <section class="guild-box" data-guild-photo-studio>
       <header class="guild-box-head">
         <h4>길드 기념 스냅샷 사진관 · 벽 액자 (${frames.filter(Boolean).length}/${merit.rank.frames}점)</h4>
-        <div class="ds-btn-group" data-layout="hug">
-          ${uiBtn('guild-photo-add', 'actor', '+ 인물 추가', {disabled:photo.actors.length >= 5})}
-          ${uiBtn('guild-photo-export', 'png', '도트 화폭 저장', {primary:true})}
+        <div class="ds-btn-group" data-layout="hug" data-align="end">
+          ${uiBtn('guild-photo-add', 'actor', '인물 추가', {icon:'plus', disabled:photo.actors.length >= 5})}
+          ${uiBtn('guild-photo-export', 'png', '도트 화폭 저장', {icon:'download', primary:true})}
         </div>
       </header>
       <div class="guild-photo-controls">
@@ -590,34 +686,37 @@ function renderLoungeStudioSub(state, ui, view, ctx, merit) {
             </select>
             <label class="guild-photo-xy"><span>가로</span><input type="number" class="ds-input ds-input--sm" min="40" max="512" step="12" data-guild-photo-actor="${idx}" data-prop="x" value="${h(a.x || 276)}"></label>
             <label class="guild-photo-xy"><span>세로</span><input type="number" class="ds-input ds-input--sm" min="132" max="308" step="8" data-guild-photo-actor="${idx}" data-prop="y" value="${h(a.y || 224)}"></label>
-            ${photo.actors.length > 1 ? uiBtn('guild-photo-remove', String(idx), '×', {title:'인물 빼기'}) : ''}
+            ${photo.actors.length > 1 ? renderButton({action:'guild-photo-remove', className:'ds-btn ds-btn--icon ds-btn--sm', attrs:`data-id="${idx}" aria-label="인물 빼기" title="인물 빼기"`, contentHTML:dsIcon('x', {size:'xs'})}) : ''}
           </div>`).join('')}
         </div>
       </div>
-      <div class="ds-btn-group guild-photo-foot" data-layout="hug">
-        ${uiBtn('guild-frame-commit', String(photo.slot || 0), `${Number(photo.slot || 0) + 1}번 벽 액자에 걸기`, {primary:true, disabled:ctx.readOnly})}
+      <div class="ds-btn-group guild-photo-foot" data-layout="equal" style="--ds-btn-cols:${frames[Number(photo.slot || 0)] ? 2 : 1}">
         ${frames[Number(photo.slot || 0)] ? fieldBtn('guild-frame-clear', String(photo.slot || 0), view.revision, '이 액자 내리기', {disabled:ctx.readOnly}) : ''}
+        ${uiBtn('guild-frame-commit', String(photo.slot || 0), `${Number(photo.slot || 0) + 1}번 벽 액자에 걸기`, {primary:true, disabled:ctx.readOnly})}
       </div>
     </section>
   </div>`;
 }
 
 export function renderLoungeRightColumn(state, ui, view, ctx, merit) {
-  const subTabs = `<nav class="ds-tabs ds-tabs--panel guild-sub-tabs" data-layout="fixed" role="tablist" aria-label="휴게실 세부 갈피">${LOUNGE_SUBS.map(([id, label]) =>
-    `<button type="button" class="ds-tab" role="tab" data-act="guild-lounge-sub" data-id="${id}" aria-selected="${ui.loungeSub === id}"><span class="ds-tab__label">${h(label)}</span></button>`
-  ).join('')}</nav>`;
+  const gearTable = companionGearTable(state);
+  const subTabs = `<nav class="ds-tabs ds-tabs--segmented guild-sub-tabs" data-layout="fixed" role="tablist" aria-label="휴게실 세부 갈피">${LOUNGE_SUBS.map(([id, label]) => {
+    const sel = ui.loungeSub === id;
+    return `<button type="button" class="ds-tab" role="tab" data-act="guild-lounge-sub" data-id="${id}" aria-selected="${sel}" tabindex="${sel ? 0 : -1}"><span class="ds-tab__label">${h(label)}</span></button>`;
+  }).join('')}</nav>`;
   const pane = ui.loungeSub === 'radar' ? renderLoungeRadarSub(state, ui, view, ctx, merit)
     : ui.loungeSub === 'studio' ? renderLoungeStudioSub(state, ui, view, ctx, merit)
-    : renderLoungePartySub(state, ui, ctx, merit);
-  return `<div class="guild-right-col">${renderLoungeFocusCard(state, ui, ctx)}${subTabs}<div class="guild-right-scroll">${pane}</div></div>`;
+    : renderLoungePartySub(state, ui, ctx, merit, gearTable);
+  return `<div class="guild-right-col">${renderLoungeFocusCard(state, ui, ctx, gearTable)}${subTabs}<div class="guild-right-scroll">${pane}</div></div>`;
 }
 
 // ---------------------------------------------------------------- TAB III: 훈련장 (training)
 export function renderTrainingRightColumn(state, ui) {
   const sim = simulateGuildDummyRound(state);
-  const subTabs = `<nav class="ds-tabs ds-tabs--panel guild-sub-tabs" data-layout="fixed" role="tablist" aria-label="훈련장 세부 갈피">${TRAINING_SUBS.map(([id, label]) =>
-    `<button type="button" class="ds-tab" role="tab" data-act="guild-training-sub" data-id="${id}" aria-selected="${ui.trainingSub === id}"><span class="ds-tab__label">${h(label)}</span></button>`
-  ).join('')}</nav>`;
+  const subTabs = `<nav class="ds-tabs ds-tabs--segmented guild-sub-tabs" data-layout="fixed" role="tablist" aria-label="훈련장 세부 갈피">${TRAINING_SUBS.map(([id, label]) => {
+    const sel = ui.trainingSub === id;
+    return `<button type="button" class="ds-tab" role="tab" data-act="guild-training-sub" data-id="${id}" aria-selected="${sel}" tabindex="${sel ? 0 : -1}"><span class="ds-tab__label">${h(label)}</span></button>`;
+  }).join('')}</nav>`;
 
   let pane = '';
   if (ui.trainingSub === 'sim') {
@@ -630,13 +729,13 @@ export function renderTrainingRightColumn(state, ui) {
               <h3 class="guild-ptitle">1라운드 예상 합산 화력 · ${h(sim.totalDamage)}</h3>
               <p class="guild-pnote">기본 타격 합산 ${h(sim.baseDamage)}${sim.comboDamage ? ` + 시너지·합동 보너스 ${h(sim.comboDamage)} (+${h(sim.synergyPct)}%)` : ''}${sim.totalSupport ? ` · 예상 보호·회복 ${h(sim.totalSupport)}` : ''}</p>
             </div>
-            <div class="guild-focus-actions">
-              ${uiBtn('guild-dummy-demo', 'run', '⚔ 목인 1합 시연', {primary:true, size:'md'})}
+            <div class="ds-btn-group guild-focus-actions" data-layout="hug" data-align="end">
+              ${uiBtn('guild-dummy-demo', 'run', '목인 1합 시연', {icon:'sword', primary:true, size:'md'})}
             </div>
           </div>
           <div class="guild-sim-rows">
             ${sim.lineup.map(row => `<div class="guild-sim-row">
-              <span>${row.isPlayer ? '★' : face(row.name, 'guild-mini')} <b>${h(row.name)}</b> <small>Lv.${h(row.level)} · ${h(row.roleLabel)}</small></span>
+              <span>${row.isPlayer ? dsIcon('crown', {size:'xs'}) : face(row.name, 'guild-mini')} <b>${h(row.name)}</b> <small>Lv.${h(row.level)} · ${h(row.roleLabel)}</small></span>
               <span>${h(row.skillName)}</span>
               <b>예상 피해 ${h(row.finalDamage)}${row.support ? ` · 보조 +${h(row.support)}` : ''}</b>
             </div>`).join('')}
@@ -772,8 +871,8 @@ export function renderGuildHallShell(state, rawOptions, helpers) {
   const merit = guildMeritView(state);
   const nav = guildNavSummary(state);
 
-  const topTabs = `<nav class="ds-tabs ds-tabs--panel scene-tabs guild-tabs" data-layout="fixed" role="tablist" aria-label="길드 회관 갈피">${GUILD_HALL_TABS.map(([id, label], idx) => {
-    const roman = 'ⅠⅡⅢⅣ'[idx] || '';
+  // L2 모달 최상단 탭 바 (.ds-tabs--panel): 디자인 시스템 §4-1에 따라 로마숫자는 금지한다(좌측 D-3 레일 메뉴에서만 사용).
+  const topTabs = `<nav class="ds-tabs ds-tabs--panel scene-tabs guild-tabs" data-layout="fixed" role="tablist" aria-label="길드 회관 갈피">${GUILD_HALL_TABS.map(([id, label]) => {
     const selected = ui.topTab === id;
     const badgeHTML = id === 'board' && view.rescue.pin
       ? `<span class="guild-tab-pin">${helpers.PIN}</span>`
@@ -782,7 +881,7 @@ export function renderGuildHallShell(state, rawOptions, helpers) {
         : id === 'press' && nav.byTab.press
           ? '<span class="ds-badge ds-badge--dot guild-nav-due" role="img" aria-label="정산할 장부 또는 원고가 있다"></span>'
           : '';
-    return `<button type="button" class="ds-tab" role="tab" data-act="guild-tab" data-id="${id}" aria-selected="${selected}" tabindex="${selected ? 0 : -1}"><span class="ds-tab__num">${roman}</span><span class="ds-tab__label">${label}</span>${badgeHTML}</button>`;
+    return `<button type="button" class="ds-tab" role="tab" data-act="guild-tab" data-id="${id}" aria-selected="${selected}" tabindex="${selected ? 0 : -1}"><span class="ds-tab__label">${label}</span>${badgeHTML}</button>`;
   }).join('')}</nav>`;
 
   const registerBtn = ctx.atBranch && !view.stamped
@@ -796,20 +895,20 @@ export function renderGuildHallShell(state, rawOptions, helpers) {
   } else if (ui.topTab === 'board') {
     const boardRes = helpers.renderBoardPane(state, view, ui, ctx);
     briefingKey = boardRes.briefingKey;
-    const subTabs = `<nav class="ds-tabs ds-tabs--panel guild-sub-tabs" data-layout="fixed" role="tablist" aria-label="게시판 분류">${BOARD_SUBS.map(([id, label]) =>
-      `<button type="button" class="ds-tab" role="tab" data-act="guild-board-filter" data-id="${id}" aria-selected="${ui.boardSub === id}"><span class="ds-tab__label">${h(label)}</span></button>`
-    ).join('')}</nav>`;
-    rightHTML = `<div class="guild-right-col">${subTabs}<div class="guild-right-scroll">${boardRes.html}</div></div>`;
+    const filterChips = `<div class="ds-chip-group guild-filter-bar" role="group" aria-label="게시판 분류">${BOARD_SUBS.map(([id, label]) =>
+      `<button type="button" class="ds-chip" data-act="guild-board-filter" data-id="${id}" aria-pressed="${ui.boardSub === id}"><span>${h(label)}</span><span class="ds-badge ds-badge--count" data-tone="neutral">${h(boardRes.counts?.[id] ?? 0)}</span></button>`
+    ).join('')}</div>`;
+    rightHTML = `<div class="guild-right-col">${filterChips}<div class="guild-right-scroll">${boardRes.html}</div></div>`;
   } else if (ui.topTab === 'training') {
     rightHTML = renderTrainingRightColumn(state, ui);
   } else {
     const isGazette = ui.pressSub === 'gazette' || ui.pressSub === 'gazette-write';
     const isLedger = ui.pressSub === 'ledger';
     const isChronicle = ui.pressSub === 'chronicle';
-    const pressTabs = `<nav class="ds-tabs ds-tabs--panel guild-sub-tabs" data-layout="fixed" role="tablist" aria-label="회보실 세부 갈피">`
-      + `<button type="button" class="ds-tab" role="tab" data-act="guild-tab" data-id="ledger" aria-selected="${isLedger}"><span class="ds-tab__label">장부</span>${view.stipend.floors.length ? '<span class="ds-badge ds-badge--dot guild-tab-due" role="img" aria-label="받을 공략 수당이 있다"></span>' : ''}</button>`
-      + `<button type="button" class="ds-tab" role="tab" data-act="guild-tab" data-id="gazette" aria-selected="${isGazette}"><span class="ds-tab__label">회보</span></button>`
-      + `<button type="button" class="ds-tab" role="tab" data-act="guild-press-sub" data-id="chronicle" aria-selected="${isChronicle}"><span class="ds-tab__label">귀환록 · 승급</span></button>`
+    const pressTabs = `<nav class="ds-tabs ds-tabs--segmented guild-sub-tabs" data-layout="fixed" role="tablist" aria-label="회보실 세부 갈피">`
+      + `<button type="button" class="ds-tab" role="tab" data-act="guild-tab" data-id="ledger" aria-selected="${isLedger}" tabindex="${isLedger ? 0 : -1}"><span class="ds-tab__label">장부</span>${view.stipend.floors.length ? '<span class="ds-badge ds-badge--dot guild-tab-due" role="img" aria-label="받을 공략 수당이 있다"></span>' : ''}</button>`
+      + `<button type="button" class="ds-tab" role="tab" data-act="guild-tab" data-id="gazette" aria-selected="${isGazette}" tabindex="${isGazette ? 0 : -1}"><span class="ds-tab__label">회보</span></button>`
+      + `<button type="button" class="ds-tab" role="tab" data-act="guild-press-sub" data-id="chronicle" aria-selected="${isChronicle}" tabindex="${isChronicle ? 0 : -1}"><span class="ds-tab__label">귀환록 · 승급</span></button>`
       + `</nav>`;
     const pressBody = isChronicle ? renderPressChroniclePane(state, view, merit)
       : ui.pressSub === 'gazette-write' ? helpers.gazetteWrite(state)
@@ -818,7 +917,7 @@ export function renderGuildHallShell(state, rawOptions, helpers) {
     rightHTML = `<div class="guild-right-col">${pressTabs}<div class="guild-right-scroll">${pressBody}</div></div>`;
   }
 
-  const leftHTML = renderGuildLeftColumn(state, ui, view, ctx, merit, briefingKey);
+  const leftHTML = renderGuildLeftColumn(state, ui, view, ctx, merit, nav, briefingKey);
   return `<div class="guild-window is-hall">
     <div class="guild-bar">${topTabs}${registerBtn}</div>
     ${renderOneStopBar(state, view, ctx, merit)}

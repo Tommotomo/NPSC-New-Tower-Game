@@ -7,15 +7,18 @@ import {
 import {YARD_SHEET_DIR, yardSheetOf} from './yard-sheets.js';
 import {lookSheetUrl, npcLookFull} from './wardrobe-render.js';
 import {npcZoneLook, playerZoneLook} from '../game/wardrobe-zones.js';
+import {withDerivedCache} from '../game/derived-cache.js';
+import {characterAffinities} from '../game/affinity.js';
+import {isRomanticStage} from '../game/relationship-value.js';
 import {GUILD_SPOT_LINES, LOUNGE_PAIR_BANTERS, SNAPSHOT_BACKDROPS} from '../game/guild-hall-data.js';
 import {guildBriefingCast, guildLoungeCast, guildPressCast, guildTrainingCast} from '../game/guild-hall.js';
 
 const CHAR_BASE = new URL('../assets/yard/character/', import.meta.url).href;
 const PRESET_URL = CHAR_BASE + 'preset.png';
 const HEART_URL = CHAR_BASE + 'heart.png';
-const CAST_POLL_MS = 450;
 const SAY_MS = 2800;
 const SPOT_REACH = 260;
+const BANTER_RANGE = 88;
 
 const loops = new WeakMap();
 const demoStates = new WeakMap();
@@ -334,6 +337,9 @@ export function patchGuildSurface(surface, html) {
     btn.classList.toggle('is-selected', isSel);
     btn.setAttribute('aria-pressed', String(isSel));
   }
+  for (const nm of current.querySelectorAll('.guild-person-name')) {
+    nm.classList.toggle('is-selected', (nm.dataset.forId || '') === selectedWho);
+  }
 
   next.replaceWith(current);
   surface.replaceChildren(template.content);
@@ -395,7 +401,7 @@ export async function exportGuildSnapshotPng(doc, state, photo = {}) {
     const dx = Math.round((actor.x || 276) - 48);
     const dy = Math.round((actor.y || 224) - 80);
     ctx.save();
-    if (dirInfo.flip && !sheet.leftUrl) {
+    if (dirInfo.flip) {
       ctx.translate(dx + 96, dy);
       ctx.scale(-1, 1);
       ctx.drawImage(img, sx, sy, 48, 48, 0, 0, 96, 96);
@@ -415,12 +421,15 @@ export async function exportGuildSnapshotPng(doc, state, photo = {}) {
 
 function buildStageCast(state, tab, selectedItem = null) {
   const list = [];
+  let affinities = null;
+  try { affinities = characterAffinities(state); } catch { affinities = null; }
   const playerSheet = resolveGuildActorSheet(state, '');
   list.push({
     id:'__player__',
     who:'',
     label:state?.player?.name || '나',
     roleTag:'player',
+    romantic:false,
     spot:'',
     line:'',
     ...playerSheet,
@@ -433,11 +442,14 @@ function buildStageCast(state, tab, selectedItem = null) {
 
   for (const item of raw) {
     const sheet = resolveGuildActorSheet(state, item.name);
+    const rec = affinities?.get(item.name);
+    const romantic = Boolean(rec && !(rec.score < 0) && isRomanticStage(rec.confirmed || rec.stage));
     list.push({
       id:item.name,
       who:item.name,
       label:item.name,
       roleTag:item.roleTag || 'regular',
+      romantic,
       spot:item.spot || '',
       line:item.line || '',
       ...sheet,
@@ -463,11 +475,12 @@ function createPersonNode(doc, entry, layout, selectedWho) {
   return btn;
 }
 
-function createNameBadge(doc, entry) {
+function createNameBadge(doc, entry, isSelected = false) {
   const tag = doc.createElement('span');
-  tag.className = 'guild-name-tag' + (entry.who ? '' : ' is-player') + (entry.roleTag === 'party' ? ' is-party' : '');
+  tag.className = 'cat-nest-name guild-person-name' + (isSelected ? ' is-selected' : '');
+  tag.dataset.forId = entry.id;
   tag.setAttribute('aria-hidden', 'true');
-  tag.textContent = entry.who ? entry.label : `${entry.label} (나)`;
+  tag.textContent = entry.label;
   return tag;
 }
 
@@ -487,15 +500,19 @@ function drawGuildPerson(person, el, tag, layout, geo, entry) {
   if (el.style.zIndex !== z) el.style.zIndex = z;
   const pos = `${-cell.col * size}px ${-cell.row * size}px`;
   if (el.style.backgroundPosition !== pos) el.style.backgroundPosition = pos;
-  const flip = cell.flip && !entry.leftUrl ? 'scaleX(-1)' : '';
+  // 좌우 비대칭 옷(leftUrl)도 머리와 몸은 오른쪽을 보고 구워지므로 왼쪽을 볼 때는 항상 scaleX(-1)로 뒤집는다.
+  const flip = cell.flip ? 'scaleX(-1)' : '';
   if (el.style.transform !== flip) el.style.transform = flip;
   const wantImg = `url("${cell.flip && entry.leftUrl ? entry.leftUrl : entry.url}")`;
   if (el.style.backgroundImage !== wantImg) el.style.backgroundImage = wantImg;
 
   if (tag) {
-    tag.style.left = x + 'px';
-    tag.style.top = Math.min(320, y + 3) + 'px';
-    tag.style.zIndex = String(geo.depth(y) + 120);
+    const tx = x + 'px';
+    const ty = Math.min(322, y + 1) + 'px';
+    const tz = String(geo.depth(y) + 120);
+    if (tag.style.left !== tx) tag.style.left = tx;
+    if (tag.style.top !== ty) tag.style.top = ty;
+    if (tag.style.zIndex !== tz) tag.style.zIndex = tz;
   }
 }
 
@@ -507,7 +524,7 @@ export function startGuildPeople(doc = globalThis.document, getContext = () => n
   const reduced = win.matchMedia?.('(prefers-reduced-motion: reduce)');
 
   let config = null, handle = null, previous = null, stopped = false;
-  let cast = [], castAt = -Infinity, lastGeoKey = null, lastBriefingKey = '';
+  let cast = [], lastState = null, lastBakeVersion = -1, lastGeoKey = null, lastBriefingKey = '';
   const people = new Map(), elements = new Map(), tags = new Map();
 
   win.fetch(CHAR_BASE + 'characters.json').then(r => r.ok ? r.json() : null).then(json => {
@@ -560,15 +577,23 @@ export function startGuildPeople(doc = globalThis.document, getContext = () => n
     const geoChanged = geo.key !== lastGeoKey;
     const briefingKey = stage.dataset.briefingKey || '';
     const briefingChanged = briefingKey !== lastBriefingKey;
+    const bakeVersion = ctx.bakeVersion || 0;
+    const stateChanged = state !== lastState || bakeVersion !== lastBakeVersion;
 
     if (geoChanged) {
       clearAll();
       lastGeoKey = geo.key;
     }
 
-    if (now - castAt >= CAST_POLL_MS || geoChanged || briefingChanged) {
-      castAt = now;
-      const rawCast = buildStageCast(state, tab, ctx.selectedBoardItem || null);
+    if (stateChanged || geoChanged || briefingChanged) {
+      lastState = state;
+      lastBakeVersion = bakeVersion;
+      const rawCast = withDerivedCache(() => {
+        const selectedBoard = tab === 'board' && typeof ctx.resolveBoardItem === 'function'
+          ? ctx.resolveBoardItem()
+          : null;
+        return buildStageCast(state, tab, selectedBoard);
+      });
       cast = rawCast.map(entry => ({...entry, info:sheetInfo(win, entry.url, config)}));
       for (const id of [...people.keys()]) {
         const next = cast.find(e => e.id === id);
@@ -610,23 +635,23 @@ export function startGuildPeople(doc = globalThis.document, getContext = () => n
         person.hold = 900 + idx * 450;
         people.set(entry.id, person);
       }
-      // 게시판 탭에서 의뢰 카드를 새로 고르면 대장·짝·수매 담당이 브리핑 자리로 걸어와 한마디 건넨다.
+      // 게시판 탭에서 의뢰 카드를 새로 고르면 대장·짝·수매 담당이 브리핑 자리로 걸어와 도착한 뒤 한마디 건넨다.
       if (briefingChanged && tab === 'board' && entry.spot && geo.spec.namedSpots?.[entry.spot]) {
         const named = geo.spec.namedSpots[entry.spot];
         if (person.couple) endCouple(person.couple);
-        const route = geo.path({x:person.x, y:person.y}, {x:named.x, y:named.y});
+        const route = geo.path({x:person.x, y:person.y}, {x:named.x, y:named.y})
+          .filter(pt => Math.hypot(pt.x - person.x, pt.y - person.y) > 2);
         person.path = route;
-        person.mode = Math.hypot(named.x - person.x, named.y - person.y) > 4 ? 'walk' : 'idle';
-        if (person.mode === 'walk') Object.assign(person, facingOf(route[0].x - person.x, route[0].y - person.y));
-        else { person.face = named.face; person.flip = named.flip; }
-        person.hold = 3200;
-        if (entry.line) {
-          win.setTimeout(() => {
-            if (stage.isConnected) {
-              person.face = named.face; person.flip = named.flip;
-              popSay(doc, stage, entry.line, person, entry.head);
-            }
-          }, person.mode === 'walk' ? 950 : 120);
+        person.mode = route.length ? 'walk' : 'idle';
+        if (route.length) {
+          Object.assign(person, facingOf(route[0].x - person.x, route[0].y - person.y));
+          person.arriveCue = {face:named.face, flip:named.flip, line:entry.line, head:entry.head};
+        } else {
+          person.arriveCue = null;
+          person.face = named.face;
+          person.flip = named.flip;
+          person.hold = 3200;
+          if (entry.line) popSay(doc, stage, entry.line, person, entry.head);
         }
       }
     });
@@ -664,21 +689,40 @@ export function startGuildPeople(doc = globalThis.document, getContext = () => n
       demoStates.delete(stage);
     }
 
-    // 휴게실 2인 조우 만담 매칭
+    // 휴게실 2인 상호작용:
+    // 1) 커플 상호작용(나란히 걷기·하트)은 오직 '나'와 실제 연인(연인·약혼자·부부) 사이에서만 허용한다.
+    // 2) 비커플 동료끼리는 커플 동작·하트 없이, 집필된 2인 만담(LOUNGE_PAIR_BANTERS)이 있을 때만 제자리에서 안부를 주고받는다.
     if (tab === 'lounge' && !still && cast.length >= 2) {
       for (let i = 0; i < cast.length; i++) {
         for (let j = i + 1; j < cast.length; j++) {
           const ea = cast[i], eb = cast[j];
           const pa = people.get(ea.id), pb = people.get(eb.id);
-          if (!pa || !pb || !canCouple(pa, pb)) continue;
-          const layoutA = config.layouts[ea.info.layout] || config.layouts.dir5;
-          const pair = startCouple(pa, pb, {geo});
-          if (pair && layoutA) {
-            const banter = ea.who && eb.who
-              ? LOUNGE_PAIR_BANTERS.find(b => (b.a === ea.who && b.b === eb.who) || (b.a === eb.who && b.b === ea.who))
-              : null;
-            pair.guildBanter = banter || null;
+          if (!pa || !pb) continue;
+          const isPlayerRomanticCouple = (!ea.who && eb.romantic) || (!eb.who && ea.romantic);
+          if (isPlayerRomanticCouple) {
+            if (canCouple(pa, pb)) startCouple(pa, pb, {geo});
+            continue;
           }
+          if (!ea.who || !eb.who || pa.couple || pb.couple) continue;
+          if (pa.mode !== 'idle' || pb.mode !== 'idle' || pa.banterRest > 0 || pb.banterRest > 0) continue;
+          if (Math.hypot(pa.x - pb.x, pa.y - pb.y) > BANTER_RANGE) continue;
+          const banter = LOUNGE_PAIR_BANTERS.find(b => (b.a === ea.who && b.b === eb.who) || (b.a === eb.who && b.b === ea.who));
+          if (!banter) continue;
+          pa.banterRest = 55000 + Math.random() * 35000;
+          pb.banterRest = 55000 + Math.random() * 35000;
+          pa.hold = Math.max(pa.hold || 0, 3200);
+          pb.hold = Math.max(pb.hold || 0, 3200);
+          Object.assign(pa, facingOf(pb.x - pa.x, pb.y - pa.y));
+          Object.assign(pb, facingOf(pa.x - pb.x, pa.y - pb.y));
+          const firstPerson = people.get(banter.a), secondPerson = people.get(banter.b);
+          const firstEntry = cast.find(e => e.who === banter.a), secondEntry = cast.find(e => e.who === banter.b);
+          if (firstPerson) popSay(doc, stage, banter.lineA, firstPerson, firstEntry?.head || 28);
+          if (secondPerson && banter.lineB) {
+            win.setTimeout(() => {
+              if (stage.isConnected) popSay(doc, stage, banter.lineB, secondPerson, secondEntry?.head || 28);
+            }, 1350);
+          }
+          if (typeof ctx.onPairBanter === 'function') ctx.onPairBanter(banter.id);
         }
       }
     }
@@ -693,6 +737,7 @@ export function startGuildPeople(doc = globalThis.document, getContext = () => n
       const layout = config.layouts[entry.info.layout] || config.layouts.dir5;
       const person = people.get(entry.id);
       if (!person) continue;
+      if (person.banterRest > 0) person.banterRest = Math.max(0, person.banterRest - elapsed);
 
       if (person.couple && still) endCouple(person.couple);
       if (person.couple) {
@@ -701,24 +746,19 @@ export function startGuildPeople(doc = globalThis.document, getContext = () => n
           steppedPairs.add(pair);
           stepCouple(pair, elapsed, {animOf:p => animById.get(p.id) || layout.animations, geo});
           for (const cue of pair.cues.splice(0)) {
-            if (pair.guildBanter) {
-              const b = pair.guildBanter;
-              const firstPerson = people.get(b.a), secondPerson = people.get(b.b);
-              const firstEntry = cast.find(e => e.who === b.a), secondEntry = cast.find(e => e.who === b.b);
-              if (firstPerson) popSay(doc, stage, b.lineA, firstPerson, firstEntry?.head || 28);
-              if (secondPerson && b.lineB) {
-                win.setTimeout(() => {
-                  if (stage.isConnected) popSay(doc, stage, b.lineB, secondPerson, secondEntry?.head || 28);
-                }, 1350);
-              }
-              if (typeof ctx.onPairBanter === 'function') ctx.onPairBanter(b.id);
-            } else {
-              popHeart(doc, stage, cue.x, cue.y - 62);
-            }
+            popHeart(doc, stage, cue.x, cue.y - 62);
           }
         }
       } else {
         stepPerson(person, elapsed, {geo, anim:layout.animations, pose:null, still, seek:seeker});
+        if (person.arriveCue && person.mode !== 'walk' && !person.path.length) {
+          const ac = person.arriveCue;
+          person.arriveCue = null;
+          person.face = ac.face;
+          person.flip = ac.flip;
+          person.hold = Math.max(person.hold || 0, 3200);
+          if (ac.line) popSay(doc, stage, ac.line, person, ac.head);
+        }
         if (person.cue) {
           const cue = person.cue;
           person.cue = null;
@@ -726,22 +766,25 @@ export function startGuildPeople(doc = globalThis.document, getContext = () => n
         }
       }
 
+      const isSel = selectedWho === entry.id;
       let el = elements.get(entry.id);
       let tag = tags.get(entry.id);
       if (!el || el.parentNode !== stage) {
         el?.remove(); tag?.remove();
-        el = createPersonNode(doc, entry, layout, selectedWho);
+        el = createPersonNode(doc, entry, layout, isSel ? entry.id : '');
         el.dataset.url = entry.url;
         if (entry.leftUrl) el.dataset.leftUrl = entry.leftUrl;
-        tag = createNameBadge(doc, entry);
+        tag = createNameBadge(doc, entry, isSel);
         stage.append(el, tag);
         elements.set(entry.id, el);
         tags.set(entry.id, tag);
       } else {
-        const isSel = selectedWho === entry.id;
         if (el.classList.contains('is-selected') !== isSel) {
           el.classList.toggle('is-selected', isSel);
           el.setAttribute('aria-pressed', String(isSel));
+        }
+        if (tag && tag.classList.contains('is-selected') !== isSel) {
+          tag.classList.toggle('is-selected', isSel);
         }
       }
       drawGuildPerson(person, el, tag, layout, geo, entry);

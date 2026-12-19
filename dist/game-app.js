@@ -430,16 +430,23 @@ function preloadTypefaces() {
 if (document.readyState === 'complete') preloadTypefaces(); else addEventListener('load',preloadTypefaces,{once:true});
 startRanchPasture();
 startYardPeople(document,place=>withWardrobeSheet(state,yardCast(state),place));
-// 의상실 거울 시트를 다 구우면 의상실이나 길드 회관이 열려 있을 때 다시 그린다.
+// 의상실 거울 시트를 다 구우면 한 프레임에 한 번씩만 모아 의상실·길드 회관 창을 갱신한다.
+let wardrobeBakeSeq = 0, wardrobeBakeRaf = 0;
 onWardrobeBaked(()=>{
-  if (houseTab === 'wardrobe') { const host = playWindows.get('house'); if (host) renderInfoWindow('house',host); }
-  const gHost = playWindows.get('guild');
-  if (gHost) renderInfoWindow('guild', gHost);
+  wardrobeBakeSeq++;
+  if (wardrobeBakeRaf) return;
+  wardrobeBakeRaf = requestAnimationFrame(() => {
+    wardrobeBakeRaf = 0;
+    if (houseTab === 'wardrobe') { const host = playWindows.get('house'); if (host) renderInfoWindow('house',host); }
+    const gHost = playWindows.get('guild');
+    if (gHost) renderInfoWindow('guild', gHost);
+  });
 });
 startPorchPeople(document);
 startGuildPeople(document, () => ({
   state,
-  selectedBoardItem:state ? resolveSelectedBoardItem(state, guildWindowOptions()) : null,
+  bakeVersion:wardrobeBakeSeq,
+  resolveBoardItem:() => state ? resolveSelectedBoardItem(state, guildWindowOptions()) : null,
   onPairBanter:pairId => {
     if (state && recordPairBanterSeen(state, pairId)) {
       void update(next => { recordPairBanterSeen(next, pairId); });
@@ -5337,7 +5344,8 @@ document.addEventListener('click',async event => {
     else runPatron();
     return;
   }
-  if (['guild-tab','guild-pick','guild-qty','guild-lounge-sub','guild-sub','guild-board-filter','guild-training-sub','guild-press-sub','guild-radar-filter','guild-person-pick'].includes(action)) {
+  if (['guild-tab','guild-pick','guild-qty','guild-lounge-sub','guild-sub','guild-board-filter','guild-training-sub','guild-training-spot','guild-press-sub','guild-radar-filter','guild-person-pick'].includes(action)) {
+    let runDummyNow = false;
     if (action === 'guild-tab') {
       const allowed = ['lounge','board','training','press','ledger','gazette','gazette-write'];
       guildTab = allowed.includes(id) ? id : 'lounge';
@@ -5356,6 +5364,10 @@ document.addEventListener('click',async event => {
     } else if (action === 'guild-training-sub') {
       guildTab = 'training';
       guildUi = {...guildUi, trainingSub:['sim','growth','codex'].includes(id) ? id : 'sim'};
+    } else if (action === 'guild-training-spot') {
+      runDummyNow = guildTab === 'training' && guildUi.trainingSub === 'sim';
+      guildTab = 'training';
+      guildUi = {...guildUi, trainingSub:'sim'};
     } else if (action === 'guild-press-sub') {
       guildTab = 'press';
       guildUi = {...guildUi, pressSub:['ledger','gazette','gazette-write','chronicle'].includes(id) ? id : 'ledger'};
@@ -5368,6 +5380,11 @@ document.addEventListener('click',async event => {
     const host = playWindows.get('guild');
     if (host) {
       renderInfoWindow('guild',host);
+      if (runDummyNow && state) {
+        const sim = simulateGuildDummyRound(state);
+        triggerGuildDummyDemo(document, sim);
+        showToast('훈련장 모의전', `1라운드 예상 합산 화력 ${sim.totalDamage}${sim.activeCombos.length ? ` · 합동 「${sim.activeCombos[0].name}」 발동` : ''}`);
+      }
       const qtyLabel = action === 'guild-qty' ? button.getAttribute('aria-label') : '';
       if (action === 'guild-tab' || action === 'guild-pick' || action === 'guild-qty') {
         host.querySelector(action === 'guild-tab' ? `[data-act="guild-tab"][data-id="${CSS.escape(id)}"]`

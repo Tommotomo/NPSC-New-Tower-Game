@@ -9,6 +9,23 @@ import {yardHome,yardOpen} from '../game/yard.js';
 import {normalizeLook,wardrobeState} from '../game/wardrobe.js';
 import {splitHeadSheet,tintPreset} from './wardrobe-split.js';
 import {npcZoneLook,playerZoneLook,zoneMate,zoneOfPlace} from '../game/wardrobe-zones.js';
+import {characterAffinities} from '../game/affinity.js';
+import {isRomanticStage} from '../game/relationship-value.js';
+
+const mateRomanticCache = new WeakMap();
+function isRomanticHousemate(state, mate) {
+  if (!state || !mate) return false;
+  let byMate = mateRomanticCache.get(state);
+  if (byMate && Object.hasOwn(byMate, mate)) return byMate[mate];
+  let romantic = false;
+  try {
+    const rec = characterAffinities(state).get(mate);
+    romantic = Boolean(rec && !(rec.score < 0) && isRomanticStage(rec.confirmed || rec.stage));
+  } catch { romantic = false; }
+  if (!byMate) { byMate = {}; mateRomanticCache.set(state, byMate); }
+  byMate[mate] = romantic;
+  return romantic;
+}
 
 const PRESET = './assets/yard/character/preset.png';
 const W = 192, H = 720;
@@ -25,7 +42,7 @@ function loadImage(src) {
       img.onerror=()=>reject(new Error('그림을 불러오지 못했다: '+src.slice(0,80)));
       img.src=src;
     }));
-    if (images.size>48) images.delete(images.keys().next().value);
+    if (images.size>192) images.delete(images.keys().next().value);
   }
   return images.get(src);
 }
@@ -158,7 +175,7 @@ function bakedLook(look) {
   if (hit) return hit;
   const entry={url:null,left:null};
   baked.set(key,entry);
-  if (baked.size>24) baked.delete(baked.keys().next().value);
+  if (baked.size>160) baked.delete(baked.keys().next().value);
   const asymmetric=WARDROBE_PARTS.some(part=>{
     if (part==='hat' ? look.hatOff : look.own || look.copy) return false;
     return wardrobeLayerUrl(look[part],part,true)!==wardrobeLayerUrl(look[part],part);
@@ -210,7 +227,8 @@ export function withWardrobeSheet(state,cast,place='') {
   const sheet=mine.on ? bakedMine.url || cast.sheet || null : mine.fullSrc || null;
   if (bakedMine?.left) next={...next,leftSheet:bakedMine.left};
   const home=yardHome(state);
-  return {...next,sheet,player:Boolean(sheet) && (Boolean(home.mate) || Boolean(home.solo))};
+  const romantic=isRomanticHousemate(state,home.mate);
+  return {...next,sheet,player:Boolean(sheet) && (Boolean(home.mate) || Boolean(home.solo)),romantic};
 }
 
 export {WARDROBE_PARTS};

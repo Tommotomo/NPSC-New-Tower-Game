@@ -12,6 +12,7 @@ import {fieldQuestView} from '../game/field-kit.js';
 import {activeExpeditionView, expeditionPostings} from '../game/guild-expedition.js';
 import {ANGLES, GAZETTE_NAME, REVIEW_WORDINGS, TITLE_MAX, consentAnswer, gazetteDeskView, gazetteIssue, publishedIssues} from '../game/guild-gazette.js';
 import {effectiveGuildContext} from '../game/guild-hall.js';
+import {withDerivedCache} from '../game/derived-cache.js';
 import {sharedGuildBoardEntries} from '../game/account-world.js';
 import {normalizeGuildUiOptions, renderGuildHallShell} from './guild-hall.js';
 
@@ -387,38 +388,42 @@ export function rescueActions(state, active = guildRescueBoard(state).active) {
 // ---------------------------------------------------------------- 창구 창
 
 export function guildWindowView(state, options = {}) {
-  const view = guildCounterView(state);
-  return renderGuildHallShell(state, options, {
-    view,
-    PIN,
-    CREST,
-    act,
-    renderBoardPane,
-    ledgerTab,
-    gazetteRead,
-    gazetteWrite,
+  return withDerivedCache(() => {
+    const view = guildCounterView(state);
+    return renderGuildHallShell(state, options, {
+      view,
+      PIN,
+      CREST,
+      act,
+      renderBoardPane,
+      ledgerTab,
+      gazetteRead,
+      gazetteWrite,
+    });
   });
 }
 
 // 창 제목 (시안 GW-B): 지점에 있으면 지점 이름과 도장 칸, 원격이면 연결 지부와 도장 트랙을 표시한다.
 export function guildWindowTitle(state) {
-  const view = guildCounterView(state);
-  const ctx = effectiveGuildContext(state);
-  const done = view.stamps.filter(stamp => stamp.done).length;
-  const track = `<span class="guild-track" role="img" aria-label="등반패 도장 ${done} / ${view.stamps.length}">${view.stamps.map(stamp =>
-    `<i class="${stamp.done ? 'is-done' : ''}" title="${h(stamp.name)}${stamp.done ? ' · 도장' : ''}"></i>`).join('')}</span>`;
-  const branch = view.branch || ctx.branch;
-  const kicker = view.open
-    ? '등반자 길드 회관 · ' + branch.note.split(/[.。]\s*/u)[0]
-    : ctx.readOnly ? '등반자 길드 회관 · 열람 · 모의전'
-    : ctx.pigeon ? '등반자 길드 회관 · 전서구 원격 연락망'
-    : '등반자 길드 회관 · 원격 열람';
-  return {
-    kicker,
-    title:view.open ? branch.name : `${branch.name} (회관)`,
-    extra:`<span class="guild-title-extra"><span class="guild-title-stamps">${track}<small>등반패 도장 <b>${h(done)}</b> / ${h(view.stamps.length)}</small></span>${
-      view.stamped ? `<span class="guild-seal" role="img" aria-label="이 지점 도장을 받았다" title="이 지점 도장을 받았다">${headerSealSVG()}</span>` : ''}</span>`,
-  };
+  return withDerivedCache(() => {
+    const view = guildCounterView(state);
+    const ctx = effectiveGuildContext(state);
+    const done = view.stamps.filter(stamp => stamp.done).length;
+    const track = `<span class="guild-track" role="img" aria-label="등반패 도장 ${done} / ${view.stamps.length}">${view.stamps.map(stamp =>
+      `<i class="${stamp.done ? 'is-done' : ''}" title="${h(stamp.name)}${stamp.done ? ' · 도장' : ''}"></i>`).join('')}</span>`;
+    const branch = view.branch || ctx.branch;
+    const kicker = view.open
+      ? '등반자 길드 회관 · ' + branch.note.split(/[.。]\s*/u)[0]
+      : ctx.readOnly ? '등반자 길드 회관 · 열람 · 모의전'
+      : ctx.pigeon ? '등반자 길드 회관 · 전서구 원격 연락망'
+      : '등반자 길드 회관 · 원격 열람';
+    return {
+      kicker,
+      title:view.open ? branch.name : `${branch.name} (회관)`,
+      extra:`<span class="guild-title-extra"><span class="guild-title-stamps">${track}<small>등반패 도장 <b>${h(done)}</b> / ${h(view.stamps.length)}</small></span>${
+        view.stamped ? `<span class="guild-seal" role="img" aria-label="이 지점 도장을 받았다" title="이 지점 도장을 받았다">${headerSealSVG()}</span>` : ''}</span>`,
+    };
+  });
 }
 
 function regularsRow(view) {
@@ -445,11 +450,13 @@ function boardItems(state, view, ctx = effectiveGuildContext(state)) {
 export function resolveSelectedBoardItem(state, rawOptions = {}) {
   const ui = normalizeGuildUiOptions(rawOptions);
   if (ui.topTab !== 'board') return null;
-  const view = guildCounterView(state);
-  const ctx = effectiveGuildContext(state);
-  const all = boardItems(state, view, ctx);
-  const filtered = filterBoardItems(all, ui.boardSub);
-  return filtered.find(item => item.id === ui.pick) || filtered.find(item => item.group === 'pin') || filtered[0] || null;
+  return withDerivedCache(() => {
+    const view = guildCounterView(state);
+    const ctx = effectiveGuildContext(state);
+    const all = boardItems(state, view, ctx);
+    const filtered = filterBoardItems(all, ui.boardSub);
+    return filtered.find(item => item.id === ui.pick) || filtered.find(item => item.group === 'pin') || filtered[0] || null;
+  });
 }
 
 function filterBoardItems(items, boardSub = 'all') {
@@ -491,7 +498,13 @@ function renderBoardPane(state, view, ui, ctx) {
     </div>
     <aside class="guild-detail guild-parch" data-surface="parchment" aria-label="${selected?.offer ? '고른 수매 품목' : '고른 의뢰'}">${selected ? (selected.offer ? purchaseDetail(state, selected.offer, view, ui.quantity, ctx) : selected.rescue ? rescueDetail(state, selected.rescue, view, ctx) : selected.expedition ? expeditionDetail(state, selected.expedition, view, ctx) : questDetail(state, selected, view)) : '<p class="guild-empty">고를 의뢰가 없다.</p>'}</aside>
   </div>`;
-  return {html, briefingKey:selected ? `${selected.group}:${selected.id}` : ''};
+  const counts = {
+    all:allItems.length,
+    expedition:pinCards.length + expeditions.length,
+    daily:daily.length,
+    purchase:allItems.filter(item => item.group === 'purchase').length,
+  };
+  return {html, briefingKey:selected ? `${selected.group}:${selected.id}` : '', counts};
 }
 
 // 전리품 수매 (시안 「전리품 활용처 화면 시안」 수매 판). 카드에는 길드 값과 상점 값을 나란히, 양피지에는 납품할 수를 고르는 칸을 둔다.
@@ -637,8 +650,8 @@ function questDetail(state, item, view) {
     <dl class="guild-kv"><dt>의뢰인</dt><dd>${h(q.issuer || '')}</dd><dt>할 일</dt><dd>${h(q.objective || '')}</dd><dt>보수</dt><dd>${qv?.rewardLabel ? h(qv.rewardLabel) : renderMoney(q.coins || 0)}</dd>${qv?.progress ? `<dt>진행</dt><dd>${h(qv.progress)}</dd>` : ''}</dl>
     ${qv?.blocked ? `<p class="guild-pnote guild-buy-why">${h(qv.blocked)}</p>` : ''}
     <div class="ds-btn-group guild-parch-foot" data-layout="equal" style="--ds-btn-cols:${primaryBtn && cancelBtn ? 2 : 1}">
-      ${primaryBtn}${cancelBtn}
-      ${!primaryBtn ? renderButton({action:'open-panel', className:'ds-btn ds-btn--secondary ds-btn--md guild-btn',
+      ${cancelBtn}${primaryBtn}
+      ${!primaryBtn && !cancelBtn ? renderButton({action:'open-panel', className:'ds-btn ds-btn--secondary ds-btn--md guild-btn',
         attrs:`data-id="field" data-field-tab="quests" data-quest-id="${h(q.id)}"`, contentHTML:'<span>의뢰 수첩에서 보기</span>'}) : ''}
     </div>
   </div>`;

@@ -313,7 +313,45 @@ export function guildClubCodexView(state, loungeNames = null) {
   };
 }
 
-// ---------------------------------------------------------------- 27인 동향 레이더
+// ---------------------------------------------------------------- 27인 동향 레이더 & 단일 인물 요약
+const BRANCH_OF_NPC = (() => {
+  const map = new Map();
+  for (const br of GUILD_BRANCHES) {
+    for (const [name, why] of br.regulars) {
+      if (!map.has(name)) map.set(name, {branch:br, why});
+    }
+  }
+  return map;
+})();
+
+export function guildNpcFocusSummary(state, name) {
+  if (!name || !Object.hasOwn(WARDROBE_NPC_HEADS, name)) return null;
+  const aff = characterAffinities(state).get(name);
+  const inParty = travellingParty(state).includes(name);
+  const act = npcActivityContext(state, name);
+  const busy = npcOnActivity(state, name);
+  const prog = npcProgress(state, name);
+  const reg = BRANCH_OF_NPC.get(name) || null;
+  const {branch:hereBranch} = effectiveGuildContext(state);
+  const isInvited = invitedTodayNames(state).includes(name);
+  const guildLook = npcZoneLook(state, name, 'guild');
+  const whereLabel = inParty ? '현재 동행 중'
+    : busy ? `독립 활동 중${act.current?.remainingMinutes ? ` (${act.current.remainingMinutes}분 남음)` : ''}`
+    : isInvited ? `${hereBranch?.name || '휴게실'} 다과 손님`
+    : reg ? `${reg.branch.name} 단골`
+    : '탑 안팎 순회 중';
+  return {
+    name,
+    score:aff?.score ?? 0,
+    stage:aff?.confirmed || aff?.stage || '미조우',
+    level:prog?.level || 1,
+    branchName:reg?.branch.name || '자유 이동',
+    why:reg?.why || '',
+    whereLabel,
+    dressedOutfitName:guildLook?.top ? (wardrobeOutfitById.get(guildLook.top)?.name || '') : '',
+  };
+}
+
 export function guildRosterRadar(state) {
   const affinities = characterAffinities(state);
   const roster = partyRoster(state);
@@ -321,13 +359,7 @@ export function guildRosterRadar(state) {
   const known = new Set(roster.known);
   const invited = new Set(invitedTodayNames(state));
   const {branch:hereBranch} = effectiveGuildContext(state);
-
-  const branchOfNpc = new Map();
-  for (const br of GUILD_BRANCHES) {
-    for (const [name, why] of br.regulars) {
-      if (!branchOfNpc.has(name)) branchOfNpc.set(name, {branch:br, why});
-    }
-  }
+  const branchOfNpc = BRANCH_OF_NPC;
 
   return CAST_NAMES.map(name => {
     const aff = affinities.get(name);

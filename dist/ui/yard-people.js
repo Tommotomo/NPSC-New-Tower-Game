@@ -245,7 +245,7 @@ function sheetInfo(win,url,config) {
   if (info) return info;
   info={ready:false,ok:false,layout:null,hasPose:false};
   sheets.set(url,info);
-  if (sheets.size>16) sheets.delete(sheets.keys().next().value);
+  if (sheets.size>96) sheets.delete(sheets.keys().next().value);
   const img=new win.Image();
   img.onload=()=>{
     info.layout=layoutForSize(config.layouts,img.naturalWidth,img.naturalHeight);
@@ -420,7 +420,7 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
   if (!win.requestAnimationFrame || !win.fetch) return;
   const reduced=win.matchMedia?.('(prefers-reduced-motion: reduce)');
   const people=new Map(), elements=new Map();
-  let config=null, handle=null, previous=null, stopped=false, cast=[], castAt=-Infinity, lastGeoKey=null;
+  let config=null, handle=null, previous=null, stopped=false, cast=[], castAt=-Infinity, lastGeoKey=null, coupleRomantic=false;
   win.fetch(BASE+'characters.json').then(res=>res.ok ? res.json() : null).then(json=>{
     if (json && Array.isArray(json.characters) && json.layouts && Object.values(json.layouts).every(layout=>layout.animations?.idle && layout.animations?.walk)) config=json;
   }).catch(()=>{});
@@ -452,14 +452,24 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
     if (!config) return;
     const stage=pickStage();
     const geo=stage ? stageGeo(stage) : null;
-    const isAnnex=geo?.place==='annex';
+    if (!stage || !geo) {
+      if (lastGeoKey!==null) {
+        for (const p of people.values()) if (p.couple) endCouple(p.couple);
+        for (const id of [...elements.keys()]) drop(id);
+        lastGeoKey=null;
+      }
+      previous=null;
+      return;
+    }
+    const isAnnex=geo.place==='annex';
     const annexPartner=isAnnex ? (stage.dataset.annexPartner || null) : null;
-    const geoChanged=(geo?.key || null) !== lastGeoKey;
+    const geoChanged=geo.key !== lastGeoKey;
     if (now-castAt>=CAST_EVERY_MS || geoChanged) {
       castAt=now;
-      lastGeoKey=geo?.key || null;
+      lastGeoKey=geo.key;
       let wanted=null;
-      try { wanted=getCast(geo?.place || ''); } catch { wanted=null; }   // 맵마다 차림이 다를 수 있어 지금 맵을 넘긴다
+      try { wanted=getCast(geo.place || ''); } catch { wanted=null; }   // 맵마다 차림이 다를 수 있어 지금 맵을 넘긴다
+      coupleRomantic=isAnnex ? stage.dataset.annexRomantic==='1' : Boolean(wanted?.romantic);
       // 별채에서는 내 캐릭터(스프라이트가 있으면)와 현재 별채 연인(또는 동거인)이 함께 나타난다.
       const effective=isAnnex
         ? {player:Boolean(wanted?.sheet), sheet:wanted?.sheet || null, mate:annexPartner || wanted?.mate || null, npcSheets:wanted?.npcSheets}
@@ -527,7 +537,8 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
           person.x=null; person.y=null;
         }
       }
-      if (person.couple && still) endCouple(person.couple);
+      const allowCouple=isAnnex ? stage.dataset.annexRomantic==='1' : coupleRomantic;
+      if (person.couple && (still || !allowCouple)) endCouple(person.couple);
       if (person.couple) {
         // 두 사람이 함께 하는 일은 한 틱에 한 번만 진행한다.
         const pair=person.couple;
@@ -569,8 +580,9 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
         if (bubble.style.top!==top) bubble.style.top=top;
       }
     }
-    // 같은 맵에서 두 사람이 마주치면(가까워지면) 마주 보기나 나란히 걷기를 한다.
-    if (geo && !still) {
+    // 같은 맵에서 연인(부부·약혼자·연인) 두 사람이 마주치면 마주 보기나 나란히 걷기를 한다. 비커플 동거인·손님은 하지 않는다.
+    const allowCouple=isAnnex ? stage.dataset.annexRomantic==='1' : coupleRomantic;
+    if (geo && !still && allowCouple) {
       // 잠시 들른 손님(마고 · 도톰)은 마주 보기·나란히 걷기를 하지 않는다.
       const guests=new Set(cast.filter(entry=>entry.visitor).map(entry=>entry.id));
       const here=[...people.values()].filter(p=>p.place===geo.place && p.geo===geo.key && elements.has(p.id) && !guests.has(p.id));

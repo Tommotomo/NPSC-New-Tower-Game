@@ -397,7 +397,7 @@ export function stepCouple(pair,elapsed,{animOf,geo,rand=Math.random}) {
       walkTo(lead,pair.dest,geo);
       follow.path=lead.path.map(pt=>({x:pt.x+pair.off.x,y:pt.y+pair.off.y}));
       follow.mode=follow.path.length ? 'walk' : 'idle'; follow.frame=lead.frame; follow.frameMs=lead.frameMs;
-      if (follow.path.length) Object.assign(follow,{face:lead.face,flip:lead.flip});
+      if (follow.path.length) Object.assign(follow,facingOf(follow.path[0].x-follow.x,follow.path[0].y-follow.y));
       pair.phase='stroll'; pair.ms=0;
     } else if (arrived && pair.kind==='stroll' && !pair.settled && pair.off.y!==0) {
       // 다 와서는 곁 사람이 데려간 사람 옆으로 한 발 옮겨, 둘이 나란히 선다.
