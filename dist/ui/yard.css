@@ -275,12 +275,12 @@ html[data-theme="day"] .yard-window {
 .is-muted { color: var(--ink-muted, var(--ds-ink-muted)); }
 .is-point { color: var(--point-text, var(--ds-accent-ink)); }
 
-/* 고른 동물(칸) 카드: 그림 | 정보 | 행동 */
-.yard-hero {
+/* 고른 동물(칸) 카드(구식): 통합 .yard-entity-card에는 적용하지 않는다 */
+.yard-hero:not(.yard-entity-card) {
   display: grid; grid-template-columns: 72px minmax(0, 1fr) 150px; gap: 8px 12px; align-items: start; padding: 10px;
   border: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-input, var(--ds-bg-surface));
 }
-.yard-hero.is-unknown { grid-template-columns: 72px minmax(0, 1fr); }
+.yard-hero.is-unknown:not(.yard-entity-card) { grid-template-columns: 72px minmax(0, 1fr); }
 .yard-hero-pic { width: 72px; height: 72px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 2px; box-sizing: border-box; overflow: hidden; background: var(--bg-elevated, var(--ds-bg-elevated)); }
 .yard-hero-pic.is-soil,
 .ds-thumb.yard-entity-thumb.is-soil { padding: 0; align-items: center; background: #85583a; box-shadow: inset 0 -14px 0 #6f4730; }
@@ -318,7 +318,7 @@ html[data-theme="day"] .yard-window {
 .yard-hero.yard-plot:not(.yard-entity-card) { display: flex; flex-direction: column; gap: 10px; }
 .yard-plot-head { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: start; }
 .yard-plot-plus { display: inline-flex; align-items: center; justify-content: center; color: var(--ds-ink-on-accent); opacity: .82; }
-.yard-plot-acts:not(.ds-btn-group), .yard-plot-bulk:not(.ds-btn-group) { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.yard-plot-acts:not(.ds-btn-group), .yard-plot-bulk:not(.yard-entity-aux):not(.ds-btn-group) { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .yard-plot-bulk .ds-btn.is-ripe:enabled { border-color: var(--ds-border-accent); color: var(--ds-accent-ink); }
 .yard-sub-note { margin: 0; font-size: 11px; color: var(--ink-muted, var(--ds-ink-muted)); }
 .yard-seeds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
@@ -504,6 +504,7 @@ html[data-theme="day"] .yard-window {
   position: relative;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 0;
   min-width: 0;
   padding: 18px 20px;
@@ -933,7 +934,7 @@ html[data-theme="day"] .yard-window {
 
 /* 창을 좁히면 한 열로 접는다 */
 @container (max-width: 520px) {
-  .yard-hero, .yard-plot-head { grid-template-columns: 64px minmax(0, 1fr); }
+  .yard-hero:not(.yard-entity-card), .yard-plot-head { grid-template-columns: 64px minmax(0, 1fr); }
   .yard-hero-acts.yard-plot-acts { grid-column: auto; }
   .yard-hero-acts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .yard-zone-grid, .yard-tiles, .yard-pet-duty-group ul, .ranch-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -498,4 +498,10 @@ test('backyard selected-entity cards (pets, ranch, garden) unify DS primitives, 
   for (const id of ['rename', 'breed', 'sell']) {
     assert.match(ranchMenuHtml, new RegExp(`role="menuitem"[^>]*data-act="ranch-more" data-id="${id}"`, 'u'));
   }
+
+  // Legacy .yard-hero / .yard-plot-bulk grid rules must never squish .yard-entity-card or .yard-entity-aux
+  const yardCss = readFileSync(new URL('../dist/ui/yard.css', import.meta.url), 'utf8');
+  assert.match(yardCss, /\.ds-card\.yard-entity-card\s*\{[^}]*align-items:\s*stretch;/u);
+  assert.match(yardCss, /\.yard-hero:not\(\.yard-entity-card\)\s*\{/u);
+  assert.match(yardCss, /\.yard-plot-bulk:not\(\.yard-entity-aux\):not\(\.ds-btn-group\)/u);
 });
