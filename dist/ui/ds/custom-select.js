@@ -456,6 +456,7 @@ let rootObserver = null;
 export function initCustomSelects(root = typeof document !== 'undefined' ? document.body : null) {
   if (!root) return;
   enhanceAllCustomSelects(root);
+  initSegmentedControls(root);
   if (rootObserver || typeof MutationObserver === 'undefined') return;
   rootObserver = new MutationObserver(mutations => {
     let dirty = false;
@@ -472,6 +473,193 @@ export function initCustomSelects(root = typeof document !== 'undefined' ? docum
     if (dirty) enhanceAllCustomSelects(root);
   });
   rootObserver.observe(root, {childList: true, subtree: true});
+}
+
+// =============================================================================
+// Universal Sliding Indicator for Segmented Controls (.ds-tabs--segmented, .ds-segmented)
+// Works smoothly on in-place state toggles AND across innerHTML re-renders (FLIP).
+// =============================================================================
+const SEG_SELECTOR = '.ds-tabs--segmented, .ds-segmented';
+const segObserved = new WeakSet();
+const segLastBox = new WeakMap();
+const segRecent = new Map();
+let segObserver = null;
+let segResizeObserver = null;
+let segGlobalsBound = false;
+
+function segActiveButton(seg) {
+  for (const child of seg.children) {
+    if (child.tagName !== 'BUTTON') continue;
+    if (child.getAttribute('aria-selected') === 'true' || child.getAttribute('aria-pressed') === 'true') {
+      return child;
+    }
+  }
+  return null;
+}
+
+function segFingerprint(seg) {
+  if (seg.id) return `id:${seg.id}`;
+  const label = seg.getAttribute('aria-label') || '';
+  const parts = [];
+  for (const child of seg.children) {
+    if (child.tagName !== 'BUTTON') continue;
+    parts.push(child.dataset.act || child.dataset.bankMode || child.dataset.schedView || child.textContent.trim());
+  }
+  return `sig:${label}::${parts.join('|')}`;
+}
+
+function measureSegButton(seg, btn) {
+  if (!seg || !btn || typeof seg.getBoundingClientRect !== 'function') return null;
+  const segRect = seg.getBoundingClientRect();
+  const btnRect = btn.getBoundingClientRect();
+  if (segRect.width <= 0 || btnRect.width <= 0 || btnRect.height <= 0) return null;
+  return {
+    x: Math.round((btnRect.left - segRect.left - (seg.clientLeft || 0)) * 100) / 100,
+    y: Math.round((btnRect.top - segRect.top - (seg.clientTop || 0)) * 100) / 100,
+    w: Math.round(btnRect.width * 100) / 100,
+    h: Math.round(btnRect.height * 100) / 100,
+  };
+}
+
+function applySegGeom(seg, geom) {
+  seg.style.setProperty('--ds-seg-x', `${geom.x}px`);
+  seg.style.setProperty('--ds-seg-y', `${geom.y}px`);
+  seg.style.setProperty('--ds-seg-w', `${geom.w}px`);
+  seg.style.setProperty('--ds-seg-h', `${geom.h}px`);
+}
+
+export function syncSegmentedControl(seg, {animate = false} = {}) {
+  if (!seg || seg.nodeType !== 1) return false;
+  const active = segActiveButton(seg);
+  if (!active) {
+    delete seg.dataset.dsSegReady;
+    delete seg.dataset.dsSegAnim;
+    return false;
+  }
+  const target = measureSegButton(seg, active);
+  if (!target) return false;
+  const segRect = seg.getBoundingClientRect();
+  segLastBox.set(seg, {w: Math.round(segRect.width * 100) / 100, h: Math.round(segRect.height * 100) / 100});
+
+  const wasReady = seg.dataset.dsSegReady === 'true';
+  if (!wasReady) {
+    const key = segFingerprint(seg);
+    const prev = segRecent.get(key);
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (prev && now - prev.ts < 600 && (Math.abs(prev.x - target.x) > 0.5 || Math.abs(prev.w - target.w) > 0.5)) {
+      segRecent.delete(key);
+      delete seg.dataset.dsSegAnim;
+      applySegGeom(seg, prev);
+      seg.dataset.dsSegReady = 'true';
+      void seg.offsetWidth;
+      if (typeof getComputedStyle === 'function') {
+        void getComputedStyle(seg, '::before').transform;
+      }
+      seg.dataset.dsSegAnim = 'true';
+      applySegGeom(seg, target);
+      return true;
+    }
+    delete seg.dataset.dsSegAnim;
+    applySegGeom(seg, target);
+    seg.dataset.dsSegReady = 'true';
+    return true;
+  }
+
+  if (animate) seg.dataset.dsSegAnim = 'true';
+  else delete seg.dataset.dsSegAnim;
+  applySegGeom(seg, target);
+  return true;
+}
+
+function registerSegmented(seg) {
+  if (!seg || seg.nodeType !== 1) return;
+  if (!segObserved.has(seg)) {
+    segObserved.add(seg);
+    segResizeObserver?.observe(seg);
+  }
+  syncSegmentedControl(seg, {animate: false});
+}
+
+function scanSegmented(node) {
+  if (!node || node.nodeType !== 1) return;
+  if (node.matches?.(SEG_SELECTOR)) registerSegmented(node);
+  const list = node.querySelectorAll?.(SEG_SELECTOR);
+  if (!list) return;
+  for (const seg of list) registerSegmented(seg);
+}
+
+function captureSegBeforeChange(target) {
+  const seg = target?.closest?.(SEG_SELECTOR);
+  if (!seg) return;
+  const active = segActiveButton(seg);
+  const geom = measureSegButton(seg, active);
+  if (!geom) return;
+  const ts = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  segRecent.set(segFingerprint(seg), {...geom, ts});
+  if (segRecent.size > 24) {
+    for (const [k, v] of segRecent) {
+      if (ts - v.ts > 1000) segRecent.delete(k);
+    }
+  }
+}
+
+export function initSegmentedControls(root = typeof document !== 'undefined' ? document.body : null) {
+  if (!root) return;
+  if (!segResizeObserver && typeof ResizeObserver !== 'undefined') {
+    segResizeObserver = new ResizeObserver(entriesList => {
+      for (const item of entriesList) {
+        const seg = item.target;
+        const rect = seg.getBoundingClientRect?.();
+        if (!rect || rect.width <= 0) continue;
+        const w = Math.round(rect.width * 100) / 100;
+        const h = Math.round(rect.height * 100) / 100;
+        const prev = segLastBox.get(seg);
+        if (prev && Math.abs(prev.w - w) < 0.5 && Math.abs(prev.h - h) < 0.5 && seg.dataset.dsSegReady === 'true') {
+          continue;
+        }
+        syncSegmentedControl(seg, {animate: false});
+      }
+    });
+  }
+  if (!segGlobalsBound && typeof document !== 'undefined') {
+    segGlobalsBound = true;
+    document.addEventListener('pointerdown', e => captureSegBeforeChange(e.target), true);
+    document.addEventListener('click', e => captureSegBeforeChange(e.target), true);
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End' || e.key === 'Enter' || e.key === ' ') {
+        captureSegBeforeChange(e.target);
+      }
+    }, true);
+    document.fonts?.ready?.then(() => {
+      for (const seg of document.querySelectorAll(SEG_SELECTOR)) {
+        syncSegmentedControl(seg, {animate: false});
+      }
+    }).catch(() => {});
+  }
+  scanSegmented(root);
+  if (segObserver || typeof MutationObserver === 'undefined') return;
+  segObserver = new MutationObserver(mutations => {
+    const attrSegs = new Set();
+    for (const m of mutations) {
+      if (m.type === 'attributes') {
+        const seg = m.target?.parentElement?.matches?.(SEG_SELECTOR) ? m.target.parentElement : null;
+        if (seg) attrSegs.add(seg);
+      } else if (m.type === 'childList') {
+        for (const node of m.addedNodes) {
+          if (node.nodeType === 1) scanSegmented(node);
+        }
+      }
+    }
+    for (const seg of attrSegs) {
+      syncSegmentedControl(seg, {animate: true});
+    }
+  });
+  segObserver.observe(root, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['aria-selected', 'aria-pressed'],
+  });
 }
 
 if (typeof document !== 'undefined') {

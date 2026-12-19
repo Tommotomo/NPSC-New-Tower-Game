@@ -589,7 +589,7 @@ function renderIconographySection() {
             })}
           </div>
         </div>
-        ${iconGrid}
+        <div id="guide-icon-grid-host">${iconGrid}</div>
       </div>`
     )}
 
@@ -734,7 +734,7 @@ function renderTabsSection() {
               {id: 'list', label: '목록 보기', icon: 'list-details'},
             ],
           })}
-          <span style="color:var(--ds-ink-secondary);font-size:12px">${h(segCopy[state.segmentedTab])}</span>
+          <span id="guide-seg-copy" style="color:var(--ds-ink-secondary);font-size:12px">${h(segCopy[state.segmentedTab])}</span>
         </div>
       </div>
     </div>
@@ -871,7 +871,7 @@ function renderButtonsSection() {
         <div class="ds-card__body">
           텍스트 길이가 크게 달라도 <code class="guide-code-inline">ds-btn-group</code> 안에서 높이와 폭 배분이 계약대로 정렬됩니다.
         </div>
-        <div class="ds-card__footer">
+        <div class="ds-card__footer" id="guide-btn-group-preview">
           ${dsButtonGroup({
             layout: state.btnGroupLayout,
             size: state.btnGroupSize,
@@ -1367,7 +1367,7 @@ function renderOverlaysFormsSection() {
         </div>
         <div class="ds-card">
           <div class="ds-card__header"><span class="ds-card__kicker">SKELETON · .ds-skeleton</span></div>
-          <div class="ds-card__body guide-stack" style="gap:10px">
+          <div class="ds-card__body guide-stack" id="guide-pagination-host" style="gap:10px">
             <div class="guide-row">
               ${dsSkeleton({kind: 'circle'})}
               <div style="flex:1;display:flex;flex-direction:column;gap:8px">
@@ -1391,7 +1391,7 @@ function renderOverlaysFormsSection() {
             ].map(([n, txt]) => `<button type="button" class="ds-segmented__item" data-act="demo-page-total" data-id="${n}" aria-pressed="${state.pageDemoTotal === n}">${txt}</button>`).join('')}
           </div>
         </div>
-        <div class="ds-card__body guide-stack" style="gap:10px">
+        <div class="ds-card__body guide-stack" id="guide-pagination-host" style="gap:10px">
           ${dsPagination({
             current: state.pageDemoCurrent,
             total: state.pageDemoTotal,
@@ -1421,7 +1421,7 @@ function renderOverlaysFormsSection() {
         </div>
         <div class="ds-card">
           ${dsSectionHead({kicker: 'DISCLOSURE · RANGE · KBD · MENU', title: '접기 · 슬라이더 · 단축키 · 메뉴'})}
-          <div class="ds-card__body guide-stack" style="gap:10px">
+          <div class="ds-card__body guide-stack" id="guide-pagination-host" style="gap:10px">
             ${dsDisclosure({summary: '접기 · 펼치기 (.ds-disclosure)', bordered: true, open: true, bodyHTML: '설정·등반자 수첩·뒤뜰 일지·평상 등 전역 아코디언 공통 규격입니다.'})}
             <div class="guide-row" style="justify-content:space-between;gap:12px">
               <span style="font-size:12px;color:var(--ds-ink-secondary)">단축키 키캡 (.ds-kbd)</span>
@@ -1468,7 +1468,7 @@ function renderOverlaysFormsSection() {
 
         <div class="ds-card">
           ${dsSectionHead({kicker: 'UTILITIES · .ds-scroll & .ds-name-outline', title: '얇은 스크롤바 · 맵 이름표 윤곽선'})}
-          <div class="ds-card__body guide-stack" style="gap:10px">
+          <div class="ds-card__body guide-stack" id="guide-pagination-host" style="gap:10px">
             <div class="guide-scroll-demo ds-scroll" tabindex="0" aria-label=".ds-scroll 미리보기">
               <span>1. <code class="guide-code-inline">.ds-scroll</code> — 시맨틱 토큰 기반 6px 직각 스크롤바</span>
               <span>2. 트랙: <code class="guide-code-inline">--ds-bg-deep</code> / 손잡이: <code class="guide-code-inline">--ds-border-strong</code></span>
@@ -1778,7 +1778,25 @@ document.addEventListener('click', async event => {
     renderIconographySection();
   } else if (act === 'icon-size') {
     state.iconSize = id;
-    renderIconographySection();
+    const tabsEl = btn.closest('[role="tablist"]');
+    if (tabsEl) dsSetActiveTab(tabsEl, id);
+    const gridHost = document.getElementById('guide-icon-grid-host');
+    if (gridHost) {
+      const pool = state.iconCategory === 'all' ? ICON_NAMES : (ICON_CATEGORIES[state.iconCategory] || []);
+      const q = state.iconQuery.trim().toLowerCase();
+      const filtered = q ? pool.filter(name => name.includes(q)) : pool;
+      gridHost.innerHTML = filtered.length
+        ? `<div class="guide-icon-grid">${filtered.map(name => {
+            const isSolid = SOLID_ICON_NAMES.includes(name);
+            return `<button type="button" class="guide-icon-tile" data-act="copy-icon" data-id="${h(name)}" title="클릭해 dsIcon('${h(name)}') 복사">` +
+              dsIcon(name, {size: state.iconSize}) +
+              `<span class="guide-icon-tile__name">${h(name)}${isSolid ? ' ●' : ''}</span>` +
+              `</button>`;
+          }).join('')}</div>`
+        : dsEmpty({iconName: 'search', title: '일치하는 시스템 아이콘이 없어', description: `"${state.iconQuery}" 검색어와 맞는 등록 아이콘이 없습니다.`});
+    } else {
+      renderIconographySection();
+    }
   } else if (act === 'copy-icon') {
     const code = `dsIcon('${id}', {size: '${state.iconSize}'})`;
     try { await navigator.clipboard?.writeText(code); } catch {}
@@ -1802,14 +1820,45 @@ document.addEventListener('click', async event => {
     document.getElementById('demo-tabs-l2-scroll-tab-' + id)?.focus({preventScroll: true});
   } else if (act === 'demo-tab-l3') {
     state.segmentedTab = id;
-    renderTabsSection();
-    document.getElementById('demo-tabs-l3-tab-' + id)?.focus({preventScroll: true});
-  } else if (act === 'btn-group-layout') {
-    state.btnGroupLayout = id;
-    renderButtonsSection();
-  } else if (act === 'btn-group-size') {
-    state.btnGroupSize = id;
-    renderButtonsSection();
+    const tabsEl = btn.closest('[role="tablist"]');
+    if (tabsEl) {
+      dsSetActiveTab(tabsEl, id, {focus: true});
+      const copyEl = document.getElementById('guide-seg-copy');
+      if (copyEl) {
+        copyEl.textContent = id === 'list'
+          ? '목록 보기 — 텍스트 목록 뷰로 즉시 전환되었습니다.'
+          : '지도 보기 — 좁은 영역의 뷰 모드 전환은 L3 세그먼트(32px, 채움형)를 사용합니다.';
+      }
+    } else {
+      renderTabsSection();
+    }
+  } else if (act === 'btn-group-layout' || act === 'btn-group-size') {
+    if (act === 'btn-group-layout') state.btnGroupLayout = id;
+    else state.btnGroupSize = id;
+    const tabsEl = btn.closest('[role="tablist"]');
+    const previewEl = document.getElementById('guide-btn-group-preview');
+    if (tabsEl && previewEl) {
+      dsSetActiveTab(tabsEl, id);
+      const groupButtons = state.btnGroupLayout === 'hug'
+        ? [
+            {label: '초기화', variant: 'ghost', icon: 'refresh', action: 'demo-btn-click', id: 'hug-reset'},
+            {label: '취소', variant: 'secondary', action: 'demo-btn-click', id: 'hug-cancel'},
+            {label: '저장하기', variant: 'primary', icon: 'check', action: 'demo-btn-click', id: 'hug-save'},
+          ]
+        : [
+            {label: '취소', variant: 'secondary', action: 'demo-btn-click', id: 'pair-cancel'},
+            {label: '거처에서 하룻밤 쉬기 · 무료', variant: 'primary', icon: 'moon', action: 'demo-btn-click', id: 'pair-confirm'},
+          ];
+      previewEl.innerHTML = dsButtonGroup({
+        layout: state.btnGroupLayout,
+        size: state.btnGroupSize,
+        align: state.btnGroupLayout === 'hug' ? 'end' : '',
+        label: '확인 및 취소',
+        buttons: groupButtons,
+      });
+    } else {
+      renderButtonsSection();
+    }
   } else if (act === 'demo-btn-click') {
     announce(`버튼 동작 확인: ${id}`);
   } else if (act === 'demo-shop-buy') {
@@ -1844,11 +1893,37 @@ document.addEventListener('click', async event => {
     renderOverlaysFormsSection();
   } else if (act === 'demo-tb-view') {
     state.toolbarView = id;
-    renderOverlaysFormsSection();
+    const seg = btn.closest('.ds-segmented');
+    if (seg) {
+      for (const b of seg.querySelectorAll('button[data-act="demo-tb-view"]')) {
+        b.setAttribute('aria-pressed', String(b.dataset.id === id));
+      }
+    } else {
+      renderOverlaysFormsSection();
+    }
   } else if (act === 'demo-page-total') {
     state.pageDemoTotal = Number(id) || 9;
     state.pageDemoCurrent = Math.min(state.pageDemoCurrent, state.pageDemoTotal - 1);
-    renderOverlaysFormsSection();
+    const seg = btn.closest('.ds-segmented');
+    const host = document.getElementById('guide-pagination-host');
+    if (seg && host) {
+      for (const b of seg.querySelectorAll('button[data-act="demo-page-total"]')) {
+        b.setAttribute('aria-pressed', String(Number(b.dataset.id) === state.pageDemoTotal));
+      }
+      host.innerHTML =
+        dsPagination({
+          current: state.pageDemoCurrent,
+          total: state.pageDemoTotal,
+          label: '예시 상점 물품',
+          action: 'demo-page',
+        }) +
+        `<div class="guide-row" style="justify-content:space-between;font-size:12px;color:var(--ds-ink-muted);border-top:1px solid var(--ds-border-subtle);padding-top:8px">` +
+          `<span>현재 선택: <strong style="color:var(--ds-ink-primary)">${state.pageDemoCurrent + 1} / ${state.pageDemoTotal}쪽</strong></span>` +
+          `<span>규칙: <code class="guide-code-inline">‹ 이전</code> + 숫자 최대 <strong>5개</strong>(<code class="guide-code-inline">⋯</code> 생략) + <code class="guide-code-inline">다음 ›</code> · 높이 30px (모바일 28px)</span>` +
+        `</div>`;
+    } else {
+      renderOverlaysFormsSection();
+    }
   } else if (act === 'demo-page') {
     const idx = btn.dataset.pageIndex != null ? Number(btn.dataset.pageIndex) : null;
     const step = btn.dataset.pageStep != null ? Number(btn.dataset.pageStep) : null;
@@ -1857,7 +1932,22 @@ document.addEventListener('click', async event => {
     } else if (step === -1 || step === 1) {
       state.pageDemoCurrent = Math.max(0, Math.min(state.pageDemoTotal - 1, state.pageDemoCurrent + step));
     }
-    renderOverlaysFormsSection();
+    const host = document.getElementById('guide-pagination-host');
+    if (host) {
+      host.innerHTML =
+        dsPagination({
+          current: state.pageDemoCurrent,
+          total: state.pageDemoTotal,
+          label: '예시 상점 물품',
+          action: 'demo-page',
+        }) +
+        `<div class="guide-row" style="justify-content:space-between;font-size:12px;color:var(--ds-ink-muted);border-top:1px solid var(--ds-border-subtle);padding-top:8px">` +
+          `<span>현재 선택: <strong style="color:var(--ds-ink-primary)">${state.pageDemoCurrent + 1} / ${state.pageDemoTotal}쪽</strong></span>` +
+          `<span>규칙: <code class="guide-code-inline">‹ 이전</code> + 숫자 최대 <strong>5개</strong>(<code class="guide-code-inline">⋯</code> 생략) + <code class="guide-code-inline">다음 ›</code> · 높이 30px (모바일 28px)</span>` +
+        `</div>`;
+    } else {
+      renderOverlaysFormsSection();
+    }
   } else if (act === 'demo-toast-fire') {
     announce('라이브 토스트(.ds-toast / --ds-z-toast) 표시 동작을 확인했어.');
   } else if (act === 'demo-menu-pick') {

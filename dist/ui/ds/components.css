@@ -391,6 +391,8 @@
   /* L3: Segmented Tabs (.ds-tabs--segmented) & Segmented Toggle Group (.ds-segmented) */
   .ds-tabs--segmented,
   .ds-segmented {
+    position: relative;
+    isolation: isolate;
     display: inline-grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
@@ -403,8 +405,31 @@
     background: transparent;
   }
 
+  :is(.ds-tabs--segmented, .ds-segmented)[data-ds-seg-ready="true"]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--ds-seg-w, 0px);
+    height: var(--ds-seg-h, calc(100% - 4px));
+    transform: translate3d(var(--ds-seg-x, 2px), var(--ds-seg-y, 2px), 0);
+    background: var(--ds-accent-solid);
+    border-radius: var(--ds-control-radius);
+    pointer-events: none;
+    z-index: 0;
+    will-change: transform, width;
+  }
+
+  :is(.ds-tabs--segmented, .ds-segmented)[data-ds-seg-anim="true"]::before {
+    transition:
+      transform var(--ds-motion-base) var(--ds-ease-standard),
+      width var(--ds-motion-base) var(--ds-ease-standard);
+  }
+
   .ds-tabs--segmented > .ds-tab,
   .ds-segmented > button {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -439,6 +464,18 @@
     background: var(--ds-accent-solid);
     color: var(--ds-ink-on-accent);
     font-weight: var(--ds-weight-bold);
+  }
+
+  :is(.ds-tabs--segmented, .ds-segmented)[data-ds-seg-ready="true"] > :is(.ds-tab[aria-selected="true"], button[aria-pressed="true"], button[aria-selected="true"]),
+  :is(.ds-tabs--segmented, .ds-segmented)[data-ds-seg-ready="true"] > :is(.ds-tab[aria-selected="true"], button[aria-pressed="true"], button[aria-selected="true"]):hover:not(:disabled) {
+    background: transparent;
+    color: var(--ds-ink-on-accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :is(.ds-tabs--segmented, .ds-segmented)[data-ds-seg-anim="true"]::before {
+      transition: none;
+    }
   }
 
   .ds-tabs--segmented > .ds-tab:disabled,
