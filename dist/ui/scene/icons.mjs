@@ -132,6 +132,7 @@ const paths = {
   'moon': '<path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1-8.313-12.454v.008"/>',
   'cloud': '<path d="M6.657 18c-2.572 0-4.657-2.007-4.657-4.483c0-2.475 2.085-4.482 4.657-4.482c.393-1.762 1.794-3.2 3.675-3.773c1.88-.572 3.956-.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 1.927-1.551 3.487-3.465 3.487H6.657"/>',
   'cloud-rain': '<path d="M7 18a4.6 4.4 0 0 1 0-9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7"/><path d="M11 13v2m0 3v2m4-5v2m0 3v2"/>',
+  'cloud-snow': '<path d="M7 18a4.6 4.4 0 0 1 0-9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7"/><path d="M11 15v.01m0 3v.01m0 3v.01m4-4v.01m0 3v.01"/>',
   'mist': '<path d="M5 5h3m4 0h9M3 10h11m4 0h1M5 15h5m4 0h7M3 20h9m4 0h3"/>',
   'wind': '<path d="M5 8h8.5a2.5 2.5 0 1 0-2.34-3.24"/><path d="M3 12h15.5a2.5 2.5 0 1 1-2.34 3.24"/><path d="M4 16h5.5a2.5 2.5 0 1 1-2.34 3.24"/>',
   'flame': '<path d="M12 12c2-2.96 0-7-1-8c0 3.038-1.773 4.741-3 6c-1.226 1.26-2 3.24-2 5a6 6 0 1 0 12 0c0-1.532-1.056-3.94-2-5c-1.786 3-2.791 3-4 2z"/>',
@@ -194,7 +195,7 @@ export const ICON_CATEGORIES = Object.freeze({
   status: ['info-circle', 'alert-circle', 'alert-triangle', 'circle-check', 'circle-x', 'bell', 'bulb'],
   media: ['music', 'vol', 'mute', 'play', 'pause', 'next', 'prev', 'stop', 'repeat', 'queue'],
   editor: ['layout-dashboard', 'layout-inside', 'layout-outside', 'panel-left', 'panel-right', 'device-desktop', 'palette', 'typography', 'align-left', 'align-center', 'align-right', 'align-justified', 'blockquote', 'code', 'command', 'prompt', 'git-branch', 'photo-plus', 'list-details'],
-  world: ['world', 'compass', 'map-pin', 'location-filled', 'calendar', 'clock', 'sun', 'moon', 'cloud', 'cloud-rain', 'mist', 'wind', 'flame', 'leaf', 'wave', 'bubble', 'shell'],
+  world: ['world', 'compass', 'map-pin', 'location-filled', 'calendar', 'clock', 'sun', 'moon', 'cloud', 'cloud-rain', 'cloud-snow', 'mist', 'wind', 'flame', 'leaf', 'wave', 'bubble', 'shell'],
   rpg: ['sword', 'shield', 'target', 'spark', 'bolt', 'crown', 'radar', 'diamond', 'ring', 'fuse', 'scale', 'coins', 'book', 'notebook', 'notes', 'file-description', 'receipt', 'bookmark', 'bookmarks', 'bookmark-minus', 'star', 'star-filled', 'heart', 'heart-filled', 'users', 'users-plus', 'chat', 'hand', 'gift', 'package', 'cup', 'home', 'room', 'stack', 'paw', 'zzz', 'ghost', 'brain', 'movie', 'pouch', 'stairs-down'],
 });
 

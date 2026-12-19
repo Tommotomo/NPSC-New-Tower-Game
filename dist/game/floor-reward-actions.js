@@ -9,7 +9,7 @@ import {catMealBonus} from './cats.js';
 import {homeCampMealBonus} from './home-city.js';
 import {gatheringSites} from './region-encounters.js';
 import {forestSideScenes} from './forest-encounters.js';
-import {worldWeather} from './world-clock.js';
+import {isRainyWeather,worldWeather} from './world-clock.js';
 
 const articles=new Map();
 for (const [floor,recipe] of floorRecipes) {
@@ -160,10 +160,10 @@ export function applyFloorReward(s,item) {
       return {...receipt,text:[a.label+' · '+a.trace.receipt,bonus].filter(Boolean).join(' '),cityEvent:a.trace.id};
     }
     case 'fish': {
-      const rainy=Boolean(s?.clock && worldWeather(s).id==='rain');
+      const sky=s?.clock ? worldWeather(s) : null, rainy=Boolean(sky && isRainyWeather(sky.id));
       const count=rainy ? 2 : 1;
       s.items[a.material.id]=(s.items[a.material.id] || 0)+count;
-      return {...receipt,text:a.label+' · '+here+'에서 '+a.material.name+' '+count+'개를 챙겼다.'+(rainy ? ' (가랑비 수확 보너스 ×2)' : '')};
+      return {...receipt,text:a.label+' · '+here+'에서 '+a.material.name+' '+count+'개를 챙겼다.'+(rainy ? ' ('+sky.label+' 수확 보너스 ×2)' : '')};
     }
     case 'gather':
       s.items[a.material.id]=(s.items[a.material.id] || 0)+1;

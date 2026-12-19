@@ -18,7 +18,7 @@ html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.has
 
 html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout > .d3-sky {
   display:block; position:fixed; inset:0; z-index:-2; pointer-events:none; overflow:hidden;
-  --sky-c:255,244,214; --sky-shade-l:0; --sky-shade-r:0; --sky-glow:0; --sky-wl:0; --sky-wr:0; --sky-dark:0; --sky-dawn:0; --sky-dusk:0; --sky-clouds:0; --sky-mist:0;
+  --sky-c:255,244,214; --sky-shade-l:0; --sky-shade-r:0; --sky-rainveil:0; --sky-snowveil:0; --sky-glow:0; --sky-wl:0; --sky-wr:0; --sky-dark:0; --sky-dawn:0; --sky-dusk:0; --sky-clouds:0; --sky-mist:0;
   --sky-sx:50%; --sky-sy:6%; --sky-mx:50%; --sky-my:6%; --sky-so:0; --sky-mo:0;
 }
 .d3-sky { display:none; }
@@ -31,6 +31,9 @@ html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout > .
 }
 /* 밤 어둠은 위가 푸른 남색 */
 .d3-sky-dark { opacity:var(--sky-dark); background:linear-gradient(180deg,rgb(16,28,66) 0,rgb(11,18,44) 38%,rgb(8,11,26) 70%,rgb(7,9,20)); }
+/* 비 · 눈의 하늘빛: 비는 잿빛 푸른 장막, 눈은 위가 옅고 아래(땅)로 갈수록 희게 */
+.d3-sky-veil.is-rain { opacity:var(--sky-rainveil); background:linear-gradient(180deg,rgba(58,70,92,.55),rgba(40,48,64,.35) 60%,rgba(30,36,48,.45)); }
+.d3-sky-veil.is-snow { mix-blend-mode:screen; opacity:var(--sky-snowveil); background:linear-gradient(180deg,rgba(150,165,190,.20),rgba(190,200,218,.22) 55%,rgba(235,240,250,.42)); }
 .d3-sky-hzl { mix-blend-mode:screen; opacity:var(--sky-dawn); background:radial-gradient(ellipse 60% 66% at 0% 100%,rgba(255,200,145,.72) 0,rgba(238,140,152,.42) 22%,rgba(138,108,205,.24) 48%,transparent 76%); }
 .d3-sky-hzr { mix-blend-mode:screen; opacity:var(--sky-dusk); background:radial-gradient(ellipse 60% 66% at 100% 100%,rgba(255,150,78,.74) 0,rgba(228,90,112,.42) 25%,rgba(118,80,172,.22) 50%,transparent 77%); }
 .d3-sky-wash.is-l { mix-blend-mode:screen; background:linear-gradient(90deg,rgba(var(--sky-c),var(--sky-wl)),rgba(var(--sky-c),calc(var(--sky-wl)*.4)) 32%,transparent 66%); }

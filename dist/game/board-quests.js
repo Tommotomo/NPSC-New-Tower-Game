@@ -2,6 +2,14 @@ import {placeById} from './data.js';
 import {JOB_CATALOG} from './job-catalog.js';
 import {STAT_FIELDS} from './stat-fields.js';
 import {adventureDay, worldTime, worldWeather} from './world-clock.js';
+
+// 「눈으로 · 바람으로 · 비로」: 받침이 있으면 '으로', 없거나 ㄹ 받침이면 '로'.
+function withRo(word) {
+  const code = String(word).charCodeAt(String(word).length - 1) - 0xAC00;
+  if (code < 0 || code > 11171) return word + '로';
+  const tail = code % 28;
+  return word + (tail === 0 || tail === 8 ? '로' : '으로');
+}
 import {partyRoster} from './party.js';
 import {effectiveStat} from './stat-growth.js';
 import {cityMarkets, townShopItems} from './city-markets.js';
@@ -804,12 +812,12 @@ export function rollArrivalBoardQuests(state, place = state.place) {
       steps: [`${floor}층 광맥 좌표 기록`],
       reasonTag: `${floor}층 현장 조우`,
     });
-  } else if (['rain', 'windy', 'mist'].includes(weather.id)) {
+  } else if (['rain', 'shower', 'snow', 'heavy-snow', 'windy', 'mist'].includes(weather.id)) {
     pool.push({
       bucket: 'env',
       category: 'investigate',
       name: `${weather.label} 대비 ${info.name} 긴급 점검`,
-      description: `갑작스러운 ${weather.label}로 인해 ${info.name} 노점과 길표가 흔들리고 있다. 빠르게 둘러보고 보강해 달라.`,
+      description: `갑작스러운 ${withRo(weather.label)} 인해 ${info.name} 노점과 길표가 흔들리고 있다. 빠르게 둘러보고 보강해 달라.`,
       objective: `${weather.label} 속 ${info.name}의 시설 상태를 점검하고 보고한다.`,
       issuer: issuerFor(place, seed, 151),
       place,

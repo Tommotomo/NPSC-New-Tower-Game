@@ -204,6 +204,94 @@ export function worldWeekday(state) {
   return worldTime(state).weekday;
 }
 
+/* ---------- 날씨: 계절 · 기후 ----------
+   계절은 달로 나눈다(3–5 봄 · 6–8 여름 · 9–11 가을 · 12–2 겨울, 무작위 우편과 같은 기준).
+   기후는 대륙과 고장으로 정한다. 탑 대륙 · 발테라는 온대 사계절, 눈마루는 늘 눈.
+   같은 4시간 묶음 · 같은 고장이면 같은 날씨(씨앗 고정). 표의 순서와 가랑비 자리(맨 끝 6%)는
+   예전 표를 지켜, 봄 · 가을은 예전과 똑같고 여름도 가랑비 날은 그대로다. */
+export function seasonOfMonth(month) {
+  const m = Number(month);
+  return m >= 3 && m <= 5 ? '봄' : m >= 6 && m <= 8 ? '여름' : m >= 9 && m <= 11 ? '가을' : '겨울';
+}
+export const isRainyWeather = id => id === 'rain' || id === 'shower';
+export const isSnowyWeather = id => id === 'snow' || id === 'heavy-snow';
+
+const WEATHER_INFO = Object.freeze({
+  'partly-cloudy': {label:'구름 조금', icon:'cloud'},
+  overcast: {label:'흐림', icon:'cloud'},
+  windy: {label:'바람', icon:'wind'},
+  mist: {label:'안개', icon:'mist'},
+  rain: {label:'가랑비', icon:'cloud-rain'},
+  shower: {label:'소나기', icon:'cloud-rain'},
+  snow: {label:'눈', icon:'cloud-snow'},
+  'heavy-snow': {label:'함박눈', icon:'cloud-snow'},
+});
+const TEMPERATE = Object.freeze({
+  봄: [['clear', 45], ['partly-cloudy', 20], ['overcast', 12], ['windy', 9], ['mist', 8], ['rain', 6]],
+  여름: [['clear', 39], ['partly-cloudy', 18], ['overcast', 12], ['windy', 7], ['shower', 10], ['mist', 8], ['rain', 6]],
+  가을: [['clear', 45], ['partly-cloudy', 20], ['overcast', 12], ['windy', 9], ['mist', 8], ['rain', 6]],
+  겨울: [['clear', 40], ['partly-cloudy', 17], ['overcast', 12], ['windy', 8], ['mist', 6], ['snow', 12], ['heavy-snow', 2], ['rain', 3]],
+});
+export const WEATHER_TABLES = Object.freeze({
+  temperate: TEMPERATE,
+  // 눈마루: 늘 눈이 내리는 추운 고을(town-climate.js). 여름에만 조금 잦아든다.
+  snowbound: Object.freeze({
+    봄: [['clear', 10], ['overcast', 14], ['windy', 6], ['snow', 50], ['heavy-snow', 20]],
+    여름: [['clear', 16], ['partly-cloudy', 8], ['overcast', 14], ['windy', 6], ['snow', 46], ['heavy-snow', 10]],
+    가을: [['clear', 10], ['overcast', 14], ['windy', 6], ['snow', 50], ['heavy-snow', 20]],
+    겨울: [['clear', 6], ['overcast', 12], ['windy', 6], ['snow', 46], ['heavy-snow', 30]],
+  }),
+  // 스발렌: 극지 · 빙해. 여름(백야)에만 비가 잠깐.
+  polar: Object.freeze({
+    봄: [['clear', 26], ['partly-cloudy', 10], ['overcast', 18], ['windy', 14], ['mist', 6], ['snow', 20], ['heavy-snow', 6]],
+    여름: [['clear', 38], ['partly-cloudy', 20], ['overcast', 16], ['windy', 10], ['mist', 8], ['snow', 4], ['rain', 4]],
+    가을: [['clear', 24], ['partly-cloudy', 10], ['overcast', 18], ['windy', 14], ['mist', 6], ['snow', 22], ['heavy-snow', 6]],
+    겨울: [['clear', 14], ['overcast', 16], ['windy', 12], ['snow', 38], ['heavy-snow', 20]],
+  }),
+  // 아르데나: 화산 · 지중해. 여름은 메마르고 비는 겨울에.
+  mediterranean: Object.freeze({
+    봄: [['clear', 48], ['partly-cloudy', 20], ['overcast', 12], ['windy', 8], ['mist', 6], ['rain', 6]],
+    여름: [['clear', 62], ['partly-cloudy', 18], ['overcast', 6], ['windy', 8], ['mist', 4], ['rain', 2]],
+    가을: [['clear', 48], ['partly-cloudy', 20], ['overcast', 12], ['windy', 8], ['mist', 6], ['rain', 6]],
+    겨울: [['clear', 36], ['partly-cloudy', 18], ['overcast', 16], ['windy', 8], ['mist', 6], ['shower', 4], ['rain', 12]],
+  }),
+  // 미르자르: 건조 고원 · 소금 평원. 비는 드물고 바람이 잦다.
+  arid: Object.freeze({
+    봄: [['clear', 66], ['partly-cloudy', 14], ['overcast', 4], ['windy', 14], ['rain', 2]],
+    여름: [['clear', 70], ['partly-cloudy', 12], ['overcast', 2], ['windy', 15], ['rain', 1]],
+    가을: [['clear', 66], ['partly-cloudy', 14], ['overcast', 4], ['windy', 14], ['rain', 2]],
+    겨울: [['clear', 62], ['partly-cloudy', 14], ['overcast', 6], ['windy', 16], ['rain', 2]],
+  }),
+  // 사라와: 열대 · 정글. 늘 습하고, 우기(6–9월)엔 소나기가 잦다.
+  tropical: Object.freeze({
+    건기: [['clear', 30], ['partly-cloudy', 22], ['overcast', 12], ['mist', 8], ['shower', 14], ['rain', 14]],
+    우기: [['clear', 14], ['partly-cloudy', 14], ['overcast', 16], ['mist', 8], ['shower', 28], ['rain', 20]],
+  }),
+  // 네브라: 마력 안개 · 지맥 고지. 온대에 안개가 두 배쯤, 겨울엔 눈.
+  misty: Object.freeze({
+    봄: [['clear', 36], ['partly-cloudy', 18], ['overcast', 12], ['windy', 8], ['mist', 18], ['rain', 8]],
+    여름: [['clear', 34], ['partly-cloudy', 16], ['overcast', 10], ['windy', 6], ['mist', 16], ['shower', 8], ['rain', 10]],
+    가을: [['clear', 40], ['partly-cloudy', 18], ['overcast', 12], ['windy', 8], ['mist', 16], ['rain', 6]],
+    겨울: [['clear', 34], ['partly-cloudy', 14], ['overcast', 14], ['windy', 8], ['mist', 14], ['snow', 12], ['heavy-snow', 4]],
+  }),
+});
+const CLIMATE_BY_PLACE = Object.freeze({
+  snowcrest:'snowbound',
+  havvik:'polar', bokholm:'polar', lysdal:'polar', turna:'polar',
+  vetria:'mediterranean', roccava:'mediterranean', vallenera:'mediterranean', solfara:'mediterranean',
+  tarkan:'arid', nazir:'arid', kasbar:'arid', durman:'arid',
+  'bandar-kaya':'tropical', tamarang:'tropical', rumanga:'tropical', 'prasat-mula':'tropical',
+  kaliska:'misty', belgora:'misty', yarna:'misty', sorvin:'misty',
+});
+export function climateOf(place) {
+  return CLIMATE_BY_PLACE[place] || 'temperate';
+}
+export function weatherTableFor(place, month) {
+  const climate = climateOf(place), table = WEATHER_TABLES[climate];
+  if (climate === 'tropical') return table[month >= 6 && month <= 9 ? '우기' : '건기'];
+  return table[seasonOfMonth(month)];
+}
+
 export function worldWeather(state) {
   const t = worldTime(state);
   const place = typeof state?.place === 'string' ? state.place : '';
@@ -217,16 +305,18 @@ export function worldWeather(state) {
   const bias = waterZone ? 19 : place === 'redforge' ? 7 : 0;
   const seed = ((t.year * 372 + t.month * 31 + t.dayOfMonth) * 7 + block * 13 + bias) >>> 0;
   const roll = (Math.imul(seed ^ (seed >>> 15), 2246822519) >>> 0) % 100;
-  if (roll < 45) {
+  let id = 'clear', sum = 0;
+  for (const [kind, weight] of weatherTableFor(place, t.month)) {
+    sum += weight;
+    if (roll < sum) { id = kind; break; }
+  }
+  if (id === 'clear') {
     return t.period === '밤'
       ? {id:'clear-night', label:'맑은 밤', icon:'moon', indoor:false}
       : {id:'clear', label:'맑음', icon:'sun', indoor:false};
   }
-  if (roll < 65) return {id:'partly-cloudy', label:'구름 조금', icon:'cloud', indoor:false};
-  if (roll < 77) return {id:'overcast', label:'흐림', icon:'cloud', indoor:false};
-  if (roll < 86) return {id:'windy', label:'바람', icon:'wind', indoor:false};
-  if (roll < 94) return {id:'mist', label:waterZone ? '물안개' : '안개', icon:'mist', indoor:false};
-  return {id:'rain', label:'가랑비', icon:'cloud-rain', indoor:false};
+  const info = WEATHER_INFO[id];
+  return {id, label:id === 'mist' && waterZone ? '물안개' : info.label, icon:info.icon, indoor:false};
 }
 
 export function formatWorldClock(state) {

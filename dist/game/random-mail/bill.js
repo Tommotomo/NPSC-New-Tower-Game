@@ -106,7 +106,7 @@ export const BILL_MAIL = defineTemplates('bill', [
   },
   {
     id: 'bill.umbrella.return',
-    when: {weather: ['rain', 'mist', 'overcast']},
+    when: {weather: ['rain', 'shower', 'mist', 'overcast']},
     from: ['길드 창구 우산 꽂이'],
     place: 'tower0',
     envelope: ['빗방울 그림이 찍힌 짧은 용지다.'],

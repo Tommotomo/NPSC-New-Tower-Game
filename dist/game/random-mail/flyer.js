@@ -439,7 +439,7 @@ export const FLYER_MAIL = defineTemplates('flyer', [
   },
   {
     id: 'flyer.bellgate.umbrella-repair',
-    when: {visited: ['bellgate'], weather: ['rain', 'mist', 'overcast', 'windy']},
+    when: {visited: ['bellgate'], weather: ['rain', 'shower', 'mist', 'overcast', 'windy']},
     from: ['종문성 우산 수선집'],
     place: 'bellgate',
     envelope: ['빗방울 무늬가 찍힌 전단이다. 살짝 젖어 있다.'],

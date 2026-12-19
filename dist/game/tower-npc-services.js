@@ -3,7 +3,7 @@ import {TOWER_FLOORS,TOWER_LOOT} from './tower-db-data.js';
 import {changePlayResource,playResourceValues} from './play-resources.js';
 import {riverFish} from './floor-reward-plans.js';
 import {statBand} from './expedition-stats.js';
-import {worldWeather} from './world-clock.js';
+import {isRainyWeather,isSnowyWeather,worldWeather} from './world-clock.js';
 import {catPassageRelief} from './cats.js';
 import {homePassageRelief} from './home-city.js';
 import {mealPassageRelief} from './kitchen-meal.js';
@@ -79,7 +79,7 @@ function floorExposure(s,f) {
   const hazard=wind || /서리|얼음|낙뢰|낙석|눈보라/u.test(terrain);
   const lining=s.tower.npcTrail?.lining?.kind;
   const weatherId=f.floor>10 && s?.clock ? worldWeather(s).id : null;
-  const rainExtra=weatherId==='rain' && lining!=='wet' ? 1 : 0;
+  const rainExtra=(isRainyWeather(weatherId) || isSnowyWeather(weatherId)) && lining!=='wet' ? 1 : 0;
   const windExtra=weatherId==='windy' && lining!=='wind' ? 1 : 0;
   return {environmentFloor:f.floor,hazardFloor:hazard ? f.floor : null,
     fatigue:wet || hazard ? 1-statBand(s,'VIT') : 0,

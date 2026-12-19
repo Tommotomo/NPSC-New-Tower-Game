@@ -44,7 +44,7 @@ import {expeditionBonds} from './bond-records.js';
 import {porchMemoryEvents} from './porch-memory.js';
 import {homeCityId,homeCitySpec,homeDwellingName,isAtHomeCity} from './home-city.js';
 import {labOpen,setHousemate,yardBlock,yardHome,yardOpen} from './yard.js';
-import {adventureDay,worldTime,worldWeather} from './world-clock.js';
+import {adventureDay,isRainyWeather,isSnowyWeather,worldTime,worldWeather} from './world-clock.js';
 import {annexDiarySchedule,annexWritingTime,isAnnexReplyDay} from './annex-time.js';
 import {placeById} from './data.js';
 import {diaryReader,conflictsWithReader} from './annex-reader.js';
@@ -254,7 +254,7 @@ export function annexTimeOfDay(state) {
   if (override && TOD_META[override]) return {...TOD_META[override], isOverride:true};
   const time=state?.clock ? worldTime(state) : {period:'저녁'};
   const weather=state?.clock ? worldWeather(state) : null;
-  if (weather?.id==='rain' || time.period==='밤') return {...TOD_META['night-rain'], isOverride:false};
+  if (isRainyWeather(weather?.id) || time.period==='밤') return {...TOD_META['night-rain'], isOverride:false};
   if (time.period==='저녁') return {...TOD_META.sunset, isOverride:false};
   return {...TOD_META.morning, isOverride:false};
 }
@@ -964,7 +964,7 @@ export function annexSituationalRoutine(state, {companion, voiceCtx, tableDish, 
       };
     }
     if (id==='hearth') {
-      const isRain=voiceCtx.tod?.id==='night-rain' || voiceCtx.weather?.id==='rain';
+      const isRain=voiceCtx.tod?.id==='night-rain' || isRainyWeather(voiceCtx.weather?.id);
       return {
         id:'hearth', icon:'🔥',
         label:isRain ? '빗소리 들으며 불 쬐기' : '벽난로 불 쬐기',
@@ -1014,7 +1014,7 @@ export function annexSituationalRoutine(state, {companion, voiceCtx, tableDish, 
   if (voiceCtx.injured || voiceCtx.tired) return build('heal');
   if (freshMilestone) return build('toast');
   if (tableDish) return build('meal');
-  if (voiceCtx.tod?.id==='night-rain' || voiceCtx.weather?.id==='rain' || voiceCtx.weather?.id==='snow' || voiceCtx.season==='겨울') {
+  if (voiceCtx.tod?.id==='night-rain' || isRainyWeather(voiceCtx.weather?.id) || isSnowyWeather(voiceCtx.weather?.id) || voiceCtx.season==='겨울') {
     return build('hearth');
   }
   if (voiceCtx.tod?.id==='sunset') return build('sunset');

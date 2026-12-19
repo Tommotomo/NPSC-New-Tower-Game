@@ -17,7 +17,7 @@ import {expeditionBonds} from './bond-records.js';
 import {characterMemoryLinesForPerson} from './chapter-memory.js';
 import {letterGist, letterText} from './mail-memory.js';
 import {recallScenes} from './scene-memory.js';
-import {adventureDay,worldTime,worldWeather,worldWeekday} from './world-clock.js';
+import {adventureDay,isRainyWeather,isSnowyWeather,worldTime,worldWeather,worldWeekday} from './world-clock.js';
 import {annexDiarySchedule,isAnnexReplyDay} from './annex-time.js';
 
 const CAST_BY_NAME = new Map(castCanon.map(c=>[c.name, c]));
@@ -560,7 +560,7 @@ function lineUnreadNote(style) {
 
 function lineWeatherTod(style, {tod, weather, season, homeCity}) {
   const city=homeCity?.name || homeCity?.cityName || '마을';
-  if (tod.id==='night-rain' || weather?.id==='rain') {
+  if (tod.id==='night-rain' || isRainyWeather(weather?.id)) {
     return sayByStyle(style, {
       banmal_blunt: '밖에 비가 오네. 이런 밤엔 무리해서 나가지 마. 불 쬐고 쉬어.',
       banmal_haera: `지금 나갈 셈인가. 비 그칠 때까지 일정은 미뤄 뒀어.`,
@@ -576,7 +576,7 @@ function lineWeatherTod(style, {tod, weather, season, homeCity}) {
       dialect: `비 억수로 온다. 옷 젖었나?`,
     });
   }
-  if (weather?.id==='snow' || season==='겨울') {
+  if (isSnowyWeather(weather?.id) || season==='겨울') {
     return sayByStyle(style, {
       banmal_blunt: '날이 차다. 장작은 넉넉히 넣어 뒀으니 몸부터 녹여.',
       banmal_haera: `찬 바람이 들어오는군. 자리는 안쪽으로 옮기도록.`,
@@ -966,7 +966,7 @@ export function gatherAnnexVoiceContext(state, {companion, tod, tableDishName, c
 export function buildLocalAnnexQuote(state, companion, ctx) {
   if (!companion) {
     if (ctx.injured) return `“상처가 꽤 남았다(체력 ${ctx.hpPct}%). ${ctx.homeCity?.dwelling || '내 방'}에서 따뜻한 차를 마시며 숨부터 고르자.”`;
-    if (ctx.tod.id==='night-rain' || ctx.weather?.id==='rain') {
+    if (ctx.tod.id==='night-rain' || isRainyWeather(ctx.weather?.id)) {
       return `“창밖으로 빗소리가 잔잔하게 들린다. 벽난로 불을 쬐며 ${ctx.topFloor >= 10 ? `탑 ${ctx.topFloor}층` : '오늘의'} 여정을 정리해 볼까.”`;
     }
     if (ctx.tableDishName) return `“탁자에 올려 둔 ${ctx.tableDishName} 향이 방에 은은하게 퍼진다. 천천히 식사하며 쉬어 가자.”`;
@@ -988,7 +988,7 @@ export function buildLocalAnnexQuote(state, companion, ctx) {
     line=lineTableDish(style, ctx.tableDishName, companion.isRomantic);
   } else if (ctx.noteAvailable) {
     line=lineUnreadNote(style);
-  } else if (ctx.tod.id==='night-rain' || ctx.weather?.id==='rain') {
+  } else if (ctx.tod.id==='night-rain' || isRainyWeather(ctx.weather?.id)) {
     line=lineWeatherTod(style, ctx);
   } else {
     // 평상시에는 날짜별로 인물 고유 대사 / 최근 기억 / 날씨를 자연스럽게 순환

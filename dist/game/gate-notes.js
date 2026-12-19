@@ -64,7 +64,7 @@ import {homeCitySpec,isAtHomeCity} from './home-city.js';
 import {atBackyard,catRoster,josa} from './cats.js';
 import {labOpen,yardBlock,yardHome,yardOpen} from './yard.js';
 import {ranchOpen} from './ranch.js';
-import {backyardDay,backyardMinutes,worldTime,worldWeather} from './world-clock.js';
+import {backyardDay,backyardMinutes,isRainyWeather,isSnowyWeather,worldTime,worldWeather} from './world-clock.js';
 import {porchMemoryLinesForPerson} from './porch-memory.js';
 
 export {
@@ -434,7 +434,8 @@ function porchWeatherKey(state) {
   const t=porchTime(state);
   const w=worldWeather(state);
   const winter=t.month===12 || t.month<=2;
-  if (w.id==='rain') return winter ? 'snow' : 'rain';
+  if (isRainyWeather(w.id)) return winter ? 'snow' : 'rain';
+  if (isSnowyWeather(w.id)) return 'snow';
   if (w.id==='windy') return 'wind';
   if (w.id==='mist') return 'mist';
   return 'clear';
@@ -1231,7 +1232,7 @@ export function porchScene(state) {
   const t=porchTime(state);
   const w=worldWeather(state);
   const winter=t.month===12 || t.month<=2;
-  const weather=w.id==='rain' ? (winter ? 'snow' : 'rain') : w.id==='windy' ? 'wind' : w.id==='mist' ? 'mist' : 'clear';
+  const weather=isRainyWeather(w.id) ? (winter ? 'snow' : 'rain') : isSnowyWeather(w.id) ? 'snow' : w.id==='windy' ? 'wind' : w.id==='mist' ? 'mist' : 'clear';
   const p=t.period;
   let map='day', grade='', world='';
   if (weather==='snow') { map='snow'; grade='snow'; world=p==='아침' ? 'mist' : p==='저녁' ? 'sunset' : p==='밤' ? 'night' : ''; }

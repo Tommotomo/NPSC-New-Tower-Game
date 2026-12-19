@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createGame} from '../dist/game/engine.js';
 import {
   DAYLIGHT_KEY, LIGHT_KEYS, ORBIT, SUN_ORBIT_KEY, arcPoint, daylightApplies, daylightHour, lightPhase, moonT, sampleLight,
-  daylightPrefs, sideShade, sunBehindColumn, sunDialHTML, sunOrbitPrefs, sunPosition, sunT, topClockMarkHTML, weatherLight,
+  daylightPrefs, precipitation, sideShade, sunBehindColumn, sunDialHTML, sunOrbitPrefs, sunPosition, sunT, topClockMarkHTML, weatherLight,
 } from '../dist/ui/daylight.js';
 
 const memory = () => {
@@ -173,7 +173,7 @@ test('a soft reading shade goes behind the side column the light comes from, and
   // 그늘은 해 · 궤도 아래에 깐다(은은하게: 가장 진한 곳도 그 쪽 빛 세기의 절반 아래)
   assert.ok(js.indexOf('d3-sky-shade') < js.indexOf('d3-sky-orb'));
   assert.match(css, /calc\(var\(--sky-shade-l\)\*\.48\)/);
-  assert.match(js, /'--sky-so', \(edge \* \(1 - \.45 \* behind\)\)/);
+  assert.match(js, /'--sky-so', \(edge \* \(1 - \.45 \* behind\)/);
   // 글자는 빛 세기만큼만 한 단계 쪽으로(누르거나 잠긴 서브메뉴는 건드리지 않는다)
   assert.match(css, /\.d3-menu-page:not\(:hover\):not\(:focus-visible\):not\(\.is-locked\)/);
   assert.match(css, /color-mix\(in srgb,var\(--d3-t1\) calc\(var\(--d3-sky-glare-l,0\)\*55%\),var\(--d3-t2\)\)/);
@@ -196,4 +196,21 @@ test('when the sun is strong, prism fragments drift and a lens flare passes now 
   assert.match(css, /> \.d3-sky-lens \{\s*display:block; position:fixed; inset:0; z-index:1; width:100%; height:100%; pointer-events:none;/);
   assert.match(css, /\.play-desk\.notebook-open > \.d3-sky-lens \{ display:none; \}/);
   assert.match(js, /if \(still\) \{ prisms = \[\]; flare = null;/);
+});
+
+test('rain and snow: what falls for each weather, and bad weather veils the sun', () => {
+  assert.deepEqual(precipitation('rain'), {kind:'rain', amount:.42});
+  assert.equal(precipitation('shower').amount, 1);
+  assert.equal(precipitation('snow').kind, 'snow');
+  assert.equal(precipitation('clear').kind, null);
+  const noon = sampleLight(12);
+  assert.ok(weatherLight(noon, 'shower').dark > weatherLight(noon, 'rain').dark);
+  assert.ok(weatherLight(noon, 'snow').artSat < noon.artSat);
+  assert.equal(weatherLight(noon, 'heavy-snow').beams, 0);
+  const js = readFileSync(new URL('../dist/ui/daylight.js', import.meta.url), 'utf8');
+  // 종이 위 쌓인 눈 · 튀는 빗방울은 찢긴 종이 그림(border-image)의 윗가장자리를 따라간다
+  assert.match(js, /cs\?\.borderImageSource/);
+  assert.match(js, /paperEdge = \{x0:box\.x, step, ys\}/);
+  // 함박눈이 그친 뒤 남은 눈송이는 그 모양대로 잦아든다(소나기로 바뀌어도 솜뭉치가 비로 둔갑하지 않게)
+  assert.match(js, /if \(precip\.kind === 'snow'\) snowHeavy = precip\.amount > \.75;/);
 });

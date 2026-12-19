@@ -19,7 +19,7 @@ import {dsMeter, escapeHTML as h, icon} from './shared.js';
 
 const KIND_ICON = {story: 'book', hand: 'hand', talk: 'users', eye: 'eye', zone: 'location-filled', hidden: 'star', rumor: 'bell', after: 'repeat', event: 'bell'};
 const WAY_ICON = {hand: 'hand', eye: 'eye', talk: 'chat', give: 'gift'};
-const WEATHER_ICON = {clear: 'sun', 'clear-night': 'moon', 'partly-cloudy': 'cloud', overcast: 'cloud', windy: 'wind', mist: 'mist', rain: 'cloud-rain'};
+const WEATHER_ICON = {clear: 'sun', 'clear-night': 'moon', 'partly-cloudy': 'cloud', overcast: 'cloud', windy: 'wind', mist: 'mist', rain: 'cloud-rain', shower: 'cloud-rain', snow: 'cloud-snow', 'heavy-snow': 'cloud-snow'};
 const PERIOD_CLASS = {'아침': 'is-morning', '낮': 'is-day', '저녁': 'is-evening', '밤': 'is-night'};
 
 // 받침 없음·ㄹ받침이면 '로', 그 밖에는 '으로'.

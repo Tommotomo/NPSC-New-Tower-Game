@@ -92,6 +92,9 @@ export const RANDOM_MAIL_WEATHER_PHRASES = Object.freeze({
   'windy': '바람 부는 날',
   'mist': '안개 낀 날',
   'rain': '가랑비 오는 날',
+  'shower': '소나기 쏟아지는 날',
+  'snow': '눈 내리는 날',
+  'heavy-snow': '함박눈 펑펑 내리는 날',
   'indoor-calm': '바깥이 조용한 날',
   'indoor-night': '등불 켠 밤',
 });

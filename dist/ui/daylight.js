@@ -93,8 +93,23 @@ const WEATHER_MOD = Object.freeze({
   windy: {clouds:1.3},
   overcast: {glow:.6, beams:.25, dust:.4, stars:.25, clouds:.4, washL:.7, washR:.7, dawn:.6, dusk:.6},
   mist: {beams:.6, stars:.5, mistAdd:.3},
-  rain: {glow:.5, beams:0, dust:0, stars:.1, clouds:0, washL:.6, washR:.6, dawn:.5, dusk:.5, mistAdd:.12, darkAdd:.06},
+  rain: {glow:.5, beams:0, dust:0, stars:.1, clouds:0, washL:.6, washR:.6, dawn:.5, dusk:.5, mistAdd:.12, darkAdd:.06, artSat:.8, artBright:.88},
+  // 소나기 · 눈 · 함박눈: 계절 날씨(world-clock.js weatherTableFor)에서 나온다.
+  shower: {glow:.32, beams:0, dust:0, stars:0, clouds:0, washL:.45, washR:.45, dawn:.4, dusk:.4, mistAdd:.2, darkAdd:.12, artSat:.68, artBright:.76},
+  snow: {glow:.6, beams:.15, dust:0, stars:.25, clouds:0, washL:.75, washR:.75, dawn:.7, dusk:.7, mistAdd:.14, darkAdd:-.03, artSat:.6},
+  'heavy-snow': {glow:.42, beams:0, dust:0, stars:0, clouds:0, washL:.6, washR:.6, dawn:.55, dusk:.55, mistAdd:.28, artSat:.5, artBright:.9},
 });
+
+/* 비 · 눈: 날씨마다 무엇이 얼마나 내리는지(0–1). rain 가랑비 · shower 소나기 · snow 눈 · heavy-snow 함박눈. */
+const PRECIP = Object.freeze({
+  rain: {kind:'rain', amount:.42},
+  shower: {kind:'rain', amount:1},
+  snow: {kind:'snow', amount:.5},
+  'heavy-snow': {kind:'snow', amount:1},
+});
+export function precipitation(weatherId) {
+  return PRECIP[weatherId] || {kind:null, amount:0};
+}
 
 export function weatherLight(light, weatherId) {
   const mod = WEATHER_MOD[weatherId];
@@ -187,7 +202,7 @@ export function sunDialHTML(hour) {
 
 /* ---------- 화면 ---------- */
 const TICK_HOURS = [5, 9, 12, 17, SUNSET];
-const SKY_MARKUP = '<i class="d3-sky-base"></i><i class="d3-sky-dark"></i><i class="d3-sky-hzl"></i><i class="d3-sky-hzr"></i>'
+const SKY_MARKUP = '<i class="d3-sky-base"></i><i class="d3-sky-dark"></i><i class="d3-sky-veil is-rain"></i><i class="d3-sky-veil is-snow"></i><i class="d3-sky-hzl"></i><i class="d3-sky-hzr"></i>'
   + '<i class="d3-sky-wash is-l"></i><i class="d3-sky-wash is-r"></i><i class="d3-sky-glow"></i><i class="d3-sky-mglow"></i>'
   + '<i class="d3-sky-clouds"></i><i class="d3-sky-mist is-a"></i><i class="d3-sky-mist is-b"></i>'
   + '<canvas class="d3-sky-ray"></canvas><canvas class="d3-sky-pt"></canvas><i class="d3-sky-lantern"></i><i class="d3-sky-shade"></i>'
@@ -220,6 +235,14 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
   stars.slice(0, 7).forEach(star => { star.r = range(1.15, 1.6); star.big = true; star.L = range(7, 15); star.tc = rnd() < .6 ? 0 : 1; star.y = range(.02, .35); });
 
   let lensCv = null, cLens = null, prisms = [], flare = null, nextFlare = 8, prismSprites = null, paperRect = null, lensMask = null, lensMaskKey = '';
+  // 비 · 눈: 내리는 양은 날씨가 바뀌면 몇 초에 걸쳐 따라간다(갑자기 쏟아지거나 끊기지 않게).
+  let paperEdge = null, paperEdgeKey = '', sheetImg = null, sheetSrc = '';
+  let precip = {kind:null, amount:0}, snowHeavy = false, rainLevel = 0, snowLevel = 0, splashes = [], edgeDrops = [], glassDrops = [], residue = [], microDrops = [], capLevel = 0;
+  let dropSprites = [], crystalSprites = [], crystalSoft = [], clumpSprites = [], clumpSoft = [];
+  const fx = {glass:true, caps:true};
+  const raindrops = Array.from({length:340}, () => ({x:rnd(), y:rnd(), z:range(.3, 1), len:range(12, 26), spd:range(900, 1300)}));
+  const flakes = Array.from({length:320}, () => ({x:rnd(), y:rnd(), z:Math.pow(rnd(), .8) * .75 + .25, f:range(.3, 1), p:range(0, 6.3), v:Math.floor(rnd() * 6), c:rnd(), rot:range(0, 6.3), spin:range(-.9, .9), tumble:range(.4, 1.3)}));
+  const nearFlakes = Array.from({length:14}, () => ({x:rnd(), y:rnd(), r:range(9, 17), spd:range(70, 120), f:range(.4, .9), p:range(0, 6.3), v:Math.floor(rnd() * 6), c:rnd(), rot:range(0, 6.3), spin:range(-.7, .7)}));
   let sky = null, desk = null, cvRay = null, cRay = null, cvPt = null, cPt = null, cvLine = null, cLine = null, orbitPts = [], emRgb = '136,173,250';
   let glowEl = null, lanternEl = null, ghostEls = [], sprites = null, skyLayer = null;
   let W = 0, H = 0, ptScale = 1, cum = [], orbitN = 140;
@@ -310,6 +333,164 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     lensCv.setAttribute('aria-hidden', 'true');
     cLens = lensCv.getContext?.('2d') || null;
     prismSprites = makePrismSprites();
+    makeWeatherSprites();
+  }
+
+  /* ---------- 비 · 눈 그림(한 번만 그려 두고 크기 · 각도만 바꿔 찍는다) ---------- */
+  function canvasOf(size) {
+    const c = doc.createElement('canvas');
+    c.width = c.height = size;
+    return [c, c.getContext('2d')];
+  }
+  function softened(src, px) {
+    const [c, x] = canvasOf(src.width);
+    if (!x) return src;
+    if ('filter' in x) { x.filter = 'blur(' + px + 'px)'; x.drawImage(src, 0, 0); x.filter = 'none'; }
+    else { x.globalAlpha = .5; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) x.drawImage(src, dx * px, dy * px); }
+    return c;
+  }
+  /* 유리 물방울: 불규칙한 둥근 모양, 아래로 살짝 처짐. 그림자 · 몸통(아래가 밝은 굴절) · 위쪽 어두운 띠 · 아래 안쪽 빛 테 · 테두리 · 하이라이트. */
+  function makeDropSprite(seed) {
+    const S = 72, R = 24, cx = 36, cy = 33, [c, x] = canvasOf(S);
+    if (!x) return c;
+    const r0 = seeded(seed * 97 + 11), pts = [];
+    for (let i = 0; i < 16; i++) {
+      const a = i / 16 * Math.PI * 2, rr = R * (1 + (r0() - .5) * .12), sy = Math.sin(a);
+      pts.push([Math.cos(a) * rr * (1 + (r0() - .5) * .05), sy * rr * (sy > 0 ? 1.08 : .95)]);
+    }
+    const path = () => {
+      x.beginPath();
+      for (let i = 0; i <= 16; i++) {
+        const [ax, ay] = pts[i % 16], [bx, by] = pts[(i + 1) % 16], mx = (ax + bx) / 2, my = (ay + by) / 2;
+        if (i === 0) x.moveTo(mx, my); else x.quadraticCurveTo(ax, ay, mx, my);
+      }
+      x.closePath();
+    };
+    x.save(); x.translate(cx - 1000, cy); x.shadowColor = 'rgba(0,0,0,.34)'; x.shadowBlur = 5; x.shadowOffsetX = 1001.5; x.shadowOffsetY = 2.5; path(); x.fillStyle = 'rgb(0,0,0)'; x.fill(); x.restore();
+    x.save(); x.translate(cx, cy); path(); x.clip();
+    const body = x.createRadialGradient(0, R * .35, 0, 0, R * .35, R * 1.3);
+    body.addColorStop(0, 'rgba(232,242,255,.30)'); body.addColorStop(.55, 'rgba(160,182,212,.14)'); body.addColorStop(1, 'rgba(16,24,38,.34)');
+    x.fillStyle = body; x.fillRect(-R * 1.3, -R * 1.3, R * 2.6, R * 2.6);
+    const band = x.createLinearGradient(0, -R, 0, R * .15);
+    band.addColorStop(0, 'rgba(8,12,22,.38)'); band.addColorStop(1, 'rgba(8,12,22,0)');
+    x.fillStyle = band; x.fillRect(-R * 1.3, -R * 1.3, R * 2.6, R * 1.5);
+    x.save(); x.translate(0, R * .6); x.scale(1, .45);
+    const caustic = x.createRadialGradient(0, 0, 0, 0, 0, R * .8);
+    caustic.addColorStop(0, 'rgba(255,255,255,.55)'); caustic.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = caustic; x.beginPath(); x.arc(0, 0, R * .8, 0, 6.283); x.fill(); x.restore();
+    for (let i = 0; i < 40; i++) {
+      const a = r0() * 6.283, d = Math.sqrt(r0()) * R * .85;
+      x.fillStyle = r0() < .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.07)';
+      x.fillRect(Math.cos(a) * d, Math.sin(a) * d, 1.2, 1.2);
+    }
+    x.restore();
+    x.save(); x.translate(cx, cy); path();
+    const rim = x.createLinearGradient(0, -R, 0, R);
+    rim.addColorStop(0, 'rgba(0,0,0,.55)'); rim.addColorStop(.5, 'rgba(40,52,72,.28)'); rim.addColorStop(1, 'rgba(255,255,255,.5)');
+    x.strokeStyle = rim; x.lineWidth = 1.5; x.stroke();
+    x.strokeStyle = 'rgba(255,255,255,.38)'; x.lineWidth = 1.8; x.lineCap = 'round';
+    x.beginPath(); x.arc(0, 0, R * .8, Math.PI * .18, Math.PI * .82); x.stroke();
+    x.fillStyle = 'rgba(255,255,255,.94)';
+    x.beginPath(); x.ellipse(-R * .36, -R * .42, R * .25, R * .13, -.6, 0, 6.283); x.fill();
+    x.fillStyle = 'rgba(255,255,255,.7)'; x.beginPath(); x.arc(R * .3, -R * .52, 1.7, 0, 6.283); x.fill();
+    x.fillStyle = 'rgba(255,255,255,.32)'; x.beginPath(); x.arc(R * .36, R * .44, R * .09, 0, 6.283); x.fill();
+    x.restore();
+    return c;
+  }
+  /* 눈 결정: 여섯 갈래. 0 가지 결정 · 1 판 결정 · 2 고사리 결정. 가지 길이 · 자리는 씨앗마다 다르다. */
+  function makeCrystalSprite(seed) {
+    const S = 96, L = S * .44, [c, x] = canvasOf(S);
+    if (!x) return c;
+    const r0 = seeded(seed * 131 + 7), type = seed % 3;
+    x.translate(S / 2, S / 2);
+    x.lineCap = 'round'; x.lineJoin = 'round';
+    x.strokeStyle = 'rgba(255,255,255,.96)'; x.fillStyle = 'rgba(255,255,255,.92)';
+    x.shadowColor = 'rgba(180,208,255,.9)'; x.shadowBlur = 3;
+    const branches = [];
+    const count = type === 2 ? 6 : 3 + Math.floor(r0() * 2);
+    for (let i = 0; i < count; i++) branches.push([.28 + (i + r0() * .6) / count * .62, .2 + r0() * .25]);
+    for (let arm = 0; arm < 6; arm++) {
+      x.save(); x.rotate(arm * Math.PI / 3);
+      if (type === 1) {
+        x.lineWidth = S * .022; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -L * .92); x.stroke();
+        x.lineWidth = S * .016; x.beginPath(); x.moveTo(-L * .2, -L * .6); x.lineTo(0, -L * .74); x.lineTo(L * .2, -L * .6); x.stroke();
+      } else {
+        x.lineWidth = S * .028; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -L); x.stroke();
+        x.lineWidth = S * (type === 2 ? .014 : .02);
+        for (const [t, k] of branches) {
+          const y = -t * L, bl = (1 - t) * L * (k + (type === 2 ? .25 : .35));
+          x.beginPath(); x.moveTo(0, y); x.lineTo(-Math.sin(Math.PI / 3) * bl, y - Math.cos(Math.PI / 3) * bl);
+          x.moveTo(0, y); x.lineTo(Math.sin(Math.PI / 3) * bl, y - Math.cos(Math.PI / 3) * bl); x.stroke();
+        }
+        x.beginPath(); x.moveTo(0, -L - 2.4); x.lineTo(2, -L + .6); x.lineTo(0, -L + 2.6); x.lineTo(-2, -L + .6); x.closePath(); x.fill();
+      }
+      x.restore();
+    }
+    x.shadowBlur = 0;
+    const hex = (r, fill) => {
+      x.beginPath();
+      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + Math.PI / 6; x[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+      x.closePath();
+      if (fill) x.fill(); else x.stroke();
+    };
+    if (type === 1) { x.fillStyle = 'rgba(235,244,255,.38)'; hex(L * .62, true); x.lineWidth = 1.2; x.strokeStyle = 'rgba(255,255,255,.85)'; hex(L * .62, false); hex(L * .34, false); }
+    x.fillStyle = 'rgba(255,255,255,.95)'; hex(S * .075, true);
+    x.fillStyle = 'rgba(200,222,255,.8)'; hex(S * .035, true);
+    for (let i = 0; i < 26; i++) {
+      const a = Math.floor(r0() * 6) * Math.PI / 3, d = r0() * L * .9;
+      x.fillStyle = 'rgba(255,255,255,' + (.4 + r0() * .6) + ')';
+      x.fillRect(Math.sin(a) * d - .7, -Math.cos(a) * d - .7, 1.4, 1.4);
+    }
+    return c;
+  }
+  /* 함박눈 송이: 결정 여러 개가 엉긴 솜뭉치. 아래쪽 옅은 그늘로 부피, 가장자리 결정 조각과 알갱이로 결. */
+  function makeClumpSprite(seed) {
+    const S = 96, [c, x] = canvasOf(S);
+    if (!x) return c;
+    const r0 = seeded(seed * 53 + 3), lobes = [];
+    for (let i = 0; i < 11 + Math.floor(r0() * 5); i++) { const a = r0() * 6.283, d = Math.sqrt(r0()) * S * .2; lobes.push([Math.cos(a) * d, Math.sin(a) * d, S * (.08 + r0() * .09)]); }
+    x.translate(S / 2, S / 2);
+    for (const [lx, ly, lr] of lobes) {
+      const g = x.createRadialGradient(lx + 1.5, ly + 2, 0, lx + 1.5, ly + 2, lr);
+      g.addColorStop(0, 'rgba(178,196,222,.45)'); g.addColorStop(1, 'rgba(178,196,222,0)');
+      x.fillStyle = g; x.beginPath(); x.arc(lx + 1.5, ly + 2, lr, 0, 6.283); x.fill();
+    }
+    for (const [lx, ly, lr] of lobes) {
+      const g = x.createRadialGradient(lx - lr * .2, ly - lr * .25, 0, lx, ly, lr);
+      g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.6, 'rgba(246,250,255,.7)'); g.addColorStop(1, 'rgba(240,246,255,0)');
+      x.fillStyle = g; x.beginPath(); x.arc(lx, ly, lr, 0, 6.283); x.fill();
+    }
+    x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineCap = 'round'; x.lineWidth = 1.3;
+    for (let i = 0; i < 9; i++) {
+      const a = r0() * 6.283, d = S * (.2 + r0() * .12), sx = Math.cos(a) * d, sy = Math.sin(a) * d, L = S * (.05 + r0() * .05);
+      x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + Math.cos(a) * L, sy + Math.sin(a) * L);
+      x.moveTo(sx + Math.cos(a) * L * .5, sy + Math.sin(a) * L * .5); x.lineTo(sx + Math.cos(a + .9) * L * .45 + Math.cos(a) * L * .5, sy + Math.sin(a + .9) * L * .45 + Math.sin(a) * L * .5);
+      x.stroke();
+    }
+    for (let i = 0; i < 70; i++) {
+      const a = r0() * 6.283, d = Math.sqrt(r0()) * S * .3;
+      x.fillStyle = r0() < .6 ? 'rgba(255,255,255,.6)' : 'rgba(170,190,220,.35)';
+      x.fillRect(Math.cos(a) * d, Math.sin(a) * d, 1.2, 1.2);
+    }
+    return c;
+  }
+  function makeWeatherSprites() {
+    dropSprites = Array.from({length:6}, (_, i) => makeDropSprite(i + 1));
+    crystalSprites = Array.from({length:6}, (_, i) => makeCrystalSprite(i + 1));
+    crystalSoft = crystalSprites.map(c => softened(c, 2.2));
+    clumpSprites = Array.from({length:4}, (_, i) => makeClumpSprite(i + 1));
+    clumpSoft = clumpSprites.map(c => softened(c, 2.6));
+  }
+  /* 유리에 맺힌 잔물방울: 화면 크기가 바뀔 때만 자리를 다시 잡는다. 작은 것이 대부분, 큰 것 몇. */
+  function placeMicroDrops() {
+    const r0 = seeded(4242), n = Math.round(W * H / 6500);
+    microDrops = Array.from({length:n}, () => ({x:r0() * W, y:r0() * H, r:.6 + Math.pow(r0(), 2.6) * 2.6, v:Math.floor(r0() * 6), t:r0()}));
+  }
+  /* 눈송이 하나를 찍는다: 결정은 천천히 돌고, 뒤집히듯 가로 폭이 줄었다 늘어난다. */
+  function stamp(ctx, img, x, y, size, rot, flip, k) {
+    const c = Math.cos(rot) * k, s = Math.sin(rot) * k, h = size / 2;
+    ctx.setTransform(c * flip, s * flip, -s, c, x * k, y * k);
+    ctx.drawImage(img, -h, -h, size, size);
   }
 
   /* 프리즘 빛 조각: 가운데는 희고 가장자리로 무지개 띠가 번지는 길쭉한 타원. 두 가지(색 순서 반대). */
@@ -348,8 +529,11 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     W = w; H = h; ptScale = k;
     cvRay.width = Math.max(1, Math.round(W / 2));
     cvRay.height = Math.max(1, Math.round(H / 2));
-    lensCv.width = cvRay.width;
-    lensCv.height = cvRay.height;
+    // 빛 번짐 층은 물방울 · 눈 결정의 결이 보이도록 화면 해상도로(최대 1.5배)
+    const lensK = Math.min(1.5, Math.max(1, win.devicePixelRatio || 1));
+    lensCv.width = Math.round(W * lensK);
+    lensCv.height = Math.round(H * lensK);
+    placeMicroDrops();
     cvPt.width = Math.round(W * k);
     cvPt.height = Math.round(H * k);
     cPt?.setTransform(k, 0, 0, k, 0, 0);
@@ -395,6 +579,9 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     st.setProperty('--sky-wl', l.washL.toFixed(3));
     st.setProperty('--sky-wr', l.washR.toFixed(3));
     st.setProperty('--sky-dark', l.dark.toFixed(3));
+    const nightness = clamp(l.dark / .56, 0, 1);
+    st.setProperty('--sky-rainveil', (precip.kind === 'rain' ? precip.amount * (.65 - .25 * nightness) : 0).toFixed(3));
+    st.setProperty('--sky-snowveil', (precip.kind === 'snow' ? precip.amount * (.7 - .35 * nightness) : 0).toFixed(3));
     st.setProperty('--sky-dawn', l.dawn.toFixed(3));
     st.setProperty('--sky-dusk', l.dusk.toFixed(3));
     st.setProperty('--sky-clouds', (l.clouds * .75).toFixed(3));
@@ -404,7 +591,9 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     st.setProperty('--sky-sx', sx.toFixed(2) + '%');
     st.setProperty('--sky-sy', sy.toFixed(2) + '%');
     const edge = t !== null ? clamp(Math.min(t, 1 - t) / .04, 0, 1) : 0, behind = t !== null ? sunBehindColumn(sx, sy) : 0;
-    st.setProperty('--sky-so', (edge * (1 - .45 * behind)).toFixed(2));
+    // 흐림 · 비 · 눈에는 해 원반도 구름에 가린 만큼 흐리게
+    const veiled = Math.pow(clamp(WEATHER_MOD[weatherId]?.glow ?? 1, 0, 1), 1.5);
+    st.setProperty('--sky-so', (edge * (1 - .45 * behind) * veiled).toFixed(2));
     const shade = sideShade(l, sx);
     st.setProperty('--sky-shade-l', shade.left.toFixed(3));
     st.setProperty('--sky-shade-r', shade.right.toFixed(3));
@@ -559,8 +748,262 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
         cPt.beginPath(); cPt.arc(x, y, d.r * .62, 0, 6.283); cPt.fill();
       }
     }
+    drawPrecipBack(tt, dt);
     cPt.globalAlpha = 1;
     cPt.globalCompositeOperation = 'source-over';
+  }
+
+  /* 비 · 눈(바탕 쪽, 화면 요소 뒤). 비: 깊이 세 겹의 비스듬한 빗줄기와 바닥 물튀김. 눈: 또렷한 눈송이가 흔들리며 내린다. */
+  function drawPrecipBack(tt, dt) {
+    const target = precip.amount;
+    rainLevel += ((precip.kind === 'rain' ? target : 0) - rainLevel) * Math.min(1, dt * .6);
+    snowLevel += ((precip.kind === 'snow' ? target : 0) - snowLevel) * Math.min(1, dt * .5);
+    if (!dt) { rainLevel = precip.kind === 'rain' ? target : rainLevel; snowLevel = precip.kind === 'snow' ? target : snowLevel; }
+    const night = clamp(light.dark / .56, 0, 1);
+    if (rainLevel > .01) {
+      const n = Math.round(raindrops.length * rainLevel), slant = .1 + .1 * rainLevel, col = night > .5 ? '170,186,214' : '205,218,238';
+      cPt.globalCompositeOperation = 'source-over';
+      for (const [lo, hi, width, alpha] of [[0, .55, .8, .2], [.55, .8, 1.1, .34], [.8, 1.01, 1.4, .5]]) {
+        cPt.beginPath();
+        for (let i = 0; i < n; i++) {
+          const d = raindrops[i];
+          if (d.z < lo || d.z >= hi) continue;
+          if (dt) {
+            d.y += d.spd * d.z * dt / H; d.x += d.spd * d.z * slant * dt / W;
+            if (d.y > 1.04) {
+              if (d.z > .7 && splashes.length < 60) splashes.push({x:d.x * W, y:H * (.93 + Math.random() * .07), age:0, r:2 + d.z * 4});
+              d.y = -Math.random() * .2; d.x = Math.random() * 1.1 - .1;
+            }
+          }
+          const x = d.x * W, y = d.y * H, L = d.len * d.z * (.7 + .5 * rainLevel);
+          cPt.moveTo(x, y); cPt.lineTo(x - slant * L, y - L);
+        }
+        cPt.strokeStyle = 'rgba(' + col + ',' + (alpha * (.6 + .4 * rainLevel) * (1 - .3 * night)) + ')';
+        cPt.lineWidth = width;
+        cPt.globalAlpha = 1;
+        cPt.stroke();
+      }
+      for (const sp of splashes) {
+        sp.age += dt;
+        const f = sp.age / .32;
+        if (f >= 1) continue;
+        cPt.globalAlpha = (1 - f) * .45 * rainLevel;
+        cPt.strokeStyle = 'rgb(' + col + ')'; cPt.lineWidth = .8;
+        cPt.beginPath(); cPt.ellipse(sp.x, sp.y, sp.r * (.4 + f), sp.r * (.4 + f) * .32, 0, 0, 6.283); cPt.stroke();
+      }
+      splashes = splashes.filter(sp => sp.age < .32);
+    } else splashes = [];
+    if (snowLevel > .01) {
+      const n = Math.round(flakes.length * snowLevel), wind = 8 + 16 * snowLevel, col = night > .5 ? '226,233,255' : '255,255,255';
+      const heavy = snowHeavy, k = ptScale;
+      cPt.globalCompositeOperation = 'source-over';
+      // 먼 눈: 또렷한 작은 점(한 번에)
+      cPt.beginPath();
+      for (let i = 0; i < n; i++) {
+        const f = flakes[i];
+        if (dt) {
+          f.y += (16 + 62 * f.z) * dt / H;
+          f.x += (Math.sin(tt * f.f + f.p) * (6 + 16 * f.z) * f.f + wind * f.z) * dt / W;
+          f.rot += f.spin * dt;
+          if (f.y > 1.02) { f.y = -.02; f.x = Math.random() * 1.1 - .1; }
+          if (f.x > 1.02) f.x = -.02;
+        }
+        if (f.z >= .45) continue;
+        const x = f.x * W, y = f.y * H, r = .6 + 1.6 * f.z;
+        cPt.moveTo(x + r, y); cPt.arc(x, y, r, 0, 6.283);
+      }
+      cPt.fillStyle = 'rgba(' + col + ',.55)'; cPt.globalAlpha = 1; cPt.fill();
+      // 가까울수록 결정 모양이 보인다(함박눈은 솜뭉치가 섞인다)
+      for (let i = 0; i < n; i++) {
+        const f = flakes[i];
+        if (f.z < .45) continue;
+        const near = f.z >= .78, clump = f.c < (heavy ? .6 : .1) && f.z > .6;
+        const size = clump ? (8 + 14 * f.z) * (heavy ? 1.2 : 1) : near ? 9 + 9 * f.z : 4.5 + 6 * f.z;
+        const img = clump ? clumpSprites[f.v % clumpSprites.length] : crystalSprites[f.v];
+        cPt.globalAlpha = (near ? .92 : .78) * (night > .5 ? .85 : 1);
+        stamp(cPt, img, f.x * W, f.y * H, size, f.rot, clump ? 1 : .55 + .45 * Math.abs(Math.cos(tt * f.tumble + f.p)), k);
+      }
+      cPt.setTransform(k, 0, 0, k, 0, 0);
+    }
+  }
+
+  /* 비 · 눈(화면 앞쪽). 유리에 맺혀 흘러내리는 물방울, 가까이 스쳐 떨어지는 큰 눈송이. 종이 위는 maskPaper가 비운다. */
+  function drawPrecipFront(tt, dt) {
+    const k = lensCv.width / W;
+    cLens.globalCompositeOperation = 'source-over';
+    if (fx.glass && rainLevel > .05) {
+      // 잔물방울 맺힘: 비가 오래 내릴수록 촘촘(앞쪽 몇 할만 보이다가 다 보인다)
+      const shown = Math.round(microDrops.length * clamp(rainLevel * 1.15, 0, 1));
+      for (let i = 0; i < shown; i++) {
+        const m = microDrops[i];
+        cLens.globalAlpha = .55 + .4 * m.t;
+        if (m.r < 1.1) { cLens.fillStyle = 'rgba(225,235,250,.55)'; cLens.fillRect(m.x, m.y, m.r, m.r); continue; }
+        cLens.drawImage(dropSprites[m.v], m.x - m.r * 1.5, m.y - m.r * 1.375, m.r * 3, m.r * 3);
+      }
+      if (dt && glassDrops.length < 8 + 12 * rainLevel && Math.random() < dt * (.5 + 1.1 * rainLevel)) {
+        for (let tries = 0; tries < 10; tries++) {
+          const x = Math.random() * W, y = Math.random() * H * .9;
+          if (offPaper(x, y, 10)) {
+            const r = 2.4 + Math.pow(Math.random(), 2.2) * 7.5;
+            glassDrops.push({x, y, r, v:Math.floor(Math.random() * 6), age:0, life:5 + Math.random() * 8, slide:r > 4.5 && Math.random() < .55, sv:0, trail:[], drip:0});
+            break;
+          }
+        }
+      }
+      for (const g of glassDrops) {
+        g.age += dt;
+        if (g.slide && g.age > 1.4) {
+          g.sv = Math.min(110, g.sv + 70 * dt);
+          g.trail.push([g.x, g.y]); if (g.trail.length > 40) g.trail.shift();
+          g.y += g.sv * dt; g.x += Math.sin(g.age * 2.6 + g.r) * .22;
+          g.drip += g.sv * dt;
+          if (g.drip > 11 && residue.length < 80) { g.drip = 0; residue.push({x:g.x + (Math.random() - .5) * 2, y:g.y - g.r, r:.8 + Math.random() * 1.3, v:g.v, age:0, life:5 + Math.random() * 5}); }
+        }
+      }
+      for (const d of residue) {
+        d.age += dt;
+        const a = Math.min(1, (d.life - d.age) / 1.5) * rainLevel;
+        if (a <= 0) continue;
+        cLens.globalAlpha = a;
+        cLens.drawImage(dropSprites[d.v], d.x - d.r * 1.5, d.y - d.r * 1.375, d.r * 3, d.r * 3);
+      }
+      residue = residue.filter(d => d.age < d.life);
+      for (const g of glassDrops) {
+        const env = Math.min(1, g.age / .5) * Math.min(1, (g.life - g.age) / 1.4), a = Math.max(0, env) * rainLevel;
+        if (a < .02) continue;
+        if (g.trail.length > 2) {
+          // 흘러내린 자국: 어두운 가장자리 위에 옅은 물길, 왼쪽에 가는 빛
+          const line = (w, style) => { cLens.lineWidth = w; cLens.strokeStyle = style; cLens.beginPath(); g.trail.forEach(([x, y], i) => (i ? cLens.lineTo(x, y) : cLens.moveTo(x, y))); cLens.stroke(); };
+          cLens.globalAlpha = a; cLens.lineCap = 'round';
+          line(g.r * .78 + 1.4, 'rgba(8,14,24,.16)');
+          line(g.r * .78, 'rgba(175,195,222,.14)');
+          cLens.save(); cLens.translate(-g.r * .22, 0); line(.8, 'rgba(255,255,255,.16)'); cLens.restore();
+        }
+        const stretch = 1 + Math.min(.4, g.sv / 160);
+        cLens.globalAlpha = a;
+        cLens.save(); cLens.translate(g.x, g.y); cLens.scale(1 / Math.sqrt(stretch), stretch);
+        cLens.drawImage(dropSprites[g.v], -g.r * 1.5, -g.r * 1.375, g.r * 3, g.r * 3);
+        cLens.restore();
+      }
+      glassDrops = glassDrops.filter(g => g.age < g.life && g.y < H + 20);
+    } else { glassDrops = []; residue = []; }
+    if (snowLevel > .05 && crystalSoft.length) {
+      // 화면 앞을 스치는 큰 눈송이: 초점이 나간 듯 흐리게(함박눈은 솜뭉치)
+      const n = Math.round(nearFlakes.length * snowLevel), heavy = snowHeavy;
+      for (let i = 0; i < n; i++) {
+        const f = nearFlakes[i];
+        if (dt) {
+          f.y += f.spd * dt / H; f.x += (Math.sin(tt * f.f + f.p) * 22 + 20 * snowLevel) * dt / W; f.rot += f.spin * dt;
+          if (f.y > 1.05) { f.y = -.05; f.x = Math.random(); }
+          if (f.x > 1.05) f.x = -.05;
+        }
+        const clump = heavy ? f.c < .7 : f.c < .15, img = clump ? clumpSoft[f.v % clumpSoft.length] : crystalSoft[f.v];
+        cLens.globalAlpha = .7 * snowLevel;
+        stamp(cLens, img, f.x * W, f.y * H, f.r * (clump ? 2.6 : 2.2) * (heavy ? 1.15 : 1), f.rot, 1, k);
+      }
+      cLens.setTransform(k, 0, 0, k, 0, 0);
+    }
+  }
+
+  /* 종이 위 가장자리(가림판 뒤에 그린다): 빗방울이 종이 윗변에 튀고, 눈은 윗변에 조금씩 쌓였다 녹는다. */
+  function drawPrecipEdge(tt, dt) {
+    if (!paperRect) { edgeDrops = []; return; }
+    const edge = paperEdge || straightEdge();
+    const edgeAt = x => edge.ys[clamp(Math.round((x - edge.x0) / edge.step), 0, edge.ys.length - 1)];
+    if (rainLevel > .05) {
+      if (dt && Math.random() < dt * 14 * rainLevel) {
+        const x = edge.x0 + edge.step * (2 + Math.random() * (edge.ys.length - 4)), base = edgeAt(x);
+        if (base !== null) {
+          for (let i = 0; i < 2 + Math.round(Math.random() * 2); i++) edgeDrops.push({x, y:base - 1, base, vx:(Math.random() - .5) * 60, vy:-30 - Math.random() * 50, age:0});
+        }
+      }
+      cLens.fillStyle = 'rgba(215,228,246,.75)';
+      for (const d of edgeDrops) {
+        d.age += dt; d.vy += 260 * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+        if (d.y > d.base + 1) continue;
+        cLens.globalAlpha = Math.max(0, 1 - d.age / .45) * rainLevel;
+        cLens.beginPath(); cLens.arc(d.x, d.y, .9, 0, 6.283); cLens.fill();
+      }
+      edgeDrops = edgeDrops.filter(d => d.age < .45 && d.y <= d.base + 1);
+    } else edgeDrops = [];
+    // 눈이 그치면 천천히 녹고, 비가 오면 더 빨리 녹는다.
+    capLevel = clamp(capLevel + (snowLevel > .05 ? dt / 50 * (.5 + snowLevel) : -dt / (rainLevel > .05 ? 10 : 25)), 0, 1);
+    if (fx.caps && capLevel > .01) {
+      // 종이 윗가장자리(찢긴 모양 그대로)를 따라 눈이 소복이 얹힌다. 가장자리 끝은 얇게 줄어든다.
+      const th = 1.2 + 4.2 * capLevel, n = edge.ys.length;
+      let lo = Infinity, hi = -Infinity;
+      for (const y of edge.ys) if (y !== null) { lo = Math.min(lo, y); hi = Math.max(hi, y); }
+      if (lo === Infinity) return;
+      const g = cLens.createLinearGradient(0, lo - th, 0, hi + 2);
+      g.addColorStop(0, 'rgba(255,255,255,.96)'); g.addColorStop(.6, 'rgba(238,243,252,.93)'); g.addColorStop(1, 'rgba(206,217,236,.7)');
+      cLens.fillStyle = g; cLens.globalAlpha = .92 * Math.min(1, capLevel / .15);
+      let run = [];
+      const flush = () => {
+        if (run.length > 2) {
+          cLens.beginPath();
+          run.forEach(([x, y], i) => {
+            const t = Math.min(i, run.length - 1 - i) / 6, taper = Math.min(1, t);
+            const bump = .55 + .25 * Math.sin(x * .045) + .2 * Math.sin(x * .13 + 1.7);
+            cLens[i ? 'lineTo' : 'moveTo'](x, y - th * bump * taper);
+          });
+          for (let i = run.length - 1; i >= 0; i--) { const [x, y] = run[i]; cLens.lineTo(x, y + 1.6 + .6 * Math.sin(x * .21)); }
+          cLens.closePath(); cLens.fill();
+        }
+        run = [];
+      };
+      for (let i = 0; i < n; i++) {
+        const y = edge.ys[i];
+        if (y === null) flush(); else run.push([edge.x0 + i * edge.step, y]);
+      }
+      flush();
+    }
+  }
+
+  /* 종이 윗가장자리의 생김새: 종이는 .play-stage::before의 border-image(찢긴 종이 그림)라서
+     그 그림의 윗줄을 종이 너비로 늘여 그려 보고, 칸마다 처음 불투명해지는 높이를 잰다(종이 자리가 바뀔 때만).
+     그림을 못 읽으면 곧은 줄로 둔다. */
+  function straightEdge() {
+    const step = 3, x0 = paperRect.x + 8, n = Math.max(2, Math.round((paperRect.w - 16) / step));
+    return {x0, step, ys:Array.from({length:n}, () => paperRect.y)};
+  }
+  function measurePaperEdge(el) {
+    if (!paperRect) { paperEdge = null; paperEdgeKey = ''; return; }
+    let cs = null;
+    try { cs = win.getComputedStyle?.(el, '::before'); } catch {}
+    const src = /url\(["']?([^"')]+)["']?\)/.exec(cs?.borderImageSource || '')?.[1] || '';
+    const key = [src, paperRect.x, paperRect.y, paperRect.w].map(v => typeof v === 'number' ? Math.round(v) : v).join(',');
+    if (key === paperEdgeKey) return;
+    paperEdgeKey = key; paperEdge = null;
+    if (!src || typeof win.Image !== 'function') return;
+    const width = parseFloat(cs.borderTopWidth) || 30;
+    const slice = (cs.borderImageSlice || '').match(/[\d.]+%?/g) || [];
+    const pct = v => (v && v.endsWith('%') ? parseFloat(v) / 100 : NaN);
+    const sTop = pct(slice[0]) || .09, sRight = pct(slice[1]) || sTop, sLeft = pct(slice[3]) || pct(slice[1]) || sTop;
+    const box = {x:paperRect.x + (parseFloat(cs.marginLeft) || 0), y:paperRect.y + (parseFloat(cs.marginTop) || 0)};
+    box.w = paperRect.w - (parseFloat(cs.marginLeft) || 0) - (parseFloat(cs.marginRight) || 0);
+    const build = () => {
+      if (paperEdgeKey !== key || !sheetImg?.naturalWidth) return;
+      const iw = sheetImg.naturalWidth, ih = sheetImg.naturalHeight, w = Math.max(60, Math.round(box.w)), h = Math.round(width);
+      const c = doc.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d', {willReadFrequently:true});
+      if (!x) return;
+      try {
+        x.drawImage(sheetImg, 0, 0, iw * sLeft, ih * sTop, 0, 0, width, h);
+        x.drawImage(sheetImg, iw * sLeft, 0, iw * (1 - sLeft - sRight), ih * sTop, width, 0, w - 2 * width, h);
+        x.drawImage(sheetImg, iw * (1 - sRight), 0, iw * sRight, ih * sTop, w - width, 0, width, h);
+        const data = x.getImageData(0, 0, w, h).data, step = 3, ys = [];
+        for (let px = 0; px < w; px += step) {
+          let found = null;
+          for (let py = 0; py < h; py++) if (data[(py * w + px) * 4 + 3] > 150) { found = py; break; }
+          ys.push(found === null ? null : box.y + found);
+        }
+        paperEdge = {x0:box.x, step, ys};
+      } catch { paperEdge = null; }
+    };
+    if (sheetSrc === src && sheetImg) { if (sheetImg.complete) build(); else sheetImg.addEventListener('load', build, {once:true}); return; }
+    sheetSrc = src; sheetImg = new win.Image();
+    sheetImg.addEventListener('load', build, {once:true});
+    sheetImg.src = src;
   }
 
   /* 장면 종이(가운데 칸)는 비켜 간다: 종이 위에 색빛이 얹히면 글자가 물들어 읽기 나빠진다.
@@ -569,6 +1012,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     const el = desk?.querySelector('.play-stage');
     const r = el?.getBoundingClientRect?.();
     paperRect = r && r.width > 40 && r.height > 40 ? {x:r.left, y:r.top, w:r.width, h:r.height} : null;
+    measurePaperEdge(el);
     const key = paperRect ? [paperRect.x, paperRect.y, paperRect.w, paperRect.h, lensCv.width].map(v => Math.round(v)).join(',') : 'none';
     if (key === lensMaskKey) return;
     lensMaskKey = key;
@@ -605,8 +1049,22 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     cLens.setTransform(1, 0, 0, 1, 0, 0);
     cLens.clearRect(0, 0, w, h);
     const strength = clamp((light.beams * dim - .2) / .32, 0, 1);
-    if (strength <= 0 && !prisms.length && !flare) return;
+    const wet = rainLevel > .01 || snowLevel > .01 || capLevel > .01 || glassDrops.length || edgeDrops.length || residue.length;
+    if (strength <= 0 && !prisms.length && !flare && !wet) return;
     cLens.setTransform(k, 0, 0, k, 0, 0);
+    if (strength > 0 || prisms.length || flare) drawSunLens(tt, dt, strength);
+    if (wet) drawPrecipFront(tt, dt);
+    cLens.globalAlpha = 1;
+    cLens.globalCompositeOperation = 'source-over';
+    maskPaper();
+    if (wet) {
+      cLens.setTransform(k, 0, 0, k, 0, 0);
+      drawPrecipEdge(tt, dt);
+      cLens.globalAlpha = 1;
+      cLens.setTransform(1, 0, 0, 1, 0, 0);
+    }
+  }
+  function drawSunLens(tt, dt, strength) {
     cLens.globalCompositeOperation = 'lighter';
     const tx = W / 2, ty = H * .6, dir = Math.atan2(ty - sun.y, tx - sun.x), reach = Math.hypot(tx - sun.x, ty - sun.y);
     // 프리즘: 해에서 화면 가운데 쪽으로 흩어지는 무지개 조각. 7–13초 살다 사라진다.
@@ -635,7 +1093,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
       cLens.restore();
     }
     prisms = prisms.filter(p => p.age < p.life);
-    if (!orbitOn || !sun.up) { flare = null; cLens.globalAlpha = 1; cLens.globalCompositeOperation = 'source-over'; maskPaper(); return; }
+    if (!orbitOn || !sun.up) { flare = null; return; }
     // 해의 별빛: 가는 빛살 여덟 갈래가 천천히 돌며 반짝인다(해가 칸 뒤면 약하게).
     const star = strength * (1 - .6 * (sun.behind || 0));
     if (star > .02) {
@@ -644,7 +1102,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
         const a = rot + i * Math.PI / 4, L = (i % 2 ? 50 : 120) * (.8 + .25 * Math.sin(tt * 1.3 + i * 1.7));
         const g = cLens.createLinearGradient(sun.x, sun.y, sun.x + Math.cos(a) * L, sun.y + Math.sin(a) * L);
         g.addColorStop(0, 'rgba(255,252,240,' + (.55 * star) + ')'); g.addColorStop(.35, 'rgba(' + col + ',' + (.22 * star) + ')'); g.addColorStop(1, 'rgba(' + col + ',0)');
-        cLens.strokeStyle = g; cLens.lineWidth = i % 2 ? 1.8 : 2.8; cLens.globalAlpha = 1;
+        cLens.strokeStyle = g; cLens.lineWidth = i % 2 ? 1 : 1.6; cLens.globalAlpha = 1;
         cLens.beginPath(); cLens.moveTo(sun.x, sun.y); cLens.lineTo(sun.x + Math.cos(a) * L, sun.y + Math.sin(a) * L); cLens.stroke();
       }
     }
@@ -664,7 +1122,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
       const f = flare.age / flare.dur;
       if (f >= 1) flare = null;
       else {
-        const env = Math.pow(Math.sin(Math.PI * f), 1.5) * Math.max(strength, .3) * 2.8, vx = flare.aimX - sun.x, vy = flare.aimY - sun.y, shift = (f - .5) * flare.slide;
+        const env = Math.pow(Math.sin(Math.PI * f), 1.5) * Math.max(strength, .3) * Math.min(1, strength / .15) * 2.8, vx = flare.aimX - sun.x, vy = flare.aimY - sun.y, shift = (f - .5) * flare.slide;
         for (const [at, size, shape, col, alpha] of FLARE_GHOSTS) {
           const x = sun.x + vx * (at + shift), y = sun.y + vy * (at + shift), a = alpha * env;
           if (a < .005) continue;
@@ -690,7 +1148,6 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     }
     cLens.globalAlpha = 1;
     cLens.globalCompositeOperation = 'source-over';
-    maskPaper();
   }
   function maskPaper() {
     if (!lensMask) return;
@@ -712,7 +1169,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     lastT = tt;
     drawRays(still ? 0 : tt, dim);
     drawPoints(still ? 0 : tt, dt);
-    if (still) { prisms = []; flare = null; cLens?.clearRect(0, 0, lensCv.width, lensCv.height); }
+    if (still) { prisms = []; flare = null; glassDrops = []; edgeDrops = []; residue = []; cLens?.clearRect(0, 0, lensCv.width, lensCv.height); }
     else drawLens(tt, dt, dim);
   }
 
@@ -800,6 +1257,9 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     setDeskVars(target, hour);
     if (weather !== weatherId || lastEpoch === null || hourNow === null) {
       weatherId = weather;
+      precip = precipitation(weather);
+      // 눈이 그친 뒤에도 남은 눈송이는 내리던 눈의 모양(함박눈이면 솜뭉치) 그대로 잦아든다.
+      if (precip.kind === 'snow') snowHeavy = precip.amount > .75;
       if (lastEpoch === null || hourNow === null || epoch <= lastEpoch) applyHour(hour);
       else tweenTo(hourNow, hourNow + (epoch - lastEpoch) / 60, epoch - lastEpoch);
     } else if (epoch !== lastEpoch) {
@@ -827,5 +1287,8 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     startLoop();
   });
 
-  return {sync, setOrbit, setEnabled, stop:deactivate};
+  // 유리 물방울 · 종이 위 쌓인 눈을 켜고 끈다(기본은 둘 다 켬).
+  function setEffects(next = {}) { Object.assign(fx, next); }
+
+  return {sync, setOrbit, setEnabled, setEffects, stop:deactivate};
 }
