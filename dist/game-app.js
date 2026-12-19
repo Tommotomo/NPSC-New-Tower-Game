@@ -97,6 +97,7 @@ import {captureWindowView, createPlayWindows, restoreWindowView} from './ui/play
 import './ui/d3-modal.js';
 import './ui/d3-motion.js';
 import './ui/d3-home.js';
+import {createDaylight, daylightHour, sunDialHTML, sunOrbitPrefs} from './ui/daylight.js';
 import {openingSkeletonMarkup} from './ui/skeleton.js';
 import {catNavBadge, catNavVisible, flashNestPetHeart, patchPetRoomSurface, resetPetRoomPreview, startCatNest, syncPageCat} from './ui/cats.js';
 import {addFullSheet, fullSheets, removeFullSheet, renameFullSheet, takeOffLook, wearFullSheet, wearLook} from './game/wardrobe.js';
@@ -195,6 +196,8 @@ document.addEventListener('ds:stepper-change', event => {
 const content = $('content');
 const scenePopovers = bindScenePopovers(content);
 // 윗줄 일정 띠와 오늘 쪽지(내 일정 · 할 일). 게임 명령이 아니라 턴 · 세이브를 건드리지 않는다.
+// 메인 화면 시간대 빛 연출(해의 궤도). 책상에 .d3-sky를 붙이고 게임 시각에 맞춰 빛을 바꾼다.
+const daylight = createDaylight();
 const plannerNote = initPlannerNote({
   getState: () => (playing() ? state : null),
   isCovered: () => notebookOpen,
@@ -1941,7 +1944,7 @@ function header() {
     const activeObjective = isRpFocusMode(state) ? `롤플레잉 집중 · ${here.name}` : objective(state);
     const weather = worldWeather(state).label;
     targetBar = `
-      <span class="top-d3-clock" aria-label="지금 시각과 날씨"><span class="top-d3-line" aria-hidden="true"></span>${h(formatWorldClock(state).replace(' · ',' ('+worldWeekday(state)+') · '))} · ${h(weather)}</span>
+      <span class="top-d3-clock" aria-label="지금 시각과 날씨">${sunDialHTML(daylightHour(state))}${h(formatWorldClock(state).replace(' · ',' ('+worldWeekday(state)+') · '))} · ${h(weather)}</span>
       <button type="button" class="top-objective-bar" data-act="focus-objective" title="지도에서 목표 지점 포커스">
         <span class="diamond top-obj-diamond" aria-hidden="true"></span>
         <span class="dossier-mono top-obj-k">${themeLabel('TARGET','목적지')}</span>
@@ -2088,6 +2091,7 @@ function showPlay(snapshot = null) {
     scenePopovers.sync();
     noticeCenter.sync();
     syncComposerBadges();
+    daylight.sync(state);
     return;
   }
   // Keep the focused textarea mounted, including while a Korean IME is composing.
@@ -2167,6 +2171,7 @@ function showPlay(snapshot = null) {
   scenePopovers.sync();
   noticeCenter.sync();
   scheduleSystemLogNotices();
+  daylight.sync(state);
 }
 
 function show() {
@@ -2174,6 +2179,7 @@ function show() {
   if (loading) syncMusicLoading(true);
   const result = withDerivedCache(renderGame);
   plannerNote.sync();
+  daylight.sync(playing() ? state : null);
   if (notebookOpen && statusTab==='annex') syncResidence($('play-status-rail'));
   if (notebookOpen) revealBookTab();
   if (!loading) syncMusicLoading(false);
@@ -6565,6 +6571,13 @@ document.addEventListener('change',async event => {
       rerender(key === 'body' ? {...look, body:url, own:true, copy:''} : {...look, [key]:url});
     }
     sfx.play('click');
+    return;
+  }
+  if (event.target.matches?.('[data-sun-orbit]')) {
+    const on = sunOrbitPrefs.set(event.target.checked);
+    daylight.setOrbit(on);
+    sfx.play('click');
+    showToast('SKY', `해의 궤도 표시: ${on ? '켜짐' : '꺼짐'}`);
     return;
   }
   if (event.target.matches?.('[data-porch-notifications]')) {

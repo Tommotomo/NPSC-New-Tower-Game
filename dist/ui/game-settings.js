@@ -20,6 +20,7 @@ import {REPLY_HANDWRITINGS, replyHandwritingPrefs} from './reply-handwriting.js'
 import {accentThemePrefs, ACCENT_THEMES} from './visual-theme.js';
 import {customAccentPalette, savedCustomAccent} from './accent-custom.js';
 import {accountSettingsView} from './account.js';
+import {sunOrbitPrefs} from './daylight.js';
 
 export const GAME_SETTINGS_ICON = 'settings';
 export const SETTINGS_TABS = Object.freeze([
@@ -82,6 +83,9 @@ function appearanceSettingsSection(display, accentTheme) {
     <div class="settings-row">
       <div class="settings-row-copy"><span class="display-setting-label">레이아웃 너비</span></div>
       <div class="layout-width-grid settings-seg-bar" role="group" aria-label="레이아웃 가로 너비">${widthButtons}</div>
+    </div>
+    <div class="settings-row sun-orbit-row">
+      ${dsSwitch({label:'해의 궤도 표시',description:'메인 화면 바탕에 해 · 달과 그 길을 그려. 꺼도 빛은 게임 시각을 따라 바뀌어.',checked:sunOrbitPrefs.get(),attrs:'data-sun-orbit'})}
     </div>
   </section>`;
 }

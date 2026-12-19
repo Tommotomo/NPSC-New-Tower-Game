@@ -1,0 +1,132 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createGame} from '../dist/game/engine.js';
+import {
+  LIGHT_KEYS, ORBIT, SUN_ORBIT_KEY, arcPoint, daylightApplies, daylightHour, lightPhase, moonT, sampleLight,
+  sunDialHTML, sunOrbitPrefs, sunT, weatherLight,
+} from '../dist/ui/daylight.js';
+
+const memory = () => {
+  const map = new Map();
+  return {getItem:key => map.has(key) ? map.get(key) : null, setItem:(key, value) => map.set(key, String(value))};
+};
+
+test('the sun rises at the left at 05, tops the screen at noon and sets at the right at 21', () => {
+  assert.equal(sunT(4.99), null);
+  assert.equal(sunT(5), 0);
+  assert.equal(sunT(12), .5);
+  assert.equal(sunT(21), null);
+  const [rx] = arcPoint(0), [nx, ny] = arcPoint(.5), [sx] = arcPoint(1);
+  assert.ok(rx < 0, '해는 왼쪽 화면 밖 아래에서 뜬다');
+  assert.equal(nx, ORBIT.cx);
+  assert.ok(ny < 10, '정오의 해는 화면 꼭대기(12시 방향)');
+  assert.ok(sx > 100, '해는 오른쪽 화면 밖으로 진다');
+  // 밤에는 같은 길로 달이 지난다
+  assert.equal(moonT(12), null);
+  assert.equal(moonT(21), 0);
+  assert.equal(moonT(1), .5);
+});
+
+test('dawn (03:30–05:00) and dusk (21:00–22:30) join night and day; the four judged periods stay as they are', () => {
+  assert.equal(lightPhase(2), '밤');
+  assert.equal(lightPhase(3.5), '새벽');
+  assert.equal(lightPhase(4.9), '새벽');
+  assert.equal(lightPhase(5.2), '해돋이');
+  assert.equal(lightPhase(12), '한낮');
+  assert.equal(lightPhase(20), '해넘이');
+  assert.equal(lightPhase(21.5), '땅거미');
+  assert.equal(lightPhase(23), '밤');
+  // 새벽: 별이 옅어지고 왼쪽 아래 지평이 밝아진다
+  assert.ok(sampleLight(4.5).stars < sampleLight(2).stars);
+  assert.ok(sampleLight(4.5).dawn > .3);
+  assert.equal(sampleLight(12).dawn, 0);
+  // 노을은 오른쪽
+  assert.ok(sampleLight(20.5).dusk > .5 && sampleLight(20.5).washR > sampleLight(20.5).washL);
+  // 아침의 푸른빛은 왼쪽
+  assert.ok(sampleLight(6).washL > .4 && sampleLight(6).b > sampleLight(6).r);
+});
+
+test('the light runs on without jumps through the whole day and wraps at midnight', () => {
+  assert.deepEqual(LIGHT_KEYS[0].slice(1), LIGHT_KEYS[LIGHT_KEYS.length - 1].slice(1));
+  let prev = sampleLight(0);
+  for (let m = 5; m <= 1440; m += 5) {
+    const next = sampleLight(m / 60);
+    for (const key of ['dark', 'glow', 'stars', 'beams', 'dawn', 'dusk']) {
+      assert.ok(Math.abs(next[key] - prev[key]) < .12, key + ' 값이 ' + m + '분에 튄다');
+    }
+    prev = next;
+  }
+  assert.deepEqual(sampleLight(24), sampleLight(0));
+  // 정오 햇살은 은은하게(예전 시안의 쨍한 줄무늬보다 약하게)
+  assert.ok(sampleLight(12).beams <= .55);
+});
+
+test('overcast and rain dim the sun and the stars; mist thickens the fog', () => {
+  const noon = sampleLight(12), night = sampleLight(1);
+  assert.equal(weatherLight(noon, 'rain').beams, 0);
+  assert.ok(weatherLight(noon, 'overcast').glow < noon.glow);
+  assert.ok(weatherLight(night, 'overcast').stars < night.stars);
+  assert.ok(weatherLight(sampleLight(6), 'mist').mist > sampleLight(6).mist);
+  assert.deepEqual(weatherLight(noon, 'clear'), noon);
+});
+
+test('the sky shows outside the tower only: not on tower floors and not indoors', () => {
+  const state = createGame({name:'시험 등반자'});
+  assert.equal(daylightApplies(state), true, '도시(탑 밖)에서는 켠다');
+  assert.equal(typeof daylightHour(state), 'number');
+  assert.equal(daylightApplies({...state, place:'tower1'}), false, '탑 1층부터는 끈다');
+  assert.equal(daylightApplies({...state, place:'hall'}), false, '중앙 홀(실내)은 끈다');
+  assert.equal(daylightApplies(null), false);
+});
+
+test('the sun orbit option is on by default and remembers off', () => {
+  const store = memory();
+  assert.equal(sunOrbitPrefs.get(store), true);
+  assert.equal(sunOrbitPrefs.set(false, store), false);
+  assert.equal(store.getItem(SUN_ORBIT_KEY), 'off');
+  assert.equal(sunOrbitPrefs.get(store), false);
+  sunOrbitPrefs.set(true, store);
+  assert.equal(sunOrbitPrefs.get(store), true);
+});
+
+test('the top clock carries a small orbit: warm sun by day, violet at dawn, pale moon at night', () => {
+  assert.match(sunDialHTML(12), /class="top-d3-sun" data-tone="sun" style="--sun-x:50\.0%;--sun-y:17\.6%"/);
+  assert.match(sunDialHTML(4), /data-tone="dawn"/);
+  assert.match(sunDialHTML(23), /data-tone="moon"/);
+  assert.ok(!/<svg/.test(sunDialHTML(12)), '그림 상한이 있는 인라인 SVG는 쓰지 않는다');
+  const app = readFileSync(new URL('../dist/game-app.js', import.meta.url), 'utf8');
+  assert.match(app, /<span class="top-d3-clock" aria-label="지금 시각과 날씨">\$\{sunDialHTML\(daylightHour\(state\)\)\}/);
+  assert.match(app, /daylight\.sync\(playing\(\) \? state : null\)/);
+  assert.match(app, /event\.target\.matches\?\.\('\[data-sun-orbit\]'\)/);
+});
+
+test('settings › screen offers the sun orbit switch', () => {
+  const settings = readFileSync(new URL('../dist/ui/game-settings.js', import.meta.url), 'utf8');
+  assert.match(settings, /dsSwitch\(\{label:'해의 궤도 표시',[^}]*attrs:'data-sun-orbit'\}\)/);
+});
+
+test('the sky layer sits between the place art and the grain, and replaces the orange corner light while on', () => {
+  const css = readFileSync(new URL('../dist/ui/daylight.css', import.meta.url), 'utf8');
+  const desk = 'html\\[data-skin="field"\\]\\[data-visual-theme="d3"\\] \\.play-desk\\.is-reading-layout';
+  assert.match(css, new RegExp(desk + '\\.has-daylight::after \\{ content:none; \\}'));
+  assert.match(css, new RegExp(desk + ' > \\.d3-sky \\{\\s*display:block; position:fixed; inset:0; z-index:-2; pointer-events:none;'));
+  assert.match(css, /\.d3-sky\[data-orbit="off"\] \.d3-sky-orb \{ opacity:0; \}/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  // 별과 먼지는 흐린 덩어리가 아니라 또렷한 점(캔버스에서 arc로 그린다)
+  const js = readFileSync(new URL('../dist/ui/daylight.js', import.meta.url), 'utf8');
+  assert.match(js, /cPt\.arc\(x, y, s\.r \* \.72, 0, 6\.283\)/);
+  assert.match(js, /cPt\.arc\(x, y, d\.r \* \.62, 0, 6\.283\)/);
+  // 설정에서 시각을 고쳐도(진행 시간은 그대로) 해가 따라오도록 세계 시각 그 자체로 비교한다
+  assert.match(js, /epoch = Number\(worldEpochMinutes\(state\.clock\)\)/);
+  // 별 · 먼지 캔버스는 화면 해상도(devicePixelRatio)로 그려 흐려지지 않는다
+  assert.match(js, /win\.devicePixelRatio/);
+  const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
+  assert.match(html, /<link rel="stylesheet" href="\.\/ui\/daylight\.css">/);
+  let depth = 0;
+  for (const ch of css.replace(/\/\*[\s\S]*?\*\//g, '')) {
+    if (ch === '{') depth += 1;
+    else if (ch === '}') { depth -= 1; assert.ok(depth >= 0, 'daylight.css: 여는 괄호 없는 닫는 괄호'); }
+  }
+  assert.equal(depth, 0, 'daylight.css: 닫히지 않은 블록');
+});

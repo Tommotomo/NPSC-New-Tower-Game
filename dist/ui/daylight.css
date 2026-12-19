@@ -1,0 +1,89 @@
+/* =============================================================================
+   메인 화면 시간대 빛 연출 (A안 · 해의 궤도) — ui/daylight.js가 책상(.play-desk)에 .d3-sky를 넣고 has-daylight를 붙인다.
+   쌓는 순서(아래 → 위): ::before 장소 그림(-2) → .d3-sky(-2, 그림 뒤에 놓여 위) → .d3-grain 알갱이(-1) → 화면 요소.
+   켜져 있을 때는 ::after(주황 모서리 빛 · 궤도 원)를 끄고, 같은 먹색 그라데이션을 .d3-sky-base로 맨 아래에 둔다.
+   기획: 프로젝트 문서 claude/DAYLIGHT-MAIN-SCREEN-PLAN.md
+   ============================================================================= */
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.has-daylight::after { content:none; }
+/* 장소 그림의 밝기 · 채도도 시각을 따른다. 값은 시각이 바뀔 때 한 번만 바꾸고 전환으로 잇는다. */
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.has-daylight:not([data-bg-state="loading"])::before {
+  filter:blur(1.5px) saturate(var(--d3-sky-as,.8)) brightness(var(--d3-sky-ab,.72));
+  transition:filter 2.2s ease;
+  animation:d3-sky-drift 110s ease-in-out infinite alternate;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.has-daylight[data-bg-state="loaded"][data-bg-fade="1"]::before {
+  animation:npsc-sk-reveal 320ms ease-out both, d3-sky-drift 110s ease-in-out 320ms infinite alternate;
+}
+@keyframes d3-sky-drift { from { transform:scale(1.03) translate(0,0); } to { transform:scale(1.07) translate(-1.2%,-.8%); } }
+
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout > .d3-sky {
+  display:block; position:fixed; inset:0; z-index:-2; pointer-events:none; overflow:hidden;
+  --sky-c:255,244,214; --sky-glow:0; --sky-wl:0; --sky-wr:0; --sky-dark:0; --sky-dawn:0; --sky-dusk:0; --sky-clouds:0; --sky-mist:0;
+  --sky-sx:50%; --sky-sy:6%; --sky-mx:50%; --sky-my:6%; --sky-so:0; --sky-mo:0;
+}
+.d3-sky { display:none; }
+.d3-sky > i, .d3-sky > canvas, .d3-sky > .d3-sky-orb, .d3-sky-orbit { position:absolute; inset:0; display:block; pointer-events:none; }
+.d3-sky > canvas { width:100%; height:100%; mix-blend-mode:screen; }
+.d3-sky-base {
+  background:
+    linear-gradient(90deg,rgba(var(--d3-g0-rgb),.78),rgba(var(--d3-g0-rgb),.35) 30%,rgba(var(--d3-g0-rgb),.35) 70%,rgba(var(--d3-g0-rgb),.82)),
+    linear-gradient(0deg,rgba(var(--d3-g0-rgb),.85),transparent 40%);
+}
+/* 밤 어둠은 위가 푸른 남색 */
+.d3-sky-dark { opacity:var(--sky-dark); background:linear-gradient(180deg,rgb(16,28,66) 0,rgb(11,18,44) 38%,rgb(8,11,26) 70%,rgb(7,9,20)); }
+.d3-sky-hzl { mix-blend-mode:screen; opacity:var(--sky-dawn); background:radial-gradient(ellipse 60% 66% at 0% 100%,rgba(255,200,145,.72) 0,rgba(238,140,152,.42) 22%,rgba(138,108,205,.24) 48%,transparent 76%); }
+.d3-sky-hzr { mix-blend-mode:screen; opacity:var(--sky-dusk); background:radial-gradient(ellipse 60% 66% at 100% 100%,rgba(255,150,78,.74) 0,rgba(228,90,112,.42) 25%,rgba(118,80,172,.22) 50%,transparent 77%); }
+.d3-sky-wash.is-l { mix-blend-mode:screen; background:linear-gradient(90deg,rgba(var(--sky-c),var(--sky-wl)),rgba(var(--sky-c),calc(var(--sky-wl)*.4)) 32%,transparent 66%); }
+.d3-sky-wash.is-r { mix-blend-mode:screen; background:linear-gradient(270deg,rgba(var(--sky-c),var(--sky-wr)),rgba(var(--sky-c),calc(var(--sky-wr)*.4)) 32%,transparent 66%); }
+.d3-sky-glow { mix-blend-mode:screen; background:radial-gradient(ellipse 58% 80% at var(--sky-sx) var(--sky-sy),rgba(var(--sky-c),var(--sky-glow)),rgba(var(--sky-c),calc(var(--sky-glow)*.33)) 40%,transparent 72%); }
+.d3-sky-mglow { mix-blend-mode:screen; opacity:var(--sky-mo); background:radial-gradient(ellipse 40% 52% at var(--sky-mx) var(--sky-my),rgba(140,165,255,.17),transparent 70%); }
+/* 구름 그림자 · 물안개: 한 장 너비를 두 번 이어 붙여 왼쪽으로 흘린다 */
+.d3-sky > .d3-sky-clouds, .d3-sky > .d3-sky-mist { right:auto; width:200%; background-size:50% 100%; background-repeat:repeat-x; will-change:transform; }
+.d3-sky-clouds {
+  opacity:var(--sky-clouds); animation:d3-sky-flow 160s linear infinite;
+  background-image:
+    radial-gradient(ellipse 18% 17% at 14% 30%,rgba(6,8,18,.42),transparent 70%),
+    radial-gradient(ellipse 24% 21% at 37% 62%,rgba(6,8,18,.38),transparent 70%),
+    radial-gradient(ellipse 15% 14% at 58% 22%,rgba(6,8,18,.34),transparent 70%),
+    radial-gradient(ellipse 26% 22% at 82% 70%,rgba(6,8,18,.40),transparent 70%);
+}
+.d3-sky-mist { mix-blend-mode:screen; opacity:var(--sky-mist); }
+.d3-sky-mist.is-a { animation:d3-sky-flow 95s linear infinite; background-image:radial-gradient(ellipse 29% 10% at 20% 78%,rgba(205,220,255,.30),transparent 70%),radial-gradient(ellipse 36% 12% at 66% 86%,rgba(205,220,255,.26),transparent 70%); }
+.d3-sky-mist.is-b { animation:d3-sky-flow 150s linear infinite reverse; background-image:radial-gradient(ellipse 42% 11% at 40% 70%,rgba(215,225,255,.20),transparent 70%),radial-gradient(ellipse 26% 8% at 90% 64%,rgba(215,225,255,.18),transparent 70%); }
+@keyframes d3-sky-flow { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+.d3-sky-lantern { mix-blend-mode:screen; opacity:0; background:radial-gradient(ellipse 30% 40% at 2% 100%,rgba(255,196,112,.40),rgba(255,176,90,.10) 50%,transparent 76%); }
+
+/* 해의 궤도 표시(설정): 궤도선 · 해 · 달 · 렌즈 잔광 */
+.d3-sky-orb { transition:opacity .7s ease; }
+.d3-sky[data-orbit="off"] .d3-sky-orb { opacity:0; }
+.d3-sky-line { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.d3-sky-ghost { position:absolute; left:0; top:0; border-radius:50%; opacity:0; mix-blend-mode:screen; }
+.d3-sky-sun, .d3-sky-moon { position:absolute; width:0; height:0; }
+.d3-sky-sun { left:var(--sky-sx); top:var(--sky-sy); opacity:var(--sky-so); }
+.d3-sky-moon { left:var(--sky-mx); top:var(--sky-my); opacity:var(--sky-mo); }
+.d3-sky-sun > i, .d3-sky-moon > i { position:absolute; border-radius:50%; }
+.d3-sky-sun > .is-co { left:-60px; top:-60px; width:120px; height:120px; background:radial-gradient(circle,rgba(var(--sky-c),.38),rgba(var(--sky-c),.08) 45%,transparent 70%); animation:d3-sky-breathe 6.5s ease-in-out infinite alternate; }
+.d3-sky-sun > .is-co2 { left:-28px; top:-28px; width:56px; height:56px; background:radial-gradient(circle,rgba(255,250,236,.30),transparent 65%); animation:d3-sky-breathe 4.1s ease-in-out infinite alternate-reverse; }
+/* 해는 왼쪽 · 오른쪽 칸 글자 뒤를 지나므로 눈부시지 않게 */
+.d3-sky-sun > .is-disc { left:-5px; top:-5px; width:10px; height:10px; background:rgba(255,250,238,.9); box-shadow:0 0 10px 3px rgba(var(--sky-c),.6); }
+.d3-sky-moon > .is-co { left:-52px; top:-52px; width:104px; height:104px; background:radial-gradient(circle,rgba(170,192,255,.28),transparent 68%); animation:d3-sky-breathe 8s ease-in-out infinite alternate; }
+.d3-sky-moon > .is-disc { left:-6px; top:-6px; width:12px; height:12px; background:rgb(228,233,255); box-shadow:0 0 10px 2px rgba(170,192,255,.7),inset -3px -1px 0 rgba(150,160,200,.55); }
+@keyframes d3-sky-breathe { from { transform:scale(.9); opacity:.8; } to { transform:scale(1.12); opacity:1; } }
+
+/* 풍경 넓게 보기에서는 그림이 주인공이라 빛을 옅게 */
+html.d3-scenery[data-visual-theme="d3"] #game .play-desk > .d3-sky { opacity:.55; }
+
+/* 윗줄 시각 앞의 작은 궤도(지금 해 · 달의 자리). 반원과 지평선은 테두리로, 점은 daylight.js의 --sun-x · --sun-y 자리에 */
+html[data-skin="field"][data-visual-theme="d3"] .top-d3-sun { position:relative; display:block; flex:none; width:30px; height:17px; }
+html[data-skin="field"][data-visual-theme="d3"] .top-d3-sun::before { content:""; position:absolute; left:2px; right:2px; top:3px; height:12.5px; border:1px solid rgba(255,255,255,.34); border-bottom:0; border-radius:50% 50% 0 0 / 100% 100% 0 0; box-sizing:border-box; }
+html[data-skin="field"][data-visual-theme="d3"] .top-d3-sun::after { content:""; position:absolute; left:0; right:0; top:15px; height:1px; background:rgba(255,255,255,.24); }
+html[data-skin="field"][data-visual-theme="d3"] .top-d3-sun > i { position:absolute; left:var(--sun-x); top:var(--sun-y); width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:rgb(255,240,208); }
+html[data-skin="field"][data-visual-theme="d3"] .top-d3-sun[data-tone="dawn"] > i { background:rgb(217,184,232); }
+html[data-skin="field"][data-visual-theme="d3"] .top-d3-sun[data-tone="moon"] > i { background:rgb(201,212,255); }
+html:not([data-visual-theme="d3"]) .top-d3-sun { display:none; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.has-daylight::before,
+  html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.has-daylight[data-bg-state="loaded"][data-bg-fade="1"]::before { animation:none; transition:none; }
+  .d3-sky *, .d3-sky > i { animation:none !important; transition:none !important; }
+}
