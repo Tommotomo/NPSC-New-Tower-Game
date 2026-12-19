@@ -494,3 +494,127 @@ html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined :
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-reading-toolbar { display:flex; align-items:center; gap:14px; min-height:28px; margin:0 0 6px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-reading-control-group { position:static !important; margin-left:auto; display:flex; align-items:center; gap:14px; }
 }
+
+/* =============================================================================
+   메인 화면 보더 통일: 어두운 배경 · 장소 그림 위 모든 구조 보더를 순백(rgba 255,255,255) + 오퍼시티로 통일
+   - --d3-home-bd-subtle (14%): 목록 · 칸 내부 얇은 구분선
+   - --d3-home-bd        (24%): 상자 · 버튼 · 초상 · 지도 틀 기본 테두리
+   - --d3-home-bd-mid    (40%): 다녀온 지점 · 보조 강조 테두리
+   - --d3-home-bd-strong (72%): 지도 선택 · 호버 중립 강조 테두리
+   양피지 본문 안쪽과 모달/팝업 창, 포인트 컬러(--d3-em) 강조 테두리는 유지한다.
+   ============================================================================= */
+html[data-skin="field"][data-visual-theme="d3"] {
+  --d3-home-bd-subtle: rgba(255, 255, 255, .14);
+  --d3-home-bd: rgba(255, 255, 255, .24);
+  --d3-home-bd-mid: rgba(255, 255, 255, .40);
+  --d3-home-bd-strong: rgba(255, 255, 255, .72);
+}
+
+/* 1. 윗줄(탑바): 목적지·일정 구분선 · 지갑 구분선 · 음악 플레이어 · 설정/효과음 단추 */
+html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .topbar .topinner[data-in-play="1"] .top-objective-bar,
+html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .topbar .topinner[data-in-play="1"] .top-planner-bar,
+html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .topbar .top-objective-bar { border-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .topbar .dossier-top-nav { border-right-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .topbar .top-purse .top-purse-rule { background:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .topbar .mp-box { --mp-ln:var(--d3-home-bd); --mp-ls:var(--d3-home-bd-subtle); }
+html[data-skin="field"][data-visual-theme="d3"] #game .topbar :is(.settings-toggle,.sfx-toggle,.theme-toggle) { border-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .topbar :is(.settings-toggle,.sfx-toggle):hover { border-color:var(--d3-em); }
+
+/* 2. 왼쪽 칸: 장소 구분선 · 아코디언 메뉴 · 등반자 초상 */
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .scene-poster-rule { background:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-left :is(.scene-poster-link,.d3-link) { border-bottom-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-left :is(.scene-poster-link,.d3-link):hover { border-bottom-color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-menu { border-top-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-menu-group { border-bottom-color:var(--d3-home-bd-subtle); }
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-menu-more { border-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-menu-more:hover { border-color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-menu-lock { border-color:var(--d3-home-bd-subtle); }
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero-face { border-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero:hover .d3-hero-face { border-color:var(--d3-em); }
+
+/* 3. 가운데 칸(양피지 바깥): 응답 대기 바 · 입력 칸 · 선택지 · 조우/전투/던전 행동 띠 */
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .reply-telemetry { border-top-color:var(--d3-home-bd); border-bottom-color:var(--d3-home-bd-subtle); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .reply-telemetry :is(.rt-timer,.rt-tokens) { border-color:var(--d3-home-bd-subtle); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage :is(.reply-telemetry,.reply-controls) .tower-btn.secondary:not(.ds-btn) { border-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage :is(.reply-telemetry,.reply-controls) .tower-btn.secondary:not(.ds-btn):enabled:hover { border-color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .reply-controls { border-top-color:var(--d3-home-bd-subtle); }
+html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .play-stage .scene-writer .vx-compose-box { border-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .scene-writer .composer-input { border-bottom-color:var(--d3-home-bd) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .scene-writer .rp-command-menu { border-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .scene-writer .composer-model .model-quick-select::part(listbox) { border-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .play-stage .scene-choices .choice-plate.scene-choice { border-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .play-stage .scene-choices .choice-plate.scene-choice:is(:first-child,:hover,:focus-visible) { border-color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage.scene-refined .encounter-bar.is-side,
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage.scene-refined .encounter-sigil { border-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .d3-actions .expedition-action-pad :is(.expedition-route,.expedition-attack,.expedition-tactic) { border-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .d3-actions .expedition-action-pad :is(.expedition-route,.expedition-attack,.expedition-tactic):enabled:is(:hover,:focus-visible) { border-color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .d3-actions :is(.expedition-support-bar,.expedition-crisis-banner,.sb-detail,.expedition-fold) { border-color:var(--d3-home-bd-subtle); border-left-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .d3-actions .expedition-crisis-banner { border-left-color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .d3-actions :is(.exp-route-badge,.exp-charge-pill,.exp-assist-pill,.exp-rem-pill,.exp-guard-pill,.exp-retreat-pill,.exp-mp-pill,.exp-tier-tag):not(.exp-lethal-pill,.is-risk) { border-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .d3-actions .exp-intent-round::after { background:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .d3-actions :is(.exp-round-panel>.exp-intent-card,.prc-target,.prc-qrow,.prc-qtoken:not(.is-enemy,.is-player,.is-pet),.prc-pet-chip:not(.is-happy)) { border-color:var(--d3-home-bd-subtle); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .d3-actions .exp-round-panel>.prc-q { border-color:var(--d3-home-bd-subtle) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .d3-actions .exp-round-panel>.prc-pet-bar { border-top-color:var(--d3-home-bd-subtle); border-right-color:var(--d3-home-bd-subtle); border-bottom-color:var(--d3-home-bd-subtle); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .d3-actions .prc-rcard { border-color:var(--d3-home-bd-subtle) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .d3-actions .prc-rcard.is-manual { border-color:var(--d3-home-bd) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .d3-actions :is(.prc-rart,.prc-slot,.prc-qcombo,.prc-qtactics,.prc-qtactic,.prc-pet-face,.prc-pet-auto) { border-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .d3-actions .prc-slot:is(.is-auto,[aria-pressed="true"]) { border-color:var(--d3-pp); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .d3-actions .prc-slot:is([aria-pressed="true"],:enabled:hover),
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .d3-actions .prc-target[aria-pressed="true"],
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .d3-actions .prc-qcombo.is-ready { border-color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .d3-actions .prc-qtoken.is-player { border-color:var(--d3-home-bd-strong); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-stage .d3-actions .od-dock:not([data-surface="parchment"]) { --ds-border-subtle:var(--d3-home-bd-subtle); --ds-border-default:var(--d3-home-bd); --ds-border-strong:var(--d3-home-bd-mid); }
+
+/* 4. 오른쪽 칸: 지도 머리 · 지도 틀 · 지도 지점/경로 · 장소 카드 · 이곳의 인물 · 일행 */
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__title::after { background:var(--d3-home-bd-subtle); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__head-sep { background:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zone-select::part(combobox),
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zone-select::part(listbox) { border-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zone-select:is(:hover,[open])::part(combobox) { border-color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game :is(.topbar .top-util-group .topbutton,.play-tool .floor-map__search-toggle,.play-tool .floor-map__here-btn,.play-tool .floor-map__wide):not(.is-open) { border-color:var(--d3-home-bd) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game :is(.topbar .top-util-group .topbutton,.play-tool .floor-map__search-toggle,.play-tool .floor-map__here-btn,.play-tool .floor-map__wide):not(:disabled):hover,
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__search-toggle.is-open { border-color:var(--d3-em) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map>.floor-map__panel:not([hidden]) { border-color:var(--d3-home-bd) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__bottom { border-top-color:var(--d3-home-bd-subtle) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool :is(.floor-map__zoom,.floor-map__key) { border-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__key:is(:hover,:focus,:focus-within) { border-color:var(--d3-home-bd-mid); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__key:focus-visible { border-color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__routes :is(g,path,line)[stroke^="rgba(126"] { stroke:var(--d3-home-bd-subtle) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__route { stroke:var(--d3-home-bd) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__route:is(.is-walked,.is-active-edge) { stroke:var(--d3-home-bd-mid) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__route.is-picked { stroke:var(--d3-em) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__pin:not(.is-target) .floor-map__node-plate { border-color:var(--d3-home-bd) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__pin[data-state="visited"]:not(.is-target) .floor-map__node-plate { border-color:var(--d3-home-bd-mid) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__pin:not(.is-target):hover .floor-map__node-plate,
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__pin[aria-pressed="true"]:not(.is-target) .floor-map__node-plate { border-color:var(--d3-home-bd-strong) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__pin[data-state="here"] .floor-map__node-plate { border-color:var(--d3-em) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__districts::before { border-top-color:var(--d3-home-bd) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__district { border-color:var(--d3-home-bd) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__district.is-visited,
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__key-district { border-color:var(--d3-home-bd-mid) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__district:hover,
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__district.is-picked { border-color:var(--d3-home-bd-strong) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__district.is-here { border-color:var(--d3-em) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-board>.explore-dest { border-color:var(--d3-home-bd) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-atlas-btn,
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-atlas-btn.is-icon,
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-move-btn.secondary { border-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-atlas-btn:hover,
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-atlas-btn.is-icon:not(:disabled):hover { border-color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .od-map:not([data-surface="parchment"]) { --ds-border-subtle:var(--d3-home-bd-subtle); --ds-border-default:var(--d3-home-bd); --ds-border-strong:var(--d3-home-bd-mid); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool :is(.presence-strip,.presence-chip,.presence-picker,.presence-summary) { border-color:var(--d3-home-bd-subtle); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool :is(.presence-strip-more,.presence-local-more,.presence-pick-face) { border-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-card .presence-avatar { border-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-card .presence-party-menu :is(button,.tower-btn):not(.is-join) { border-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-pick:hover .presence-pick-face { border-color:var(--d3-home-bd-mid); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-pick[aria-pressed="true"] .presence-pick-face,
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-card .presence-person[open]>.presence-summary .presence-avatar,
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool :is(.presence-chip,.presence-strip-more,.presence-local-more):hover,
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-panel:has(.presence-local-pop:popover-open) :is(.presence-strip-more,.presence-local-more) { border-color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .d3-party-head { border-bottom-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .d3-party-panel .d3-mate { border-bottom-color:var(--d3-home-bd-subtle); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .d3-party-panel .d3-mate-face { border-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .d3-party-manage { border-top-color:var(--d3-home-bd-subtle); border-bottom-color:var(--d3-home-bd-subtle); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .d3-party-panel .d3-mates+.d3-party-manage { border-top-color:transparent; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-desk>.scene-dock .scene-dock-btn { border-color:var(--d3-home-bd); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-desk>.scene-dock .scene-dock-btn:is(:hover,[aria-pressed="true"]) { border-color:var(--d3-em); }
