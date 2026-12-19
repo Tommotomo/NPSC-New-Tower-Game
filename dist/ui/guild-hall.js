@@ -1,6 +1,6 @@
 // 등반자 길드 4탭 통합 회관 UI (GUILD-HALL-PLAN.md v1.1).
 // 상단 4열 탭 바(휴게실 · 게시판 · 훈련장 · 회보실) + 출정 원스톱 상태 띠 + 좌측 552×336 라이브 디오라마 / 우측 서브탭 구조.
-import {actionButton, dsEmpty, dsIcon, dsKv, dsPagination, escapeHTML as h, renderButton} from './shared.js';
+import {actionButton, dsBadge, dsEmpty, dsIcon, dsKv, dsPagination, dsProgress, escapeHTML as h, renderButton} from './shared.js';
 import {formatCompactMoney} from './money.js';
 import {GUILD_MAP_SPECS, resolveGuildActorSheet} from './guild-people.js';
 import {extraNpcPortrait, localNpcPortrait, npcPortraitUrl} from '../game/portraits.js';
@@ -159,7 +159,6 @@ function renderOneStopBar(state, view, ctx, merit) {
   const stipend = view.stipend;
   const policyLabel = getExpeditionZonePolicy() === 'guild' ? '길드 · 원정 겸용' : '길드 전용';
   const wdOpen = wardrobeOpen(state);
-  const goIcon = `<span class="guild-onestop-go" aria-hidden="true">${dsIcon('chevron-right', {size:'xs'})}</span>`;
 
   const locationNotice = ctx.readOnly
     ? `<div class="guild-remote-banner is-readonly" role="status"><span>열람 · 모의전 모드 — 현장 길드 창구는 0층 문턱도시 본부와 길드 지부가 있는 마을(종문성·노을쇠·돛나루·물버들뜰·네갈래)에 열려 있다. (${h(ctx.block)})</span></div>`
@@ -169,27 +168,22 @@ function renderOneStopBar(state, view, ctx, merit) {
         : `원격 회관 열람 (${h(ctx.branch.name)} 기준) — 현장 접수가 필요한 길드 창구는 0층 문턱도시 본부와 지부 도시에 열려 있다. (전서구 횃대 해금 시 수당·귀환 장부 원격 정산)`}</span></div>`
       : '';
 
+  const due = stipend.floors.length > 0;
+  const dot = label => dsBadge({variant:'dot', ariaLabel:label});
+  const chip = ({act, id, attrs = '', icon, label, value, mark = ''}) =>
+    `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm guild-onestop-btn" data-act="${h(act)}" data-id="${h(id)}"${attrs}>${dsIcon(icon, {size:'xs'})}<span class="ds-btn__label"><small>${h(label)}</small> ${h(value)}</span>${mark}${dsIcon('chevron-right', {size:'xs'})}</button>`;
+
+  // 회관 알림 줄: 모든 갈피 공통. 읽기 정보는 kv, 이동은 보조 버튼, 받을 것이 있으면 점 표시(DS 규칙).
   return `${locationNotice}<div class="guild-onestop" aria-label="출정 준비 현황">
-    <span class="guild-onestop-item">
-      <small>지부 · 등반패</small>
-      <b>${h(ctx.branch?.name || '문턱도시 본부')} · ${h(merit.rank.name)} (${h(merit.score)}점)</b>
-    </span>
-    <span class="guild-onestop-item">
-      <small>동행 파티</small>
-      <b>${h(party.length)} / ${MAX_PARTY_SIZE}명</b>
-    </span>
-    <button type="button" class="guild-onestop-chip${mealBuff ? ' is-active' : ''}" data-act="open-panel" data-id="house" data-house-tab="kitchen"${!wdOpen ? ' disabled title="10층 공략 후 안채 주방이 열린다"' : ' title="안채 주방 열기"'}>
-      <span class="guild-onestop-copy"><small>도시락</small><b>${mealBuff ? `${h(mealBuff.label)} (${h(meal.charges)}회)` : (wdOpen ? '미준비' : '10층+')}</b></span>${goIcon}
-    </button>
-    <button type="button" class="guild-onestop-chip${stipend.floors.length ? ' is-due' : ''}" data-act="guild-tab" data-id="ledger" title="공략 수당 확인">
-      <span class="guild-onestop-copy"><small>공략 수당</small><b>${stipend.floors.length ? `${h(stipend.floors.length)}층분 대기` : '정산 완료'}</b></span>${goIcon}
-    </button>
-    <button type="button" class="guild-onestop-chip${route ? ' is-active' : ''}" data-act="guild-tab" data-id="ledger" title="귀환 장부 · 행선지 기재로 이동">
-      <span class="guild-onestop-copy"><small>행선지</small><b>${route ? h(route.toName) : '미기재'}</b></span>${goIcon}
-    </button>
-    <span class="guild-onestop-item is-policy" title="의상실 '길드 · 원정' 차림 적용 범위">
-      <small>유니폼 정책</small><b>${h(policyLabel)}</b>
-    </span>
+    ${dsKv({layout:'inline', className:'guild-onestop-kv', items:[
+      {label:ctx.branch?.name || '문턱도시 본부', value:`${merit.rank.name} · ${merit.score}점`, icon:'shield'},
+      {label:'동행', value:`${party.length} / ${MAX_PARTY_SIZE}명`, icon:'users'},
+    ]})}
+    <span class="guild-onestop-sep" aria-hidden="true"></span>
+    ${chip({act:'open-panel', id:'house', attrs:` data-house-tab="kitchen"${!wdOpen ? ' disabled title="10층 공략 후 안채 주방이 열린다"' : ' title="안채 주방 열기"'}`, icon:'cup', label:'도시락', value:mealBuff ? `${mealBuff.label} (${meal.charges}회)` : (wdOpen ? '미준비' : '10층+')})}
+    ${chip({act:'guild-tab', id:'ledger', attrs:' title="공략 수당 확인"', icon:'coins', label:'공략 수당', value:due ? `${stipend.floors.length}층분` : '정산 완료', mark:due ? dot('받을 공략 수당이 있다') : ''})}
+    ${chip({act:'guild-tab', id:'ledger', attrs:' title="귀환 장부 · 행선지 기재로 이동"', icon:'map-pin', label:'행선지', value:route ? route.toName : '미기재'})}
+    <span class="guild-onestop-end" title="의상실 \'길드 · 원정\' 차림 적용 범위">${dsKv({layout:'inline', items:[{label:'유니폼', value:policyLabel}]})}</span>
   </div>`;
 }
 
@@ -328,12 +322,9 @@ function renderStageFooter(state, ui, view, merit) {
       ...cast.npcs.map(n => ({id:n.name, label:n.name, roleTag:n.roleTag, dressed:Boolean(npcZoneLook(state, n.name, 'guild'))})),
     ];
     return `<div class="guild-stage-roster" aria-label="휴게실 체류 인원">
-      <div class="guild-stage-roster-head"><b>휴게실 체류 (${h(chips.length)} / ${h(cast.maxPeople)}인)</b><small>맵 위 캐릭터나 아래 이름표를 눌러 정비·환복·동행을 관리합니다</small></div>
-      <div class="guild-cast-chips">${chips.map(c =>
-        `<button type="button" class="guild-cast-chip${selectedWho === c.id ? ' is-selected' : ''}" data-act="guild-person-pick" data-id="${h(c.id)}" aria-pressed="${selectedWho === c.id}">
-          ${c.id === '__player__' ? '' : face(c.label, 'guild-mini')}
-          <span><b>${h(c.label)}</b><small>${h(ROLE_TAG_LABEL[c.roleTag] || '체류 중')}${c.dressed ? ' · 환복' : ''}</small></span>
-        </button>`
+      <div class="guild-stage-roster-head"><b>휴게실 체류 ${h(chips.length)} / ${h(cast.maxPeople)}명</b><small>지도의 인물이나 이름을 눌러 고른다</small></div>
+      <div class="ds-chip-group guild-cast-chips" role="group" aria-label="휴게실 체류 인물">${chips.map(c =>
+        `<button type="button" class="ds-chip ds-chip--sm guild-cast-chip" data-act="guild-person-pick" data-id="${h(c.id)}" aria-pressed="${selectedWho === c.id}" title="${h(ROLE_TAG_LABEL[c.roleTag] || '체류 중')}${c.dressed ? ' · 환복' : ''}"><span>${h(c.id === '__player__' ? `${c.label} · 나` : c.label)}</span></button>`
       ).join('')}</div>
     </div>`;
   }
@@ -341,7 +332,7 @@ function renderStageFooter(state, ui, view, merit) {
     const activeR = view.rescue.active;
     const activeE = activeExpeditionView(state);
     return `<div class="guild-stage-roster">
-      <div class="guild-stage-roster-head"><b>작전실 브리핑 현황</b><small>우측 공고 카드를 누르면 담당 대장과 짝이 지도 탁자로 모여 브리핑합니다</small></div>
+      <div class="guild-stage-roster-head"><b>작전실 브리핑 현황</b><small>오른쪽 공고를 누르면 담당 대장과 짝이 지도 탁자로 모여 브리핑합니다</small></div>
       <div class="guild-mini-facts">
         <span><small>구조 의뢰</small><b>${activeR ? `${h(activeR.person.name)} (${h(activeR.floorName)})` : view.rescue.pin ? '붉은 핀 대기 중' : view.rescue.enrolled ? '대기 없음' : '명부 미등록'}</b></span>
         <span><small>합동 원정</small><b>${activeE ? `「${h(activeE.title)}」` : '참여 중인 원정 없음'}</b></span>
@@ -352,19 +343,16 @@ function renderStageFooter(state, ui, view, merit) {
   if (topTab === 'training') {
     const sim = simulateGuildDummyRound(state);
     return `<div class="guild-stage-roster">
-      <div class="guild-stage-roster-head"><b>연무장 목인 · 파티 역할</b><small>${h(sim.dummy.tier.name)} — ${h(sim.dummy.tier.note)}</small></div>
-      <div class="guild-role-pills">${sim.coverage.map(r =>
-        `<span class="guild-role-pill${r.covered ? ' is-on' : ''}">${h(r.label)} <b>${r.covered ? h(r.holders.join('·')) : '공석'}</b></span>`
-      ).join('')}</div>
+      <div class="guild-stage-roster-head"><b>파티 역할</b><small>${(() => { const empty = sim.coverage.filter(r => !r.covered).length; return empty ? `비어 있는 역할 ${empty}` : '모든 역할 배치'; })()}</small></div>
+      ${dsKv({layout:'grid-2', className:'guild-role-kv', items:sim.coverage.map(r => r.covered
+        ? {label:r.label, value:r.holders.join(' · ')}
+        : {label:r.label, valueHTML:dsBadge({tone:'warning', label:'공석'})})})}
     </div>`;
   }
   const desk = gazetteDeskView(state);
   return `<div class="guild-stage-roster">
-    <div class="guild-stage-roster-head"><b>등반패 승급 · 정기 회보</b><small>다음 회보 제${h(desk.issue)}호 · 등반 ${h(desk.publishDay)}일차 아침 발행 (원고 ${h(desk.submitted)}/3편)</small></div>
-    <div class="guild-rank-bar-wrap">
-      <div class="guild-rank-bar-labels"><b>${h(merit.rank.name)} (${h(merit.score)}점)</b><span>${merit.nextRank ? `다음 등급 ${h(merit.nextRank.name)} (${h(merit.nextRank.minScore)}점)` : '최고 등급 달성'}</span></div>
-      <div class="ds-progress guild-rank-track" role="progressbar" aria-valuenow="${merit.progressPct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${merit.progressPct}%"></i></div>
-    </div>
+    <div class="guild-stage-roster-head"><b>정기 회보</b><small>등반 ${h(desk.publishDay)}일차 아침 발행</small></div>
+    ${dsKv({layout:'grid-2', items:[{label:'다음 호', value:`제${desk.issue}호`}, {label:'모인 원고', value:`${desk.submitted} / 3편`}]})}
   </div>`;
 }
 
@@ -475,7 +463,7 @@ function renderLoungePartySub(state, ui, ctx, merit, gearTable) {
   return `<div class="guild-sub-pane">
     <section class="guild-box">
       <header class="guild-box-head">
-        <h4>출정 4인 편성 · 비동행 장비 회수</h4>
+        <h4>출정 편성 ${h(party.length + 1)} / ${h(MAX_PARTY_SIZE)}명</h4>
         ${wdOpen && gearTable.idleCount > 0
           ? uiBtn('wd-crew-reclaim', 'all', `비동행 장비 회수 (${gearTable.idleCount}점)`, {disabled:ctx.readOnly})
           : `<small>${gearTable.idleCount > 0 ? `비동행 동료 장비 ${gearTable.idleCount}점` : '흩어진 비동행 장비 없음'}</small>`}
@@ -488,7 +476,7 @@ function renderLoungePartySub(state, ui, ctx, merit, gearTable) {
         ${[0, 1, 2, 3].slice(0, MAX_PARTY_SIZE - 1).map(idx => {
           const member = party[idx];
           if (!member) {
-            return `<div class="guild-party-slot is-empty"><span>빈 동행석 ${idx + 1}</span><small>휴게실 인물이나 27인 동향판에서 합류</small></div>`;
+            return `<div class="guild-party-slot is-empty">${dsIcon('users-plus', {size:'md'})}<span>빈 자리 ${idx + 1}</span><small>동향판에서 부르기</small></div>`;
           }
           return `<div class="guild-party-slot${ui.selectedWho === member ? ' is-selected' : ''}">
             ${face(member, 'guild-face')}
@@ -579,7 +567,7 @@ function renderLoungeRadarSub(state, ui, view, ctx, merit) {
       </label>
     </div>
     <div class="guild-radar-meta">
-      <span>이름을 누르면 상단 집중 카드에서 장비·환복·동행을 바로 다룹니다</span>
+      <span>이름을 누르면 지도 아래 카드에서 장비·환복·동행을 다룹니다</span>
       <span class="guild-filter-note">다과 초대 ${hasTea ? `가능 (하루 ${merit.rank.invites}명 · 신뢰 60+)` : '은패 또는 차주전자 설비 필요'}</span>
     </div>
     <div class="guild-radar-list">
@@ -800,19 +788,35 @@ export function renderLoungeRightColumn(state, ui, view, ctx, merit) {
 
 // ---------------------------------------------------------------- TAB III: 훈련장 (training)
 function renderTrainingFocusCard(sim) {
-  return `<section class="guild-focus-card guild-parch" data-surface="parchment" aria-label="목인 1합 모의전 결과">
-    <div class="guild-focus-in">
-      <div class="guild-focus-top">
-        <div class="guild-focus-meta">
-          <span class="guild-ph">결정론적 0턴 목인 모의전 · ${h(sim.dummy.tier.name)}</span>
-          <h3 class="guild-ptitle">1라운드 예상 합산 화력 · ${h(sim.totalDamage)}</h3>
-          <p class="guild-pnote">기본 타격 합산 ${h(sim.baseDamage)}${sim.comboDamage ? ` + 시너지·합동 보너스 ${h(sim.comboDamage)} (+${h(sim.synergyPct)}%)` : ''}${sim.totalSupport ? ` · 예상 보호·회복 ${h(sim.totalSupport)}` : ''} · 합동 성립 ${h(sim.activeCombos.length)}종</p>
-        </div>
-        <div class="ds-btn-group guild-focus-actions" data-layout="hug" data-align="end">
-          ${uiBtn('guild-dummy-demo', 'run', '목인 1합 시연', {icon:'sword', primary:true, size:'md'})}
-        </div>
-      </div>
+  const basePct = sim.totalDamage > 0 ? Math.round(sim.baseDamage / sim.totalDamage * 100) : 100;
+  return `<section class="ds-card guild-focus-card guild-parch" data-surface="parchment" aria-label="목인 1합 모의전 결과">
+    <header class="ds-card__header"><span class="ds-card__kicker">목인 모의전 · ${h(sim.dummy.tier.name)}</span><h3 class="ds-card__title">1라운드 예상 합산 화력</h3></header>
+    <div class="ds-card__body guild-sim-hero">
+      <p class="guild-sim-total"><b class="ds-num">${h(sim.totalDamage)}</b><span>기본 ${h(sim.baseDamage)}${sim.comboDamage ? ` + 시너지 ${h(sim.comboDamage)} (+${h(sim.synergyPct)}%)` : ''}</span></p>
+      <div class="guild-sim-split" aria-hidden="true"><i style="width:${basePct}%"></i><i class="is-combo" style="width:${100 - basePct}%"></i></div>
+      ${dsKv({layout:'grid-2', items:[{label:'예상 보호 · 회복', value:String(sim.totalSupport || 0)}, {label:'합동 성립', value:`${sim.activeCombos.length}종`}]})}
     </div>
+    <footer class="ds-card__footer"><div class="ds-btn-group" data-layout="hug" data-align="end">${uiBtn('guild-dummy-demo', 'run', '목인 1합 시연', {icon:'target', primary:true, size:'md'})}</div></footer>
+  </section>`;
+}
+
+// 회보실 인스펙터: 등반패 승급 (귀환록의 등급 카드와 같은 데이터를 요약해 한곳에서 본다)
+function renderPressInspector(state, merit) {
+  const desk = gazetteDeskView(state);
+  const b = merit.breakdown;
+  const next = merit.nextRank;
+  return `<section class="ds-card guild-focus-card guild-parch" data-surface="parchment" aria-label="등반패 승급">
+    <header class="ds-card__header"><span class="ds-card__kicker">등반패 승급 · 다음 회보 제${h(desk.issue)}호 (원고 ${h(desk.submitted)}/3편)</span><h3 class="ds-card__title">${h(merit.rank.name)} · ${h(merit.score)}점</h3></header>
+    <div class="ds-card__body">
+      <div class="guild-rank-head"><span>${next ? `${h(next.name)}까지` : '최고 등급'}</span><b class="ds-num">${h(merit.score)}${next ? ` / ${h(next.minScore)}점` : '점'}</b></div>
+      ${dsProgress({percent:merit.progressPct, label:'등반패 승급 진행', size:'sm'})}
+      ${dsKv({layout:'grid-2', items:[
+        {label:'지부 도장', value:`${b.stamps}곳`}, {label:'구조 완수', value:`${b.rescues}건`},
+        {label:'원정', value:`${b.expeditions}편`}, {label:'회보 기고', value:`${b.articles}편`},
+      ]})}
+      ${next ? `<p class="guild-pnote">${h(next.name)} 해금 · ${h(next.perk)}</p>` : ''}
+    </div>
+    <footer class="ds-card__footer"><div class="ds-btn-group" data-layout="hug">${renderButton({action:'guild-press-sub', className:'ds-btn ds-btn--secondary ds-btn--sm guild-btn', attrs:'data-id="chronicle"', contentHTML:`<span class="ds-btn__label">등급표 · 귀환록</span>${dsIcon('chevron-right', {size:'xs'})}`})}</div></footer>
   </section>`;
 }
 
@@ -827,15 +831,16 @@ export function renderTrainingRightColumn(state, ui) {
   if (ui.trainingSub === 'sim') {
     pane = `<div class="guild-sub-pane">
       <section class="guild-box">
-        <header class="guild-box-head"><h4>출정 파티원 1합 타격 · 보조 내역</h4><small>편성 ${h(sim.lineup.length)}인 기준</small></header>
+        <header class="guild-box-head"><h4>출정 파티 1합 타격</h4><small>편성 ${h(sim.lineup.length)}인 · ${h(sim.dummy.tier.name)} 기준</small></header>
         <div class="guild-sim-cards">
-          ${sim.lineup.map(row => `<div class="guild-sim-card">
-            <span class="guild-sim-who">${row.isPlayer ? dsIcon('crown', {size:'xs'}) : face(row.name, 'guild-mini')} <b>${h(row.name)}</b> <small>Lv.${h(row.level)} · ${h(row.roleLabel)}</small></span>
-            <span class="guild-sim-skill">${h(row.skillName)}</span>
-            <b class="guild-sim-val">피해 ${h(row.finalDamage)}${row.support ? ` · 보조 +${h(row.support)}` : ''}</b>
-          </div>`).join('')}
+          ${(() => { const top = Math.max(1, ...sim.lineup.map(r => r.finalDamage)); return sim.lineup.map(row => `<div class="guild-sim-card">
+            <span class="guild-sim-who">${row.isPlayer ? dsIcon('crown', {size:'xs'}) : face(row.name, 'guild-mini')} <b>${h(row.name)}</b> <small>Lv.${h(row.level)} · ${h(row.roleLabel)} · ${h(row.skillName)}</small></span>
+            ${dsProgress({value:row.finalDamage, max:top, size:'sm', className:'guild-sim-bar'})}
+            <b class="guild-sim-val ds-num">피해 ${h(row.finalDamage)}${row.support ? ` · 보조 +${h(row.support)}` : ''}</b>
+          </div>`).join(''); })()}
         </div>
       </section>
+
 
       <section class="guild-box">
         <header class="guild-box-head"><h4>합동 기술(콤보) 발동 점검</h4><small>현재 파티 성립 ${h(sim.activeCombos.length)}종</small></header>
@@ -845,7 +850,7 @@ export function renderTrainingRightColumn(state, ui) {
             <p>${h(c.text)}</p>
           </div>`).join('')}
           ${sim.nearCombos.map(c => `<div class="guild-prop-card">
-            <div class="guild-prop-top"><b>${h(c.name)}</b><span class="ds-badge ds-badge--status guild-kind">부족 동료: ${h(c.missing.join(' · '))}</span></div>
+            <div class="guild-prop-top"><b>${h(c.name)}</b>${dsBadge({tone:'warning', icon:'alert-triangle', label:`${c.missing.join(' · ')} 동행 필요`})}</div>
             <p>${h(c.text)} (${h(c.pair.join(' + '))})</p>
           </div>`).join('')}
           ${!sim.activeCombos.length && !sim.nearCombos.length
@@ -1068,7 +1073,7 @@ export function renderGuildHallShell(state, rawOptions, helpers) {
       : ui.pressSub === 'gazette-write' ? helpers.gazetteWrite(state)
       : ui.pressSub === 'gazette' ? helpers.gazetteRead(state, ui.pick)
       : helpers.ledgerTab(state, view, ctx);
-    rightHTML = `<div class="guild-right-col">${pressTabs}<div class="guild-right-scroll">${pressBody}</div></div>`;
+    rightHTML = `<div class="guild-right-col">${renderPressInspector(state, merit)}${pressTabs}<div class="guild-right-scroll">${pressBody}</div></div>`;
   }
 
   const leftHTML = renderGuildLeftColumn(state, ui, view, ctx, merit, nav, briefingKey);

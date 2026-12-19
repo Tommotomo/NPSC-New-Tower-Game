@@ -327,3 +327,29 @@ test('맵 핫스팟(.kx-spot) · 디자인 시스템 하위 탭(L2 panel 통일)
   const sRomantic = reload(s);
   assert.equal(withWardrobeSheet(sRomantic, yardCast(sRomantic), 'cat').romantic, true);
 });
+
+test('회관 다듬기: 지도 메뉴 공통 틀 안에서 알림 줄 DS 표기 · 지도 아래 띠 · 훈련장 타격 막대 · 회보실 등급 카드', () => {
+  const s = climber(20);
+  // 알림 줄: 읽기 정보는 ds-kv--inline, 이동은 보조 버튼, 받을 수당이 있으면 점 표시
+  const lounge = guildWindowView(s, {tab:'lounge'});
+  assert.match(lounge, /class="ds-kv ds-kv--inline guild-onestop-kv"/u);
+  assert.match(lounge, /class="ds-btn ds-btn--secondary ds-btn--sm guild-onestop-btn"/u);
+  assert.match(lounge, /ds-badge--dot[^>]*aria-label="받을 공략 수당이 있다"/u);
+  assert.doesNotMatch(lounge, /guild-onestop-chip/u);
+  assert.match(lounge, /class="ds-chip ds-chip--sm guild-cast-chip"/u, '휴게실 체류 이름표는 DS 칩');
+
+  const training = guildWindowView(s, {tab:'training'});
+  const left = training.slice(training.indexOf('class="guild-left-col"'), training.indexOf('class="guild-right-col"'));
+  assert.match(left, /<b>파티 역할<\/b>/u, '파티 역할은 지도 아래 띠');
+  assert.match(left, /class="ds-kv ds-kv--grid-2 guild-role-kv"/u);
+  const right = training.slice(training.indexOf('class="guild-right-col"'));
+  assert.ok(right.indexOf('1라운드 예상 합산 화력') < right.indexOf('guild-sub-tabs'), '모의전 결과는 오른쪽 위 양피지 카드(공통 틀)');
+  assert.match(right, /class="ds-progress ds-progress--sm guild-sim-bar"/u);
+
+  const press = guildWindowView(s, {tab:'press'});
+  const pressRight = press.slice(press.indexOf('class="guild-right-col"'));
+  assert.ok(pressRight.indexOf('등반패 승급') < pressRight.indexOf('guild-sub-tabs'), '회보실도 오른쪽 위 양피지 카드로 시작');
+  assert.match(pressRight, /role="progressbar" aria-label="등반패 승급 진행"/u);
+  assert.match(press.slice(press.indexOf('class="guild-left-col"'), press.indexOf('class="guild-right-col"')), /<b>정기 회보<\/b>/u);
+  assert.doesNotMatch(press, /guild-ledger-right" data-surface="parchment"/u, '장부 아래 귀환 기록은 양피지가 아닌 일반 구역');
+});

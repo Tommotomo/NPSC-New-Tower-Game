@@ -711,7 +711,7 @@ function ledgerTab(state, view, ctx = effectiveGuildContext(state)) {
       <section><h3 class="guild-sec">구조 명부</h3>${enroll}</section>
       <section><h3 class="guild-sec">등반패 도장 <em>${view.stamps.filter(s => s.done).length}/${view.stamps.length}</em></h3>${stamps}</section>
     </div>
-    <aside class="guild-parch guild-ledger-right" data-surface="parchment" aria-label="귀환 장부">
+    <section class="guild-ledger-right" aria-label="귀환 장부">
       <div class="guild-parch-in">
         <div class="guild-ledger-summary-head">
           <span class="guild-ph">최근 귀환 도장 기록</span>
@@ -727,7 +727,7 @@ function ledgerTab(state, view, ctx = effectiveGuildContext(state)) {
           : '<p class="guild-pnote">아직 찍힌 귀환 도장이 없다. 위에서 행선지를 적고 다녀오면 이곳에 귀환 기록이 남으며, 구조로 돌아온 사람과 구조 짝은 「귀환록 · 승급」 갈피에 수록된다.</p>'}
         ${peerSection}
       </div>
-    </aside>
+    </section>
   </div>`;
 }
 
