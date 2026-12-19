@@ -24,11 +24,11 @@ function wearButton(item, slot, revision, worn, busy, extraClass = '', {person =
     `data-command="${worn ? 'unequip' : 'equip'}" data-id="${h(item.id)}" data-slot="${h(slot.id)}"${personAttr} data-revision="${h(revision)}" aria-label="${h(targetLabel)}"${disabled ? ` disabled${title ? ` title="${h(title)}"` : ''}` : ''}`);
 }
 
-function spareCountFor(candidate) {
+export function spareCountFor(candidate) {
   return Number.isInteger(candidate.spareQuantity) ? candidate.spareQuantity : candidate.quantity;
 }
 
-function holdersSummary(candidate) {
+export function holdersSummary(candidate) {
   const holders = candidate.equippedHolders || [];
   if (!holders.length) return '';
   return [...new Set(holders.map(entry => entry.owner || '등반자'))].join('·');

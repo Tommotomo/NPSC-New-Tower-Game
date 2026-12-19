@@ -173,7 +173,7 @@ test('room decor purchase, placement, cozy tiers, boss trophies, save validation
   assert.match(html, /props\/cat-house\.png/u);
   assert.match(html, /포근함 16\/16/u);
   assert.match(html, /data-act="pet-room-prop" data-id="cat-tower"/u);
-  assert.match(html, /class="yard-pet-cozy-pill"/u);
+  assert.match(html, /class="ds-chip ds-chip--sm yard-pet-cozy-pill"/u);
 });
 
 test('cat and dog rooms support independent wallpaper and accent furniture color combinations with real overlay PNGs', () => {

@@ -59,18 +59,14 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .ev-mine { 
 
 /* ---- 오늘 쪽지 ---- */
 #game .pn-panel {
-  --pn-em:var(--ds-accent-default); --pn-em-hi:var(--ds-accent-hover);
-  --pn-em-line:color-mix(in srgb, var(--pn-em) 65%, transparent); --pn-em-soft:color-mix(in srgb, var(--pn-em) 14%, transparent); --pn-em-wash:color-mix(in srgb, var(--pn-em) 10%, transparent);
-  --pn-t1:var(--ds-ink-primary); --pn-t2:var(--ds-ink-secondary); --pn-t3:var(--ds-ink-muted);
-  --pn-ln:var(--ds-border-strong); --pn-ls:var(--ds-border-subtle);
   position:fixed; z-index:55; width:372px; max-width:calc(100vw - 16px); max-height:calc(100dvh - 16px); box-sizing:border-box;
   padding:12px 14px; display:flex; flex-direction:column; gap:10px; overflow:auto;
   background:color-mix(in srgb, var(--ds-bg-canvas) 97%, transparent); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
-  border:1px solid var(--pn-ln); border-radius:0; box-shadow:0 14px 32px rgba(0,0,0,.45);
-  font-family:var(--d3-ui, inherit); font-size:13px; color:var(--pn-t1); text-align:left;
+  border:1px solid var(--ds-border-strong); border-radius:0; box-shadow:0 14px 32px rgba(0,0,0,.45);
+  font-family:var(--d3-ui, inherit); font-size:13px; color:var(--ds-ink-primary); text-align:left;
 }
 #game .pn-panel[hidden] { display:none; }
-#game .pn-panel[data-pinned="1"] { border-color:var(--pn-em); }
+#game .pn-panel[data-pinned="1"] { border-color:var(--ds-accent-default); }
 #game .pn-panel.is-dragging { box-shadow:0 22px 44px rgba(0,0,0,.6); }
 #game .pn-panel[data-collapsed="1"] { width:288px; height:42px; padding:0 5px 0 12px; flex-direction:row; align-items:center; gap:8px; overflow:hidden; }
 
@@ -78,21 +74,21 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .ev-mine { 
 #game .pn-panel[data-pinned="1"] :is(.pn-head,.pn-bar) { cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; }
 #game .pn-panel.is-dragging :is(.pn-head,.pn-bar) { cursor:grabbing; }
 #game .pn-bar { display:flex; align-items:center; gap:8px; flex:1; min-width:0; height:100%; }
-#game .pn-grip { display:inline-grid; place-items:center; flex:none; width:10px; color:var(--pn-t3); }
+#game .pn-grip { display:inline-grid; place-items:center; flex:none; width:10px; color:var(--ds-ink-muted); }
 #game .pn-grip svg { width:14px; height:14px; }
-#game .pn-title { flex:none; font-family:var(--d3-disp, serif); font-weight:600; font-size:17px; line-height:1.2; color:var(--pn-t1); white-space:nowrap; }
-#game .pn-date { min-width:0; font-size:12px; color:var(--pn-t3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#game .pn-title { flex:none; font-family:var(--d3-disp, serif); font-weight:600; font-size:17px; line-height:1.2; color:var(--ds-ink-primary); white-space:nowrap; }
+#game .pn-date { min-width:0; font-size:12px; color:var(--ds-ink-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #game .pn-tools { margin-left:auto; display:flex; align-items:center; gap:6px; flex:none; }
 #game .pn-panel .pn-tool.ds-btn--icon { border-color:transparent; }
-#game .pn-panel .pn-tool.ds-btn--icon[aria-pressed="true"] { border-color:var(--pn-em-line); background:var(--pn-em-soft); color:var(--pn-em); }
+#game .pn-panel .pn-tool.ds-btn--icon[aria-pressed="true"] { border-color:var(--ds-border-accent); background:var(--ds-accent-soft); color:var(--ds-accent-default); }
 /* 쪽지의 시각도 윗줄 띠와 같다: 페이퍼로지 흰색 굵은 글씨, 옆 제목과 같은 13px, 24시간제. */
 #game .pn-bar-time, #game .pn-row-time { flex:none; font-family:var(--d3-ui, inherit); font-weight:700; font-size:13px; color:rgb(255 255 255); font-variant-numeric:tabular-nums; }
 #game .pn-bar-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-#game .pn-bar-diamond { width:8px; height:8px; flex:none; background:var(--pn-em); transform:rotate(45deg); }
+#game .pn-bar-diamond { width:8px; height:8px; flex:none; background:var(--ds-accent-default); transform:rotate(45deg); }
 
-#game .pn-sec { display:flex; flex-direction:column; gap:6px; padding-top:10px; border-top:1px solid var(--pn-ls); }
-#game .pn-sec-k { font-size:11px; letter-spacing:.02em; color:var(--pn-t3); }
-#game .pn-empty { margin:0; font-size:12px; line-height:1.6; color:var(--pn-t3); }
+#game .pn-sec { display:flex; flex-direction:column; gap:6px; padding-top:10px; border-top:1px solid var(--ds-border-subtle); }
+#game .pn-sec-k { font-size:11px; letter-spacing:.02em; color:var(--ds-ink-muted); }
+#game .pn-empty { margin:0; font-size:12px; line-height:1.6; color:var(--ds-ink-muted); }
 
 /* 일정 줄 묶음: 세 줄(48×3 + 사이 6×2)까지 보이고, 넘으면 이 안에서 스크롤한다. */
 #game .pn-rows { display:flex; flex-direction:column; gap:6px; flex:none; }
@@ -100,46 +96,46 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .ev-mine { 
 /* 스크롤 표기: 게임의 떠 있는 스크롤 막대(ui/floating-scrollbars.js)를 이 목록에서는 올리지 않아도 늘 보이게 둔다. */
 .floating-scroll-track[aria-controls="planner-note-rows"] { opacity:.6; }
 .floating-scroll-track[aria-controls="planner-note-rows"] .floating-scroll-thumb { background:var(--ds-ink-secondary); }
-#game .pn-rows[data-scroll="1"]:focus-visible { outline:1px solid var(--pn-em); outline-offset:2px; }
+#game .pn-rows[data-scroll="1"]:focus-visible { outline:1px solid var(--ds-accent-default); outline-offset:2px; }
 #game .pn-rows .pn-row { flex:none; }
-#game .pn-row { display:flex; align-items:center; gap:10px; min-height:48px; box-sizing:border-box; padding:6px 6px 6px 10px; border:1px solid var(--pn-ls); }
-#game .pn-row[data-phase="soon"], #game .pn-row[data-phase="now"], #game .pn-row.is-next { border-color:var(--pn-em-line); background:var(--pn-em-wash); }
+#game .pn-row { display:flex; align-items:center; gap:10px; min-height:48px; box-sizing:border-box; padding:6px 6px 6px 10px; border:1px solid var(--ds-border-subtle); }
+#game .pn-row[data-phase="soon"], #game .pn-row[data-phase="now"], #game .pn-row.is-next { border-color:var(--ds-border-accent); background:color-mix(in srgb, var(--ds-accent-default) 10%, transparent); }
 #game .pn-row[data-phase="past"] { opacity:.5; }
 #game .pn-row[data-phase="past"] .pn-row-title { text-decoration:line-through; }
 #game .pn-row-time { width:42px; line-height:1.2; }
-#game .pn-row-time small { display:block; font-family:var(--d3-ui, inherit); font-size:10.5px; font-weight:400; color:var(--pn-t3); }
+#game .pn-row-time small { display:block; font-family:var(--d3-ui, inherit); font-size:10.5px; font-weight:400; color:var(--ds-ink-muted); }
 #game .pn-row-body { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
 #game .pn-row-title { display:flex; align-items:center; gap:6px; min-width:0; font-size:13px; font-weight:600; }
 #game .pn-row-title span:last-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-#game .pn-row-meta { font-size:11px; color:var(--pn-t3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#game .pn-row-meta { font-size:11px; color:var(--ds-ink-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #game .pn-mark { width:7px; height:7px; flex:none; }
 #game .pn-mark[data-kind="mine"] { background:var(--ds-p-parchment-100); }
-#game .pn-mark[data-kind="climax"] { background:var(--pn-em); transform:rotate(45deg); }
+#game .pn-mark[data-kind="climax"] { background:var(--ds-accent-default); transform:rotate(45deg); }
 #game .pn-mark[data-kind="mail"] { background:rgb(201 174 230); border-radius:50%; }
 #game .pn-row .ds-badge { flex:none; }
-#game .pn-panel .pn-x { width:24px; min-width:24px; height:24px; padding:0; border-color:transparent; background:transparent; color:var(--pn-t3); flex:none; }
-#game .pn-panel .pn-x:hover { color:var(--pn-em-hi); border-color:var(--pn-em-line); }
+#game .pn-panel .pn-x { width:24px; min-width:24px; height:24px; padding:0; border-color:transparent; background:transparent; color:var(--ds-ink-muted); flex:none; }
+#game .pn-panel .pn-x:hover { color:var(--ds-accent-hover); border-color:var(--ds-border-accent); }
 #game .pn-panel .pn-x svg { width:12px; height:12px; }
 
 #game .pn-todos { display:flex; flex-direction:column; gap:0; max-height:240px; overflow:auto; }
 #game .pn-todo { display:flex; align-items:center; gap:10px; min-height:30px; }
 #game .pn-todo label { display:flex; align-items:center; gap:10px; flex:1; min-width:0; cursor:pointer; }
 #game .pn-todo-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
-#game .pn-todo.is-done .pn-todo-title { color:var(--pn-t3); text-decoration:line-through; }
+#game .pn-todo.is-done .pn-todo-title { color:var(--ds-ink-muted); text-decoration:line-through; }
 #game .pn-todo .pn-x { opacity:0; }
 #game .pn-todo:hover .pn-x, #game .pn-todo .pn-x:focus-visible, #game .pn-row .pn-x { opacity:1; }
 @media (hover:none) { #game .pn-todo .pn-x { opacity:1; } }
 
-#game .pn-form { display:flex; flex-direction:column; gap:8px; padding-top:10px; border-top:1px solid var(--pn-ls); }
+#game .pn-form { display:flex; flex-direction:column; gap:8px; padding-top:10px; border-top:1px solid var(--ds-border-subtle); }
 #game .pn-form-row { display:grid; grid-template-columns:minmax(0,1fr) 72px 72px; gap:6px; }
 #game .pn-form-row.is-two { grid-template-columns:repeat(2,minmax(0,1fr)); }
-#game .pn-form label { display:flex; flex-direction:column; gap:4px; min-width:0; font-size:11px; color:var(--pn-t3); }
+#game .pn-form label { display:flex; flex-direction:column; gap:4px; min-width:0; font-size:11px; color:var(--ds-ink-muted); }
 #game .pn-form-acts { display:flex; align-items:center; gap:6px; }
-#game .pn-form-acts .pn-error { flex:1; min-width:0; font-size:11.5px; line-height:1.4; color:var(--pn-em-hi); }
-#game .pn-form-acts .pn-hint { flex:1; min-width:0; font-size:11px; line-height:1.4; color:var(--pn-t3); }
+#game .pn-form-acts .pn-error { flex:1; min-width:0; font-size:11.5px; line-height:1.4; color:var(--ds-accent-hover); }
+#game .pn-form-acts .pn-hint { flex:1; min-width:0; font-size:11px; line-height:1.4; color:var(--ds-ink-muted); }
 #game .pn-add { display:flex; align-items:center; gap:6px; flex:none; }
 #game .pn-add .ds-input { flex:1; }
-#game .pn-add-note { font-size:11.5px; color:var(--pn-em-hi); }
+#game .pn-add-note { font-size:11.5px; color:var(--ds-accent-hover); }
 
 /* ---- 일정표 월간 보기: 이번 주부터 30일 뒤가 든 주까지. 칩 색 · 거르기는 주간 격자와 같다 ---- */
 .scene-popover .wsched-bar .wsched-view { flex:none; }

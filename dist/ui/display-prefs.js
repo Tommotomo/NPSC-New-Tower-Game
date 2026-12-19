@@ -1,4 +1,4 @@
-import {escapeHTML as h, icon} from './shared.js';
+import {defaultStorage, escapeHTML as h, icon} from './shared.js';
 
 export const LAYOUT_WIDTH_KEY = 'npsc:tower:layout-width:v1';
 export const SCENE_FONT_SIZE_KEY = 'npsc:tower:scene-font-size:v1';
@@ -27,10 +27,6 @@ export const DEFAULT_STREAM_UNIT = 'token';
 const widthById = new Map(LAYOUT_WIDTHS.map(item => [item.id, item]));
 const streamUnitById = new Map(STREAM_UNITS.map(item => [item.id, item]));
 const validSizes = new Set(SCENE_FONT_SIZES);
-
-function defaultStorage() {
-  try { return globalThis.localStorage || null; } catch { return null; }
-}
 
 function defaultRoot() {
   return globalThis.document?.documentElement || null;

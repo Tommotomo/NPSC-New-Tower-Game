@@ -14,7 +14,14 @@ const KIND_ICON = {measure: 'hand', testimony: 'chat', record: 'book'};
 const disabledAttr = on => on ? ' disabled' : '';
 
 function command(type, id, revision, inner, {className = 'news-btn', role = '', disabled = false, label = '', pressed = null} = {}) {
-  return '<button type="button" class="' + h(className) + '" data-act="field-action" data-command="' + h(type) + '" data-id="' + h(id) + '" data-revision="' + h(revision) + '"' +
+  let cls = className;
+  if (/\bnews-btn\b/u.test(cls) && !/\bds-btn\b/u.test(cls)) {
+    const variant = /\bis-primary\b/u.test(cls) ? 'ds-btn--primary'
+      : /\bis-quiet\b/u.test(cls) ? 'ds-btn--ghost'
+      : 'ds-btn--secondary';
+    cls = `ds-btn ${variant} ds-btn--sm ${cls}`;
+  }
+  return '<button type="button" class="' + h(cls) + '" data-act="field-action" data-command="' + h(type) + '" data-id="' + h(id) + '" data-revision="' + h(revision) + '"' +
     (role ? ' data-role="' + h(role) + '"' : '') + (label ? ' aria-label="' + h(label) + '"' : '') + (pressed === null ? '' : ' aria-pressed="' + pressed + '"') +
     ' data-popover-stay' + disabledAttr(disabled) + '>' + inner + '</button>';
 }
@@ -271,7 +278,7 @@ function weekRibbonHTML(state, view) {
     '<button type="button" class="news-week-more" data-jump-tab="schedule">일주일 시간표 전체 →</button></div>';
   if (!model.upcomingSummary.length) {
     return '<section class="news-today is-empty" aria-label="이번 주 다가오는 때">' + head +
-      '<p class="news-empty-line">앞으로 일주일 동안 잡힌 때가 없다.</p></section>';
+      '<p class="ds-empty ds-empty--inline news-empty-line">앞으로 일주일 동안 잡힌 때가 없다.</p></section>';
   }
   const cards = model.upcomingSummary.map(item => {
     const day = model.days[item.dayIdx];
@@ -301,7 +308,7 @@ function aftermathBannerHTML(view) {
 }
 
 function chronicleHTML(view) {
-  if (!view.chronicle.length) return '<p class="news-empty-line">아직 결말이 난 사건이 없다.</p>';
+  if (!view.chronicle.length) return '<p class="ds-empty ds-empty--inline news-empty-line">아직 결말이 난 사건이 없다.</p>';
   const rows = [...view.chronicle].sort((a, b) => Number(b.watched || b.completed) - Number(a.watched || a.completed)).slice(0, 40);
   return '<ol class="news-chronicle">' + rows.map(row =>
     '<li' + (row.completed ? ' data-completed="true"' : '') + '>' +
@@ -315,18 +322,18 @@ function chronicleHTML(view) {
 function settingsHTML(view) {
   const toggle = (key, on, label, note) => '<div class="news-setting"><div><strong>' + h(label) + '</strong><small>' + h(note) + '</small></div>' +
     command('wev-setting', key + ':' + (on ? '0' : '1'), view.revision, on ? '켜짐' : '꺼짐', {className: 'news-switch', pressed: on, disabled: view.busy, label: label + (on ? ' 끄기' : ' 켜기')}) + '</div>';
-  const chips = (rows, aria) => '<div class="news-chips" role="group" aria-label="' + h(aria) + '">' + rows.join('') + '</div>';
+  const chips = (rows, aria) => '<div class="ds-chip-group news-chips" role="group" aria-label="' + h(aria) + '">' + rows.join('') + '</div>';
   return '<div class="news-settings">' +
     '<div class="news-setting is-stack"><div><strong>새 소식 빈도</strong><small>게임 날짜 기준. 끄면 새 사건이 생기지 않고 참여 중인 사건은 남는다.</small></div>' +
-    chips(view.cadences.map(row => command('wev-setting', 'cadence:' + row.value, view.revision, h(row.label), {className: 'news-chip', pressed: row.active, disabled: view.busy || row.active, label: '새 소식 ' + row.label})), '새 소식 빈도') + '</div>' +
+    chips(view.cadences.map(row => command('wev-setting', 'cadence:' + row.value, view.revision, h(row.label), {className: 'ds-chip ds-chip--sm news-chip', pressed: row.active, disabled: view.busy || row.active, label: '새 소식 ' + row.label})), '새 소식 빈도') + '</div>' +
     '<div class="news-setting is-stack"><div><strong>받을 분류</strong><small>끈 분류는 다음 소식부터 빠진다.</small></div>' +
-    chips(view.categories.map(row => command('wev-setting', 'category:' + row.id + ':' + (row.enabled ? '0' : '1'), view.revision, h(row.label), {className: 'news-chip', pressed: row.enabled, disabled: view.busy})), '받을 소식 분류') + '</div>' +
+    chips(view.categories.map(row => command('wev-setting', 'category:' + row.id + ':' + (row.enabled ? '0' : '1'), view.revision, h(row.label), {className: 'ds-chip ds-chip--sm news-chip', pressed: row.enabled, disabled: view.busy})), '받을 소식 분류') + '</div>' +
     toggle('paused', view.settings.paused, '시계 멈춤', '켜면 모든 사건이 느긋하게 돈다. 절정 시각이 없고, 수락한 사건은 손을 뗄 때까지 결말을 기다린다.') +
     toggle('rumors', view.settings.rumors, '배경 소문', '켜면 지금 있는 곳의 수락하지 않은 사건이 주변 사람의 잡담 한 줄로만 장면에 들린다.') + '</div>';
 }
 
 export function newsPopupContents(state, action = 'discover-city') {
-  if (!state?.field || !state.clock) return '<p class="news-empty-line">아직 종루 소식이 닿지 않았다.</p>';
+  if (!state?.field || !state.clock) return '<p class="ds-empty ds-empty--inline news-empty-line">아직 종루 소식이 닿지 않았다.</p>';
   const view = worldEventsView(state);
   const standing = townStanding(state);
   const status = '<p class="news-status"><span class="news-where">' + h(view.here.placeName) + '</span>' +
@@ -346,7 +353,7 @@ export function newsPopupContents(state, action = 'discover-city') {
     parts.push('<section class="news-group" aria-label="새 소식"><h3 class="news-hd">새 소식<span>' + h(view.open.length) + '건</span></h3>' +
       view.open.map((card, index) => openCard(state, card, view, !view.accepted.length && index === 0)).join('') + '</section>');
   } else {
-    parts.push('<p class="news-empty-line">' + (view.enabled ? '지금 종루에 걸린 새 소식은 없다. 며칠 지나면 다음 종이 울린다.' : '새 소식 받기가 꺼져 있다. 아래 소식 설정에서 다시 켤 수 있다.') + '</p>');
+    parts.push('<p class="ds-empty ds-empty--inline news-empty-line">' + (view.enabled ? '지금 종루에 걸린 새 소식은 없다. 며칠 지나면 다음 종이 울린다.' : '새 소식 받기가 꺼져 있다. 아래 소식 설정에서 다시 켤 수 있다.') + '</p>');
   }
   parts.push(aftermathBannerHTML(view));
   parts.push('<details class="news-more"><summary>연대기 · 지난 소식 ' + h(view.chronicle.length) + '건</summary>' + chronicleHTML(view) + '</details>');

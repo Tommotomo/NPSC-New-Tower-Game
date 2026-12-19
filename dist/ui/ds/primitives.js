@@ -326,6 +326,30 @@ export function dsMetric({
     '</div>';
 }
 
+export function dsProgress({
+  percent = null,
+  value = 0,
+  max = 100,
+  label = '',
+  tone = 'accent',
+  size = 'md',
+  done = false,
+  className = '',
+  attrs = '',
+} = {}) {
+  const safeMax = max > 0 ? max : 1;
+  const pct = percent !== null && percent !== undefined
+    ? Math.max(0, Math.min(100, Math.round(Number(percent) || 0)))
+    : Math.max(0, Math.min(100, Math.round((Number(value) || 0) / safeMax * 100)));
+  const cls = joinClasses('ds-progress', size === 'sm' ? 'ds-progress--sm' : '', className);
+  const roleAttrs = label
+    ? ` role="progressbar" aria-label="${h(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"`
+    : ' aria-hidden="true"';
+  const toneAttr = tone && tone !== 'accent' ? ` data-tone="${h(tone)}"` : '';
+  const doneAttr = done ? ' data-done="true"' : '';
+  return `<div class="${h(cls)}"${toneAttr}${doneAttr}${roleAttrs}${attrs ? ' ' + attrs : ''}><i class="ds-progress__fill" style="width:${pct}%"></i></div>`;
+}
+
 export function dsCurrency({
   gem = 0,
   gold = 0,
@@ -493,10 +517,10 @@ export function dsModal({
     '</section>';
 }
 
-export function dsEmpty({iconName = 'search', title = '', description = '', actionHTML = '', className = ''} = {}) {
-  const cls = joinClasses('ds-empty', className);
+export function dsEmpty({iconName = 'search', title = '', description = '', actionHTML = '', compact = false, className = ''} = {}) {
+  const cls = joinClasses('ds-empty', compact ? 'ds-empty--compact' : '', className);
   return `<div class="${h(cls)}">` +
-    dsIcon(iconName, {size: 'xl'}) +
+    (iconName ? dsIcon(iconName, {size: compact ? 'lg' : 'xl'}) : '') +
     (title ? `<p class="ds-empty__title">${h(title)}</p>` : '') +
     (description ? `<p class="ds-empty__desc">${h(description)}</p>` : '') +
     (actionHTML ? `<div class="ds-empty__action">${actionHTML}</div>` : '') +

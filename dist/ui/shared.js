@@ -1,9 +1,44 @@
 import {sceneIcons} from './scene/icons.mjs';
+import {dsBadge} from './ds/primitives.js';
 
 const entities = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
 
 export function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => entities[character]);
+}
+
+// 안전한 localStorage 접근자 (사생활 보호·스토리지 제한 환경 대응).
+export function defaultStorage() {
+  try { return globalThis.localStorage || null; } catch { return null; }
+}
+
+// 분 단위 게임 시간 → 한국어 기간 표기 ('X일 Y시간', 'Y시간 Z분', 'Z분').
+export function formatDuration(minutes, {
+  days = true,
+  round = 'round',
+  minMinute = 1,
+  keepMinutesUnderHours = 3,
+  zeroHours = false,
+} = {}) {
+  const raw = Math.max(0, Number(minutes) || 0);
+  const m = round === 'ceil' ? Math.ceil(raw) : Math.round(raw);
+  const d = days ? Math.floor(m / 1440) : 0;
+  const rem = days ? m % 1440 : m;
+  const hr = Math.floor(rem / 60);
+  const mi = rem % 60;
+  if (d) return `${d}일${(hr || zeroHours) ? ` ${hr}시간` : ''}`;
+  if (hr) {
+    const showMin = mi > 0 && (keepMinutesUnderHours === Infinity || hr < keepMinutesUnderHours);
+    return `${hr}시간${showMin ? ` ${mi}분` : ''}`;
+  }
+  return `${Math.max(minMinute, mi)}분`;
+}
+
+// 도메인 상태 배지(yard-chip 등) → 디자인 시스템 dsBadge() 단일 통로.
+const CHIP_TONES = Object.freeze({point: 'accent', ok: 'success', warn: 'warning', sub: 'info'});
+export function dsStatusChip(label, tone = '', className = 'yard-chip') {
+  const mapped = CHIP_TONES[tone] || (tone || 'neutral');
+  return dsBadge({label, tone: mapped, className});
 }
 
 // 리뉴얼(d3) 단일 테마용 라벨: 두 번째 인자(한국어 리뉴얼 문구)를 우선 표시한다.
@@ -187,6 +222,7 @@ export {
   DS_PAGINATION_MAX_NUMBERS,
   dsPagination,
   dsPaginationSlots,
+  dsProgress,
   dsQtyAction,
   dsRadio,
   dsRadioGroup,

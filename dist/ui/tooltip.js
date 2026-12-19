@@ -3,21 +3,13 @@
 // inside modal <dialog> top-layers) and renders a minimal 0px Floating Ink
 // tooltip using Paperlogy typography.
 
+import {escapeHTML} from './shared.js';
+
 const SKIP_TAGS = new Set(['TITLE', 'IFRAME', 'LINK', 'STYLE', 'SCRIPT', 'SVG']);
 const TOOLTIP_ID = 'npsc-custom-tooltip';
 const WARN_RE = /불가|부족|필요|잠김|마친 뒤|마쳐|이미 채굴|이미 가진|이미 현장|해금됩니다|다시 받을 장면이 없|미충족|할 수 없어|할 수 없/u;
 const BUFF_RE = /할인|시너지|집중|회복|보너스|협공|방어|경감|완전 회복|흥정|×2/u;
 const VALID_TONES = new Set(['info', 'buff', 'warn']);
-
-function escapeHTML(value) {
-  return String(value ?? '').replace(/[&<>"']/g, ch => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  })[ch]);
-}
 
 export function parseTooltipSpec(rawText, {disabled = false, tone = '', kicker = '', sub = ''} = {}) {
   const clean = String(rawText ?? '').replace(/\s+/gu, ' ').trim();

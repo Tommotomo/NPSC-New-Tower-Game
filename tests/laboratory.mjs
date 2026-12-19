@@ -135,7 +135,7 @@ test('independent completion vacates workbench slots immediately, unlocks each r
   assert.equal(labBenches(s).filter(row=>row.project).length,0,'all completed benches clear without crafting');
   for(const id of ids)assert.ok(labResearched(s,id));
   const emptyView=backyardWindowView(s,{tab:'lab',laboratory:{bench:'medicine',mode:'craft'}});
-  assert.match(emptyView,/작업대 현황 <span class="yard-chip">0 \/ 3칸<\/span>/);
+  assert.match(emptyView,/작업대 현황 <span class="ds-badge ds-badge--status yard-chip" data-tone="neutral">0 \/ 3칸<\/span>/);
   assert.doesNotMatch(emptyView,/연구 완료!/);
   assert.equal((emptyView.match(/class="kx-stove-card lab-bench-card is-empty/gu) || []).length,3);
   startResearch(s,'lab.orban-spear');

@@ -1,4 +1,6 @@
 // 리뉴얼(d3) 단일 화면 테마와 포인트 컬러 설정.
+import {defaultStorage} from './shared.js';
+
 export const VISUAL_THEME_KEY = 'npsc:tower:visual-theme:renewal-v1';
 export const VISUAL_THEME_EVENT = 'npsc:visual-theme-change';
 export const VISUAL_THEMES = [
@@ -32,10 +34,6 @@ export function normalizeAccentTheme(value) {
 
 export function accentThemeInfo(id) {
   return accentById.get(normalizeAccentTheme(id));
-}
-
-function defaultStorage() {
-  try { return globalThis.localStorage || null; } catch { return null; }
 }
 
 export function createVisualThemePrefs({root = globalThis.document?.documentElement} = {}) {

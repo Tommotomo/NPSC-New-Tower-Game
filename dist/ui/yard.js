@@ -1,6 +1,6 @@
 // 뒤뜰 창(고양이 방 · 강아지 방 · 텃밭 · 목장 · 평상)과 안채 창(주방 · 연구실)을 그린다.
 // A안 공통 틀: 상태 띠 + [왼쪽 552×336 장면과 고르는 타일 | 오른쪽 집중 카드와 서브 탭]. 멍냥이 방은 cats.js가 그린다.
-import {escapeHTML as h} from './shared.js';
+import {dsStatusChip, escapeHTML as h, formatDuration} from './shared.js';
 import {animalIcon,catSprite,catWindowView,setAnimalPose} from './cats.js';
 import {catDuties,catNestState,catRoster,CAT_FAMILIES,DUTY_TEXT,josa} from '../game/cats.js';
 import {resolveItemIcon} from '../game/icon-db.js';
@@ -66,13 +66,7 @@ export function resetGardenDutyPreview() {
 const CROP_ART = [9,8,0,11,2,7,14,6,13,5,15,12,3,8,4,1,10,11,12,1,14,7];
 const STAGE_FRAME = [0,1,3,4];
 
-function span(minutes) {
-  const m=Math.max(0,Math.round(minutes));
-  const d=Math.floor(m/1440), hr=Math.floor(m%1440/60), mi=m%60;
-  if (d) return d+'일'+(hr ? ' '+hr+'시간' : '');
-  if (hr) return hr+'시간'+(mi && hr<3 ? ' '+mi+'분' : '');
-  return Math.max(1,mi)+'분';
-}
+const span = minutes => formatDuration(minutes);
 
 // stage 0~3은 자라는 단계, 'item'은 거둔 모습(씨앗 주머니에 쓴다).
 function cropSprite(crop,stage,className='') {
@@ -100,7 +94,7 @@ export function houseNavBadge(state) {
   return ready ? `<span class="top-sup-badge dossier-mono" data-game-number="house:count" data-game-value="${ready}" data-game-pad="2" data-d3-track="house" data-d3-kind="roll" data-d3-value="${ready}" aria-label="안채에서 마무리할 일 ${ready}개"><span data-number-visual>${String(ready).padStart(2,'0')}</span></span>` : '';
 }
 
-const chip = (text,tone='')=>`<span class="yard-chip"${tone ? ` data-tone="${tone}"` : ''}>${h(text)}</span>`;
+const chip = (text,tone='')=>dsStatusChip(text,tone);
 const tabBadge = (text,tone='')=>`<span class="ds-badge ds-badge--count yard-chip" data-tone="${tone === 'point' ? 'accent' : (tone || 'neutral')}">${h(text)}</span>`;
 
 function tabs(state,tab) {
@@ -376,8 +370,8 @@ function plotDetail(state,plot,block,{waterable=0,ready=0}={}) {
   const lead=catDuties(state).lead;
   const waterGain=span(WATER_MINUTES+(lead ? LEAD_WATER_MINUTES : 0));
   const bulk=`<div class="yard-plot-bulk" role="group" aria-label="밭 전체">
-      <button type="button" class="cat-btn" data-act="yard-water-all"${off || (waterable ? '' : ' disabled title="물을 줄 칸이 없어."')}><span>모두 물 주기</span>${chip(waterable+'칸')}</button>
-      <button type="button" class="cat-btn${ready ? ' is-ripe' : ''}" data-act="yard-harvest-all"${off || (ready ? '' : ' disabled title="거둘 칸이 없어."')}><span>모두 거두기</span>${chip(ready+'칸',ready ? 'point' : '')}</button>
+      <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn" data-act="yard-water-all"${off || (waterable ? '' : ' disabled title="물을 줄 칸이 없어."')}><span>모두 물 주기</span>${chip(waterable+'칸')}</button>
+      <button type="button" class="ds-btn ${ready ? 'ds-btn--primary' : 'ds-btn--secondary'} ds-btn--sm cat-btn${ready ? ' is-ripe' : ''}" data-act="yard-harvest-all"${off || (ready ? '' : ' disabled title="거둘 칸이 없어."')}><span>모두 거두기</span>${chip(ready+'칸',ready ? 'point' : '')}</button>
     </div>`;
   if (plot.empty) {
     return `<section class="yard-hero yard-plot is-empty" data-surface="parchment" aria-label="${plot.index+1}번 칸">
@@ -400,21 +394,21 @@ function plotDetail(state,plot,block,{waterable=0,ready=0}={}) {
       <div class="yard-hero-info">
         <div class="yard-hero-name"><strong>${h(crop.name)}</strong><span>${plot.index+1}번 칸</span></div>
         <p>${line}</p>
-        <span class="yard-progress" aria-hidden="true"><i style="width:${Math.round(plot.progress*100)}%"></i></span>
+        <span class="ds-progress ds-progress--sm yard-progress" aria-hidden="true"><i style="width:${Math.round(plot.progress*100)}%"></i></span>
         <p class="is-muted">${h(reward)}</p>
       </div>
     </div>
     <div class="yard-hero-acts yard-plot-acts">
-      <button type="button" class="cat-btn is-primary" data-act="yard-harvest" data-id="${plot.index}"${off || (plot.ready ? '' : ' disabled title="아직 자라는 중이야."')}><span>거두기</span></button>
-      <button type="button" class="cat-btn" data-act="yard-water" data-id="${plot.index}"${off || (plot.canWater ? '' : ` disabled title="${plot.ready ? '다 자랐어.' : plot.autoWatered ? '돌우물 물길로 자동 물주기 중이야.' : '오늘은 이미 물을 줬어.'}"`)}><span>${plot.autoWatered ? '자동 물 줌' : '물 주기'+(plot.canWater ? ' · −'+h(waterGain) : '')}</span></button>
+      <button type="button" class="ds-btn ds-btn--primary ds-btn--sm cat-btn is-primary" data-act="yard-harvest" data-id="${plot.index}"${off || (plot.ready ? '' : ' disabled title="아직 자라는 중이야."')}><span>거두기</span></button>
+      <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn" data-act="yard-water" data-id="${plot.index}"${off || (plot.canWater ? '' : ` disabled title="${plot.ready ? '다 자랐어.' : plot.autoWatered ? '돌우물 물길로 자동 물주기 중이야.' : '오늘은 이미 물을 줬어.'}"`)}><span>${plot.autoWatered ? '자동 물 줌' : '물 주기'+(plot.canWater ? ' · −'+h(waterGain) : '')}</span></button>
       ${(()=>{
         if (!hasYardUpgrade(state,'garden-compost') || plot.ready) return '';
         const richCount=state.items?.[COMPOST_SPEC[2].id] || 0;
         const manureCount=state.items?.[COMPOST_SPEC[1].id] || 0;
         const have=richCount+manureCount;
-        if (plot.compost) return '<button type="button" class="cat-btn" disabled title="이미 발효 퇴비가 투입돼 수확 +1이 예약되어 있어."><span>퇴비 투입됨 (+1)</span></button>';
+        if (plot.compost) return '<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn" disabled title="이미 발효 퇴비가 투입돼 수확 +1이 예약되어 있어."><span>퇴비 투입됨 (+1)</span></button>';
         const label=richCount>0 ? `고급 퇴비 (${richCount})` : `말 거름 (${manureCount})`;
-        return `<button type="button" class="cat-btn" data-act="yard-compost" data-id="${plot.index}"${off || (have>0 ? '' : ' disabled title="가방에 말 거름이나 고급 발효 퇴비가 없어."')}><span>${h(label)}</span></button>`;
+        return `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn" data-act="yard-compost" data-id="${plot.index}"${off || (have>0 ? '' : ' disabled title="가방에 말 거름이나 고급 발효 퇴비가 없어."')}><span>${h(label)}</span></button>`;
       })()}
     </div>
     ${bulk}
@@ -440,7 +434,7 @@ function seedPanel(state,plots,plot,block) {
   const hint=target ? (target.index+1)+'번 칸에 심는다' : '빈 칸이 없다';
   const list=bag.length ? `<div class="yard-seeds">${bag.map(({crop,count})=>`<button type="button" class="yard-seed" data-act="yard-plant" data-id="${target ? target.index : (plot?.index ?? 0)}" data-seed="${h(crop.seedId)}"${canPlant ? '' : ` disabled title="${h(block || hint)}"`}>
       ${cropSprite(crop,'item','is-small')}<span><b>${h(crop.name)} ×${count}</b><small>${h(span(crop.grow)+' · '+crop.use)}</small></span></button>`).join('')}</div>`
-    : '<p class="yard-empty">씨앗이 없다 · 탑의 층 첫 공략과 채집에서 줍는다.</p>';
+    : '<p class="ds-empty ds-empty--compact yard-empty">씨앗이 없다 · 탑의 층 첫 공략과 채집에서 줍는다.</p>';
   return {count:bag.length,html:`<p class="yard-sub-note">${h(hint)}</p>${list}`};
 }
 

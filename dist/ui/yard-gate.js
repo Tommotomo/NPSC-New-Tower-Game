@@ -2,8 +2,8 @@
 // [상태 띠] → [왼쪽: 평상 552×212 + 찻상 · 평상 차림 패널 | 오른쪽: 요청함 588×214 + 손님/흔적/펼친 쪽지 패널] → [아래: 방명록 · 인연 · 일지]
 // 요청함은 제공 원본에서 최종 표시 크기로 추출한 그림을 1배로 쓴다. 종이의 기울기는 원본에 포함되어 있다.
 // 화면 글자는 페이퍼로지, 펼친 쪽지 본문은 발신인별 손글씨.
-import {dsIcon, escapeHTML as h} from './shared.js';
-import {dsBadge, dsButton, dsQtyAction} from './ds/primitives.js';
+import {dsBadge, dsIcon, dsStatusChip, escapeHTML as h, formatDuration} from './shared.js';
+import {dsButton, dsQtyAction} from './ds/primitives.js';
 import {handwritingAttr} from './handwriting-map.js';
 import {
   gateItemName,
@@ -67,19 +67,13 @@ const gradeFilters = ()=>`<svg class="gate-defs" data-ds-svg="defs" width="0" he
   `<filter id="gate-g-${k}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${m.map(r=>`${r[0]} ${r[1]} ${r[2]} 0 ${r[3]}`).join(' ')} 0 0 0 1 0"/></filter>`).join('')}</svg>`;
 const gradeStyle = k=>k ? ` style="filter:url(#gate-g-${k})"` : '';
 
-const TONES={point:'accent',ok:'success',warn:'warning',sub:'info'};
-const chip = (label,tone='')=>dsBadge({label,tone:TONES[tone] || 'neutral'});
+const chip = (label,tone='')=>dsStatusChip(label,tone,'');
 
 const ICON_CUP = dsIcon('cup', {size: 'lg', className: 'gate-ico'});
 const ICON_PARCEL = dsIcon('package', {size: 'lg', className: 'gate-ico'});
 const catIcon = cat=>cat==='tea' ? ICON_CUP : ICON_PARCEL;
 
-function span(minutes) {
-  const m=Math.max(0,Math.round(minutes));
-  const hr=Math.floor(m/60), mi=m%60;
-  if (hr) return hr+'시간'+(mi ? ' '+mi+'분' : '');
-  return Math.max(1,mi)+'분';
-}
+const span = minutes => formatDuration(minutes,{days:false,keepMinutesUnderHours:Infinity});
 
 function defaultSelection(view) {
   const reply=view.notes.find(n=>n.kind==='reply');
@@ -368,7 +362,7 @@ function teaPanel(state, view) {
           : dsButton(button);
         return itemRow(`<span class="gate-dish-box">${dishIcon(it.id)}</span>`,h(trayName(it.name,it.quality)),`${h(it.tagLabel)} · 보유 ${it.count}개`,action);
       }).join('')}</ul>`
-    : '<p class="yard-empty">가방에 차나 다과가 없어. 주방에서 차를 끓이거나 요리해 올려 둬.</p>';
+    : '<p class="ds-empty ds-empty--compact yard-empty">가방에 차나 다과가 없어. 주방에서 차를 끓이거나 요리해 올려 둬.</p>';
 
   const decoItems=PORCH_PROPS.map(p=>{
     const slot=PORCH_DECO_SLOTS.find(s=>s.id===p.slot),current=view.tea.deco?.[p.slot],on=current===p.id;
@@ -600,7 +594,7 @@ function requestPanel(view, note) {
     action=`<ul class="gate-offers">${row(preferred,true)}</ul>${others.length
       ? disclosure(`request-${note.id}`,'다른 물건',`<ul class="gate-offers">${others.map(it=>row(it)).join('')}</ul>`,{hint:`${others.length}종`}) : ''}`;
   } else {
-    action=`${label('가방에서 넣기')}<p class="yard-empty">지금 가방에 맞는 ${h(note.catLabel)}이(가) 없어. 텃밭 · 목장 · 주방 · 연구실에서 마련해 넣어 줘.</p>`;
+    action=`${label('가방에서 넣기')}<p class="ds-empty ds-empty--compact yard-empty">지금 가방에 맞는 ${h(note.catLabel)}이(가) 없어. 텃밭 · 목장 · 주방 · 연구실에서 마련해 넣어 줘.</p>`;
   }
 
   return `<section class="gate-panel gate-letter" aria-label="펼친 쪽지">
@@ -640,7 +634,7 @@ function letterPanel(view, sel, state) {
   }
   return `<section class="gate-panel gate-letter" aria-label="펼친 쪽지">
     ${panelHead('손님 · 펼친 쪽지', '평상 손님이나 코르크판 쪽지를 누르면 여기에 펼쳐져')}
-    <div class="gate-empty-card">
+    <div class="ds-empty ds-empty--compact gate-empty-card">
       <strong>지금 펼쳐 볼 쪽지나 손님이 없어</strong>
       <p>왼쪽 찻상에 다과와 장식을 차려 두면 시간대가 바뀔 때 이웃이 들러. 아침 6시에는 부탁 쪽지도 꽂혀.</p>
     </div>
@@ -670,10 +664,10 @@ function bondsPanel(view, sel) {
         ${p.rel ? `<span>인연 · ${h(p.rel.with)}</span>` : ''}
       </div>` : ''}
     </li>`).join('')}</ul>`
-    : '<p class="yard-empty">아직 쪽지를 주고받은 이웃이 없어.</p>';
+    : '<p class="ds-empty ds-empty--compact yard-empty">아직 쪽지를 주고받은 이웃이 없어.</p>';
   const logs=view.log.length
     ? `<ul class="gate-log-list">${view.log.slice(0,8).map(l=>`<li>${h(l)}</li>`).join('')}</ul>`
-    : '<p class="yard-empty">평상 기록이 아직 없어.</p>';
+    : '<p class="ds-empty ds-empty--compact yard-empty">평상 기록이 아직 없어.</p>';
   const greetings=(view.missedGreetings || []).map(({person,dialogue})=>disclosure(
     `greeting-${dialogue.visitKey}`,`${person}의 인사`,
     porchDialogue(dialogue,{person,action:'gate-reply-greeting',blocked:view.block}),

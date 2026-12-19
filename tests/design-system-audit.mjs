@@ -25,7 +25,8 @@ const ENFORCEMENT_LOCKS = Object.freeze({
   untaggedInlineUiSvg: 0,
   nonStandardTablists: 0,
   annotatedNonIconSvgMax: 19,
-  legacyCssRawHexMax: 2123,
+  legacyCssRawHexMax: 1552,
+  bannedShadowTokenRefs: 0,
 });
 
 test('dist/ui/ds/ forbids raw #hex literals, !important overrides, and banned system fonts', () => {
@@ -130,11 +131,11 @@ test('icons.mjs enforces LAICON 24x24 viewBox, unified stroke-width 1.75, and so
 
 test('shared.js re-exports DS primitives with enforced button group sizing, tab auto-layout, custom form controls, and XSS escaping', () => {
   const expectedExports = [
-    'dsBadge', 'dsBindSteppers', 'dsButton', 'dsButtonGroup', 'dsCard', 'dsCheckbox', 'dsChip', 'dsChipGroup',
+    'defaultStorage', 'dsBadge', 'dsBindSteppers', 'dsButton', 'dsButtonGroup', 'dsCard', 'dsCheckbox', 'dsChip', 'dsChipGroup',
     'dsCurrency', 'dsDropdown', 'dsDropdownKeydown', 'dsEmpty', 'dsEntity', 'dsField', 'dsIcon',
-    'dsKv', 'dsListRow', 'dsMetric', 'dsModal', 'dsPagination', 'dsPaginationSlots', 'dsQtyAction', 'dsRadio', 'dsRadioGroup', 'dsSelect',
-    'dsSetActiveTab', 'dsSigil', 'dsSkeleton', 'dsStepper', 'dsSwitch', 'dsSyncStepper', 'dsTabs', 'dsTabsKeydown',
-    'dsThumb', 'dsToggleDropdown',
+    'dsKv', 'dsListRow', 'dsMetric', 'dsModal', 'dsPagination', 'dsPaginationSlots', 'dsProgress', 'dsQtyAction', 'dsRadio', 'dsRadioGroup', 'dsSelect',
+    'dsSetActiveTab', 'dsSigil', 'dsSkeleton', 'dsStatusChip', 'dsStepper', 'dsSwitch', 'dsSyncStepper', 'dsTabs', 'dsTabsKeydown',
+    'dsThumb', 'dsToggleDropdown', 'formatDuration',
   ];
   for (const fn of expectedExports) {
     assert.equal(typeof shared[fn], 'function', `shared.js must export ${fn}()`);
@@ -244,6 +245,13 @@ test('shared.js re-exports DS primitives with enforced button group sizing, tab 
   assert.match(shared.dsMetric({label: 'HP', value: 20, max: 100, tone: 'hp'}), /class="ds-metric is-low"/u);
   assert.doesNotMatch(shared.dsMetric({label: 'HP', value: 80, max: 100, tone: 'hp'}), /is-low/u);
 
+  // Standalone progress bar, compact empty state, status chip, and duration formatter
+  assert.match(shared.dsProgress({percent: 65, label: '진행', done: true, size: 'sm'}), /class="ds-progress ds-progress--sm" data-done="true" role="progressbar"/u);
+  assert.match(shared.dsEmpty({description: '비어 있음', compact: true, iconName: ''}), /class="ds-empty ds-empty--compact"/u);
+  assert.match(shared.dsStatusChip('가능', 'ok'), /class="ds-badge ds-badge--status yard-chip" data-tone="success"/u);
+  assert.equal(shared.formatDuration(150), '2시간 30분');
+  assert.equal(shared.formatDuration(1500), '1일 1시간');
+
   // Unified monochrome text-only currency (0 coin images, 0 coin SVGs, 0 per-unit color styling)
   const renderedWallet = money.renderMoney(1850, {all: true});
   assert.doesNotMatch(renderedWallet, /<img\b|<svg\b/iu, 'renderMoney must be text-only without coin images');
@@ -307,9 +315,12 @@ test('all feature UI screens respect zero-locked DS enforcement (0 UI inline SVG
   const cssFiles = readdirSync(uiDir).filter(f => f.endsWith('.css')).sort();
   let legacyCssRawHex = 0;
   const unbalancedCss = [];
+  const shadowTokenHits = [];
   for (const file of cssFiles) {
     const cleaned = stripCssComments(readFileSync(join(uiDir, file), 'utf8'));
     legacyCssRawHex += (cleaned.match(/#[0-9a-fA-F]{3,8}\b/gu) || []).length;
+    const shadow = cleaned.match(/--(?:pn|gw|pet)-[a-z0-9-]+/gu);
+    if (shadow) shadowTokenHits.push(`${file} (${shadow.length})`);
     const opens = (cleaned.match(/\{/gu) || []).length;
     const closes = (cleaned.match(/\}/gu) || []).length;
     if (opens !== closes) unbalancedCss.push(`${file} (${opens}/{ vs ${closes}/})`);
@@ -342,6 +353,11 @@ test('all feature UI screens respect zero-locked DS enforcement (0 UI inline SVG
   assert.ok(
     legacyCssRawHex <= ENFORCEMENT_LOCKS.legacyCssRawHexMax,
     `Legacy CSS raw hex count (${legacyCssRawHex}) exceeded ceiling (${ENFORCEMENT_LOCKS.legacyCssRawHexMax}). Use --ds-* semantic tokens.`
+  );
+  assert.equal(
+    shadowTokenHits.length,
+    ENFORCEMENT_LOCKS.bannedShadowTokenRefs,
+    `Retired shadow token namespaces (--pn-*, --gw-*, --pet-*) must stay at 0 (found: ${shadowTokenHits.join(', ')}). Use --ds-* semantic tokens.`
   );
 });
 

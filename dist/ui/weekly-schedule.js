@@ -133,7 +133,7 @@ function monthGridHTML(model, firstId) {
 }
 
 export function weeklyScheduleTabContents(state, action = 'discover-city', view = null) {
-  if (!state?.clock) return '<p class="news-empty-line">아직 게임 시계가 열리지 않았다.</p>';
+  if (!state?.clock) return '<p class="ds-empty ds-empty--inline news-empty-line">아직 게임 시계가 열리지 않았다.</p>';
   // 주간 격자는 앞의 이레만, 월간 보기와 상세 카드는 30일 뒤까지 쓴다.
   const model = weeklyScheduleModel(state, view, {span: SCHEDULE_MONTH_SPAN});
   const firstId = model.items[0]?.id || '';
@@ -195,7 +195,7 @@ export function weeklyScheduleTabContents(state, action = 'discover-city', view 
 
   const details = model.items.length
     ? '<div class="wsched-details" data-sched-details>' + model.items.map(item => detailCardHTML(state, item, model.allDays, action, item.id !== firstId)).join('') + '</div>'
-    : '<p class="wsched-empty">앞으로 한 달 동안 잡힌 일정이 없다. 「+ 일정」으로 직접 적거나, 마을을 둘러보고 편지 약속을 잡으면 이곳에 오른다.</p>';
+    : '<p class="ds-empty ds-empty--compact wsched-empty">앞으로 한 달 동안 잡힌 일정이 없다. 「+ 일정」으로 직접 적거나, 마을을 둘러보고 편지 약속을 잡으면 이곳에 오른다.</p>';
 
   // 기존 정기 일정 상세 목록 + 동료 수련·독립 활동 접힘 보존
   const source = state.pendingReply ? {...state, pendingReply: undefined} : state;

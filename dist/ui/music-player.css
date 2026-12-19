@@ -4,14 +4,12 @@
    재생 창: 곡 이름과 시간, 2px 진행선, 아이콘 한 줄, 곡 목록.
    ============================================================================= */
 #game .mp-box {
-  --mp-em:var(--d3-em, #FF6E20); --mp-em-hi:var(--d3-em-hi, #FF8A45);
-  --mp-t1:var(--d3-t1, #EFE6D6); --mp-t2:var(--d3-t2, #C9BBA5); --mp-t3:var(--d3-t3, #A69782);
-  --mp-ln:var(--d3-ln, #6A5847); --mp-ls:var(--d3-ls, #3A2E25); --mp-g0:var(--d3-g0-rgb, 27,21,18);
+  --mp-g0:var(--d3-g0-rgb, 27,21,18);
   display:flex; align-items:stretch; flex:none; height:34px; box-sizing:border-box; margin:0 8px 0 4px;
-  border:1px solid var(--mp-ln); border-radius:0; background:rgba(var(--mp-g0),.78);
-  font-family:var(--d3-ui, inherit); color:var(--mp-t1);
+  border:1px solid var(--ds-border-strong); border-radius:0; background:rgba(var(--mp-g0),.78);
+  font-family:var(--d3-ui, inherit); color:var(--ds-ink-primary);
 }
-#game .mp-box[data-open] { border-color:var(--mp-em); }
+#game .mp-box[data-open] { border-color:var(--ds-accent-default); }
 /* 탐색 화면 머리줄: 오른쪽 단추(32px)와 같은 높이, 단추 사이와 같은 8px 간격으로 붙이고,
    왼쪽 끝을 오른쪽 칸(지도 · 일행) 왼쪽 끝에 맞춘다. 칸 너비 - 단추 묶음(설정 · 효과음 32×2 + 8) - 간격 8 */
 #game .topinner[data-in-play="1"] .mp-box { --mp-col:320px; width:calc(var(--mp-col) - 80px); height:32px; margin:0 -8px 0 5px; }
@@ -23,21 +21,21 @@ html[data-layout-width="narrow"] #game .topinner[data-in-play="1"] .mp-box { --m
 #game .mp-box button {
   display:inline-flex; align-items:center; justify-content:center; flex:none; margin:0; padding:0;
   border:0; border-radius:0; background:none; box-shadow:none; min-width:0; min-height:0;
-  color:var(--mp-t2); font:inherit; cursor:pointer;
+  color:var(--ds-ink-secondary); font:inherit; cursor:pointer;
 }
-#game .mp-box button:hover, #game .mp-box button:focus-visible { color:var(--mp-em-hi); }
-#game .mp-box button:focus-visible { outline:1px solid var(--mp-em); outline-offset:-3px; }
-#game .mp-box .mp-seg { width:30px; height:auto; border-left:1px solid var(--mp-ls); }
-#game .mp-box .mp-play { width:32px; border-left:0; color:var(--mp-em); }
-#game .mp-box .mp-caret { color:var(--mp-t3); }
-#game .mp-box[data-open] .mp-caret { color:var(--mp-em); }
-#game .mp-box .mp-now { display:flex; align-items:center; gap:8px; flex:1 1 auto; padding:0 10px; border-left:1px solid var(--mp-ls); min-width:0; }
-#game .mp-box .mp-now-title { flex:1 1 auto; min-width:0; width:112px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:12px; color:var(--mp-t1); }
-#game .mp-box[data-status="blocked"] { border-color:var(--mp-em); }
-#game .mp-box[data-status="blocked"] .mp-now-title { color:var(--mp-em-hi); }
+#game .mp-box button:hover, #game .mp-box button:focus-visible { color:var(--ds-accent-hover); }
+#game .mp-box button:focus-visible { outline:1px solid var(--ds-accent-default); outline-offset:-3px; }
+#game .mp-box .mp-seg { width:30px; height:auto; border-left:1px solid var(--ds-border-subtle); }
+#game .mp-box .mp-play { width:32px; border-left:0; color:var(--ds-accent-default); }
+#game .mp-box .mp-caret { color:var(--ds-ink-muted); }
+#game .mp-box[data-open] .mp-caret { color:var(--ds-accent-default); }
+#game .mp-box .mp-now { display:flex; align-items:center; gap:8px; flex:1 1 auto; padding:0 10px; border-left:1px solid var(--ds-border-subtle); min-width:0; }
+#game .mp-box .mp-now-title { flex:1 1 auto; min-width:0; width:112px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:12px; color:var(--ds-ink-primary); }
+#game .mp-box[data-status="blocked"] { border-color:var(--ds-accent-default); }
+#game .mp-box[data-status="blocked"] .mp-now-title { color:var(--ds-accent-hover); }
 #game .mp-box[data-status="error"] { border-style:dashed; }
-#game .mp-box[data-status="error"] .mp-play { color:var(--mp-t3); }
-#game .mp-box[data-status="error"] .mp-now-title { color:var(--mp-t3); }
+#game .mp-box[data-status="error"] .mp-play { color:var(--ds-ink-muted); }
+#game .mp-box[data-status="error"] .mp-now-title { color:var(--ds-ink-muted); }
 
 .mp-eq { display:inline-flex; align-items:flex-end; gap:2px; height:10px; flex:none; }
 .mp-eq i { display:block; width:2px; height:2px; background:var(--d3-em, #FF6E20); transition:height .2s; }
@@ -48,59 +46,57 @@ html[data-layout-width="narrow"] #game .topinner[data-in-play="1"] .mp-box { --m
 
 /* 재생 창 */
 #game .mp-panel {
-  --mp-em:var(--d3-em, #FF6E20); --mp-em-hi:var(--d3-em-hi, #FF8A45);
-  --mp-t1:var(--d3-t1, #EFE6D6); --mp-t2:var(--d3-t2, #C9BBA5); --mp-t3:var(--d3-t3, #A69782);
-  --mp-ln:var(--d3-ln, #6A5847); --mp-ls:var(--d3-ls, #3A2E25); --mp-g0:var(--d3-g0-rgb, 27,21,18);
+  --mp-g0:var(--d3-g0-rgb, 27,21,18);
   position:fixed; z-index:120; width:270px; max-width:calc(100vw - 16px); box-sizing:border-box;
   padding:12px 14px 8px; display:flex; flex-direction:column; gap:10px;
   background:rgba(var(--mp-g0),.97); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
-  border:1px solid var(--mp-ln); border-radius:0; box-shadow:0 14px 32px rgba(0,0,0,.45);
-  font-family:var(--d3-ui, inherit); color:var(--mp-t1); text-align:left;
+  border:1px solid var(--ds-border-strong); border-radius:0; box-shadow:0 14px 32px rgba(0,0,0,.45);
+  font-family:var(--d3-ui, inherit); color:var(--ds-ink-primary); text-align:left;
 }
 #game .mp-panel[hidden] { display:none; }
 #game .mp-panel button {
   display:inline-flex; align-items:center; justify-content:center; margin:0; padding:0;
   border:0; border-radius:0; background:none; box-shadow:none; min-width:0; min-height:0;
-  color:var(--mp-t2); font:inherit; cursor:pointer;
+  color:var(--ds-ink-secondary); font:inherit; cursor:pointer;
 }
-#game .mp-panel button:hover, #game .mp-panel button:focus-visible { color:var(--mp-em-hi); }
-#game .mp-panel button:focus-visible, #game .mp-panel .mp-line:focus-visible { outline:1px solid var(--mp-em); outline-offset:1px; }
-#game .mp-panel .mp-mode { display:grid; grid-template-columns:1fr 1fr; gap:0; border:1px solid var(--mp-ls); }
-#game .mp-panel .mp-mode-btn { height:26px; padding:0 6px; font-size:11px; color:var(--mp-t2); background:transparent; }
-#game .mp-panel .mp-mode-btn + .mp-mode-btn { border-left:1px solid var(--mp-ls); }
-#game .mp-panel .mp-mode-btn.is-on, #game .mp-panel .mp-mode-btn[aria-pressed="true"] { background:rgba(var(--d3-em-rgb, 255,110,32),.16); color:var(--mp-em-hi); font-weight:700; }
+#game .mp-panel button:hover, #game .mp-panel button:focus-visible { color:var(--ds-accent-hover); }
+#game .mp-panel button:focus-visible, #game .mp-panel .mp-line:focus-visible { outline:1px solid var(--ds-accent-default); outline-offset:1px; }
+#game .mp-panel .mp-mode { display:grid; grid-template-columns:1fr 1fr; gap:0; border:1px solid var(--ds-border-subtle); }
+#game .mp-panel .mp-mode-btn { height:26px; padding:0 6px; font-size:11px; color:var(--ds-ink-secondary); background:transparent; }
+#game .mp-panel .mp-mode-btn + .mp-mode-btn { border-left:1px solid var(--ds-border-subtle); }
+#game .mp-panel .mp-mode-btn.is-on, #game .mp-panel .mp-mode-btn[aria-pressed="true"] { background:rgba(var(--d3-em-rgb, 255,110,32),.16); color:var(--ds-accent-hover); font-weight:700; }
 #game .mp-panel .mp-row { display:flex; align-items:baseline; gap:10px; }
 #game .mp-panel .mp-title { flex:1; min-width:0; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-#game .mp-panel .mp-time { font-size:10.5px; color:var(--mp-t3); font-variant-numeric:tabular-nums; }
-#game .mp-panel .mp-line { position:relative; height:2px; background:var(--mp-ls); cursor:pointer; }
+#game .mp-panel .mp-time { font-size:10.5px; color:var(--ds-ink-muted); font-variant-numeric:tabular-nums; }
+#game .mp-panel .mp-line { position:relative; height:2px; background:var(--ds-border-subtle); cursor:pointer; }
 #game .mp-panel .mp-line::before { content:""; position:absolute; inset:-6px 0; }
-#game .mp-panel .mp-line i { position:absolute; inset:0 auto 0 0; width:0; background:var(--mp-em); }
+#game .mp-panel .mp-line i { position:absolute; inset:0 auto 0 0; width:0; background:var(--ds-accent-default); }
 #game .mp-panel .mp-ctrl { display:flex; align-items:center; gap:2px; height:28px; }
 #game .mp-panel .mp-ib { width:28px; height:28px; }
-#game .mp-panel .mp-big { color:var(--mp-em); }
+#game .mp-panel .mp-big { color:var(--ds-accent-default); }
 #game .mp-panel .mp-fill { flex:1; }
 #game .mp-panel .mp-mute { width:24px; }
-#game .mp-panel .mp-mute[aria-pressed="true"] { color:var(--mp-t3); }
+#game .mp-panel .mp-mute[aria-pressed="true"] { color:var(--ds-ink-muted); }
 #game .mp-panel .mp-rep { position:relative; }
-#game .mp-panel .mp-rep b { position:absolute; right:3px; top:3px; font-size:7.5px; line-height:1; font-weight:700; color:var(--mp-ln); }
-#game .mp-panel .mp-rep[aria-pressed="true"] { color:var(--mp-em-hi); }
-#game .mp-panel .mp-rep[aria-pressed="true"] b { color:var(--mp-em-hi); }
+#game .mp-panel .mp-rep b { position:absolute; right:3px; top:3px; font-size:7.5px; line-height:1; font-weight:700; color:var(--ds-border-strong); }
+#game .mp-panel .mp-rep[aria-pressed="true"] { color:var(--ds-accent-hover); }
+#game .mp-panel .mp-rep[aria-pressed="true"] b { color:var(--ds-accent-hover); }
 
 #game .mp-panel .mp-vol {
   -webkit-appearance:none; appearance:none; width:72px; height:2px; margin:0; padding:0; border:0; outline:none; cursor:pointer;
-  background:linear-gradient(to right, var(--mp-t1) 0 var(--mp-vol, 60%), var(--mp-ls) var(--mp-vol, 60%) 100%);
+  background:linear-gradient(to right, var(--ds-ink-primary) 0 var(--mp-vol, 60%), var(--ds-border-subtle) var(--mp-vol, 60%) 100%);
 }
-#game .mp-panel .mp-vol::-webkit-slider-thumb { -webkit-appearance:none; width:9px; height:9px; border:0; border-radius:50%; background:var(--mp-t1); }
-#game .mp-panel .mp-vol::-moz-range-thumb { width:9px; height:9px; border:0; border-radius:50%; background:var(--mp-t1); }
+#game .mp-panel .mp-vol::-webkit-slider-thumb { -webkit-appearance:none; width:9px; height:9px; border:0; border-radius:50%; background:var(--ds-ink-primary); }
+#game .mp-panel .mp-vol::-moz-range-thumb { width:9px; height:9px; border:0; border-radius:50%; background:var(--ds-ink-primary); }
 #game .mp-panel .mp-vol::-moz-range-track { height:2px; background:transparent; }
 #game .mp-panel .mp-vol:focus-visible::-webkit-slider-thumb { box-shadow:0 0 0 3px rgba(var(--d3-em-rgb, 255,110,32),.35); }
 
-#game .mp-panel .mp-list { list-style:none; margin:0; padding:4px 0 0; border-top:1px solid var(--mp-ls); max-height:min(280px, 50vh); overflow-y:auto; }
-#game .mp-panel .mp-trk { display:flex; align-items:center; justify-content:flex-start; gap:10px; width:100%; height:28px; padding:0 4px; font-size:12px; color:var(--mp-t2); text-align:left; }
-#game .mp-panel .mp-trk.is-on { color:var(--mp-em-hi); }
-#game .mp-panel .mp-no { width:16px; flex:none; font-size:10px; color:var(--mp-ln); font-variant-numeric:tabular-nums; }
+#game .mp-panel .mp-list { list-style:none; margin:0; padding:4px 0 0; border-top:1px solid var(--ds-border-subtle); max-height:min(280px, 50vh); overflow-y:auto; }
+#game .mp-panel .mp-trk { display:flex; align-items:center; justify-content:flex-start; gap:10px; width:100%; height:28px; padding:0 4px; font-size:12px; color:var(--ds-ink-secondary); text-align:left; }
+#game .mp-panel .mp-trk.is-on { color:var(--ds-accent-hover); }
+#game .mp-panel .mp-no { width:16px; flex:none; font-size:10px; color:var(--ds-border-strong); font-variant-numeric:tabular-nums; }
 #game .mp-panel .mp-name { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-#game .mp-panel .mp-dot { width:5px; height:5px; flex:none; background:var(--mp-em); opacity:0; }
+#game .mp-panel .mp-dot { width:5px; height:5px; flex:none; background:var(--ds-accent-default); opacity:0; }
 #game .mp-panel .mp-trk.is-playing .mp-dot { opacity:1; }
 
 @media (max-width:760px) {

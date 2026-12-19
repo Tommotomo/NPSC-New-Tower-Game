@@ -126,7 +126,7 @@ test('길드 수매 화면: 게시판 맨 위 묶음에 세 카드, 양피지에
   const board = guildWindowView(s, {tab:'board'});
   assert.ok(board.indexOf('<b>전리품 수매</b><span>길드 수매</span><em>세 품목 · 이레 뒤 바뀜</em>') < board.indexOf('<b>붉은 핀</b>'), '수매 묶음이 게시판 맨 위에 온다');
   assert.equal((board.match(/class="guild-card is-purchase/gu) || []).length, 3);
-  assert.match(board, new RegExp('<span class="guild-kind is-named">수매</span><span class="guild-kind">' + first.zoneLabel + '</span><span class="guild-buy-price"><span class="ds-currency tower-money">.*상점 <span class="ds-currency tower-money">', 'u'));
+  assert.match(board, new RegExp('<span class="ds-badge ds-badge--status guild-kind is-named" data-tone="accent">수매</span><span class="ds-badge ds-badge--status guild-kind">' + first.zoneLabel + '</span><span class="guild-buy-price"><span class="ds-currency tower-money">.*상점 <span class="ds-currency tower-money">', 'u'));
   assert.match(board, /<span>가진 것 <b>3<\/b><\/span><em>납품 <b>0<\/b> \/ 5<\/em>/u);
   assert.match(board, /class="guild-card is-purchase is-idle"/u, '가진 것이 없는 품목은 흐리게 둔다');
   // 고른 것이 없으면 맨 위 수매 품목이 펼쳐지고, 납품할 수는 낼 수 있는 만큼으로 시작한다.

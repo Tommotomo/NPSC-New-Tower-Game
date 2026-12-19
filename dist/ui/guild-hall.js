@@ -66,11 +66,12 @@ const ROLE_TAG_LABEL = Object.freeze({
   ready:'수련 준비',
 });
 
-function face(name, className = 'guild-face') {
+export function guildFace(name, className = 'guild-face') {
   const src = npcPortraitUrl(name);
   const local = src ? localNpcPortrait(src, {size:'s'}) || src : extraNpcPortrait('s');
   return `<img class="${className}" src="${h(local)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
 }
+const face = guildFace;
 
 function resolveOctantSprite(state, who = '', {dir = 0, anim = 'idle'} = {}) {
   const sheet = resolveGuildActorSheet(state, who);
@@ -362,7 +363,7 @@ function renderStageFooter(state, ui, view, merit) {
     <div class="guild-stage-roster-head"><b>등반패 승급 · 정기 회보</b><small>다음 회보 제${h(desk.issue)}호 · 등반 ${h(desk.publishDay)}일차 아침 발행 (원고 ${h(desk.submitted)}/3편)</small></div>
     <div class="guild-rank-bar-wrap">
       <div class="guild-rank-bar-labels"><b>${h(merit.rank.name)} (${h(merit.score)}점)</b><span>${merit.nextRank ? `다음 등급 ${h(merit.nextRank.name)} (${h(merit.nextRank.minScore)}점)` : '최고 등급 달성'}</span></div>
-      <div class="guild-rank-track" role="progressbar" aria-valuenow="${merit.progressPct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${merit.progressPct}%"></i></div>
+      <div class="ds-progress guild-rank-track" role="progressbar" aria-valuenow="${merit.progressPct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${merit.progressPct}%"></i></div>
     </div>
   </div>`;
 }
@@ -523,7 +524,7 @@ function renderLoungePartySub(state, ui, ctx, merit, gearTable) {
             : '저장된 차림 없음';
           return `<div class="guild-lookbook-card${slot ? ' is-filled' : ''}" data-lookbook-slot="${idx}">
             <div class="guild-lookbook-top">
-              <span class="guild-kind${slot ? ' is-named' : ''}">${idx + 1}번 도안</span>
+              <span class="ds-badge ds-badge--status guild-kind${slot ? ' is-named' : ''}"${slot ? ' data-tone="accent"' : ''}>${idx + 1}번 도안</span>
               <input type="text" class="ds-input ds-input--sm guild-lookbook-name" maxlength="14" data-guild-input="lookbook-name-${idx}"${slot ? ` data-lookbook-rename="${idx}"` : ''} value="${h(slot?.name || '')}" placeholder="제복 도안 ${idx + 1}" aria-label="${idx + 1}번 도안 이름"${ctx.readOnly ? ' disabled' : ''}>
               <span class="guild-lookbook-desc">${h(summaryText)}</span>
             </div>
@@ -600,8 +601,8 @@ function renderLoungeRadarSub(state, ui, view, ctx, merit) {
             </div>
           </button>
           <div class="guild-radar-tags">
-            ${r.trainingReady ? '<span class="guild-kind is-named">수련 가능</span>' : `<span class="guild-kind">사건 ${h(r.trainingCount)}/${h(r.trainingRequired)}</span>`}
-            ${r.dressedOutfitName ? `<span class="guild-kind is-status">${h(r.dressedOutfitName)}</span>` : ''}
+            ${r.trainingReady ? '<span class="ds-badge ds-badge--status guild-kind is-named" data-tone="accent">수련 가능</span>' : `<span class="ds-badge ds-badge--status guild-kind">사건 ${h(r.trainingCount)}/${h(r.trainingRequired)}</span>`}
+            ${r.dressedOutfitName ? `<span class="ds-badge ds-badge--status guild-kind is-status" data-tone="success">${h(r.dressedOutfitName)}</span>` : ''}
           </div>
           <div class="ds-btn-group guild-radar-acts" data-layout="hug" data-align="end">
             ${uiBtn('guild-open-mail', r.name, '편지')}
@@ -674,7 +675,7 @@ function renderLoungeStudioSub(state, ui, view, ctx, merit) {
         ${props.map(p => `<div class="guild-prop-card${p.active ? ' is-active' : ''}">
           <div class="guild-prop-top">
             <b>${h(p.name)}</b>
-            <span class="guild-kind${p.owned ? ' is-status' : ''}">${p.owned ? (p.active ? '배치 중' : '보관 중') : p.cost ? formatCompactMoney(p.cost) : '업적 해금'}</span>
+            <span class="ds-badge ds-badge--status guild-kind${p.owned ? ' is-status' : ''}"${p.owned ? ' data-tone="success"' : ''}>${p.owned ? (p.active ? '배치 중' : '보관 중') : p.cost ? formatCompactMoney(p.cost) : '업적 해금'}</span>
           </div>
           <p>${h(p.desc)}</p>
           <div class="guild-prop-foot">
@@ -683,7 +684,7 @@ function renderLoungeStudioSub(state, ui, view, ctx, merit) {
               ? fieldBtn('guild-prop-toggle', p.id, view.revision, p.active ? '치우기' : '배치하기', {disabled:ctx.readOnly})
               : p.cost > 0
                 ? fieldBtn('guild-prop-buy', p.id, view.revision, '들여놓기', {className:'guild-btn is-primary', disabled:!p.canBuy, title:p.blockReason})
-                : `<span class="guild-kind">${h(p.reqLabel)}</span>`}
+                : `<span class="ds-badge ds-badge--status guild-kind">${h(p.reqLabel)}</span>`}
           </div>
         </div>`).join('')}
       </div>
@@ -698,7 +699,7 @@ function renderLoungeStudioSub(state, ui, view, ctx, merit) {
         ${codex.clubs.map(club => `<div class="guild-club-card${club.unlocked ? ' is-done' : club.readyNow ? ' is-ready' : ''}">
           <div class="guild-prop-top">
             <b>${h(club.name)}</b>
-            <span class="guild-kind${club.unlocked ? ' is-status' : club.readyNow ? ' is-named' : ''}">${club.unlocked ? '수록 완료' : club.readyNow ? '회합 성사!' : '조건 대기'}</span>
+            <span class="ds-badge ds-badge--status guild-kind${club.unlocked ? ' is-status' : club.readyNow ? ' is-named' : ''}"${club.unlocked ? ' data-tone="success"' : club.readyNow ? ' data-tone="accent"' : ''}>${club.unlocked ? '수록 완료' : club.readyNow ? '회합 성사!' : '조건 대기'}</span>
           </div>
           <small class="guild-club-meta">단원: ${h(club.members.join(' · '))} | 복장: ${h(club.dressHint)}</small>
           ${club.unlocked
@@ -840,11 +841,11 @@ export function renderTrainingRightColumn(state, ui) {
         <header class="guild-box-head"><h4>합동 기술(콤보) 발동 점검</h4><small>현재 파티 성립 ${h(sim.activeCombos.length)}종</small></header>
         <div class="guild-combo-list">
           ${sim.activeCombos.map(c => `<div class="guild-prop-card is-active">
-            <div class="guild-prop-top"><b>✦ ${h(c.name)}</b><span class="guild-kind is-named">발동 가능 · ${h(c.pair.join(' + '))}</span></div>
+            <div class="guild-prop-top"><b>✦ ${h(c.name)}</b><span class="ds-badge ds-badge--status guild-kind is-named" data-tone="accent">발동 가능 · ${h(c.pair.join(' + '))}</span></div>
             <p>${h(c.text)}</p>
           </div>`).join('')}
           ${sim.nearCombos.map(c => `<div class="guild-prop-card">
-            <div class="guild-prop-top"><b>${h(c.name)}</b><span class="guild-kind">부족 동료: ${h(c.missing.join(' · '))}</span></div>
+            <div class="guild-prop-top"><b>${h(c.name)}</b><span class="ds-badge ds-badge--status guild-kind">부족 동료: ${h(c.missing.join(' · '))}</span></div>
             <p>${h(c.text)} (${h(c.pair.join(' + '))})</p>
           </div>`).join('')}
           ${!sim.activeCombos.length && !sim.nearCombos.length
@@ -889,7 +890,7 @@ export function renderTrainingRightColumn(state, ui) {
             return `<div class="guild-prop-card${ready.ready ? ' is-active' : ''}">
               <div class="guild-prop-top">
                 <span>${face(name, 'guild-mini')} <b>${h(name)}</b> <small>Lv.${h(prog?.level || 1)} · 숙련 ${h(prog?.mastery || 0)}회</small></span>
-                <span class="guild-kind${ready.ready ? ' is-named' : ''}">${ready.ready ? '수련 조건 충족' : `관련 사건 ${h(Math.min(ready.count, ready.required))}/${h(ready.required)}`}</span>
+                <span class="ds-badge ds-badge--status guild-kind${ready.ready ? ' is-named' : ''}"${ready.ready ? ' data-tone="accent"' : ''}>${ready.ready ? '수련 조건 충족' : `관련 사건 ${h(Math.min(ready.count, ready.required))}/${h(ready.required)}`}</span>
               </div>
               <p>${h(profile.trainingLabel)} · 성장 방향: ${h(profile.growthType)}</p>
               ${statKv}
@@ -926,7 +927,7 @@ export function renderTrainingRightColumn(state, ui) {
         <header class="guild-box-head"><h4>연무장 목인 승급 단계</h4><small>27인 동료 누적 수련 숙련 합계: ${h(dummy.mastery)}회</small></header>
         <div class="guild-tier-grid">
           ${DUMMY_TIERS.map(t => `<div class="guild-prop-card${t.id === dummy.tier.id ? ' is-active' : ''}">
-            <div class="guild-prop-top"><b>${h(t.name)}</b><span class="guild-kind${dummy.mastery >= t.minMastery ? ' is-status' : ''}">${dummy.mastery >= t.minMastery ? '개방됨' : `숙련 ${t.minMastery}회`}</span></div>
+            <div class="guild-prop-top"><b>${h(t.name)}</b><span class="ds-badge ds-badge--status guild-kind${dummy.mastery >= t.minMastery ? ' is-status' : ''}"${dummy.mastery >= t.minMastery ? ' data-tone="success"' : ''}>${dummy.mastery >= t.minMastery ? '개방됨' : `숙련 ${t.minMastery}회`}</span></div>
             <p>${h(t.note)}</p>
           </div>`).join('')}
         </div>
@@ -947,7 +948,7 @@ export function renderTrainingRightColumn(state, ui) {
             const skills = [kit?.roleSkill?.name, kit?.ability?.name].filter(Boolean).join(' · ');
             return `<div class="guild-radar-card">
               <div class="guild-radar-who is-static">${face(name, 'guild-face')}<div><b>${h(name)} <small>Lv.${h(prog?.level || 1)} · 숙련 ${h(prog?.mastery || 0)}</small></b><span>${h(skills || '기본 전술')} — ${h(kit?.ability?.text || kit?.roleSkill?.text || '현장 지원')}</span></div></div>
-              <span class="guild-kind">${h(roleLabel)}</span>
+              <span class="ds-badge ds-badge--status guild-kind">${h(roleLabel)}</span>
               ${uiBtn('guild-person-jump', name, '정비', {title:`휴게실에서 ${name}의 장비·동행 살펴보기`})}
             </div>`;
           }).join('')}
@@ -982,7 +983,7 @@ export function renderPressChroniclePane(state, view, merit) {
       </div>
       <div class="guild-tier-grid">
         ${GUILD_PASS_RANKS.map(r => `<div class="guild-prop-card${r.id === merit.rank.id ? ' is-active' : ''}">
-          <div class="guild-prop-top"><b>${h(r.name)}</b><span class="guild-kind${merit.score >= r.minScore ? ' is-status' : ''}">${merit.score >= r.minScore ? (r.id === merit.rank.id ? '현재 등급' : '달성') : `공적 ${r.minScore}점`}</span></div>
+          <div class="guild-prop-top"><b>${h(r.name)}</b><span class="ds-badge ds-badge--status guild-kind${merit.score >= r.minScore ? ' is-status' : ''}"${merit.score >= r.minScore ? ' data-tone="success"' : ''}>${merit.score >= r.minScore ? (r.id === merit.rank.id ? '현재 등급' : '달성') : `공적 ${r.minScore}점`}</span></div>
           <p>${h(r.perk)} · 휴게실 최대 ${r.maxLounge}인 · 벽 액자 ${r.frames}점</p>
         </div>`).join('')}
       </div>

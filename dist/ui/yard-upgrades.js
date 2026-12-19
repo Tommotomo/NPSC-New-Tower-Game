@@ -38,7 +38,7 @@ export function pantrySubSection(state) {
       const itemNames = t.items.map(i=>i.name).join(' · ');
       return `<button type="button" class="ds-chip ds-chip--sm yard-upg-town${on ? ' is-active' : ''}" data-act="kitchen-pantry-town" data-id="${h(t.region)}" aria-pressed="${on}" title="${h(t.name+' 지역 식재: '+itemNames)}">${on ? '✓ ' : ''}${h(t.name)}</button>`;
     }).join('')
-    : '<span class="yard-empty">방문한 도시가 아직 없다.</span>';
+    : '<span class="ds-empty ds-empty--inline yard-empty">방문한 도시가 아직 없다.</span>';
   const btnLabel = view.daysLeft > 0
     ? `배달 대기 (${view.daysLeft}일 남음)`
     : `정기 배달 받기 · ${formatCompactMoney(view.cost)}`;

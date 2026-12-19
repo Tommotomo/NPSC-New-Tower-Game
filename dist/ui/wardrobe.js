@@ -7,7 +7,7 @@
 // who = 거울 앞에 세운 고정 인물(''이면 나), npcLook = 그 인물에게 입혀 보는 차림(undefined = 저장된 차림, null = 본인 옷).
 // zone = 차림을 정하는 곳('other' 그 외 · 'house' 안채 · 'yard' 뒤뜰). 안채 · 뒤뜰은 나와 동거인만 따로 정한다.
 // profile = 거울에 통짜 그림을 비추는 중. 정하지 않았으면(undefined) 의상실 차림을 안 입었을 때 통짜 그림부터 비춘다.
-import {escapeHTML as h} from './shared.js';
+import {dsStatusChip, escapeHTML as h, formatDuration} from './shared.js';
 import {dsIcon} from './ds/primitives.js';
 import {
   WARDROBE_ART,WARDROBE_EMPTY_PIECES,WARDROBE_LINK_LOOK_AT,WARDROBE_MANNEQUIN_MAX,WARDROBE_MANNEQUIN_NAME_MAX,WARDROBE_MANNEQUIN_UPGRADES,
@@ -94,8 +94,8 @@ export function wardrobeProfileView(state,ui) {
 
 // ------------------------------------------------------------------ 작은 조각
 
-const chip = (text,tone='')=>`<span class="yard-chip"${tone ? ` data-tone="${tone}"` : ''}>${h(text)}</span>`;
-const tag = (text,tone='')=>`<span class="wd-tag"${tone ? ` data-tone="${tone}"` : ''}>${h(text)}</span>`;
+const chip = (text,tone='')=>dsStatusChip(text,tone);
+const tag = (text,tone='')=>dsStatusChip(text,tone,'wd-tag');
 // 단추: primary는 주황 채움, mini는 낮은 높이. off는 ' disabled title="…"' 꼴의 문자열.
 function button(label,act,{id='',primary=false,mini=true,off='',title=''}={}) {
   return `<button type="button" class="ds-btn ${primary ? 'ds-btn--primary' : 'ds-btn--secondary'} ds-btn--sm cat-btn${primary ? ' is-primary' : ''}${mini ? ' is-mini' : ''}" data-act="${act}"${id!=='' ? ` data-id="${h(id)}"` : ''}${off || (title ? ` title="${h(title)}"` : '')}><span>${h(label)}</span></button>`;
@@ -104,11 +104,7 @@ const thumb = item=>`<img class="wd-thumb" src="${WARDROBE_ART}outfits/${item &&
 const itemIcon = (id,size=32)=>`<img class="wd-ico" src="${h(resolveItemIcon(findFixedItem(id) || {id}))}" width="${size}" height="${size}" alt="" draggable="false">`;
 const sourceLabel = item=>item.unlock==='basic' ? '기본 옷' : item.unlock==='lab' ? '연구 과제 5건' : item.unlock==='town' ? '마을 도안' : '재봉';
 
-function span(minutes) {
-  const m=Math.max(0,Math.round(minutes));
-  const d=Math.floor(m/1440), hh=Math.floor(m%1440/60), mm=m%60;
-  return d ? `${d}일 ${hh}시간` : hh ? `${hh}시간${mm ? ' '+mm+'분' : ''}` : `${mm}분`;
-}
+const span = minutes => formatDuration(minutes,{minMinute:0,keepMinutesUnderHours:Infinity,zeroHours:true});
 
 // 인물 통합 시트의 정면 대기 첫 칸에서 몸이 있는 24×28 조각을 2배로 보여 준다(의상 카드 그림과 같은 틀).
 function face(name,cls='') {
@@ -256,7 +252,7 @@ function mirrorOpts(ui,{still=false}={}) {
   return `<div class="wd-opts">
           ${still ? '' : `<div class="wd-anim">
             <span class="wd-anim-label">동작</span>
-            <span class="kx-qty wd-seg" role="group" aria-label="동작 고르기">${WARDROBE_ANIMS.map(item=>`<button type="button" data-act="wd-anim" data-id="${item.id}" aria-pressed="${item.id===anim.id}">${item.label}</button>`).join('')}</span>
+            <span class="ds-segmented ds-segmented--sm wd-seg" role="group" aria-label="동작 고르기">${WARDROBE_ANIMS.map(item=>`<button type="button" data-act="wd-anim" data-id="${item.id}" aria-pressed="${item.id===anim.id}">${item.label}</button>`).join('')}</span>
           </div>`}
           <div class="wd-anim">
             <span class="wd-anim-label">배경</span>
@@ -636,7 +632,7 @@ function mannequinBody(state,ui,block,p,pick) {
         ${button('비우기','wd-mq-clear',{id:pick,off})}
       </div>
     </section>`;
-  return `${p.empty ? '<p class="yard-empty">걸어 둔 장비가 없다. 지금 장비를 걸면 칸마다 무엇이 바뀌는지 여기서 미리 볼 수 있다.</p>' : `<ul class="kx-list wd-slots">${rows}</ul>`}
+  return `${p.empty ? '<p class="ds-empty ds-empty--compact yard-empty">걸어 둔 장비가 없다. 지금 장비를 걸면 칸마다 무엇이 바뀌는지 여기서 미리 볼 수 있다.</p>' : `<ul class="kx-list wd-slots">${rows}</ul>`}
     ${tools}
     <section class="wd-block" aria-label="단상 증설">
       <div class="wd-block-head"><b>단상 증설</b><small>${count} / ${WARDROBE_MANNEQUIN_MAX}기</small></div>
@@ -683,7 +679,7 @@ function crewHero(state,block,table,row) {
 }
 
 function crewBody(table,picked) {
-  if (!table.rows.length) return '<p class="yard-empty">장비를 맡긴 동료도, 지금 함께 다니는 동료도 없다.</p>';
+  if (!table.rows.length) return '<p class="ds-empty ds-empty--compact yard-empty">장비를 맡긴 동료도, 지금 함께 다니는 동료도 없다.</p>';
   const rows=table.rows.map(row=>{
     const gears=row.slots.filter(slot=>['weapon','armor','accessory'].includes(slot.id)).map(slot=>slot.item
       ? `<span class="wd-gear">${itemIcon(slot.item.id,18)}<span>${h(slot.item.name)}</span></span>`
@@ -770,7 +766,7 @@ function sewBody(state,ui,block,codex,picked) {
       ? `<div class="kx-stove-card wd-job${job.done ? ' is-done' : ''}">
           <div class="kx-stove-top"><span class="kx-stove-ico wd-job-ico">${thumb(job.outfit)}</span>
             <span class="kx-stove-info"><b>${h(job.outfit.name)}</b><small>재봉틀 · ${job.done ? '완성!' : h(span(job.left))+' 남음'}</small></span></div>
-          <div class="kx-stove-foot"><span class="kx-bar"><i style="width:${Math.round(job.progress*100)}%"></i></span>
+          <div class="kx-stove-foot"><span class="ds-progress kx-bar"${job.done ? ' data-done="true"' : ''}><i style="width:${Math.round(job.progress*100)}%"></i></span>
             ${job.done ? button('받기','wd-sew-claim',{primary:true,off}) : button('내리기','wd-sew-cancel',{off:off || ' title="재료와 동화를 돌려받는다"'})}</div>
         </div>`
       : `<div class="kx-stove-card is-empty wd-job"><span class="kx-stove-plus" aria-hidden="true">+</span><span class="kx-stove-info"><b>재봉틀 · 비어 있음</b><small>아래 도감에서 지을 옷을 고른다${codex.steam ? ' · 증기 다림질 −25%' : ''}</small></span></div>`;
@@ -798,7 +794,7 @@ function sewBody(state,ui,block,codex,picked) {
       <span class="yard-seg" role="group" aria-label="도감 걸러 보기">${[['all','전체'],['owned','보유'],['todo','미보유']].map(([id,label])=>`<button type="button" class="ds-chip" data-act="wd-sew-filter" data-id="${id}" aria-pressed="${id===filter}">${label} ${counts[id]}</button>`).join('')}</span>
       <small class="wd-hint">한 번 지은 옷은 옷장에 영구히 남는다</small>
     </div>
-    ${rows ? `<ul class="kx-list">${rows}</ul>` : '<p class="yard-empty">이 조건에 맞는 옷이 없다.</p>'}
+    ${rows ? `<ul class="kx-list">${rows}</ul>` : '<p class="ds-empty ds-empty--compact yard-empty">이 조건에 맞는 옷이 없다.</p>'}
     <section class="wd-block" aria-label="재봉틀 개량">
       <div class="wd-block-head"><b>재봉틀 개량</b></div>
       ${upgradeRows(state,[WARDROBE_STEAM_PRESS])}

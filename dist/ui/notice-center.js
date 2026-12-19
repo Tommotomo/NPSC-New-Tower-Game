@@ -2,7 +2,7 @@ import {placeById} from '../game/data.js';
 import {porchNotificationsEnabled} from '../game/gate-notes-data.js';
 import {dsIcon, escapeHTML as h, icon, popupHead, renderButton} from './shared.js';
 import {renderSystemReceipt} from './combat-log.js';
-import {clampPopupHeight, clampPopupPlace, clampPopupWidth} from './scene-popovers.js';
+import {clampPopupHeight, clampPopupPlace, clampPopupWidth, markDraggablePopupHead, popoverViewportEdges} from './scene-popovers.js';
 
 export const NOTICE_CATEGORIES = Object.freeze([
   Object.freeze({id: 'all', label: '전체'}),
@@ -717,7 +717,7 @@ function renderNoticeListHTML(items, {category = 'all', query = '', highlightId 
 
   if (!filtered.length) {
     const msg = q ? `「${query.trim()}」와 일치하는 안내가 없습니다.` : '이 카테고리에 기록된 안내가 아직 없습니다.';
-    return {count: 0, html: `<p class="nc-empty">${h(msg)}</p>`};
+    return {count: 0, html: `<p class="ds-empty ds-empty--compact nc-empty">${h(msg)}</p>`};
   }
 
   const html = `<ul class="nc-list">${filtered.map(item => {
@@ -731,7 +731,7 @@ function renderNoticeListHTML(items, {category = 'all', query = '', highlightId 
     return `<li class="nc-card${item.unread ? ' is-unread' : ''}${highlightId === item.id ? ' is-highlight' : ''}" data-tone="${h(item.tone || 'info')}" data-notice-id="${h(item.id)}" data-notice-cat="${h(item.category)}">
       <div class="nc-card-head">
         ${item.unread ? '<i class="nc-unread-dot" aria-hidden="true"></i>' : ''}
-        <strong class="nc-badge">${h(item.badge)}</strong>
+        <strong class="ds-badge ds-badge--status nc-badge">${h(item.badge)}</strong>
         ${showCat ? `<span class="nc-cat-label">${h(shortCat)}</span>` : ''}
         <span class="nc-meta dossier-mono">${h(meta)}</span>
         ${ctaHTML}
@@ -849,25 +849,8 @@ export function bindNoticeCenter(root, {getState, onJump} = {}) {
   const triggerEl = () => root.querySelector('[data-notice-popup="open"]');
   const panelEl = () => root.querySelector('[data-notice-popover]');
 
-  function viewportEdges() {
-    const vp = win.visualViewport;
-    const leftEdge = (vp?.offsetLeft || 0) + 12;
-    const topEdge = (vp?.offsetTop || 0) + 12;
-    const rightEdge = leftEdge + (vp?.width || win.innerWidth) - 24;
-    const bottomEdge = topEdge + (vp?.height || win.innerHeight) - 24;
-    return {leftEdge, topEdge, rightEdge, bottomEdge};
-  }
-
-  function markHead(panel) {
-    const head = panel?.querySelector('.popup-head');
-    if (!head || head.dataset.popupDrag) return;
-    head.dataset.popupDrag = 'true';
-    head.tabIndex = 0;
-    head.setAttribute('role', 'group');
-    head.setAttribute('aria-label', '안내 모아보기 제목 표시줄, 끌거나 방향키로 옮기고 Home으로 처음 자리');
-    head.setAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight ArrowUp ArrowDown Home');
-    head.title = '끌어서 옮기기 · 두 번 누르면 처음 자리';
-  }
+  const viewportEdges = () => popoverViewportEdges(win);
+  const markHead = panel => markDraggablePopupHead(panel, '안내 모아보기');
 
   function position() {
     if (!open) return;

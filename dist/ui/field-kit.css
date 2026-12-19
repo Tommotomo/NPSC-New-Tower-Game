@@ -1239,15 +1239,8 @@ html[data-theme="day"] .bag-heal-label b { color: #2f7224; }
 
 /* Disclosures, empty states, launcher, shared badges */
 .field-kit .kit-finished { margin: 0; }
-.field-kit .kit-finished summary { min-height: 38px; align-content: center; font-size: var(--ui-type-label); color: var(--ink-secondary, var(--console-secondary)); cursor: pointer; }
-.field-kit .kit-empty {
-  margin: 0;
-  padding: 14px 12px;
-  border: 1px dashed var(--border-strong, var(--console-border));
-  background: var(--bg-input, var(--console-well));
-  color: var(--ink-secondary, var(--console-secondary));
-  font: 500 var(--ui-type-label)/1.6 var(--field-type);
-}
+.field-kit .kit-finished summary { min-height: 38px; align-content: center; font-size: var(--ui-type-label); color: var(--ds-ink-secondary); cursor: pointer; }
+/* .kit-empty unified in ds/components.css (.ds-empty--compact) */
 .field-kit .mago-history li > span { font-size: var(--ui-type-meta); color: var(--ink-muted, var(--console-secondary)); }
 .field-kit .mago-history ol { display: grid; gap: 6px; list-style: none; margin: 0; padding: 6px 0; }
 .field-kit .mago-history li { display: grid; gap: 3px; padding: 7px 10px; border: 1px solid var(--border-hair, var(--field-line)); background: var(--bg-input, var(--console-well)); }

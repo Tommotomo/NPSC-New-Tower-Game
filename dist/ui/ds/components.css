@@ -30,6 +30,10 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .ds-name-outline {
+    text-shadow: var(--ds-name-outline);
+  }
+
   .ds-sr-only,
   .ds-pagination > .sr-only {
     position: absolute;
@@ -1104,6 +1108,44 @@
   .ds-metric.is-low { --ds-metric-color: var(--ds-status-danger); }
   .ds-metric.is-low .ds-metric__value { color: var(--ds-status-danger); }
 
+  /* Standalone Progress Track (.ds-progress) — unified bar primitive for yard, lab, kitchen, guild, notebook */
+  .ds-progress {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 6px;
+    background: var(--ds-bg-deep);
+    border: 1px solid var(--ds-border-subtle);
+    border-radius: var(--ds-control-radius);
+    overflow: hidden;
+  }
+
+  .ds-progress--sm {
+    height: 5px;
+  }
+
+  .ds-progress > i,
+  .ds-progress__fill {
+    display: block;
+    height: 100%;
+    background: var(--ds-progress-color, var(--ds-accent-default));
+    transition: width var(--ds-motion-base) var(--ds-ease-standard);
+  }
+
+  .ds-progress[data-tone="success"],
+  .ds-progress[data-done="true"] { --ds-progress-color: var(--ds-status-success); }
+  .ds-progress[data-tone="warning"] { --ds-progress-color: var(--ds-status-warning); }
+  .ds-progress[data-tone="danger"] { --ds-progress-color: var(--ds-status-danger); }
+  .ds-progress[data-tone="info"] { --ds-progress-color: var(--ds-status-info); }
+  .ds-progress[data-tone="hp"] { --ds-progress-color: var(--ds-vital-hp); }
+  .ds-progress[data-tone="mp"] { --ds-progress-color: var(--ds-vital-mp); }
+  .ds-progress[data-tone="stamina"] { --ds-progress-color: var(--ds-vital-stamina); }
+
+  [data-surface="parchment"] .ds-progress {
+    background: var(--ds-border-parchment-subtle);
+    border-color: var(--ds-border-parchment);
+  }
+
   /* Currency display (.ds-currency / .tower-money) — monochrome neutral muted unit label + Paperlogy tabular-nums bold number */
   .ds-currency,
   .tower-money {
@@ -1946,6 +1988,12 @@
     box-shadow: inset 0 0 0 1px var(--ds-border-accent);
   }
 
+  .ds-card--parchment {
+    background: var(--ds-bg-parchment);
+    color: var(--ds-ink-on-parchment);
+    border-color: var(--ds-border-parchment);
+  }
+
   .ds-card__header {
     display: flex;
     flex-direction: column;
@@ -2143,6 +2191,23 @@
     border: 1px dashed var(--ds-border-default);
     background: transparent;
     color: var(--ds-ink-muted);
+  }
+
+  .ds-empty--compact {
+    margin: 0;
+    padding: var(--ds-space-4) var(--ds-space-3);
+    font-size: var(--ds-text-label);
+    line-height: var(--ds-leading-body);
+  }
+
+  .ds-empty--inline {
+    margin: 0;
+    padding: var(--ds-space-2) 0;
+    border: 0;
+    align-items: flex-start;
+    text-align: start;
+    font-size: var(--ds-text-label);
+    line-height: var(--ds-leading-body);
   }
 
   .ds-empty__title {
@@ -2352,6 +2417,11 @@
     padding: 3px;
   }
 
+  .ds-stepper--auto {
+    width: auto;
+    grid-template-columns: var(--ds-stepper-btn, 30px) minmax(44px, auto) var(--ds-stepper-btn, 30px);
+  }
+
   .ds-stepper:hover:not(.is-disabled) {
     border-color: var(--ds-border-strong);
   }
@@ -2461,6 +2531,20 @@
     cursor: not-allowed;
   }
 
+  .ds-stepper__readout {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--ds-space-2);
+    color: var(--ds-ink-primary);
+    font-family: var(--ds-font-ui);
+    font-size: var(--ds-text-label);
+    font-weight: var(--ds-weight-bold);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
   [data-surface="parchment"] .ds-stepper {
     border-color: var(--ds-border-strong);
     background: var(--ds-bg-deep);
@@ -2505,6 +2589,8 @@
     .ds-card,
     .ds-list-row,
     .ds-metric__fill,
+    .ds-progress > i,
+    .ds-progress__fill,
     .ds-input,
     .ds-select,
     .ds-textarea,

@@ -1,4 +1,4 @@
-import {dsIcon} from './shared.js';
+import {defaultStorage, dsIcon} from './shared.js';
 
 const STORAGE_KEY = 'npsc:tower:sfx:v1';
 const DEFAULT_SETTINGS = {enabled: true, volume: 0.7};
@@ -69,14 +69,6 @@ function writeStored(storage, settings) {
     storage.setItem(STORAGE_KEY, JSON.stringify(settings));
   } catch {
     /* Storage quota or privacy mode should never block audio playback. */
-  }
-}
-
-function defaultStorage() {
-  try {
-    return globalThis.localStorage || null;
-  } catch {
-    return null;
   }
 }
 

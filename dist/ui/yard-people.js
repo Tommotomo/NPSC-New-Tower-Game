@@ -8,7 +8,8 @@ import {NEST_ROOMS,planNestPath,setAnimalPose} from './cats.js';
 import {ranchSceneOf} from './ranch.js';
 import {tickAnnexDog} from './yard-annex.js';
 import {yardSheetOf} from './yard-sheets.js';
-import {canCouple,castEntries,endCouple,LAB_FLOOR,layoutForSize,newPerson,planLabPath,relocate,spriteCell,startCouple,stepCouple,stepPerson} from './yard-people-core.js';
+import {canCouple,castEntries,crosses,endCouple,LAB_FLOOR,layoutForSize,newPerson,planLabPath,relocate,spriteCell,startCouple,stepCouple,stepPerson} from './yard-people-core.js';
+import {loadSheetInfo,popHeartFx,popSayBubble} from './walker-dom.js';
 
 const BASE = new URL('../assets/yard/character/',import.meta.url).href;
 const CAST_EVERY_MS = 400;
@@ -90,17 +91,7 @@ function wardrobeSeeker() {
   };
 }
 // 사람 머리 위에 잠깐 뜨는 말풍선(의상실 손질 대사).
-const SAY_MS = 2800;
-function popSay(doc,stage,text,name,person) {
-  const el=doc.createElement('span');
-  el.className='gate-bubble wd-say';
-  el.setAttribute('aria-hidden','true');
-  el.textContent=text;
-  el.style.left=Math.max(76,Math.min(476,Math.round(person.x)))+'px';
-  el.style.top=bubbleTop(name,person)+'px';
-  stage.append(el);
-  setTimeout(()=>el.remove(),SAY_MS);
-}
+const popSay = (doc,stage,text,name,person)=>popSayBubble(doc,stage,text,{x:person.x,top:bubbleTop(name,person)});
 const WARDROBE_ROUTES = (()=>{
   const out=[];
   const grow=route=>{ if (route.length) out.push(route); if (route.length<3) for (const h of WARDROBE_HUBS) if (!route.includes(h)) grow([...route,h]); };
@@ -124,18 +115,6 @@ const anchorsOf=key=>{
   return (key.endsWith('2') ? base.map(([x,y])=>[mirrorX(x),y]) : base).map(([x,y])=>({x,y}));
 };
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
-// 선분이 직사각형을 지나는지(Liang–Barsky).
-function crosses(a,b,[x0,y0,x1,y1]) {
-  let t0=0, t1=1;
-  const dx=b.x-a.x, dy=b.y-a.y;
-  for (const [p,q] of [[-dx,a.x-x0],[dx,x1-a.x],[-dy,a.y-y0],[dy,y1-a.y]]) {
-    if (p===0) { if (q<0) return false; continue; }
-    const r=q/p;
-    if (p<0) { if (r>t1) return false; if (r>t0) t0=r; }
-    else { if (r<t0) return false; if (r<t1) t1=r; }
-  }
-  return t0<t1;
-}
 
 // 지금 보이는 장면이 어느 곳인지와, 그 장면에서 서 있을 자리와 걷는 길.
 export function stageGeo(stage) {
@@ -238,36 +217,7 @@ export function stageGeo(stage) {
 }
 
 // 시트 그림을 한 번 불러 크기로 규격(layout)을 고른다. 예전 시트(dir3)는 일곱째 줄(고유 동작)에 그림이 있는지도 본다.
-// 결과는 주소마다 기억한다.
-const sheets = new Map();
-function sheetInfo(win,url,config) {
-  let info=sheets.get(url);
-  if (info) return info;
-  info={ready:false,ok:false,layout:null,hasPose:false};
-  sheets.set(url,info);
-  if (sheets.size>96) sheets.delete(sheets.keys().next().value);
-  const img=new win.Image();
-  img.onload=()=>{
-    info.layout=layoutForSize(config.layouts,img.naturalWidth,img.naturalHeight);
-    info.ok=Boolean(info.layout);
-    const layout=info.ok ? config.layouts[info.layout] : null;
-    if (layout?.animations?.pose) {
-      const w=layout.cell*layout.columns;
-      try {
-        const canvas=win.document.createElement('canvas');
-        canvas.width=w; canvas.height=layout.cell;
-        const ctx=canvas.getContext('2d');
-        ctx.drawImage(img,0,(layout.rows-1)*layout.cell,w,layout.cell,0,0,w,layout.cell);
-        const data=ctx.getImageData(0,0,w,layout.cell).data;
-        for (let i=3;i<data.length;i+=4) if (data[i]) { info.hasPose=true; break; }
-      } catch { info.hasPose=false; } // 다른 곳의 주소라 픽셀을 읽을 수 없으면 고유 동작은 쓰지 않는다.
-    }
-    info.ready=true;
-  };
-  img.onerror=()=>{ info.ready=true; info.ok=false; };
-  img.src=url;
-  return info;
-}
+const sheetInfo = (win,url,config)=>loadSheetInfo(win,url,config,{detectPose:true});
 
 // 별채 동거인의 이름 말풍선. 사람 그림과 따로 두고 매 틱 머리 위로 옮긴다(그림이 좌우로 뒤집혀도 글자는 뒤집히지 않는다).
 const BUBBLE_GAP = 6;       // 정수리와 말풍선 꼬리 사이(표시 픽셀)
@@ -373,22 +323,7 @@ function petSeeker(stage,geo,now) {
     return null;
   };
 }
-function popHeart(doc,stage,x,y) {
-  const heart=doc.createElement('span');
-  heart.className='yard-pet-heart';
-  heart.setAttribute('aria-hidden','true');
-  heart.style.cssText=`position:absolute;left:${Math.round(x-8)}px;top:${Math.round(y-16)}px;width:16px;height:16px;z-index:999;`+
-    `pointer-events:none;image-rendering:pixelated;background:url("${HEART_URL}") 0 0/16px 16px no-repeat`;
-  stage.append(heart);
-  const done=()=>heart.remove();
-  const reduced=doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  if (!reduced && typeof heart.animate==='function') {
-    const run=heart.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(-8px)',opacity:1,offset:.75},{transform:'translateY(-12px)',opacity:0}],
-      {duration:1500,easing:'steps(12,end)',fill:'forwards'});
-    run.onfinish=done;
-  }
-  setTimeout(done,1700);
-}
+const popHeart = (doc,stage,x,y)=>popHeartFx(doc,stage,x,y,HEART_URL);
 // 쓰다듬기 시작: 동물이 아직 곁에 있고 걷는 중이 아니면 반응시키고 하트를 띄운다. 끝나면 원래 자세로 되돌린다.
 function petReact(doc,stage,person,target,win) {
   const el=target.pet;

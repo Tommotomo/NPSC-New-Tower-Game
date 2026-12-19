@@ -28,6 +28,7 @@ import {gateDossierFor} from '../game/gate-notes.js';
 import {catRoster} from '../game/cats.js';
 import {expeditionBonds} from '../game/bond-records.js';
 import {sceneSpeaker} from '../game/scene-memory.js';
+import {holdersSummary, spareCountFor} from './equipment.js';
 import {plainText, slices} from './climber-book-growth.js';
 import {ARROW, questSettles} from './climber-book.js';
 
@@ -90,16 +91,6 @@ function slotEmptyIcon(slotId) {
   if (slotId === 'armor') return dsIcon('shield', {size: 'sm'});
   if (/^stone\d$/.test(slotId)) return dsIcon('diamond', {size: 'sm'});
   return dsIcon('ring', {size: 'sm'});
-}
-
-function spareCountFor(candidate) {
-  return Number.isInteger(candidate.spareQuantity) ? candidate.spareQuantity : candidate.quantity;
-}
-
-function holdersSummary(candidate) {
-  const holders = candidate.equippedHolders || [];
-  if (!holders.length) return '';
-  return [...new Set(holders.map(entry => entry.owner || '등반자'))].join('·');
 }
 
 function gearTagFor(name, gearEntry) {

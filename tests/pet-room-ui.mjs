@@ -58,7 +58,7 @@ test('the selected animal is a dark compact card, and rename, rehome and release
   const closed = backyardWindowView(state, {tab:'cats', selected:'mackerel'});
   assert.ok(closed.includes('class="yard-pet-hero"'));
   assert.ok(!/class="yard-hero[ "]/u.test(closed), 'the pet room no longer uses the parchment card');
-  assert.match(closed, /class="yard-pet-face">.*?<span class="yard-pet-badge" data-kind="nest">둥지<\/span>/su);
+  assert.match(closed, /class="yard-pet-face">.*?<span class="ds-badge ds-badge--status yard-pet-badge" data-kind="nest">둥지<\/span>/su);
   assert.match(closed, /<span class="dossier-mono">\d+ \/ 50<\/span>/u);
   assert.equal(count(closed, /class="yard-bond"/gu), 1);
   assert.match(closed, /data-act="cat-more" data-id="menu" aria-haspopup="menu" aria-expanded="false"/u);
@@ -73,8 +73,8 @@ test('the selected animal is a dark compact card, and rename, rehome and release
   assert.match(backyardWindowView(state, {tab:'cats', selected:'mackerel', more:'release'}), /data-act="cat-release" data-id="mackerel"/u);
 
   const active = backyardWindowView(state, {tab:'cats', selected:'cheese'});
-  assert.match(active, /<span class="yard-pet-badge" data-kind="active">동행<\/span>/u);
-  assert.match(active, /class="cat-btn cat-home" data-act="cat-home" data-id="cheese"/u);
+  assert.match(active, /<span class="ds-badge ds-badge--status yard-pet-badge" data-kind="active">동행<\/span>/u);
+  assert.match(active, /class="ds-btn ds-btn--secondary ds-btn--sm cat-btn cat-home" data-act="cat-home" data-id="cheese"/u);
 });
 
 test('the roster is a strip of horizontal cards with a room filter that can include rehomed animals', () => {
@@ -125,9 +125,9 @@ test('four sub tabs hold visitors and family, room decor, the twelve duties, and
   assert.equal(startAnimalBreeding(state, 'cheese', 'mackerel').ok, true);
   state.clock = {...state.clock, elapsedMinutes:state.clock.elapsedMinutes + DAY};
   const waiting = view('family');
-  assert.match(waiting, /class="yard-pet-progress" data-done="false" role="progressbar"[^>]*aria-valuenow="33"/u);
+  assert.match(waiting, /class="ds-progress yard-pet-progress" data-done="false" role="progressbar"[^>]*aria-valuenow="33"/u);
   state.clock = {...state.clock, elapsedMinutes:state.clock.elapsedMinutes + 2 * DAY};
-  assert.match(view('family'), /class="yard-pet-progress" data-done="true" role="progressbar"[^>]*aria-valuenow="100"/u);
+  assert.match(view('family'), /class="ds-progress yard-pet-progress" data-done="true" role="progressbar"[^>]*aria-valuenow="100"/u);
 });
 
 test('the garden keeps its own parchment plot card inside the shared two-column frame', () => {

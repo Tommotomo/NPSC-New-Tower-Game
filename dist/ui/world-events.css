@@ -5,16 +5,16 @@
 .field-kit .kit-quest .wev-head .kit-status { grid-column: auto; justify-self: end; }
 
 .field-kit .wev-card {
-  --wev-cat: var(--ink-secondary, var(--console-secondary));
-  --wev-cat-bd: var(--border-hair, var(--field-line));
-  --wev-cat-bg: var(--bg-elevated, var(--field-faint));
+  --wev-cat: var(--ds-ink-secondary);
+  --wev-cat-bd: var(--ds-border-subtle);
+  --wev-cat-bg: var(--ds-bg-elevated);
 }
 .field-kit [data-category="politics"] { --wev-cat: var(--kit-gold); --wev-cat-bd: var(--kit-gold-bd); --wev-cat-bg: var(--kit-gold-soft); }
 .field-kit [data-category="economy"] { --wev-cat: var(--kit-ready); --wev-cat-bd: var(--kit-ready-bd); --wev-cat-bg: var(--kit-ready-soft); }
 .field-kit [data-category="history"] { --wev-cat: var(--kit-rp); --wev-cat-bd: var(--kit-rp-bd); --wev-cat-bg: var(--kit-rp-soft); }
 .field-kit [data-category="relief"] { --wev-cat: var(--kit-act-bg); --wev-cat-bd: var(--kit-act-bd); --wev-cat-bg: var(--kit-act-soft); }
-.field-kit [data-category="festival"] { --wev-cat: var(--sub, var(--console-accent-text)); --wev-cat-bd: var(--sub-border, var(--field-line)); --wev-cat-bg: var(--sub-soft, var(--field-faint)); }
-.field-kit [data-category="omen"] { --wev-cat: var(--ink-primary, var(--field-ink)); --wev-cat-bd: var(--border-strong, var(--field-line)); --wev-cat-bg: var(--bg-input, var(--console-well)); }
+.field-kit [data-category="festival"] { --wev-cat: var(--ds-status-info); --wev-cat-bd: var(--ds-status-info-border); --wev-cat-bg: var(--ds-status-info-soft); }
+.field-kit [data-category="omen"] { --wev-cat: var(--ds-ink-primary); --wev-cat-bd: var(--ds-border-strong); --wev-cat-bg: var(--ds-bg-deep); }
 
 .field-kit .wev-category,
 .field-kit .wev-flag {

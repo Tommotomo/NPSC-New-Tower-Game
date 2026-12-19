@@ -439,9 +439,9 @@ test('the window picks the companion without a turn, sends it home anywhere, and
   assert.equal(activeCat(state).id,'cheese','the first adopted pet walks along');
   const windowOf=(s,id)=>catWindowView(s,{selected:id,species:animalEntry(s,id).species});
   // 방에 있는 동물에게는 「○○와 동행하기」, 곁에 있는 동물에게는 돌려보내기가 뜬다.
-  assert.ok(windowOf(state,'bori').includes('class="cat-btn cat-take is-primary" data-act="cat-take" data-id="bori" title="함께 다닌다 · 턴을 쓰지 않음"><span>'+catsApi.josa(animalEntry(state,'bori').name,'과','와')+' 동행하기</span>'));
+  assert.ok(windowOf(state,'bori').includes('class="ds-btn ds-btn--primary ds-btn--sm cat-btn cat-take is-primary" data-act="cat-take" data-id="bori" title="함께 다닌다 · 턴을 쓰지 않음"><span>'+catsApi.josa(animalEntry(state,'bori').name,'과','와')+' 동행하기</span>'));
   assert.ok(!windowOf(state,'bori').includes('data-act="cat-home"'),'a pet in the room has nothing to send home');
-  assert.match(windowOf(state,'cheese'),/class="cat-btn cat-home" data-act="cat-home" data-id="cheese"[^>]*><span>고양이 방으로 돌려보내기<\/span>/u);
+  assert.match(windowOf(state,'cheese'),/class="ds-btn ds-btn--secondary ds-btn--sm cat-btn cat-home" data-act="cat-home" data-id="cheese"[^>]*><span>고양이 방으로 돌려보내기<\/span>/u);
   assert.ok(!windowOf(state,'cheese').includes('data-act="cat-take"'));
   assert.ok(!windowOf(state,'bori').includes('화면에 부르기'));
   const turn=state.turn, minutes=state.clock.elapsedMinutes;

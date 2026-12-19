@@ -12,18 +12,18 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-page-annex:not([hidden]) { display:block; overflow:auto; padding:0 var(--cb-side); scrollbar-width:thin; overscroll-behavior:contain; }
 }
 :is(html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-book,#play-status-rail) .residence-diary {
-  --rd-accent:var(--d3-em,rgb(255 110 32)); --rd-hi:var(--d3-em-hi,rgb(255 138 69));
-  --rd-panel:var(--d3-gp,rgb(30 24 20)); --rd-dark:var(--d3-g0,rgb(27 21 18));
-  --rd-item-line:color-mix(in srgb,var(--ln) 80%,var(--rd-accent));
-  --rd-hover:color-mix(in srgb,var(--rd-accent) 10%,transparent);
+  --rd-accent:var(--ds-accent-default); --rd-hi:var(--ds-accent-hover);
+  --rd-panel:var(--ds-bg-surface); --rd-dark:var(--ds-bg-canvas);
+  --rd-item-line:color-mix(in srgb,var(--ds-border-strong) 80%,var(--ds-accent-default));
+  --rd-hover:color-mix(in srgb,var(--ds-accent-default) 10%,transparent);
   /* 종이와 줄은 원래 색을 유지하고 포인트 잉크는 밝은 종이 위에서 읽히도록 진하게 쓴다. */
   --rule:40px; --rd-rule:rgb(135 112 80 / 31%); --g:clamp(22px,2.1vw,32px);
-  --ink:rgb(36 28 23); --ink2:rgb(76 64 50); --ink3:rgb(84 72 58); --rust:color-mix(in srgb,var(--d3-em-ink,rgb(150 64 10)) 75%,var(--ink)); --pp:rgb(233 223 200);
-  --t1:var(--d3-t1,rgb(239 230 214)); --t2:var(--d3-t2,rgb(201 187 165)); --t3:var(--d3-t3,rgb(166 151 130));
-  --ln:var(--d3-ln,rgb(106 88 71)); --ls:var(--d3-ls,rgb(58 46 37));
-  --ui:var(--d3-ui,Paperlogy,sans-serif); --serif:var(--d3-disp,"Noto Serif KR",serif); --num:var(--d3-num,"Playfair Display",Georgia,serif);
+  --ink:var(--ds-ink-on-parchment); --ink2:var(--ds-ink-on-parchment-secondary); --ink3:var(--ds-ink-on-parchment-muted); --rust:var(--ds-accent-on-parchment); --pp:var(--ds-bg-parchment);
+  --t1:var(--ds-ink-primary); --t2:var(--ds-ink-secondary); --t3:var(--ds-ink-muted);
+  --ln:var(--ds-border-strong); --ls:var(--ds-border-subtle);
+  --ui:var(--ds-font-ui); --serif:var(--ds-font-display); --num:var(--ds-font-numeric);
   position:relative; color:var(--t1); font:13px/1.5 var(--ui); overflow-wrap:anywhere; word-break:keep-all;
-  padding:20px 0 22px; --pet-em:var(--rd-accent); --pet-em-hi:var(--rd-hi);
+  padding:20px 0 22px;
   & :where(h1,h2,h3,p,button,textarea){margin:0;padding:0}
   button,textarea{font:inherit;color:inherit;background:none;border:0;border-radius:0;text-decoration:none}
   /* 동거인도 버튼이다. 시트의 background-position은 프레임 사이를 보간하지 않는다. */
@@ -458,7 +458,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   .choice:disabled:not(.done) { opacity:.68; }
   .choice span:not(.diary-glyph) { flex:1; }
   .choice small { line-height:1.4; }
-  .time button:hover,.under button:hover {color:var(--pet-em-hi)}
+  .time button:hover,.under button:hover {color:var(--ds-accent-hover)}
   .under>span { min-width:0; }
   .diary-dialog { overflow:auto; overscroll-behavior:contain; }
   .diary-dialog::backdrop { background:rgba(var(--d3-back-rgb,14,10,8),.68); }

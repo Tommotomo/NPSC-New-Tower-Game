@@ -3,6 +3,8 @@
 // [data-accent-theme="custom"] 규칙으로 만들고, 첫 화면 깜빡임이 없도록 완성된 규칙을 저장해 둔다
 // (theme-init.js가 그림 그리기 전에 그대로 붙인다).
 
+import {defaultStorage} from './shared.js';
+
 export const ACCENT_CUSTOM_KEY = 'npsc:tower:accent-custom:v1';
 export const ACCENT_CUSTOM_STYLE_ID = 'accent-custom-style';
 export const DEFAULT_CUSTOM_ACCENT = '#4FB3A8';
@@ -90,10 +92,6 @@ export function customAccentCSS(value) {
     `html[data-skin="field"][data-visual-theme="original"][data-theme="day"]${sel}{--point:${p.emPp};--point-soft:rgba(${rgbText(p.emPp)},.10);--point-border:rgba(${rgbText(p.emPp)},.45);--point-text:${p.emInk};--console-alert:rgba(${rgbText(p.emPp)},.14);--console-alert-ink:${p.emInk};--console-on-accent:#ffffff;}`,
     `html[data-skin="field"][data-visual-theme="rpg"]${sel}{--point:${p.emInk};}`,
   ].join('');
-}
-
-function defaultStorage() {
-  try { return globalThis.localStorage || null; } catch { return null; }
 }
 
 export function savedCustomAccent(storage = defaultStorage()) {

@@ -115,12 +115,11 @@
 .scene-popover .stroll-reward { margin-top:8px; padding-top:7px; border-top:1px solid var(--border-hair); font-size:11.5px; color:var(--ink-secondary); }
 .scene-popover .stroll-blocked { margin-top:6px; font-size:11.5px; color:var(--point-text, var(--sub)); }
 
-.scene-popover .stroll-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:130px; padding:16px; border:1px dashed var(--border-strong, var(--sub-border)); text-align:center; color:var(--ink-secondary); }
+.scene-popover .stroll-empty { min-height:130px; }
 .scene-popover .stroll-empty .icon { width:28px; height:28px; }
-.scene-popover .stroll-empty p { font-size:13px; color:var(--ink-primary); }
+.scene-popover .stroll-empty p { font-size:13px; color:var(--ds-ink-primary); }
 .scene-popover .stroll-empty small { font-size:11.5px; }
-.scene-popover .stroll-empty-line, .scene-popover .stroll-hint { font-size:12px; color:var(--ink-secondary); }
-.scene-popover .stroll-hint { display:flex; align-items:center; gap:6px; }
+.scene-popover .stroll-hint { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--ds-ink-muted); }
 
 .scene-popover .stroll-others { display:flex; flex-wrap:wrap; gap:6px; }
 #game .scene-popover .stroll-others button { min-height:32px; padding:0 10px; border:1px solid var(--border-strong, var(--sub-border)); background:transparent; font-size:12px; cursor:pointer; }

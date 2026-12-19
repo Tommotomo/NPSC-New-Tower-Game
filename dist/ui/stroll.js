@@ -258,13 +258,13 @@ export function strollPopupContents(state, action = 'discover-city') {
   }
   const nightOnly = sources.stories.some(row => row.blockKind === 'night');
   if (!sweep) {
-    parts.push('<div class="stroll-empty">' + icon('compass') + '<p>한 바퀴 돌면 눈에 띄는 것이 생긴다.</p><small>같은 시간대에는 다시 돌아도 거리가 같다. 시간대와 날씨가 바뀌면 보이는 것도 바뀐다.</small></div>');
+    parts.push('<div class="ds-empty ds-empty--compact stroll-empty">' + icon('compass') + '<p>한 바퀴 돌면 눈에 띄는 것이 생긴다.</p><small>같은 시간대에는 다시 돌아도 거리가 같다. 시간대와 날씨가 바뀌면 보이는 것도 바뀐다.</small></div>');
   } else {
     const models = sweep.cards.map(card => cueModel(source, card, sources, zone, moment)).filter(Boolean);
     const openCard = evidence.length ? null : (models.find(model => model.card === sweep.pointed?.card)?.card ?? models[0]?.card);
     parts.push('<section class="stroll-group" aria-label="지금 눈에 띄는 것"><h3 class="stroll-hd">지금 눈에 띄는 것<span class="stroll-count">' + h(models.length) + '</span></h3>' +
       (models.length ? models.map(model => cueHTML(source, model, {open: model.card === openCard, action, busy, sweep, zone, moment, sources})).join('')
-        : '<p class="stroll-empty-line">이번 시간대에 눈에 띈 것은 다 둘러봤다. ' + h(moment.until) + '부터 거리가 바뀐다.</p>') + '</section>');
+        : '<p class="ds-empty ds-empty--inline stroll-empty-line">이번 시간대에 눈에 띈 것은 다 둘러봤다. ' + h(moment.until) + '부터 거리가 바뀐다.</p>') + '</section>');
   }
   if (nightOnly && moment.period !== '밤') parts.push('<p class="stroll-hint">' + icon('moon') + '밤에 다시 오면 다른 것이 보일 것 같다.</p>');
   if (sources.others.length) {

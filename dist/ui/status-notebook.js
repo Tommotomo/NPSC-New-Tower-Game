@@ -22,7 +22,7 @@ import {bagCustomStatsControl, bagEquipmentControl, companionEquipmentRetrievalB
 import {itemSubcategoryLabel} from '../game/equipment.js';
 import {companionPatronageBlock} from './companion-patronage.js';
 import {hasCompanionEquipment} from '../game/gear-stats.js';
-import {bagCompanionHealControl, bagGiftControl, bagResaleControl} from './field-kit.js';
+import {bagCompanionHealControl, bagDetailBadges, bagGiftControl, bagResaleControl, renderBagSlot} from './field-kit.js';
 import {supplyChoiceControls} from './dungeon-supply-controls.js';
 import {bookPageFour} from './climber-book-mail.js';
 import {bookTab, residenceDue} from './climber-book-tabs.js';
@@ -591,7 +591,7 @@ function questSheet(state, model) {
         ${hint ? `<p class="sb-quest-hint" ${helper}>${h(hint)}</p>` : ''}
       </article>`;
     }).join('')
-    : (!completedQuests.length ? `<div class="sb-empty-box">현재 구역에 수락할 현장 의뢰가 없습니다.</div>` : '');
+    : (!completedQuests.length ? `<div class="ds-empty ds-empty--compact sb-empty-box">현재 구역에 수락할 현장 의뢰가 없습니다.</div>` : '');
 
   const completedSection = completedQuests.length
     ? `<div class="sb-block-label dossier-mono">COMPLETED · ${completedQuests.length}</div>
@@ -638,26 +638,16 @@ function questSheet(state, model) {
 }
 
 function bagSlot(item, bagById, selectedItemId, equippedIds, hasInjured = false) {
-  const live = bagById.get(item.id);
-  const isEquipped = equippedIds.has(item.id);
-  const companionWearers = (live?.equippedHolders || []).map(entry => entry.owner).filter(Boolean);
-  const isCompanionWorn = !isEquipped && companionWearers.length > 0;
-  const canUseNow = Boolean((live?.action === 'use' && !live?.blocked) || (hasInjured && live?.companionHeal > 0));
-  const isSelected = selectedItemId === item.id;
-  const enh = live?.enhancement;
-  const enhTag = enh ? ` +${enh.level}` : '';
-  const wearNote = isEquipped ? ', 장착 중' : isCompanionWorn ? `, ${[...new Set(companionWearers)].join('·')} 장착 중` : '';
-  const subText = itemSubcategoryLabel(live || item, item.subcategory);
-  const label = `${item.name}${enhTag} (${item.category} · ${subText}, ${item.quantity}개${wearNote})`;
-  return `<button type="button" class="sb-bag-slot" data-act="bag-item" data-id="${h(item.id)}" data-cat-id="${h(item.categoryId)}" data-cat-tone="${h(item.categoryTone)}" aria-pressed="${isSelected}" aria-label="${h(label)}" title="${h(`${item.name}${enhTag} — ${item.category} · ${subText}${wearNote}`)}">
-    ${isEquipped ? '<span class="sb-slot-eq dossier-mono" aria-hidden="true">E</span>'
-      : isCompanionWorn ? '<span class="sb-slot-eq is-ally dossier-mono" aria-hidden="true">동</span>'
-      : canUseNow ? '<span class="sb-slot-dot" aria-hidden="true"></span>' : ''}
-    ${enh ? `<span class="sb-slot-enh dossier-mono" aria-hidden="true">+${h(enh.level)}</span>` : ''}
-    <img src="${h(item.icon)}" width="32" height="32" alt="" draggable="false">
-    <span class="sb-slot-name">${h(item.name)}</span>
-    <span class="sb-slot-qty dossier-mono">${gameNumber('item:' + item.id, item.quantity)}</span>
-  </button>`;
+  return renderBagSlot(item, {
+    live: bagById.get(item.id),
+    selectedItemId,
+    equippedIds,
+    hasInjured,
+    prefix: 'sb',
+    action: 'bag-item',
+    allyBadgeText: '동',
+    artHTML: `<img src="${h(item.icon)}" width="32" height="32" alt="" draggable="false">`,
+  });
 }
 
 function bagDetailDock(item, kit, bagById) {
@@ -669,17 +659,13 @@ function bagDetailDock(item, kit, bagById) {
     ? `<button type="button" class="sb-use-btn dossier-mono" data-act="field-action" data-command="use" data-id="${h(item.id)}" data-revision="${h(kit.revision)}"${blocked ? ` disabled title="${h(live.blocked)}"` : ''}>${h(live.actionLabel || (blocked ? '사용 불가' : 'USE · 사용'))}</button>`
     : '';
   const footNote = blocked ? live.blocked : item.usageLabel;
-  const enh = live?.enhancement;
-  const tierBadge = live?.gearTier ? ` <em class="kit-gear-tier dossier-mono">${h(live.gearTier)}</em>` : '';
-  const baseStatsPill = live?.baseStatsSummary ? `<div class="kit-gear-stats dossier-mono">${live.dynamic ? '추가 능력치' : '기본'} · ${h(live.baseStatsSummary)}</div>` : '';
-  const enhPill = enh ? `<div class="bag-enh-pill dossier-mono">+${h(enh.level)} · ${h(enh.summary)}</div>` : '';
-  const giftKindPill = live?.giftKindLabel ? `<div class="kit-gift-kind dossier-mono">${h(live.giftKindLabel)}</div>` : '';
+  const {tierBadge, enhBadge, baseStatsPill, enhPill, giftKindPill} = bagDetailBadges(live, {inline: false});
   return `<section class="sb-bag-dock is-open" data-item-id="${h(item.id)}" data-cat-id="${h(item.categoryId)}" data-cat-tone="${h(item.categoryTone)}" aria-label="${h(item.name)} 상세 정보">
     <header class="sb-dock-head">
       <div class="sb-dock-icon"><img src="${h(item.icon)}" width="32" height="32" alt="" draggable="false"></div>
       <div class="sb-dock-title-wrap">
         <div class="sb-dock-title-row">
-          <strong class="sb-dock-name" ${emphasis}>${h(item.name)}${tierBadge}${enh ? ` <em class="equip-enh-badge dossier-mono">+${h(enh.level)}</em>` : ''}</strong>
+          <strong class="sb-dock-name" ${emphasis}>${h(item.name)}${tierBadge}${enhBadge}</strong>
           <span class="sb-dock-qty dossier-mono">×${h(formatNumber.format(item.quantity))}</span>
         </div>
         <span class="item-cat-tag is-compact" data-cat-id="${h(item.categoryId)}" data-cat-tone="${h(item.categoryTone)}" title="${h(item.categorySummary || item.categoryLabel)}">
@@ -726,7 +712,7 @@ function bagSheet(state, model, bagCategory = 'all', bagItem = null) {
 
   const hasInjured = Boolean(kit.injuredCompanions?.length);
   const itemsHTML = !model.inventory.length
-    ? `<div class="sb-empty-box">가방이 비어 있습니다. 보급 상점에서 현장 도구를 구매할 수 있습니다.</div>`
+    ? `<div class="ds-empty ds-empty--compact sb-empty-box">가방이 비어 있습니다. 보급 상점에서 현장 도구를 구매할 수 있습니다.</div>`
     : `<div class="sb-bag-grid-scroll${activeItem ? ' has-selection' : ''}">
         <div class="sb-bag-grid" role="group" aria-label="가방 슬롯">${page.items.map(item => bagSlot(item, bagById, activeItemId, equippedIds, hasInjured)).join('')}</div>
         ${page.controls}

@@ -126,6 +126,26 @@ export function clampPopupPlace(place, {leftEdge, topEdge, rightEdge, bottomEdge
   };
 }
 
+export function popoverViewportEdges(win, margin = 12) {
+  const viewport = win.visualViewport;
+  const leftEdge = (viewport?.offsetLeft || 0) + margin;
+  const topEdge = (viewport?.offsetTop || 0) + margin;
+  const rightEdge = leftEdge + (viewport?.width || win.innerWidth) - margin * 2;
+  const bottomEdge = topEdge + (viewport?.height || win.innerHeight) - margin * 2;
+  return {leftEdge, topEdge, rightEdge, bottomEdge};
+}
+
+export function markDraggablePopupHead(panel, titleLabel = '팝업') {
+  const head = panel?.querySelector('.popup-head');
+  if (!head || head.dataset.popupDrag) return;
+  head.dataset.popupDrag = 'true';
+  head.tabIndex = 0;
+  head.setAttribute('role', 'group');
+  head.setAttribute('aria-label', `${titleLabel} 제목 표시줄, 끌거나 방향키로 옮기고 Home으로 처음 자리`);
+  head.setAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight ArrowUp ArrowDown Home');
+  head.title = '끌어서 옮기기 · 두 번 누르면 처음 자리';
+}
+
 const validPlace = place => Boolean(place) && Number.isFinite(place.left) && Number.isFinite(place.top);
 const validSize = value => Number.isFinite(value) && value >= 200;
 const VALID_TABS = new Set(['schedule', 'news', 'explore']);
@@ -195,17 +215,7 @@ export function bindScenePopovers(root) {
     } catch { /* 저장소가 막혀도 이번 크기는 열려 있는 동안 그대로 쓴다. */ }
   }
 
-  const headOf = panel => panel?.querySelector('.popup-head');
-  function markHead(panel) {
-    const head = headOf(panel);
-    if (!head || head.dataset.popupDrag) return;
-    head.dataset.popupDrag = 'true';
-    head.tabIndex = 0;
-    head.setAttribute('role', 'group');
-    head.setAttribute('aria-label', '소식 · 둘러보기 제목 표시줄, 끌거나 방향키로 옮기고 Home으로 처음 자리');
-    head.setAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight ArrowUp ArrowDown Home');
-    head.title = '끌어서 옮기기 · 두 번 누르면 처음 자리';
-  }
+  const markHead = panel => markDraggablePopupHead(panel, '소식 · 둘러보기');
 
   const triggers = () => root.querySelectorAll('[data-scene-popup]');
   const hubTrigger = () => root.querySelector('[data-scene-popup="hub"]') || triggers()[0] || null;
@@ -285,14 +295,7 @@ export function bindScenePopovers(root) {
     if (restoreFocus) hubTrigger()?.focus({preventScroll: true});
   }
 
-  function viewportEdges() {
-    const viewport = win.visualViewport;
-    const leftEdge = (viewport?.offsetLeft || 0) + 12;
-    const topEdge = (viewport?.offsetTop || 0) + 12;
-    const rightEdge = leftEdge + (viewport?.width || win.innerWidth) - 24;
-    const bottomEdge = topEdge + (viewport?.height || win.innerHeight) - 24;
-    return {leftEdge, topEdge, rightEdge, bottomEdge};
-  }
+  const viewportEdges = () => popoverViewportEdges(win);
 
   function position() {
     if (!active) return;

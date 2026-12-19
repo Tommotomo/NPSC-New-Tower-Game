@@ -431,3 +431,16 @@ export function endCouple(pair,rand=Math.random) {
   }
   return true;
 }
+
+// 선분(a→b)이 직사각형([x0,y0,x1,y1])을 지나는지 판정(Liang–Barsky).
+export function crosses(a, b, [x0, y0, x1, y1], {strict = false} = {}) {
+  let t0 = 0, t1 = 1;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  for (const [p, q] of [[-dx, a.x - x0], [dx, x1 - a.x], [-dy, a.y - y0], [dy, y1 - a.y]]) {
+    if (p === 0) { if (strict ? q <= 0 : q < 0) return false; continue; }
+    const r = q / p;
+    if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
+    else { if (r < t0) return false; if (r < t1) t1 = r; }
+  }
+  return t0 < t1;
+}

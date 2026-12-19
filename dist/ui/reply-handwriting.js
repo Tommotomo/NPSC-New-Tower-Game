@@ -1,4 +1,6 @@
 // 답장 필체는 이 브라우저의 화면 설정이다. 일기 원문과 저장 슬롯에는 넣지 않는다.
+import {defaultStorage} from './shared.js';
+
 export const REPLY_HANDWRITING_KEY = 'npsc:tower:reply-handwriting:v1';
 export const REPLY_HANDWRITINGS = [
   {id:'memo', label:'온글잎 메모앤옥자체'},
@@ -7,10 +9,6 @@ export const REPLY_HANDWRITINGS = [
 ];
 const byId = new Map(REPLY_HANDWRITINGS.map(font => [font.id, font]));
 const normalize = id => byId.has(id) ? id : 'memo';
-
-function defaultStorage() {
-  try { return globalThis.localStorage; } catch { return null; }
-}
 
 export function createReplyHandwritingPrefs({storage = defaultStorage(), root = globalThis.document?.documentElement} = {}) {
   let current = 'memo';

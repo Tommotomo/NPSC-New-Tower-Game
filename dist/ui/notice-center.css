@@ -460,12 +460,8 @@ html[data-skin="field"][data-visual-theme="d3"] .notice-center-popover .nc-searc
   overflow-wrap: anywhere;
 }
 .notice-center-popover .nc-empty {
-  margin: 0;
-  padding: 36px 14px;
+  padding-block: 32px;
   border: 0;
-  text-align: center;
-  font-size: 12px;
-  color: var(--ds-ink-muted, var(--ink-secondary));
 }
 
 /* D-3 리뉴얼 테마 토큰 보정 */

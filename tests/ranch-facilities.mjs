@@ -106,10 +106,10 @@ test('browsing a stable animal keeps the RP mount until it is explicitly selecte
   const card = uid => ranchView(state, {facility:'stable', selected:uid});
   const before = JSON.stringify(state);
 
-  assert.match(card(first.uid), /class="yard-chip" data-tone="ok">RP 탈것<\/span>/u);
+  assert.match(card(first.uid), /class="ds-badge ds-badge--status yard-chip" data-tone="success">RP 탈것<\/span>/u);
   assert.equal(button(card(first.uid)), undefined);
   assert.equal(button(card(second.uid))?.['data-id'], second.uid);
-  assert.doesNotMatch(card(second.uid), /class="yard-chip" data-tone="ok">RP 탈것<\/span>/u);
+  assert.doesNotMatch(card(second.uid), /class="ds-badge ds-badge--status yard-chip" data-tone="success">RP 탈것<\/span>/u);
   assert.equal(button(ranchView(state, {facility:'coop'})), undefined);
   assert.equal(JSON.stringify(state), before);
 
@@ -117,7 +117,7 @@ test('browsing a stable animal keeps the RP mount until it is explicitly selecte
   assert.match(card(second.uid), /data-act="ranch-select-mount"[^>]+ disabled/u);
   state.pendingReply = null;
   assert.equal(selectRanchMount(state, second.uid).ok, true);
-  assert.match(card(second.uid), /class="yard-chip" data-tone="ok">RP 탈것<\/span>/u);
+  assert.match(card(second.uid), /class="ds-badge ds-badge--status yard-chip" data-tone="success">RP 탈것<\/span>/u);
   assert.equal(button(card(second.uid)), undefined);
   assert.equal(button(card(first.uid))?.['data-id'], first.uid);
 });

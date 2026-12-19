@@ -28,6 +28,7 @@ import {
   dsMetric,
   dsModal,
   dsPagination,
+  dsProgress,
   dsQtyAction,
   dsRadio,
   dsRadioGroup,
@@ -1096,6 +1097,9 @@ function renderDataMatrixSection() {
                 <input type="range" id="guide-hp-slider" min="0" max="100" value="${state.hpValue}" aria-label="HP 수치 조절">
                 ${dsMetric({label: 'MP · 마력', value: 28, max: 40, tone: 'mp'})}
                 ${dsMetric({label: '스태미나', value: 64, max: 80, tone: 'stamina'})}
+                <small style="color:var(--ds-ink-muted);margin-top:4px">Standalone Progress Track (.ds-progress — 텃밭·주방·연구실·길드 공용)</small>
+                ${dsProgress({percent: 62, label: '연구 진행률'})}
+                ${dsProgress({percent: 100, label: '수확 완료', done: true, size: 'sm'})}
               </div>
             </div>
           </div>
@@ -1341,12 +1345,19 @@ function renderOverlaysFormsSection() {
       </div>
 
       <div class="guide-grid-2">
-        ${dsEmpty({
-          iconName: 'bookmarks',
-          title: '아직 수락한 의뢰가 없어',
-          description: '종문성 길드 창구나 현장 수첩에서 새로운 의뢰를 살펴볼 수 있어.',
-          actionHTML: dsButton({label: '길드 창구 살펴보기', variant: 'secondary', size: 'sm', icon: 'compass'}),
-        })}
+        <div class="guide-stack" style="gap:10px">
+          ${dsEmpty({
+            iconName: 'bookmarks',
+            title: '아직 수락한 의뢰가 없어',
+            description: '종문성 길드 창구나 현장 수첩에서 새로운 의뢰를 살펴볼 수 있어.',
+            actionHTML: dsButton({label: '길드 창구 살펴보기', variant: 'secondary', size: 'sm', icon: 'compass'}),
+          })}
+          ${dsEmpty({
+            iconName: '',
+            description: '컴팩트 빈 상태(.ds-empty--compact) — 목록·탭·상점 공용',
+            compact: true,
+          })}
+        </div>
         <div class="ds-card">
           <div class="ds-card__header"><span class="ds-card__kicker">SKELETON · .ds-skeleton</span></div>
           <div class="ds-card__body guide-stack" style="gap:10px">

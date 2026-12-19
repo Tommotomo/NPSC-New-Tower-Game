@@ -2,8 +2,9 @@
 // 의상실 'guild'(길드·원정) 차림 구운 시트와 기본 통합 시트(192×720 dir5)를 실시간 합성하며,
 // 가구 충돌 회피 경로, 가구 앞 손질 말풍선, 2인 조우 만담, 게시판 작전 브리핑 집결, 훈련장 목인 1합 시연, 스냅샷 PNG 저장을 담당한다.
 import {
-  FACES, canCouple, endCouple, facingOf, layoutForSize, newPerson, spriteCell, startCouple, stepCouple, stepPerson,
+  FACES, canCouple, crosses as crossesRect, endCouple, facingOf, newPerson, spriteCell, startCouple, stepCouple, stepPerson,
 } from './yard-people-core.js';
+import {loadSheetInfo, popHeartFx, popSayBubble} from './walker-dom.js';
 import {YARD_SHEET_DIR, yardSheetOf} from './yard-sheets.js';
 import {lookSheetUrl, npcLookFull} from './wardrobe-render.js';
 import {npcZoneLook, playerZoneLook} from '../game/wardrobe-zones.js';
@@ -16,13 +17,11 @@ import {guildBriefingCast, guildLoungeCast, guildPressCast, guildTrainingCast} f
 const CHAR_BASE = new URL('../assets/yard/character/', import.meta.url).href;
 const PRESET_URL = CHAR_BASE + 'preset.png';
 const HEART_URL = CHAR_BASE + 'heart.png';
-const SAY_MS = 2800;
 const SPOT_REACH = 260;
 const BANTER_RANGE = 88;
 
 const loops = new WeakMap();
 const demoStates = new WeakMap();
-const sheetsCache = new Map();
 
 // 4개 길드 맵(552×336) 실측 바닥 영역 · 가구 장애물 · 우회 길목 · 기본 서성임 앵커 · 상호작용 자리.
 export const GUILD_MAP_SPECS = Object.freeze({
@@ -141,18 +140,7 @@ export const GUILD_MAP_SPECS = Object.freeze({
 });
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-
-function crosses(a, b, [x0, y0, x1, y1]) {
-  let t0 = 0, t1 = 1;
-  const dx = b.x - a.x, dy = b.y - a.y;
-  for (const [p, q] of [[-dx, a.x - x0], [dx, x1 - a.x], [-dy, a.y - y0], [dy, y1 - a.y]]) {
-    if (!p) { if (q <= 0) return false; continue; }
-    const r = q / p;
-    if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
-    else { if (r < t0) return false; if (r < t1) t1 = r; }
-  }
-  return t0 < t1;
-}
+const crosses = (a, b, rect) => crossesRect(a, b, rect, {strict: true});
 
 function insideFloor(spec, pt) {
   const {floor, blocks} = spec;
@@ -253,24 +241,7 @@ export function resolveGuildActorSheet(state, name = '') {
   return {url:rawUrl, leftUrl:undefined, head, dressed:false};
 }
 
-function sheetInfo(win, url, config) {
-  let info = sheetsCache.get(url);
-  if (info) return info;
-  info = {ready:false, ok:false, layout:'dir5'};
-  sheetsCache.set(url, info);
-  const ImageCtor = win?.Image || globalThis.Image;
-  if (!ImageCtor) return info;
-  const img = new ImageCtor();
-  img.onload = () => {
-    const key = layoutForSize(config?.layouts, img.naturalWidth, img.naturalHeight);
-    info.ready = true;
-    info.ok = Boolean(key);
-    if (key) info.layout = key;
-  };
-  img.onerror = () => { info.ready = true; info.ok = false; };
-  img.src = url;
-  return info;
-}
+const sheetInfo = (win, url, config) => loadSheetInfo(win, url, config, {defaultLayout: 'dir5'});
 
 function guildSpotSeeker(tab) {
   const spots = GUILD_MAP_SPECS[tab]?.spots || [];
@@ -284,36 +255,13 @@ function guildSpotSeeker(tab) {
   };
 }
 
-function popSay(doc, stage, text, person, head = 28, extraClass = '') {
-  if (!text || !stage?.isConnected) return;
-  const el = doc.createElement('span');
-  el.className = 'gate-bubble wd-say guild-say' + (extraClass ? ' ' + extraClass : '');
-  el.setAttribute('aria-hidden', 'true');
-  el.textContent = text;
-  el.style.left = Math.max(76, Math.min(476, Math.round(person.x))) + 'px';
-  el.style.top = Math.max(18, Math.round(person.y - head * 2 - 14)) + 'px';
-  stage.append(el);
-  setTimeout(() => el.remove(), SAY_MS);
-}
+const popSay = (doc, stage, text, person, head = 28, extraClass = '') => popSayBubble(doc, stage, text, {
+  x: person.x,
+  top: Math.max(18, Math.round(person.y - head * 2 - 14)),
+  className: 'gate-bubble wd-say guild-say' + (extraClass ? ' ' + extraClass : ''),
+});
 
-function popHeart(doc, stage, x, y) {
-  if (!stage?.isConnected) return;
-  const heart = doc.createElement('span');
-  heart.className = 'yard-pet-heart';
-  heart.setAttribute('aria-hidden', 'true');
-  heart.style.cssText = `position:absolute;left:${Math.round(x - 8)}px;top:${Math.round(y - 16)}px;width:16px;height:16px;z-index:999;pointer-events:none;image-rendering:pixelated;background:url("${HEART_URL}") 0 0/16px 16px no-repeat`;
-  stage.append(heart);
-  const done = () => heart.remove();
-  const reduced = doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  if (!reduced && typeof heart.animate === 'function') {
-    const run = heart.animate(
-      [{transform:'translateY(0)', opacity:1}, {transform:'translateY(-8px)', opacity:1, offset:0.75}, {transform:'translateY(-12px)', opacity:0}],
-      {duration:1500, easing:'steps(12,end)', fill:'forwards'},
-    );
-    run.onfinish = done;
-  }
-  setTimeout(done, 1700);
-}
+const popHeart = (doc, stage, x, y) => popHeartFx(doc, stage, x, y, HEART_URL);
 
 // 같은 상위 탭 안에서 우측 서브 탭·카드·수량을 바꿀 때 .guild-stage와 걷고 있는 인물 노드를 보존한다.
 export function patchGuildSurface(surface, html) {
