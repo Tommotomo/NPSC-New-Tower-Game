@@ -866,6 +866,32 @@ html[data-design-guide] body {
   display: none;
 }
 
+.guide-scroll-demo {
+  max-height: 112px;
+  overflow-y: auto;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border: 1px solid var(--ds-border-subtle);
+  background: var(--ds-bg-deep);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1);
+  font-size: var(--ds-text-label);
+  color: var(--ds-ink-secondary);
+}
+
+.guide-outline-demo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border: 1px solid var(--ds-border-subtle);
+  background: linear-gradient(135deg, var(--ds-accent-soft), var(--ds-bg-elevated));
+  color: var(--ds-p-white-warm);
+  font-size: var(--ds-text-label);
+  font-weight: var(--ds-weight-bold);
+}
+
 /* Responsive */
 @media (max-width: 1024px) {
   .guide-layout {

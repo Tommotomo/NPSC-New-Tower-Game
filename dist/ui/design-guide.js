@@ -95,6 +95,8 @@ const state = {
   pageDemoTotal: 9,
   pageDemoCurrent: 0,
   shopDemoQty: 4,
+  demoVolume: 70,
+  demoVolumeSm: 45,
 };
 
 let toastTimer = 0;
@@ -236,13 +238,13 @@ function renderOverviewSection() {
   const el = document.getElementById('overview');
   el.innerHTML = `
     <header class="guide-sec-head">
-      <span class="guide-sec-kicker">01 · Overview</span>
+      <span class="guide-sec-kicker">01 · Overview · v2.3</span>
       <h1 id="sec-overview">NPSC 공식 디자인 시스템</h1>
       <p class="guide-sec-desc">
         LINE Design System(LDSM)의 <strong>2단 계층 구조 · 광학 아이콘 규격</strong>과
         Gmarket Design System(GDS)의 <strong>3계층 토큰 · 정보 표현 경계 · Do/Don't</strong> 원칙을
-        순수 Vanilla ES Modules + CSS 아키텍처로 구현한 리빙 가이드입니다.
-        상단 툴바에서 <strong>7종 포인트 컬러</strong>와 <strong>다크 크롬 / 양피지 표면</strong>을 실시간으로 전환하며 모든 컴포넌트를 검증할 수 있습니다.
+        순수 Vanilla ES Modules + CSS 아키텍처로 구현한 <strong>v2.3 리빙 가이드</strong>입니다.
+        상단 툴바에서 <strong>7종 포인트 컬러</strong>와 <strong>다크 크롬 / 양피지 표면</strong>을 실시간으로 전환하며 모든 공통 프리미티브를 직접 점검할 수 있습니다.
       </p>
     </header>
 
@@ -250,17 +252,17 @@ function renderOverviewSection() {
       <div class="guide-kpi">
         <span class="guide-kpi__num">0 / 0</span>
         <span class="guide-kpi__label">감사 위반 잠금 (Zero-Lock)</span>
-        <span class="guide-kpi__desc">인라인 UI &lt;svg&gt; 0건 · 비표준 tablist 0건. Batch 1~5 전 화면 마이그레이션 완료.</span>
+        <span class="guide-kpi__desc">인라인 UI &lt;svg&gt; · 비표준 tablist · 그림자 별칭(--pn/--gw/--pet) · 폐기 테마 블록 전부 0건 잠금.</span>
       </div>
       <div class="guide-kpi">
         <span class="guide-kpi__num">3 Tiers</span>
         <span class="guide-kpi__label">토큰 계층 구조</span>
-        <span class="guide-kpi__desc">Primitive → Semantic → Component. 이중 표면 × 7종 포인트 자동 WCAG AA 대비.</span>
+        <span class="guide-kpi__desc">Primitive → Semantic → Component. D-3 단일 테마 × 이중 표면 × 7종 포인트 자동 WCAG AA 대비.</span>
       </div>
       <div class="guide-kpi">
-        <span class="guide-kpi__num">3 × 4</span>
-        <span class="guide-kpi__label">탭 3계층 · 버튼 4크기</span>
-        <span class="guide-kpi__desc">탭(48/40/32px) · 버튼(44/36/30/24px) + equal · primary-wide · hug 3배치 통일.</span>
+        <span class="guide-kpi__num">29종</span>
+        <span class="guide-kpi__label">Tier 2A 공통 프리미티브</span>
+        <span class="guide-kpi__desc">탭 3계층 · 버튼 4크기 · 폼/선택 7종 · 피드백/메뉴/표/단축키 8종 · 진행바/유틸리티 통합.</span>
       </div>
       <div class="guide-kpi">
         <span class="guide-kpi__num">${ICON_NAMES.length} + ${SIGIL_NAMES.length}</span>
@@ -277,21 +279,21 @@ function renderOverviewSection() {
         <tbody>
           <tr>
             <td><strong>Tier 1 · Foundation</strong></td>
-            <td>3계층 색상·타이포·4px 간격·반경·레이어·아이콘 레지스트리</td>
+            <td>3계층 색상·타이포·4px 간격·직각 반경·Z-Index·이름 윤곽선·아이콘 레지스트리</td>
             <td><code class="guide-code-inline">dist/ui/ds/tokens.css</code> · <code class="guide-code-inline">dist/ui/scene/icons.mjs</code></td>
-            <td>DS 레이어 raw hex / !important 0건, <code class="guide-code-inline">@layer ds-tokens</code> 선언</td>
+            <td>DS 레이어 raw hex / !important / 폐기 테마 블록 0건, <code class="guide-code-inline">@layer ds-tokens</code> 선언</td>
           </tr>
           <tr>
             <td><strong>Tier 2A · Primitives</strong></td>
-            <td>Tabs, Button, ButtonGroup, Badge, Chip, KV, Metric, Currency, Field, Card, ListRow, Modal</td>
+            <td>Tabs, Button/Group, Stepper/QtyAction, Badge, Chip, KV, Metric, Progress, Currency, Field/Select/Dropdown/Checkbox/Radio/Switch/Range, Card(--parchment), ListRow, Modal, Popover, Empty(--compact/--inline), Skeleton, Pagination, Disclosure, Alert, Toast, Menu, Kbd, Table, SectionHead, Scroll, NameOutline</td>
             <td><code class="guide-code-inline">dist/ui/ds/components.css</code> · <code class="guide-code-inline">dist/ui/ds/primitives.js</code></td>
-            <td>전역 높이·색·상태·키보드 계약 강제, <code class="guide-code-inline">shared.js</code>에서 재export</td>
+            <td>전역 높이·색·상태·키보드 계약 강제, <code class="guide-code-inline">shared.js</code>에서 단일 재export</td>
           </tr>
           <tr>
             <td><strong>Tier 2B · Domain</strong></td>
-            <td>전역 셸·장면·전투·지도·수첩·보급·뒤뜰·길드·소식/안내·음악 (Batch 1~5 완료)</td>
+            <td>전역 셸·장면·전투·지도·수첩·보급·뒤뜰·길드·은행·소식/안내·음악 (v2.3 전 화면 완료)</td>
             <td><code class="guide-code-inline">dist/ui/*.css</code> · <code class="guide-code-inline">dist/ui/*.js</code></td>
-            <td><code class="guide-code-inline">tests/design-system-audit.mjs</code> Zero-Lock 상시 검증 (인라인 UI SVG 0 · 비표준 탭 0 · 중괄호 균형)</td>
+            <td><code class="guide-code-inline">tests/design-system-audit.mjs</code> Zero-Lock 상시 검증 (인라인 UI SVG 0 · 비표준 탭 0 · 그림자 별칭 0 · 중괄호 균형)</td>
           </tr>
         </tbody>
       </table>
@@ -300,38 +302,32 @@ function renderOverviewSection() {
     <div class="guide-table-wrap">
       <table class="guide-table">
         <thead>
-          <tr><th>리팩토링 배치</th><th>적용 화면 및 모듈</th><th>핵심 통일 성과</th><th>상태</th></tr>
+          <tr><th>버전 / 배치</th><th>적용 화면 및 모듈</th><th>핵심 통일 성과</th><th>상태</th></tr>
         </thead>
         <tbody>
           <tr>
-            <td><strong>Batch 1 · 전역 셸</strong></td>
-            <td>상단바, 모달·드로어, 확인·재생성 다이얼로그, 설정, 계정, 프로필 편집</td>
-            <td>팝업 헤더/닫기 통일, <code class="guide-code-inline">equal</code> 푸터 좌(취소)·우(확인), 편집 5탭 DS화</td>
+            <td><strong>v2.0 · Batch 1~4</strong></td>
+            <td>전역 셸, 장면·지도·도감, 수첩·보급·장비, 뒤뜰·길드·음악·소식·산책</td>
+            <td>L1/L2/L3 탭 3계층, 버튼 4크기 + 3배치, 폼·페이지네이션·스테퍼 통일, 인라인 UI SVG 0건 달성</td>
             <td>${dsBadge({variant: 'status', tone: 'success', label: '완료', icon: 'check'})}</td>
           </tr>
           <tr>
-            <td><strong>Batch 2 · 핵심 플레이</strong></td>
-            <td>메인 장면, 입력기·선택지, 조우 띠, 원정 행동 패드, 파티, 세계 지도·도감</td>
-            <td>인라인 SVG 제거, 지도/목록 L3 세그먼트, 도감 L2 패널 탭 + 필터 칩 분리</td>
-            <td>${dsBadge({variant: 'status', tone: 'success', label: '완료', icon: 'check'})}</td>
-          </tr>
-          <tr>
-            <td><strong>Batch 3 · 캐릭터·보급</strong></td>
-            <td>등반자 수첩 4쪽, 상태창, 보급·가방·상점·대장간, 장비, 현장 인물, 동료 후원</td>
-            <td>L1 수첩 탭(48px), 3열 보급 탭(40px), 양피지 인스펙터 50:50 버튼 및 대비 보정</td>
-            <td>${dsBadge({variant: 'status', tone: 'success', label: '완료', icon: 'check'})}</td>
-          </tr>
-          <tr>
-            <td><strong>Batch 4 · 확장·부가</strong></td>
-            <td>음악 플레이어, 모닥불·여관, 뒤뜰 8종·별채·목장·주방·연구실, 길드, 소식·안내, 산책</td>
-            <td>전역 UI 인라인 SVG 0건 달성, 비표준 tablist 0건 달성, 모바일 상단/양피지 정렬 보정</td>
-            <td>${dsBadge({variant: 'status', tone: 'success', label: '완료', icon: 'check'})}</td>
-          </tr>
-          <tr>
-            <td><strong>Batch 5 · 대청소·잠금</strong></td>
-            <td><code class="guide-code-inline">d3-theme.css</code> 및 기능 CSS 데드 코드 삭제, 감사 테스트 0-잠금, 리빙 가이드 갱신</td>
-            <td>중복 레거시 CSS ~560줄 제거, 신규 위반 즉시 실패 잠금, 리빙 포털 최신화</td>
+            <td><strong>v2.1 · Batch 5</strong></td>
+            <td><code class="guide-code-inline">d3-theme.css</code> 및 기능 CSS 데드 코드 삭제, 감사 테스트 0-잠금</td>
+            <td>중복 레거시 CSS ~560줄 제거, 신규 위반 즉시 실패 Zero-Lock 구축</td>
             <td>${dsBadge({variant: 'status', tone: 'success', label: '잠금됨', icon: 'lock'})}</td>
+          </tr>
+          <tr>
+            <td><strong>v2.2 · 중복 통합</strong></td>
+            <td><code class="guide-code-inline">shared.js</code>, 뒤뜰/길드 디오라마, 보급/수첩 가방, 장비, 그림자 토큰</td>
+            <td><code class="guide-code-inline">.ds-progress</code> · <code class="guide-code-inline">.ds-empty--compact/--inline</code> · <code class="guide-code-inline">.ds-stepper--auto</code> · <code class="guide-code-inline">.ds-card--parchment</code> · <code class="guide-code-inline">--ds-name-outline</code> 신설, <code class="guide-code-inline">--pn/--gw/--pet</code> 0건 잠금</td>
+            <td>${dsBadge({variant: 'status', tone: 'success', label: '잠금됨', icon: 'lock'})}</td>
+          </tr>
+          <tr>
+            <td><strong>v2.3 · 전역 완성</strong></td>
+            <td>누락 프리미티브 8종 신설, 전 화면 폼·아이콘·Z-Index·폐기 테마 정비</td>
+            <td><code class="guide-code-inline">.ds-disclosure</code> · <code class="guide-code-inline">.ds-alert</code> · <code class="guide-code-inline">.ds-toast</code> · <code class="guide-code-inline">.ds-range</code> · <code class="guide-code-inline">.ds-menu</code> · <code class="guide-code-inline">.ds-kbd</code> · <code class="guide-code-inline">.ds-table</code> · <code class="guide-code-inline">.ds-section-head</code> · <code class="guide-code-inline">.ds-scroll</code> 신설, 금지 평문 기호 LAICON 교체, 퇴역 original/rpg 블록 0건 잠금</td>
+            <td>${dsBadge({variant: 'status', tone: 'accent', label: '최신 v2.3', icon: 'spark'})}</td>
           </tr>
         </tbody>
       </table>
@@ -478,9 +474,10 @@ function renderFoundationSection() {
             <table class="guide-table">
               <thead><tr><th>구분</th><th>토큰 및 수치</th><th>적용 규칙</th></tr></thead>
               <tbody>
-                <tr><td><strong>D-3 직각 크롬</strong></td><td><code class="guide-code-inline">--ds-radius-none: 0px</code></td><td>버튼, 탭, 입력창, 카드, 모달, 배지, 칩 기본값</td></tr>
-                <tr><td><strong>원형 예외</strong></td><td><code class="guide-code-inline">--ds-radius-pill: 999px</code></td><td>오직 <code class="guide-code-inline">ds-badge--dot</code> 및 원형 아바타 옵션만 허용</td></tr>
-                <tr><td><strong>Z-Index</strong></td><td class="ds-num">base 0 · topbar 200 · drawer 600 · modal 800 · popover 1000 · toast 1200 · tooltip 1400</td><td>임의 숫자(9999 등) 선언 금지</td></tr>
+                <tr><td><strong>D-3 직각 크롬</strong></td><td><code class="guide-code-inline">--ds-control-radius: 0px</code></td><td>버튼, 탭, 입력창, 카드, 모달, 배지, 칩, 슬라이더 기본값</td></tr>
+                <tr><td><strong>원형 예외</strong></td><td><code class="guide-code-inline">--ds-radius-pill: 999px</code></td><td>오직 <code class="guide-code-inline">ds-badge--dot</code> 및 원형 아바타(<code class="guide-code-inline">.ds-thumb--circle</code>)만 허용</td></tr>
+                <tr><td><strong>Z-Index (--ds-z-*)</strong></td><td class="ds-num">base 0 · sticky 100 · topbar 200 · dropdown 400 · drawer 600 · modal 800 · popover 1000 · toast 1200 · tooltip 1400</td><td>모든 오버레이는 <code class="guide-code-inline">--ds-z-*</code> 토큰만 사용 (임의 숫자 금지)</td></tr>
+                <tr><td><strong>이름표 윤곽선</strong></td><td><code class="guide-code-inline">--ds-name-outline</code> · <code class="guide-code-inline">.ds-name-outline</code></td><td>552×336 픽셀 맵 이름표 2px 검은 외곽선 단일 토큰</td></tr>
               </tbody>
             </table>
           </div>
@@ -1340,13 +1337,14 @@ function renderOverlaysFormsSection() {
             footerHTML: dsCurrency({copper: 3}),
           })}
           ${dsCard({
-            kicker: 'PARCHMENT NESTED',
+            kicker: 'PARCHMENT NESTED · .ds-card--parchment',
             title: '양피지 상세 메모',
             surface: 'parchment',
+            className: 'ds-card--parchment',
             interactive: true,
             selected: state.selectedCardId === 'card-2',
             attrs: 'data-act="select-demo-card" data-id="card-2" tabindex="0"',
-            bodyHTML: '<p style="margin:0">내부에 <code class="guide-code-inline">data-surface="parchment"</code>를 선언하면 다크 크롬 안에서도 양피지 대비가 자동 적용됩니다.</p>',
+            bodyHTML: '<p style="margin:0"><code class="guide-code-inline">.ds-card--parchment</code> + <code class="guide-code-inline">data-surface="parchment"</code> 조합으로 다크 크롬 안에서도 양피지 AA 대비를 자동 적용합니다.</p>',
             footerHTML: dsBadge({variant: 'status', tone: 'success', label: 'AA 자동 대비'}),
           })}
         </div>
@@ -1365,6 +1363,7 @@ function renderOverlaysFormsSection() {
             description: '컴팩트 빈 상태(.ds-empty--compact) — 목록·탭·상점 공용',
             compact: true,
           })}
+          <p class="ds-empty ds-empty--inline" style="margin:0">인라인 빈 상태(.ds-empty--inline) — 테두리 없는 1줄 안내 문구 공용</p>
         </div>
         <div class="ds-card">
           <div class="ds-card__header"><span class="ds-card__kicker">SKELETON · .ds-skeleton</span></div>
@@ -1408,10 +1407,15 @@ function renderOverlaysFormsSection() {
 
       <div class="guide-grid-2">
         <div class="ds-card">
-          ${dsSectionHead({kicker: 'ALERTS & TOAST', title: '인라인 알림(.ds-alert) · 토스트(.ds-toast)'})}
+          ${dsSectionHead({
+            kicker: 'ALERTS & TOAST',
+            title: '인라인 알림(.ds-alert) · 토스트(.ds-toast)',
+            trailHTML: dsButton({label: '토스트 띄우기', variant: 'ghost', size: 'xs', icon: 'bell', action: 'demo-toast-fire'}),
+          })}
           <div class="ds-card__body guide-stack" style="gap:8px">
             ${dsAlert({tone: 'info', title: '탐사 안내', description: '0층 뒤뜰과 마을에서만 시설을 돌볼 수 있어.'})}
-            ${dsAlert({tone: 'warning', tinted: true, title: '재료 부족', description: '제작에 필요한 안개 약초가 1개 모자라.'})}
+            ${dsAlert({tone: 'warning', tinted: true, title: '재료 부족 (--tinted)', description: '제작에 필요한 안개 약초가 1개 모자라.'})}
+            ${dsAlert({tone: 'danger', title: '작업 불가', description: '연결이 끊어져 저장에 실패했어.'})}
             ${dsToast({tone: 'success', badge: '보급', title: '일일 보급품 수령 완료', description: '가방에 응급 붕대 2개가 들어왔어.'})}
           </div>
         </div>
@@ -1424,25 +1428,60 @@ function renderOverlaysFormsSection() {
               <span class="guide-row" style="gap:4px">${dsKbd(['N', 'P', 'H', 'Y', 'Esc'])}</span>
             </div>
             <div class="guide-row" style="gap:12px">
-              <span style="font-size:12px;color:var(--ds-ink-secondary);white-space:nowrap">볼륨 (.ds-range)</span>
-              ${dsRange({value: 70, min: 0, max: 100, ariaLabel: '음량 예시'})}
+              <span style="font-size:12px;color:var(--ds-ink-secondary);white-space:nowrap">효과음 (.ds-range)</span>
+              ${dsRange({id: 'guide-demo-vol', value: state.demoVolume, min: 0, max: 100, ariaLabel: '효과음 음량 예시'})}
+              <span class="ds-num" id="guide-demo-vol-val" style="font-size:12px;min-width:34px;text-align:right;color:var(--ds-ink-primary)">${state.demoVolume}%</span>
             </div>
-            ${dsMenu({label: '예시 관리 메뉴', items: [{label: '이름 바꾸기', icon: 'pencil'}, {label: '분양 보내기', icon: 'home'}, '---', {label: '놓아주기', icon: 'trash', danger: true}]})}
+            <div class="guide-row" style="gap:12px">
+              <span style="font-size:12px;color:var(--ds-ink-secondary);white-space:nowrap">배경음 (.ds-range--sm)</span>
+              ${dsRange({id: 'guide-demo-vol-sm', size: 'sm', value: state.demoVolumeSm, min: 0, max: 100, ariaLabel: '배경음 음량 예시'})}
+              <span class="ds-num" id="guide-demo-vol-sm-val" style="font-size:12px;min-width:34px;text-align:right;color:var(--ds-ink-muted)">${state.demoVolumeSm}%</span>
+            </div>
+            ${dsMenu({
+              label: '예시 관리 메뉴',
+              items: [
+                {label: '이름 바꾸기', icon: 'edit', action: 'demo-menu-pick', id: '이름 바꾸기'},
+                {label: '분양 보내기', icon: 'home', action: 'demo-menu-pick', id: '분양 보내기'},
+                '---',
+                {label: '놓아주기', icon: 'trash', danger: true, action: 'demo-menu-pick', id: '놓아주기'},
+              ],
+            })}
           </div>
         </div>
       </div>
 
-      <div class="ds-card">
-        ${dsSectionHead({kicker: 'DATA TABLE', title: '데이터 표 (.ds-table)', badgeHTML: dsBadge({variant: 'count', count: 2, tone: 'neutral'})})}
-        <div class="ds-card__body">
-          ${dsTable({
-            caption: '최근 은행 거래 예시',
-            columns: ['날짜', '거래', {label: '보유금 변동', numeric: true}, {label: '거래 후 보유금', numeric: true}],
-            rows: [
-              ['14일차', '예금 입금', '−1,000동', '2,450동'],
-              ['15일차', '이자 정산', '+35동', '2,485동'],
-            ],
-          })}
+      <div class="guide-grid-2">
+        <div class="ds-card">
+          ${dsSectionHead({kicker: 'DATA TABLE', title: '데이터 표 (.ds-table)', badgeHTML: dsBadge({variant: 'count', count: 3, tone: 'neutral'})})}
+          <div class="ds-card__body">
+            ${dsTable({
+              caption: '최근 은행 거래 예시',
+              columns: ['날짜', '거래', {label: '보유금 변동', numeric: true}, {label: '거래 후 보유금', numeric: true}],
+              rows: [
+                ['14일차', '예금 입금', '−1,000동', '2,450동'],
+                ['15일차', '이자 정산', '+35동', '2,485동'],
+                ['16일차', '원정 출금', '−250동', '2,235동'],
+              ],
+            })}
+          </div>
+        </div>
+
+        <div class="ds-card">
+          ${dsSectionHead({kicker: 'UTILITIES · .ds-scroll & .ds-name-outline', title: '얇은 스크롤바 · 맵 이름표 윤곽선'})}
+          <div class="ds-card__body guide-stack" style="gap:10px">
+            <div class="guide-scroll-demo ds-scroll" tabindex="0" aria-label=".ds-scroll 미리보기">
+              <span>1. <code class="guide-code-inline">.ds-scroll</code> — 시맨틱 토큰 기반 6px 직각 스크롤바</span>
+              <span>2. 트랙: <code class="guide-code-inline">--ds-bg-deep</code> / 손잡이: <code class="guide-code-inline">--ds-border-strong</code></span>
+              <span>3. 호버 시 <code class="guide-code-inline">--ds-accent-default</code> 강조 전환</span>
+              <span>4. 뒤뜰 · 길드 · 수첩 · 상점 스크롤 영역 공용</span>
+              <span>5. 다크 크롬과 양피지 표면에서 자동 대비 유지</span>
+              <span>6. 아래로 스크롤해 실제 막대 스타일을 점검해 보세요.</span>
+            </div>
+            <div class="guide-outline-demo">
+              <span class="ds-name-outline">쿠앤크 (2px 윤곽선)</span>
+              <span class="ds-name-outline">단비 · 마당 이름표</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1450,29 +1489,30 @@ function renderOverlaysFormsSection() {
 
   el.innerHTML = `
     <header class="guide-sec-head">
-      <span class="guide-sec-kicker">07 · Overlays &amp; Forms</span>
-      <h2 id="sec-overlays">폼 컨트롤 · 툴바 · 모달 · 카드 · 페이지네이션</h2>
+      <span class="guide-sec-kicker">07 · Forms, Overlays &amp; Feedback</span>
+      <h2 id="sec-overlays">폼 컨트롤 · 툴바 · 오버레이 · 피드백 · 표 · 유틸리티</h2>
       <p class="guide-sec-desc">
-        모든 폼 컨트롤(입력창·셀렉트·드롭다운·체크박스·라디오·스위치)과 페이지네이션(<code class="guide-code-inline">.ds-pagination</code>)은 시맨틱 토큰과 버튼 높이(<code class="guide-code-inline">30 / 36 / 44px</code>)에 1:1 정렬되며,
-        양피지 표면(<code class="guide-code-inline">data-surface="parchment"</code>)에서도 자동으로 WCAG AA 대비를 유지합니다.
+        모든 폼 컨트롤(<code class="guide-code-inline">.ds-input</code>·<code class="guide-code-inline">.ds-textarea</code>·셀렉트·드롭다운·체크박스·라디오·스위치·<code class="guide-code-inline">.ds-range</code>),
+        피드백(<code class="guide-code-inline">.ds-alert</code>·<code class="guide-code-inline">.ds-toast</code>·<code class="guide-code-inline">.ds-disclosure</code>),
+        메뉴·키캡·표(<code class="guide-code-inline">.ds-menu</code>·<code class="guide-code-inline">.ds-kbd</code>·<code class="guide-code-inline">.ds-table</code>·<code class="guide-code-inline">.ds-pagination</code>)와
+        유틸리티(<code class="guide-code-inline">.ds-section-head</code>·<code class="guide-code-inline">.ds-scroll</code>·<code class="guide-code-inline">.ds-name-outline</code>)를 한 화면에서 조작하며 점검할 수 있습니다.
       </p>
     </header>
 
-    ${stageWrap('커스텀 폼 컨트롤 · 툴바 30px 정렬 · 오버레이 · 카드 · 페이지네이션 라이브 데모', '체크박스·라디오·스위치·드롭다운·툴바·모달·페이지네이션 모두 직접 조작 가능', body)}
+    ${stageWrap('폼 컨트롤 · 툴바 30px 정렬 · 오버레이 · 알림/토스트 · 메뉴 · 표 · 유틸리티 라이브 데모', '체크박스·라디오·스위치·슬라이더·드롭다운·메뉴·모달·페이지네이션 모두 직접 조작 가능', body)}
 
-    ${snippetBox('Custom Form Controls, Toolbar & Pagination 호출 스니펫 (JS)', `import {dsCheckbox, dsRadioGroup, dsSwitch, dsSelect, dsDropdown, dsPagination} from './shared.js';
+    ${snippetBox('v2.3 공용 프리미티브 호출 스니펫 (JS)', `import {
+  dsAlert, dsToast, dsDisclosure, dsRange, dsMenu, dsKbd, dsTable, dsSectionHead,
+  dsCheckbox, dsRadioGroup, dsSwitch, dsSelect, dsDropdown, dsPagination,
+} from './shared.js';
 
-const controls = [
-  dsCheckbox({id: 'opt-daily', label: '매일 반복 일정', checked: true, size: 'sm'}),
-  dsRadioGroup({name: 'angle', legend: '보도 각도', layout: 'inline', value: 'balanced', options: [
-    {value: 'fact', label: '사실'}, {value: 'balanced', label: '균형'},
-  ]}),
-  dsSwitch({id: 'opt-sfx', label: '효과음 재생', checked: true}),
-  dsSelect({size: 'sm', ariaLabel: '정렬', value: 'category', options: [{value: 'category', label: '정렬 · 분류순'}]}),
-  dsDropdown({id: 'sort-dd', label: '정렬 기준', value: 'category', options: [
-    {value: 'category', label: '분류순', icon: 'list-details', meta: '기본'},
-  ]}),
-  // 최대 5숫자 + ⋯ 생략 + ‹ 이전 / 다음 › 표준 페이지네이션
+const panelHTML = [
+  dsSectionHead({kicker: 'BANK', title: '최근 거래 내역'}),
+  dsAlert({tone: 'warning', tinted: true, title: '재료 부족', description: '안개 약초가 1개 모자라.'}),
+  dsDisclosure({summary: '세부 설정 열기', bordered: true, bodyHTML: dsRange({value: 70, ariaLabel: '효과음'})}),
+  dsMenu({label: '관리 메뉴', items: [{label: '이름 바꾸기', icon: 'edit'}, '---', {label: '놓아주기', icon: 'trash', danger: true}]}),
+  dsKbd(['N', 'Esc']),
+  dsTable({columns: ['날짜', {label: '금액', numeric: true}], rows: [['15일차', '+35동']]}),
   dsPagination({current: 4, total: 99, label: '상점 물품', action: 'item-page', dataPrefix: 'item-page', key: 'field-shop'}),
 ].join('');`)}
   `;
@@ -1617,6 +1657,13 @@ function renderDoDontSection() {
         ],
       }),
       dontNote: '"5개 구매"와 "1개 구매"처럼 고정 수량 버튼 두 개로 쪼개면 2·3·10개 같은 원하는 수량을 한 번에 살 수 없고 구매 액션이 불필요하게 중복됩니다.',
+    },
+    {
+      title: '11. 금지 평문 기호·중복 알림 박스 대신 LAICON dsIcon() · .ds-alert · .ds-kbd 사용 (v2.3)',
+      doHTML: `<div class="guide-stack" style="gap:8px">${dsAlert({tone: 'success', title: '제작 가능', description: '재료가 모두 준비되어 있어.'})}<div class="guide-row" style="gap:8px">${dsBadge({variant: 'status', tone: 'info', label: '무게 4.2kg', icon: 'scale'})}${dsKbd(['N', 'Esc'])}</div></div>`,
+      doNote: '체크·닫기·저울·상태 점은 반드시 LAICON dsIcon()과 .ds-badge로, 안내 배너는 .ds-alert, 단축키는 .ds-kbd, 오버레이 계층은 --ds-z-* 토큰으로 통일합니다.',
+      dontHTML: `<div class="guide-stack" style="gap:6px;font-size:12px;color:var(--ds-ink-secondary)"><div style="padding:6px 10px;border:1px solid var(--ds-border-strong)">✓ 제작 가능 · ✕ 재료 부족 · ● 가능 · ⚖ 4.2kg</div><div>단축키: [N] / [Esc] (임의 span + z-index: 9999)</div></div>`,
+      dontNote: 'UI 라벨에 평문 기호(✓, ✕, ⚖, ●)를 섞거나 모듈마다 별도 알림 박스·그림자 토큰(--pet-*, --gw-*, --pn-*)·임의 z-index 숫자를 선언하면 일관성과 레이어 질서가 무너집니다.',
     },
   ];
 
@@ -1811,6 +1858,10 @@ document.addEventListener('click', async event => {
       state.pageDemoCurrent = Math.max(0, Math.min(state.pageDemoTotal - 1, state.pageDemoCurrent + step));
     }
     renderOverlaysFormsSection();
+  } else if (act === 'demo-toast-fire') {
+    announce('라이브 토스트(.ds-toast / --ds-z-toast) 표시 동작을 확인했어.');
+  } else if (act === 'demo-menu-pick') {
+    announce(`컨텍스트 메뉴(.ds-menu) 항목 선택: ${id}`);
   }
 });
 
@@ -1828,6 +1879,10 @@ document.addEventListener('change', event => {
   } else if (target.name === 'demo-radio-card') {
     state.radioCard = target.value;
     renderOverlaysFormsSection();
+  } else if (act === 'demo-toast-fire') {
+    announce('라이브 토스트(.ds-toast / --ds-z-toast) 표시 동작을 확인했어.');
+  } else if (act === 'demo-menu-pick') {
+    announce(`컨텍스트 메뉴(.ds-menu) 항목 선택: ${id}`);
   }
 });
 
@@ -1847,6 +1902,14 @@ document.addEventListener('input', event => {
     state.hpValue = Number(event.target.value);
     renderDataMatrixSection();
     document.getElementById('guide-hp-slider')?.focus({preventScroll: true});
+  } else if (event.target.id === 'guide-demo-vol') {
+    state.demoVolume = Number(event.target.value);
+    const out = document.getElementById('guide-demo-vol-val');
+    if (out) out.textContent = `${state.demoVolume}%`;
+  } else if (event.target.id === 'guide-demo-vol-sm') {
+    state.demoVolumeSm = Number(event.target.value);
+    const out = document.getElementById('guide-demo-vol-sm-val');
+    if (out) out.textContent = `${state.demoVolumeSm}%`;
   }
 });
 
