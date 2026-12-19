@@ -23,87 +23,55 @@ function memoryStorage(entries = []) {
 }
 const rootElement = () => ({dataset: {}, style: {setProperty(){}}, hasAttribute: () => false});
 
-test('visual theme persists independently from brightness, width, and reading size', () => {
-  const storage = memoryStorage([['npsc.tower.display-theme','day'],[LAYOUT_WIDTH_KEY,'normal'],[SCENE_FONT_SIZE_KEY,'17']]);
+test('visual theme is locked to renewal (d3) while keeping reading settings independent', () => {
+  const storage = memoryStorage([[LAYOUT_WIDTH_KEY,'normal'],[SCENE_FONT_SIZE_KEY,'17']]);
   const root = rootElement();
-  const events = new EventTarget();
-  let changes = 0;
-  events.addEventListener(VISUAL_THEME_EVENT, () => changes++);
   const reading = createDisplayPrefs({storage,root});
-  const theme = createVisualThemePrefs({storage,root,eventTarget:events});
+  const theme = createVisualThemePrefs({storage,root});
   assert.equal(theme.get(),'d3');
-  assert.equal(theme.set('rpg'),'rpg');
-  assert.equal(root.dataset.visualTheme,'rpg');
-  assert.equal(storage.getItem(VISUAL_THEME_KEY),'rpg');
+  assert.equal(root.dataset.visualTheme,'d3');
+  assert.equal(theme.set('rpg'),'d3');
+  assert.equal(theme.set('original'),'d3');
+  assert.equal(root.dataset.visualTheme,'d3');
   assert.deepEqual(reading.get(),{layoutWidth:'normal',sceneFontSize:17});
-  assert.equal(storage.getItem('npsc.tower.display-theme'),'day');
-  const reloaded = createVisualThemePrefs({storage,root:rootElement(),eventTarget:null});
-  assert.equal(reloaded.get(),'rpg');
-  assert.equal(theme.set('original'),'original');
-  assert.equal(changes,2);
-  assert.equal(storage.getItem(VISUAL_THEME_KEY),'original');
 });
 
-test('invalid values and unavailable storage keep a usable renewal/original/RPG control', () => {
-  for (const value of [null,undefined,'','night','RPG',{},1]) assert.equal(normalizeVisualTheme(value),'d3');
-  for (const value of ['d3','original','rpg']) assert.equal(normalizeVisualTheme(value),value);
-  const storage = memoryStorage([[VISUAL_THEME_KEY,'invalid']]);
-  const theme = createVisualThemePrefs({storage,root:rootElement(),eventTarget:null});
-  assert.equal(theme.get(),'d3');
-  theme.set('rpg');
-  assert.equal(theme.set('invalid'),'d3');
-  const blocked = {getItem(){throw new Error('blocked');},setItem(){throw new Error('blocked');}};
-  const root = rootElement();
-  const temporary = createVisualThemePrefs({storage:blocked,root,eventTarget:null});
-  assert.equal(temporary.set('rpg'),'rpg');
-  assert.equal(root.dataset.visualTheme,'rpg');
-});
-
-test('isolated design and font previews never overwrite the saved theme', () => {
-  for (const preview of ['design','fonts']) {
-    const storage = memoryStorage([[VISUAL_THEME_KEY,'original']]);
-    const root = rootElement(); root.dataset.preview=preview;
-    const theme = createVisualThemePrefs({storage,root,eventTarget:null});
-    theme.set('rpg');
-    assert.equal(theme.get(),'rpg');
-    assert.equal(storage.getItem(VISUAL_THEME_KEY),'original');
+test('all legacy or invalid visual theme values normalize cleanly to d3', () => {
+  for (const value of [null,undefined,'','night','rpg','original','RPG',{},1,'d3']) {
+    assert.equal(normalizeVisualTheme(value),'d3');
   }
+  const root = rootElement();
+  const temporary = createVisualThemePrefs({root});
+  assert.equal(temporary.get(),'d3');
+  assert.equal(temporary.set('rpg'),'d3');
+  assert.equal(root.dataset.visualTheme,'d3');
 });
 
-test('settings render the chosen visual theme without changing reading settings', () => {
-  const html = gameSettingsView({state:null,visualTheme:'rpg',displaySettings:{layoutWidth:'normal',sceneFontSize:17}});
-  assert.match(html,/data-act="set-visual-theme" data-id="original" aria-pressed="false">오리지널/);
-  assert.match(html,/data-act="set-visual-theme" data-id="rpg" aria-pressed="true">RPG/);
+test('settings omit legacy theme switcher and preserve accent and reading controls', () => {
+  const html = gameSettingsView({state:null,displaySettings:{layoutWidth:'normal',sceneFontSize:17}});
+  assert.doesNotMatch(html,/data-act="set-visual-theme"/);
   assert.match(html,/data-id="normal" aria-pressed="true"/);
   assert.match(html,/<option value="17" selected>/);
 });
 
-test('before-paint theme restoration and metadata keep original brightness independent', async () => {
+test('before-paint theme-init always locks d3 night mode and syncs accent metadata', async () => {
   const code = await readFile(new URL('../dist/ui/theme-init.js',import.meta.url),'utf8');
-  const storage = memoryStorage([[VISUAL_THEME_KEY,'rpg'],['npsc.tower.display-theme','day']]);
+  const storage = memoryStorage([[VISUAL_THEME_KEY,'rpg'],[ACCENT_THEME_KEY,'sky']]);
   const root = rootElement(), meta = {}, handlers = new Map(), windowHandlers = new Map();
   const document = {
     documentElement:root,querySelector:()=>meta,
     addEventListener(type,fn){handlers.set(type,fn);},
     dispatchEvent(event){handlers.get(event.type)?.(event);},
   };
-  const window = {matchMedia:()=>({matches:true,addEventListener(){}}),addEventListener(type,fn){windowHandlers.set(type,fn);}};
-  runInNewContext(code,{document,window,localStorage:storage,location:{search:''},URLSearchParams,Event});
-  assert.equal(root.dataset.visualTheme,'rpg');
-  assert.equal(root.dataset.theme,'day');
-  assert.equal(meta.content,'#645040');
-  handlers.get('click')({target:{closest:()=>true}});
-  assert.equal(root.dataset.theme,'day','RPG does not alter saved original brightness');
-  root.dataset.visualTheme='original';
-  document.dispatchEvent(new Event(VISUAL_THEME_EVENT));
-  assert.equal(meta.content,'#eef1f4');
-  handlers.get('click')({target:{closest:()=>true}});
+  const window = {addEventListener(type,fn){windowHandlers.set(type,fn);}};
+  runInNewContext(code,{document,window,localStorage:storage,Event});
+  assert.equal(root.dataset.visualTheme,'d3');
   assert.equal(root.dataset.theme,'night');
-  assert.equal(storage.getItem('npsc.tower.display-theme'),'night');
-  windowHandlers.get('storage')({key:VISUAL_THEME_KEY,newValue:'rpg'});
-  assert.equal(root.dataset.visualTheme,'rpg');
-  assert.equal(meta.content,'#645040');
-  assert.equal(root.dataset.theme,'night');
+  assert.equal(root.dataset.accentTheme,'sky');
+  assert.equal(meta.content,'#141619');
+  windowHandlers.get('storage')({key:ACCENT_THEME_KEY,newValue:'gold'});
+  assert.equal(root.dataset.accentTheme,'gold');
+  assert.equal(meta.content,'#191714');
 });
 
 test('accent theme supports all 6 palettes, persists independently, and syncs before paint', async () => {
@@ -127,9 +95,9 @@ test('accent theme supports all 6 palettes, persists independently, and syncs be
   assert.equal(accent.set('gold'),'gold');
   assert.equal(changes,2);
 
-  // Isolated previews do not overwrite stored accent
-  const previewRoot = rootElement(); previewRoot.dataset.preview = 'design';
-  const isolated = createAccentThemePrefs({storage,root:previewRoot,eventTarget:null});
+  // Isolated design guide does not overwrite stored accent
+  const guideRoot = rootElement(); guideRoot.hasAttribute = attr => attr === 'data-design-guide';
+  const isolated = createAccentThemePrefs({storage,root:guideRoot,eventTarget:null});
   assert.equal(isolated.set('violet'),'violet');
   assert.equal(storage.getItem(ACCENT_THEME_KEY),'gold');
 

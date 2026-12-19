@@ -3,8 +3,8 @@
 
 /* ── 통합 팝업 3탭 머리줄 · 우측 하단 모서리 크기 조절 · 탭 바 ── */
 .scene-hub-popover { box-sizing:border-box; }
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-hub-popover:popover-open,
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-hub-popover.is-open {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-hub-popover:popover-open,
+html[data-skin="field"] #game.tower-app .scene-refined .scene-hub-popover.is-open {
   display:flex; flex-direction:column; overflow:hidden;
 }
 .scene-hub-popover .popup-head,
@@ -27,10 +27,10 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
 .scene-hub-popover .hub-panel[hidden] { display:none; }
 
 /* ── ① 일정표 탭 (C안 확정: 7일 × 4시간대 매트릭스 + 정사각형 마을 이미지 상세 카드) ── */
-:is(#game, .kit-preview) .scene-popover .wsched { display:flex; flex-direction:column; gap:12px; min-width:0; font-size:12px; line-height:1.45; color:var(--ink-primary); font-variant-numeric:tabular-nums; }
-:is(#game, .kit-preview) .scene-popover .wsched button:not(.ds-btn):not(.ds-chip) { font:inherit; color:inherit; border-radius:0; box-shadow:none; }
-:is(#game, .kit-preview) .scene-popover .wsched .icon { display:inline-grid; place-items:center; width:13px; height:13px; flex:none; }
-:is(#game, .kit-preview) .scene-popover .wsched .icon svg { width:100%; height:100%; }
+#game .scene-popover .wsched { display:flex; flex-direction:column; gap:12px; min-width:0; font-size:12px; line-height:1.45; color:var(--ink-primary); font-variant-numeric:tabular-nums; }
+#game .scene-popover .wsched button:not(.ds-btn):not(.ds-chip) { font:inherit; color:inherit; border-radius:0; box-shadow:none; }
+#game .scene-popover .wsched .icon { display:inline-grid; place-items:center; width:13px; height:13px; flex:none; }
+#game .scene-popover .wsched .icon svg { width:100%; height:100%; }
 
 .scene-popover .wsched-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
 .scene-popover .wsched-filters { display:flex; flex-wrap:wrap; gap:4px; }
@@ -65,11 +65,11 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
 .scene-popover .wsched-cell-clash[hidden] { display:none; }
 
 /* 시간표 칸 칩 (캐릭터 얼굴 썸네일 없음) */
-:is(#game, .kit-preview) .scene-popover .wsched-chip {
+#game .scene-popover .wsched-chip {
   display:flex; flex-direction:column; width:100%; padding:3px 4px; text-align:left; cursor:pointer; min-width:0;
 }
 /* 위의 display:flex 규칙이 #game으로 더 세서, 같은 세기로 적지 않으면 거르기 · 반복 체크로 접은 칩이 화면에 그대로 남는다. */
-:is(#game, .kit-preview) .scene-popover .wsched-chip[hidden] { display:none; }
+#game .scene-popover .wsched-chip[hidden] { display:none; }
 .scene-popover .wsched-chip-time { font-size:9px; opacity:.82; line-height:1.1; }
 .scene-popover .wsched-chip-name { font-size:10.5px; font-weight:600; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .scene-popover .wsched-chip.is-selected { box-shadow:0 0 0 1.5px var(--point, var(--sub)); }
@@ -100,13 +100,13 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
 .scene-popover .wsched-empty { margin:0; padding:12px; border:1px dashed var(--border-hair); font-size:12px; color:var(--ink-secondary); text-align:center; }
 
 /* ── ② 소식 탭 (시각 몰입형 종루 첩보지) ── */
-:is(#game, .kit-preview) .scene-popover .news { display:flex; flex-direction:column; gap:14px; min-width:0; font-size:12.5px; line-height:1.55; color:var(--ink-primary); }
-:is(#game, .kit-preview) .scene-popover .news :is(h3, p, ul, ol, blockquote) { margin:0; }
-:is(#game, .kit-preview) .scene-popover .news :is(ul, ol) { padding:0; list-style:none; }
-:is(#game, .kit-preview) .scene-popover .news .icon { display:inline-grid; place-items:center; width:14px; height:14px; flex:none; }
-:is(#game, .kit-preview) .scene-popover .news .icon svg { width:100%; height:100%; }
-:is(#game, .kit-preview) .scene-popover .news button { font:inherit; color:inherit; text-align:start; border-radius:0; box-shadow:none; }
-:is(#game, .kit-preview) .scene-popover .news button:disabled { cursor:default; opacity:.55; }
+#game .scene-popover .news { display:flex; flex-direction:column; gap:14px; min-width:0; font-size:12.5px; line-height:1.55; color:var(--ink-primary); }
+#game .scene-popover .news :is(h3, p, ul, ol, blockquote) { margin:0; }
+#game .scene-popover .news :is(ul, ol) { padding:0; list-style:none; }
+#game .scene-popover .news .icon { display:inline-grid; place-items:center; width:14px; height:14px; flex:none; }
+#game .scene-popover .news .icon svg { width:100%; height:100%; }
+#game .scene-popover .news button { font:inherit; color:inherit; text-align:start; border-radius:0; box-shadow:none; }
+#game .scene-popover .news button:disabled { cursor:default; opacity:.55; }
 
 .scene-popover .news-status { display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; font-size:12px; color:var(--ink-secondary); }
 .scene-popover .news-where { font-weight:700; color:var(--ink-primary); }
@@ -120,10 +120,10 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
 .scene-popover .news-today { display:flex; flex-direction:column; gap:8px; padding:10px 12px; border:1px solid var(--border-strong, var(--sub-border)); }
 .scene-popover .news-week-hd { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .scene-popover .news-week-hd .news-hd { display:inline-flex; align-items:center; gap:6px; font-size:12.5px; }
-:is(#game, .kit-preview) .scene-popover .news-week-more { padding:2px 4px; border:0; background:transparent; font-size:11.5px; font-weight:600; color:var(--point-text, var(--sub)); cursor:pointer; }
-:is(#game, .kit-preview) .scene-popover .news-week-more:hover { text-decoration:underline; }
+#game .scene-popover .news-week-more { padding:2px 4px; border:0; background:transparent; font-size:11.5px; font-weight:600; color:var(--point-text, var(--sub)); cursor:pointer; }
+#game .scene-popover .news-week-more:hover { text-decoration:underline; }
 .scene-popover .news-week-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; }
-:is(#game, .kit-preview) .scene-popover .news-week-chip { display:flex; align-items:center; gap:7px; padding:6px; min-width:0; cursor:pointer; text-align:left; }
+#game .scene-popover .news-week-chip { display:flex; align-items:center; gap:7px; padding:6px; min-width:0; cursor:pointer; text-align:left; }
 .scene-popover .news-week-thumb { width:28px; height:28px; object-fit:cover; flex:none; border:1px solid rgba(255,255,255,.25); }
 .scene-popover .news-week-avatar { width:28px; height:28px; border-radius:50%; object-fit:cover; object-position:50% 18%; flex:none; border:1px solid rgba(255,255,255,.35); }
 .scene-popover .news-week-text { display:flex; flex-direction:column; min-width:0; }
@@ -210,8 +210,8 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
 .scene-popover .news-stamps-wrap { display:flex; flex-direction:column; gap:6px; padding-top:8px; border-top:1px solid var(--border-hair); }
 .scene-popover .news-stamps-hd { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .scene-popover .news-stamps-hd .news-k { margin:0; }
-:is(#game, .kit-preview) .scene-popover .news-jump-explore { display:inline-flex; align-items:center; gap:4px; padding:2px 4px; border:0; background:transparent; font-size:11.5px; font-weight:700; color:var(--point-text, var(--sub)); cursor:pointer; }
-:is(#game, .kit-preview) .scene-popover .news-jump-explore:hover { text-decoration:underline; }
+#game .scene-popover .news-jump-explore { display:inline-flex; align-items:center; gap:4px; padding:2px 4px; border:0; background:transparent; font-size:11.5px; font-weight:700; color:var(--point-text, var(--sub)); cursor:pointer; }
+#game .scene-popover .news-jump-explore:hover { text-decoration:underline; }
 .scene-popover .news-evidence { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; }
 .scene-popover .news-stamp { display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 6px; border:1px solid var(--border-hair); text-align:center; opacity:.86; }
 .scene-popover .news-stamp.is-done { opacity:1; border-color:var(--point, var(--sub)); background:var(--point-soft, var(--sub-soft)); }
@@ -246,23 +246,23 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
 .scene-popover .news-route.is-fit .news-route-kind { color:var(--point-text, var(--sub)); }
 
 .scene-popover :is(.news-endings, .news-roles) { display:flex; flex-direction:column; }
-:is(#game, .kit-preview) .scene-popover :is(.news-ending, .news-role-btn) { display:flex; flex-direction:column; gap:2px; width:100%; min-height:42px; padding:7px 8px; border:0; border-top:1px solid var(--border-hair); background:transparent; cursor:pointer; }
-:is(#game, .kit-preview) .scene-popover :is(.news-ending, .news-role-btn):enabled:hover { background:var(--point-soft, var(--sub-soft, rgba(0,0,0,.04))); }
+#game .scene-popover :is(.news-ending, .news-role-btn) { display:flex; flex-direction:column; gap:2px; width:100%; min-height:42px; padding:7px 8px; border:0; border-top:1px solid var(--border-hair); background:transparent; cursor:pointer; }
+#game .scene-popover :is(.news-ending, .news-role-btn):enabled:hover { background:var(--point-soft, var(--sub-soft, rgba(0,0,0,.04))); }
 .scene-popover :is(.news-ending, .news-role-btn) strong { display:inline-flex; align-items:center; gap:5px; font-size:12.5px; }
 .scene-popover :is(.news-ending, .news-role-btn) small { font-size:11px; color:var(--ink-secondary); }
 .scene-popover .news-ending.is-hidden strong,
 .scene-popover .news-role-btn.is-nominated strong { color:var(--point-text, var(--sub)); }
 
 .scene-popover .news-actions { display:flex; flex-wrap:wrap; gap:8px; }
-:is(#game, .kit-preview) .scene-popover .news-btn { display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:0 12px; border:1px solid var(--border-strong, var(--sub-border)); background:transparent; font-size:12px; white-space:nowrap; cursor:pointer; }
-:is(#game, .kit-preview) .scene-popover .news-btn.is-primary { background:var(--point, var(--sub)); border-color:var(--point, var(--sub)); color:var(--d3-on-em, var(--bg-canvas, #fff)); font-weight:700; }
-:is(#game, .kit-preview) .scene-popover .news-btn.is-quiet { min-height:28px; padding:0 8px; font-size:11.5px; }
+#game .scene-popover .news-btn { display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:0 12px; border:1px solid var(--border-strong, var(--sub-border)); background:transparent; font-size:12px; white-space:nowrap; cursor:pointer; }
+#game .scene-popover .news-btn.is-primary { background:var(--point, var(--sub)); border-color:var(--point, var(--sub)); color:var(--d3-on-em, var(--bg-canvas, #fff)); font-weight:700; }
+#game .scene-popover .news-btn.is-quiet { min-height:28px; padding:0 8px; font-size:11.5px; }
 .scene-popover .news-foot { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; padding-top:8px; border-top:1px solid var(--border-hair); font-size:11.5px; color:var(--ink-secondary); }
 .scene-popover .news-foot > span:first-child { flex:1; min-width:0; }
 .scene-popover .news-foot-actions { display:inline-flex; gap:6px; }
 
 /* 여파 시각 배너 */
-:is(#game, .kit-preview) .scene-popover .news-after-banner { position:relative; display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-height:72px; padding:10px 12px; overflow:hidden; border:1px solid #59A886; background:var(--d3-deep, #121212); color:#F3F0EA; cursor:pointer; }
+#game .scene-popover .news-after-banner { position:relative; display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-height:72px; padding:10px 12px; overflow:hidden; border:1px solid #59A886; background:var(--d3-deep, #121212); color:#F3F0EA; cursor:pointer; }
 .scene-popover .news-after-bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.42; }
 .scene-popover .news-after-scrim { position:absolute; inset:0; background:linear-gradient(90deg, rgba(var(--d3-deep-rgb, 18,18,22),.94) 0%, rgba(var(--d3-deep-rgb, 18,18,22),.76) 65%, rgba(var(--d3-deep-rgb, 18,18,22),.45) 100%); }
 .scene-popover .news-after-body { position:relative; z-index:1; display:flex; flex-direction:column; gap:2px; min-width:0; }
@@ -294,8 +294,8 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
 .scene-popover .news-setting.is-stack { flex-direction:column; align-items:stretch; }
 .scene-popover .news-setting small { display:block; font-size:11px; color:var(--ink-secondary); }
 .scene-popover .news-chips { display:flex; flex-wrap:wrap; gap:4px; }
-:is(#game, .kit-preview) .scene-popover :is(.news-chip, .news-switch) { min-height:30px; padding:0 9px; border:1px solid var(--border-strong, var(--sub-border)); background:transparent; font-size:11.5px; cursor:pointer; }
-:is(#game, .kit-preview) .scene-popover :is(.news-chip, .news-switch)[aria-pressed="true"] { border-color:var(--point, var(--sub)); color:var(--point-text, var(--sub)); font-weight:700; }
+#game .scene-popover :is(.news-chip, .news-switch) { min-height:30px; padding:0 9px; border:1px solid var(--border-strong, var(--sub-border)); background:transparent; font-size:11.5px; cursor:pointer; }
+#game .scene-popover :is(.news-chip, .news-switch)[aria-pressed="true"] { border-color:var(--point, var(--sub)); color:var(--point-text, var(--sub)); font-weight:700; }
 
 /* 장면 종이 위 단추의 점과 종소리 띠 */
 .scene-popup-trigger { position:relative; }

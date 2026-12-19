@@ -1,11 +1,11 @@
 /* 통합 팝업 ③ 「둘러보기」 탭 · 시간대 조명 거리 비스타 + 시각 기척 보드
    모든 강조색과 어두운 면은 테마 변수(--point / --sub / --d3-em / --d3-g0 등)를 따른다. */
-:is(#game, .kit-preview) .scene-popover .stroll { display:flex; flex-direction:column; gap:14px; min-width:0; font-size:12.5px; line-height:1.55; color:var(--ink-primary); }
-:is(#game, .kit-preview) .scene-popover .stroll :is(h3, p) { margin:0; }
-:is(#game, .kit-preview) .scene-popover .stroll .icon { display:inline-grid; place-items:center; width:15px; height:15px; flex:none; }
-:is(#game, .kit-preview) .scene-popover .stroll .icon svg { width:100%; height:100%; }
-:is(#game, .kit-preview) .scene-popover .stroll button:not(.ds-btn) { font:inherit; color:inherit; text-align:start; border-radius:0; box-shadow:none; }
-:is(#game, .kit-preview) .scene-popover .stroll button:disabled { cursor:default; }
+#game .scene-popover .stroll { display:flex; flex-direction:column; gap:14px; min-width:0; font-size:12.5px; line-height:1.55; color:var(--ink-primary); }
+#game .scene-popover .stroll :is(h3, p) { margin:0; }
+#game .scene-popover .stroll .icon { display:inline-grid; place-items:center; width:15px; height:15px; flex:none; }
+#game .scene-popover .stroll .icon svg { width:100%; height:100%; }
+#game .scene-popover .stroll button:not(.ds-btn) { font:inherit; color:inherit; text-align:start; border-radius:0; box-shadow:none; }
+#game .scene-popover .stroll button:disabled { cursor:default; }
 
 /* ── 시네마틱 거리 비스타 헤더 ── */
 .scene-popover .stroll-vista { position:relative; min-height:142px; border:1px solid var(--border-strong, var(--sub-border)); overflow:hidden; background:var(--d3-deep, #121212); color:#F3F0EA; }
@@ -29,9 +29,9 @@
 .scene-popover .stroll-vista-id .stroll-standing { font-size:11px; color:var(--d3-em, var(--point-text, var(--sub))); font-weight:600; }
 .scene-popover .stroll-vista-id .stroll-where { font-size:16px; font-weight:700; color:#F3F0EA; line-height:1.25; text-shadow:0 1px 4px rgba(0,0,0,.7); }
 
-:is(#game, .kit-preview) .scene-popover .stroll-walk-btn small { font-size:10.5px; opacity:.82; }
-:is(#game, .kit-preview) .scene-popover .stroll-walk-btn.is-primary small { color:var(--ds-ink-on-accent, var(--d3-on-em)); opacity:.82; }
-:is(#game, .kit-preview) .scene-popover .stroll-walk-btn:disabled { opacity:.55; }
+#game .scene-popover .stroll-walk-btn small { font-size:10.5px; opacity:.82; }
+#game .scene-popover .stroll-walk-btn.is-primary small { color:var(--ds-ink-on-accent, var(--d3-on-em)); opacity:.82; }
+#game .scene-popover .stroll-walk-btn:disabled { opacity:.55; }
 
 /* 탑 층 / 비-마을 폴백 배너 */
 .scene-popover .stroll-fallback-banner { position:relative; height:96px; border:1px solid var(--border-strong, var(--sub-border)); overflow:hidden; background:var(--d3-deep, #121212); }
@@ -45,15 +45,15 @@
 .scene-popover .stroll-hd-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .scene-popover .stroll-hd { display:flex; align-items:baseline; gap:8px; font-size:13px; font-weight:700; }
 .scene-popover .stroll-count { font-weight:400; color:var(--ink-secondary); }
-:is(#game, .kit-preview) .scene-popover .stroll-jump-news { padding:2px 4px; border:0; background:transparent; font-size:11.5px; font-weight:700; color:var(--point-text, var(--sub)); cursor:pointer; }
-:is(#game, .kit-preview) .scene-popover .stroll-jump-news:hover { text-decoration:underline; }
+#game .scene-popover .stroll-jump-news { padding:2px 4px; border:0; background:transparent; font-size:11.5px; font-weight:700; color:var(--point-text, var(--sub)); cursor:pointer; }
+#game .scene-popover .stroll-jump-news:hover { text-decoration:underline; }
 
 /* 한 바퀴 전 사건 기척 예고 배너 */
 .scene-popover .stroll-event-teaser { display:flex; align-items:center; gap:10px; padding:9px 10px; border:1px solid var(--point-border, var(--sub-border)); background:var(--point-soft, var(--sub-soft)); }
 .scene-popover .stroll-event-teaser img { width:44px; height:44px; object-fit:cover; flex:none; border:1px solid var(--point, var(--sub)); }
 .scene-popover .stroll-event-teaser p { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--ink-primary); word-break:keep-all; }
 
-:is(#game, .kit-preview) .scene-popover .stroll-lane { display:grid; grid-template-columns:16px minmax(0,1fr) auto; align-items:center; column-gap:10px; width:100%; min-height:44px; padding:8px 12px; border:1px solid var(--border-strong, var(--sub-border)); background:var(--sub-soft, transparent); cursor:pointer; }
+#game .scene-popover .stroll-lane { display:grid; grid-template-columns:16px minmax(0,1fr) auto; align-items:center; column-gap:10px; width:100%; min-height:44px; padding:8px 12px; border:1px solid var(--border-strong, var(--sub-border)); background:var(--sub-soft, transparent); cursor:pointer; }
 .scene-popover .stroll-lane-text { display:flex; flex-direction:column; gap:2px; min-width:0; }
 .scene-popover .stroll-lane-text small { font-size:11.5px; color:var(--ink-secondary); }
 .scene-popover .stroll-lane-go { font-size:12px; color:var(--ink-secondary); white-space:nowrap; }
@@ -91,13 +91,13 @@
 
 /* ── 방식 선택 카드 ── */
 .scene-popover .stroll-ways { display:flex; flex-direction:column; gap:6px; margin-top:4px; }
-:is(#game, .kit-preview) .scene-popover .stroll-way {
+#game .scene-popover .stroll-way {
   display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:8px 10px;
   border:1px solid var(--border-hair); background:transparent; font-size:12px; cursor:pointer;
 }
-:is(#game, .kit-preview) .scene-popover .stroll-way.is-best { border-color:var(--point, var(--sub)); background:var(--point-soft, var(--sub-soft)); }
-:is(#game, .kit-preview) .scene-popover .stroll-way:enabled:hover { border-color:var(--point, var(--sub)); }
-:is(#game, .kit-preview) .scene-popover .stroll-way:disabled { opacity:.55; }
+#game .scene-popover .stroll-way.is-best { border-color:var(--point, var(--sub)); background:var(--point-soft, var(--sub-soft)); }
+#game .scene-popover .stroll-way:enabled:hover { border-color:var(--point, var(--sub)); }
+#game .scene-popover .stroll-way:disabled { opacity:.55; }
 .scene-popover .stroll-way-medal { width:30px; height:30px; flex:none; display:grid; place-items:center; background:rgba(0,0,0,.07); color:var(--ink-secondary); }
 .scene-popover .stroll-way.is-best .stroll-way-medal { background:var(--point, var(--sub)); color:var(--d3-on-em, var(--bg-canvas, #fff)); }
 .scene-popover .stroll-way-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
@@ -123,16 +123,16 @@
 .scene-popover .stroll-hint { display:flex; align-items:center; gap:6px; }
 
 .scene-popover .stroll-others { display:flex; flex-wrap:wrap; gap:6px; }
-:is(#game, .kit-preview) .scene-popover .stroll-others button { min-height:32px; padding:0 10px; border:1px solid var(--border-strong, var(--sub-border)); background:transparent; font-size:12px; cursor:pointer; }
+#game .scene-popover .stroll-others button { min-height:32px; padding:0 10px; border:1px solid var(--border-strong, var(--sub-border)); background:transparent; font-size:12px; cursor:pointer; }
 
 /* ── 구역 이동 표지판 카드 ── */
 .scene-popover .stroll-zones { display:flex; flex-direction:column; gap:6px; padding-top:10px; border-top:1px solid var(--border-hair); font-size:12px; color:var(--ink-secondary); }
 .scene-popover .stroll-zones-hd { display:flex; align-items:center; justify-content:space-between; font-size:11.5px; }
 .scene-popover .stroll-zones-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px; }
-:is(#game, .kit-preview) .scene-popover .stroll-zone-card { display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:36px; padding:0 10px; border:1px solid var(--border-strong, var(--sub-border)); background:transparent; font-size:12px; color:var(--ink-primary); cursor:pointer; }
-:is(#game, .kit-preview) .scene-popover .stroll-zone-card > span { display:inline-flex; align-items:center; gap:6px; min-width:0; }
-:is(#game, .kit-preview) .scene-popover .stroll-zone-card:enabled:hover { border-color:var(--point, var(--sub)); }
-:is(#game, .kit-preview) .scene-popover .stroll-zone-card:disabled { opacity:.5; }
+#game .scene-popover .stroll-zone-card { display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:36px; padding:0 10px; border:1px solid var(--border-strong, var(--sub-border)); background:transparent; font-size:12px; color:var(--ink-primary); cursor:pointer; }
+#game .scene-popover .stroll-zone-card > span { display:inline-flex; align-items:center; gap:6px; min-width:0; }
+#game .scene-popover .stroll-zone-card:enabled:hover { border-color:var(--point, var(--sub)); }
+#game .scene-popover .stroll-zone-card:disabled { opacity:.5; }
 
 #game .scene-popover.is-open.is-kept, #game .scene-popover.is-open.is-kept::backdrop { animation:none !important; }
 

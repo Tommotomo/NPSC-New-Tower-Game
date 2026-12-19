@@ -199,52 +199,6 @@ html[data-skin="field"][data-theme="day"] {
   color-scheme: light;
 }
 
-/* 포인트 컬러 6종 — 오리지널 테마 (노을 주황은 기본값 유지) */
-html[data-skin="field"][data-visual-theme="original"][data-accent-theme="sky"] {
-  --point: #74D4FF; --point-soft: rgba(116, 212, 255, 0.14); --point-border: rgba(116, 212, 255, 0.55); --point-text: #A3E4FF;
-  --console-alert: rgba(116, 212, 255, 0.22); --console-on-accent: #101B24;
-}
-html[data-skin="field"][data-visual-theme="original"][data-theme="day"][data-accent-theme="sky"] {
-  --point: #1F8AC6; --point-soft: rgba(31, 138, 198, 0.10); --point-border: rgba(31, 138, 198, 0.45); --point-text: #1874A8;
-  --console-alert: rgba(31, 138, 198, 0.14); --console-alert-ink: #12567D; --console-on-accent: #ffffff;
-}
-html[data-skin="field"][data-visual-theme="original"][data-accent-theme="jade"] {
-  --point: #3CC49A; --point-soft: rgba(60, 196, 154, 0.14); --point-border: rgba(60, 196, 154, 0.55); --point-text: #69DBB6;
-  --console-alert: rgba(60, 196, 154, 0.22); --console-on-accent: #0F1E19;
-}
-html[data-skin="field"][data-visual-theme="original"][data-theme="day"][data-accent-theme="jade"] {
-  --point: #1B8565; --point-soft: rgba(27, 133, 101, 0.10); --point-border: rgba(27, 133, 101, 0.45); --point-text: #14664D;
-  --console-alert: rgba(27, 133, 101, 0.14); --console-alert-ink: #0E4D3A; --console-on-accent: #ffffff;
-}
-html[data-skin="field"][data-visual-theme="original"][data-accent-theme="crimson"] {
-  --point: #E85468; --point-soft: rgba(232, 84, 104, 0.14); --point-border: rgba(232, 84, 104, 0.55); --point-text: #F57B8B;
-  --console-alert: rgba(232, 84, 104, 0.22); --console-on-accent: #FFF8F6;
-}
-html[data-skin="field"][data-visual-theme="original"][data-theme="day"][data-accent-theme="crimson"] {
-  --point: #B93247; --point-soft: rgba(185, 50, 71, 0.10); --point-border: rgba(185, 50, 71, 0.45); --point-text: #942336;
-  --console-alert: rgba(185, 50, 71, 0.14); --console-alert-ink: #761929; --console-on-accent: #ffffff;
-}
-html[data-skin="field"][data-visual-theme="original"][data-accent-theme="violet"] {
-  --point: #A67BF5; --point-soft: rgba(166, 123, 245, 0.14); --point-border: rgba(166, 123, 245, 0.55); --point-text: #C19FFA;
-  --console-alert: rgba(166, 123, 245, 0.22); --console-on-accent: #161124;
-}
-html[data-skin="field"][data-visual-theme="original"][data-theme="day"][data-accent-theme="violet"] {
-  --point: #7245BF; --point-soft: rgba(114, 69, 191, 0.10); --point-border: rgba(114, 69, 191, 0.45); --point-text: #59329C;
-  --console-alert: rgba(114, 69, 191, 0.14); --console-alert-ink: #432379; --console-on-accent: #ffffff;
-}
-html[data-skin="field"][data-visual-theme="original"][data-accent-theme="gold"] {
-  --point: #F7B832; --point-soft: rgba(247, 184, 50, 0.14); --point-border: rgba(247, 184, 50, 0.55); --point-text: #FFD166;
-  --console-alert: rgba(247, 184, 50, 0.22); --console-on-accent: #1B1512;
-}
-html[data-skin="field"][data-visual-theme="original"][data-theme="day"][data-accent-theme="gold"] {
-  --point: #BD7A0A; --point-soft: rgba(189, 122, 10, 0.10); --point-border: rgba(189, 122, 10, 0.45); --point-text: #9A6204;
-  --console-alert: rgba(189, 122, 10, 0.14); --console-alert-ink: #754902; --console-on-accent: #ffffff;
-}
-
-html[data-skin="field"][data-preview="fonts"] {
-  --dossier-font: var(--preview-font-stack, "Montserrat", var(--kr-font));
-}
-
 /* Global canvas dot-matrix & zero-radius discipline */
 html[data-skin="field"] body,
 html[data-skin="field"] .app.tower-app {
@@ -820,27 +774,6 @@ html[data-skin="field"] .tower-app .top-actions .settings-toggle {
   opacity: 1;
 }
 html[data-skin="field"] .tower-app .top-actions .settings-toggle:hover {
-  border-color: var(--point-border);
-  color: var(--point-text);
-}
-html[data-skin="field"] .tower-app .top-actions .theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: auto;
-  min-width: 56px;
-  height: 30px;
-  min-height: 30px;
-  padding: 0 9px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-strong);
-  color: var(--ink-primary);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  opacity: 1;
-}
-html[data-skin="field"] .tower-app .top-actions .theme-toggle:hover {
   border-color: var(--point-border);
   color: var(--point-text);
 }
@@ -3399,7 +3332,7 @@ html[data-skin="field"] .play-desk.is-reading-layout .play-stage.vx-scene {
 }
 
 /* Panoramic 138px Scene Banner */
-html[data-skin="field"] :is(.play-stage, .preview-scene) .vx-scene-art.is-compact-banner {
+html[data-skin="field"] .play-stage .vx-scene-art.is-compact-banner {
   position: relative;
   flex: none;
   display: block;
@@ -3412,7 +3345,7 @@ html[data-skin="field"] :is(.play-stage, .preview-scene) .vx-scene-art.is-compac
   border: 0;
   border-bottom: 1px solid var(--border-strong);
 }
-html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner > img {
+html[data-skin="field"] .play-stage .is-compact-banner > img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -3422,8 +3355,8 @@ html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner > im
   image-rendering: auto;
   z-index: 0;
 }
-html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner::before,
-html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner::after {
+html[data-skin="field"] .play-stage .is-compact-banner::before,
+html[data-skin="field"] .play-stage .is-compact-banner::after {
   content: none;
 }
 .scene-banner-scrim {
@@ -3520,7 +3453,7 @@ html[data-skin="field"] .is-compact-banner[data-zone="Z01"]:not(:has(> img)) :is
   line-height: 1.25;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92), 0 0 12px rgba(0, 0, 0, 0.65);
 }
-html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner .vx-turn-count {
+html[data-skin="field"] .play-stage .is-compact-banner .vx-turn-count {
   margin: 0;
   padding: 0;
   background: transparent;
@@ -3944,7 +3877,7 @@ html[data-theme="day"] .presence-heal-label { color: #2e8450; }
   background: rgba(104, 182, 132, 0.14);
 }
 @media (max-width: 760px) {
-  html[data-skin="field"] :is(.play-stage, .preview-scene) .vx-scene-art.is-compact-banner {
+  html[data-skin="field"] .play-stage .vx-scene-art.is-compact-banner {
     height: auto;
     min-height: 116px;
   }
@@ -3958,7 +3891,7 @@ html[data-theme="day"] .presence-heal-label { color: #2e8450; }
   justify-content: space-between;
   gap: 18px;
 }
-html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner .vx-scene-caption {
+html[data-skin="field"] .play-stage .is-compact-banner .vx-scene-caption {
   position: static;
   width: auto;
   min-width: 0;
@@ -3974,7 +3907,7 @@ html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner .vx-
   line-height: 1.2 !important;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
 }
-html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner .vx-scene-caption :is(h1, h2) {
+html[data-skin="field"] .play-stage .is-compact-banner .vx-scene-caption :is(h1, h2) {
   margin: 2px 0 0;
   font: 900 22px/1.18 var(--dossier-font);
   letter-spacing: -0.02em;
@@ -4003,7 +3936,7 @@ html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner .vx-
     align-items: flex-start;
     gap: 6px;
   }
-  html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner .vx-scene-caption :is(h1, h2) {
+  html[data-skin="field"] .play-stage .is-compact-banner .vx-scene-caption :is(h1, h2) {
     white-space: normal;
   }
   .scene-banner-desc {
@@ -4253,7 +4186,7 @@ html[data-skin="field"] .play-desk.is-reading-layout .stage-reading-head h2::aft
   color: var(--ink-muted);
 }
 
-html[data-skin="field"] :is(.is-reading-layout, .kit-preview) .stage-prose {
+html[data-skin="field"] .is-reading-layout .stage-prose {
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
@@ -6648,88 +6581,6 @@ html[data-skin="field"] .campaign-start {
   background: var(--bg-panel);
 }
 
-/* Field Preview Page */
-html[data-skin="field"] .kit-preview .preview-main {
-  width: calc(100% - 24px);
-  max-width: 1520px;
-  padding: 18px 0 40px;
-}
-html[data-skin="field"] .kit-preview .preview-intro {
-  padding-bottom: 14px;
-  margin-bottom: 16px;
-  border-bottom: 1px solid var(--border-strong);
-}
-html[data-skin="field"] .kit-preview .preview-intro h1 {
-  font: 900 24px/1.2 var(--dossier-font);
-  letter-spacing: -0.02em;
-  margin: 0 0 4px;
-}
-html[data-skin="field"] .kit-preview .preview-intro p {
-  font-size: 13px;
-  color: var(--ink-secondary);
-}
-html[data-skin="field"] .kit-preview .preview-layout {
-  grid-template-columns: 284px minmax(0, 1fr) 360px;
-  gap: 12px;
-  align-items: start;
-}
-html[data-skin="field"] .kit-preview .preview-status {
-  height: clamp(560px, 78dvh, 780px);
-}
-html[data-skin="field"] .kit-preview .preview-scene,
-html[data-skin="field"] .kit-preview .preview-kit {
-  background: var(--bg-panel);
-  border: 1px solid var(--border-hair);
-}
-html[data-skin="field"] .kit-preview .preview-kit {
-  border-top: 2px solid var(--sub);
-}
-html[data-skin="field"] .kit-preview .preview-play {
-  height: 28px;
-  min-height: 28px;
-  padding: 0 10px;
-  background: var(--point);
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 700;
-}
-html[data-skin="field"] .kit-preview .preview-play:hover {
-  filter: brightness(1.1);
-  background: var(--point);
-  color: #ffffff;
-}
-html[data-skin="field"] .kit-preview .preview-field-controls {
-  padding: 10px 14px;
-  background: var(--bg-elevated);
-  border-bottom: 1px solid var(--border-hair);
-}
-html[data-skin="field"] .kit-preview .preview-field-controls nav {
-  margin-top: 6px;
-  gap: 6px;
-}
-html[data-skin="field"] .kit-preview .preview-scene .stage-reading {
-  border: 0;
-  display: flex;
-  flex-direction: column;
-}
-html[data-skin="field"] .kit-preview .preview-scene .stage-reading-head {
-  padding: 6px 14px;
-  min-height: 30px;
-}
-html[data-skin="field"] .kit-preview .preview-scene .stage-prose {
-  flex: 1 1 auto;
-  min-height: 220px;
-  max-height: 380px;
-  overflow-y: auto;
-  padding: 14px 18px;
-}
-html[data-skin="field"] .kit-preview .preview-scene .scene-writer {
-  padding: 12px;
-  border: 0;
-  border-top: 1px solid var(--border-strong);
-  background: var(--bg-header);
-}
-
 /* ----------------------------------------------------------------------------
    10. RESPONSIVE BREAKPOINTS (WIDE DESKTOP -> TABLET -> MOBILE FALLBACK)
    ---------------------------------------------------------------------------- */
@@ -6762,13 +6613,6 @@ html[data-skin="field"] .kit-preview .preview-scene .scene-writer {
   }
   html[data-skin="field"] .play-desk.is-reading-layout.notebook-open > #play-status-rail {
     display: flex;
-  }
-  html[data-skin="field"] .kit-preview .preview-layout {
-    grid-template-columns: 1fr;
-    grid-template-areas: "scene" "kit" "status";
-  }
-  html[data-skin="field"] .kit-preview .preview-layout[data-example="status"] {
-    grid-template-areas: "status" "scene" "kit";
   }
 }
 

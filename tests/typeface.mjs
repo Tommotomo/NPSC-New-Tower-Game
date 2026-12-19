@@ -4,8 +4,8 @@ import {test} from 'node:test';
 
 const ui = new URL('../dist/ui/', import.meta.url);
 const read = name => readFile(new URL(name, ui), 'utf8');
-// 글꼴 견주기 · 전투 미리보기 · 장면 디자인 견본은 게임 화면이 아니라서 뺀다.
-const skipped = name => /font-preview|combat-preview|^scene\/design-/u.test(name);
+// 장면 디자인 견본은 게임 화면이 아니라서 뺀다.
+const skipped = name => /^scene\/design-/u.test(name);
 async function styleSheets(dir = '') {
   const out = [];
   for (const entry of await readdir(new URL(dir, ui), {withFileTypes:true})) {

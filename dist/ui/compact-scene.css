@@ -10,8 +10,7 @@ html[data-skin="field"] .tower-app > .topbar {
 }
 
 /* Keep the content edges aligned while the header background spans the viewport. */
-html[data-skin="field"] :is(.topbar > .topinner, .play-desk.is-reading-layout,
-    .play-design-options > .design-disclosure, .kit-preview > .preview-main) {
+html[data-skin="field"] :is(.topbar > .topinner, .play-desk.is-reading-layout) {
   width: calc(100% - 2 * var(--play-shell-gutter));
   max-width: var(--play-shell-max);
   margin-inline: auto;
@@ -31,7 +30,7 @@ html[data-skin="field"] .play-desk.is-reading-layout .play-stage {
   grid-template-rows: auto auto minmax(0, 1fr) auto auto;
 }
 
-html[data-skin="field"] :is(.play-stage, .preview-scene) .vx-scene-art.is-compact-banner {
+html[data-skin="field"] .play-stage .vx-scene-art.is-compact-banner {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -42,39 +41,39 @@ html[data-skin="field"] :is(.play-stage, .preview-scene) .vx-scene-art.is-compac
   border: 1px solid var(--field-line);
   border-inline-start: 3px solid var(--field-accent);
 }
-html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner > img {
+html[data-skin="field"] .play-stage .is-compact-banner > img {
   inset: 0 0 0 auto;
   width: 78%;
   height: 100%;
   object-position: 68% 52%;
 }
-html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner::after {
+html[data-skin="field"] .play-stage .is-compact-banner::after {
   inset: 0;
   background: linear-gradient(90deg, #211f22 14%, #211f22f0 26%, #211f2255 60%, #211f22ab 100%);
 }
-html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner::before {
+html[data-skin="field"] .play-stage .is-compact-banner::before {
   content: none;
 }
-html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner .vx-scene-caption {
+html[data-skin="field"] .play-stage .is-compact-banner .vx-scene-caption {
   position: static;
   width: auto;
   min-width: 0;
   text-shadow: 0 1px 2px #211f22;
 }
-html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner .vx-scene-caption > span {
+html[data-skin="field"] .play-stage .is-compact-banner .vx-scene-caption > span {
   display: block;
   color: #e7c7b8;
   font: 550 .75rem/1.2 var(--field-type);
   letter-spacing: .01em;
 }
-html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner .vx-scene-caption > span::before {
+html[data-skin="field"] .play-stage .is-compact-banner .vx-scene-caption > span::before {
   content: none;
 }
-html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner .vx-scene-caption :is(h1,h2) {
+html[data-skin="field"] .play-stage .is-compact-banner .vx-scene-caption :is(h1,h2) {
   margin: 1px 0 0;
   font: 700 1.125rem/1.2 var(--field-pixel);
 }
-html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner .vx-turn-count {
+html[data-skin="field"] .play-stage .is-compact-banner .vx-turn-count {
   margin-inline-start: auto;
   padding: 3px 7px;
   border: 0;
@@ -114,7 +113,7 @@ html[data-skin="field"] .is-reading-layout .vx-scene-meta .vx-scene-exits button
 html[data-skin="field"] .is-reading-layout .vx-scene-meta .vx-scene-exits button:disabled {
   opacity: .55;
 }
-html[data-skin="field"] :is(.is-reading-layout, .kit-preview) .stage-prose {
+html[data-skin="field"] .is-reading-layout .stage-prose {
   padding: clamp(12px, 1.6vw, 24px) var(--scene-prose-gutter);
   line-height: 1.84;
 }

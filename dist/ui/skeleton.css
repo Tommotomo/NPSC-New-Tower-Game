@@ -24,15 +24,6 @@ html[data-theme="day"] {
   --sk-paper-shine: rgba(255, 255, 255, 0.72);
 }
 
-html[data-visual-theme="rpg"] {
-  --sk-bg: rgba(74, 56, 40, 0.14);
-  --sk-shine: rgba(250, 241, 224, 0.55);
-  --sk-border: rgba(114, 90, 64, 0.28);
-  --sk-surface: #efe5d2;
-  --sk-paper-bg: rgba(74, 56, 40, 0.12);
-  --sk-paper-shine: rgba(255, 248, 234, 0.6);
-}
-
 html[data-skin="field"][data-visual-theme="d3"] {
   --sk-bg: rgba(239, 230, 214, 0.08);
   --sk-shine: color-mix(in srgb, var(--ds-accent-default, var(--d3-em, #FF6E20)) 18%, transparent);

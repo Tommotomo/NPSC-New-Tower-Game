@@ -436,9 +436,9 @@ test('UI components render affinity passive badges, companion roadmap, status no
   assert.match(compHTML, /동행 단계별 패시브 혜택/);
   assert.match(compHTML, /협공 \+6/);
 
-  // Status notebook includes BOND buff chips
+  // Status notebook includes 인연 buff chips
   const notebookHTML = renderStatusNotebook(s, 'status');
-  assert.match(notebookHTML, /BOND/);
+  assert.match(notebookHTML, /인연/);
   assert.match(notebookHTML, /동행 전투\(남라온\)/);
 
   // Town shop & craft panels display discounts and x2 craft bonus

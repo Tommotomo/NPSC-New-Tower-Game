@@ -73,12 +73,12 @@ function makeElement(tagName, {attrs = {}, classes = [], parent = null, style = 
 }
 
 test('HTML entrypoints wire skeleton stylesheet, script, and boot skeletons', () => {
-  for (const file of ['index.html', 'combat-preview-frame.html', 'field-preview.html', 'design-system.html']) {
+  for (const file of ['index.html', 'design-system.html']) {
     const html = readFileSync(new URL('./dist/' + file, root), 'utf8');
     assert.match(html, /href="\.\/ui\/skeleton\.css"/, `${file} should link skeleton.css`);
     assert.match(html, /src="\.\/ui\/skeleton\.js"/, `${file} should load skeleton.js`);
   }
-  for (const file of ['index.html', 'combat-preview-frame.html', 'field-preview.html']) {
+  for (const file of ['index.html']) {
     const html = readFileSync(new URL('./dist/' + file, root), 'utf8');
     assert.match(html, /data-boot-skeleton/, `${file} should render a boot skeleton before JS finishes`);
     assert.match(html, /aria-busy="true"/, `${file} should announce busy state while booting`);
@@ -91,7 +91,7 @@ test('skeleton.css has balanced braces, theme tokens, and reduced-motion fallbac
   const closes = (css.match(/\}/g) || []).length;
   assert.equal(opens, closes, 'skeleton.css braces must be balanced');
   assert.match(css, /html\[data-theme="day"\]/);
-  assert.match(css, /html\[data-visual-theme="rpg"\]/);
+  assert.doesNotMatch(css, /html\[data-visual-theme="rpg"\]/);
   assert.match(css, /html\[data-skin="field"\]\[data-visual-theme="d3"\]/);
   assert.match(css, /img\[data-img-state="loading"\]/);
   assert.match(css, /\[data-bg-state="loading"\]/);

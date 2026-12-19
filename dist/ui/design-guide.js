@@ -1584,7 +1584,7 @@ function renderDoDontSection() {
       <span class="guide-sec-kicker">08 · Do &amp; Don't</span>
       <h2 id="sec-dodont">Do / Don't 시각 비교 가이드</h2>
       <p class="guide-sec-desc">
-        <code class="guide-code-inline">docs/UI-AUDIT.md</code>에서 발견된 대표 오용 사례와 공식 디자인 시스템 해법을 나란히 비교합니다.
+        공식 디자인 시스템(<code class="guide-code-inline">docs/DESIGN-SYSTEM.md</code>) 기준으로 대표 오용 사례와 올바른 해법을 나란히 비교합니다.
       </p>
     </header>
     <div class="guide-stack" style="gap:24px">${cardsHTML}</div>

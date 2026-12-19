@@ -6,10 +6,9 @@ export function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => entities[character]);
 }
 
-// Both labels stay in place so changing the visual theme never rerenders game state.
-export function themeLabel(original, rpg, {svg = false} = {}) {
-  const tag = svg ? 'tspan' : 'span';
-  return `<${tag} data-theme-copy="original">${escapeHTML(original)}</${tag}><${tag} data-theme-copy="rpg">${escapeHTML(rpg)}</${tag}>`;
+// 리뉴얼(d3) 단일 테마용 라벨: 두 번째 인자(한국어 리뉴얼 문구)를 우선 표시한다.
+export function themeLabel(original, rpg) {
+  return escapeHTML(rpg ?? original);
 }
 
 // 리뉴얼 화면 결에서는 화면 글자에 영문 약어와 옛 표지를 쓰지 않는다.

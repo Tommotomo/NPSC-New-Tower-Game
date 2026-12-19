@@ -311,7 +311,7 @@ test('a dropped note stays eight pixels inside the screen, even when the window 
 
 test('wiring: the strip sits right after the objective, the note syncs after every render, styles use tokens only', () => {
   const app = readFileSync(new URL('game-app.js', root), 'utf8');
-  assert.match(app, /<span class="dossier-mono top-obj-link">지도 ↗<\/span>\s*<\/button>\$\{designPreview \? '' : plannerStripHTML\(state\)\}`;/u);
+  assert.match(app, /<span class="dossier-mono top-obj-link">지도 ↗<\/span>\s*<\/button>\$\{plannerStripHTML\(state\)\}`;/u);
   assert.match(app, /const result = withDerivedCache\(renderGame\);\s*plannerNote\.sync\(\);/u);
   assert.match(app, /isCovered: \(\) => notebookOpen,/u);
   assert.match(app, /motion\.sync\(\);\s*\}\);\s*\/\/ 수첩이 화면을 덮는 동안[^\n]*\n\s*plannerNote\.sync\(\);\s*\}/u, 'opening and closing the book also syncs the note');
@@ -404,8 +404,8 @@ test('monthly view wiring: the chosen view is remembered, filters apply to both 
   assert.match(note, /validDateKey\(source\?\.dataset\?\.date\)\) \{ draft\.event = \{\.\.\.draft\.event, date: source\.dataset\.date\}/u);
   // 접은 칩은 화면에서도 사라져야 한다: display:flex 규칙(#game)보다 약하면 hidden이 먹지 않는다.
   const news = readFileSync(new URL('ui/news.css', root), 'utf8');
-  assert.match(news, /:is\(#game, \.kit-preview\) \.scene-popover \.wsched-chip \{\s*display:flex;/u);
-  assert.match(news, /:is\(#game, \.kit-preview\) \.scene-popover \.wsched-chip\[hidden\] \{ display:none; \}/u);
+  assert.match(news, /#game \.scene-popover \.wsched-chip \{\s*display:flex;/u);
+  assert.match(news, /#game \.scene-popover \.wsched-chip\[hidden\] \{ display:none; \}/u);
   assert.doesNotMatch(news, /^\.scene-popover \.wsched-chip\[hidden\]/mu);
   const css = readFileSync(new URL('ui/planner.css', root), 'utf8');
   assert.match(css, /\.scene-popover \.wmonth-grid \{ display:grid; grid-template-columns:repeat\(7, minmax\(0, 1fr\)\); \}/u);

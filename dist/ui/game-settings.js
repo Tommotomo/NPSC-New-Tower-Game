@@ -17,7 +17,7 @@ import {getMusicMode, MUSIC_MODES} from './music-player.js';
 import {shortcutSettingsCards} from './shortcuts.js';
 import {displayPrefs, LAYOUT_WIDTHS, sceneFontSelectHTML, STREAM_UNITS, streamPrefs} from './display-prefs.js';
 import {REPLY_HANDWRITINGS, replyHandwritingPrefs} from './reply-handwriting.js';
-import {accentThemePrefs, ACCENT_THEMES, visualThemePrefs, VISUAL_THEMES} from './visual-theme.js';
+import {accentThemePrefs, ACCENT_THEMES} from './visual-theme.js';
 import {customAccentPalette, savedCustomAccent} from './accent-custom.js';
 import {accountSettingsView} from './account.js';
 
@@ -58,15 +58,11 @@ const combatSfxPreviews = [
   ['jobAdvance', '전직 · 각성', 'data-stage="3"'],
 ];
 
-function appearanceSettingsSection(display, visualTheme, accentTheme) {
+function appearanceSettingsSection(display, accentTheme) {
   const activeWidth = display?.layoutWidth || 'full';
   const widthButtons = LAYOUT_WIDTHS.map(option => {
     const selected = option.id === activeWidth;
     return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} ds-btn ds-btn--${selected ? 'primary' : 'secondary'} ds-btn--md ds-btn--multiline layout-width-btn" data-act="set-layout-width" data-id="${h(option.id)}" aria-pressed="${selected}"><strong>${h(option.label)}</strong><small class="dossier-mono">${h(option.caption)}</small></button>`;
-  }).join('');
-  const themeButtons = VISUAL_THEMES.map(option => {
-    const selected = option.id === visualTheme;
-    return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} ds-btn ds-btn--${selected ? 'primary' : 'secondary'} ds-btn--md visual-theme-btn" data-act="set-visual-theme" data-id="${h(option.id)}" aria-pressed="${selected}">${h(option.label)}</button>`;
   }).join('');
   const customHex = savedCustomAccent();
   const customPal = customAccentPalette(customHex);
@@ -76,10 +72,6 @@ function appearanceSettingsSection(display, visualTheme, accentTheme) {
     return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} ds-btn ds-btn--secondary ds-btn--md accent-theme-btn" data-act="set-accent-theme" data-id="${h(option.id)}" aria-pressed="${selected}" style="--accent-swatch:${h(option.swatch)};--accent-ink-swatch:${h(option.inkSwatch)};--accent-bg-swatch:${h(option.bgSwatch)}"><i class="accent-theme-swatch" aria-hidden="true"></i><span>${h(option.label)}</span></button>`;
   }).join('');
   return `<section class="settings-card settings-section display-settings-section"><h3>외관 · 테마</h3>
-    <div class="settings-row">
-      <div class="settings-row-copy"><span class="display-setting-label">테마</span></div>
-      <div class="visual-theme-grid settings-seg-bar" role="group" aria-label="화면 테마">${themeButtons}</div>
-    </div>
     <div class="settings-block display-accent-group">
       <div class="settings-block-head">
         <span class="display-setting-label">포인트 컬러</span>
@@ -523,7 +515,7 @@ function loadTimingDetails(metrics) {
   </details>`;
 }
 
-export function gameSettingsView({state, loadMetrics = null, records = [], account = null, requestHistory = [], editDraft = null, preview = false, busy = false, summaryBusy = false, modelOpen = false, activeTab = 'general', sfxSettings = sfx.getSettings(), musicMode = getMusicMode(), displaySettings = displayPrefs.get(), streamSettings = streamPrefs.get(), visualTheme = visualThemePrefs.get(), accentTheme = accentThemePrefs.get(), modelStatus = null}) {
+export function gameSettingsView({state, loadMetrics = null, records = [], account = null, requestHistory = [], editDraft = null, preview = false, busy = false, summaryBusy = false, modelOpen = false, activeTab = 'general', sfxSettings = sfx.getSettings(), musicMode = getMusicMode(), displaySettings = displayPrefs.get(), streamSettings = streamPrefs.get(), accentTheme = accentThemePrefs.get(), modelStatus = null}) {
   if (modelOpen) return modelSettingsPanel(preview);
   const guideLink = preview ? actionLink('디자인 가이드', './design-system.html', {className: 'tower-btn secondary game-guide-link', glyph: 'arrow-up-right', newTab: true}) : '';
   if (editDraft && state) {
@@ -553,7 +545,7 @@ export function gameSettingsView({state, loadMetrics = null, records = [], accou
     <div role="tabpanel" class="settings-panel" id="settings-drawer-panel-general" aria-labelledby="settings-drawer-tab-general" data-settings-panel="general"${selected === 'general' ? '' : ' hidden'}>
       <div class="settings-columns">
         <div class="settings-col">
-          ${appearanceSettingsSection(displaySettings, visualTheme, accentTheme)}
+          ${appearanceSettingsSection(displaySettings, accentTheme)}
           ${replyHandwritingSection()}
         </div>
         <div class="settings-col">

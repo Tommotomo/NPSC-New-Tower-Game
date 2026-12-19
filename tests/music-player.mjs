@@ -158,7 +158,7 @@ test('머리줄 상자와 연결 지점', () => {
   assert.match(box, /aria-controls="music-panel"/u);
   const app = readFileSync(new URL('game-app.js', root), 'utf8');
   assert.match(app, /\$\{!fault \? musicBoxHTML\(\) : ''\}\s*<div class="top-util-group">/u);
-  assert.match(app, /initMusicPlayer\(\{autoplay: !designPreview, suspended: true\}\)/u);
+  assert.match(app, /initMusicPlayer\(\{autoplay: true, suspended: true\}\)/u);
   const html = readFileSync(new URL('index.html', root), 'utf8');
   assert.match(html, /<link rel="stylesheet" href="\.\/ui\/music-player\.css">/u);
   const pages = readFileSync(new URL('../scripts/build-pages.mjs', root), 'utf8');

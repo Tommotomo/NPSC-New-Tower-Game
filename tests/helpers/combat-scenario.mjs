@@ -1,17 +1,17 @@
-// Scenario builder for the combat preview. Pure game-state code (no DOM) so
+﻿// Scenario builder for the combat preview. Pure game-state code (no DOM) so
 // tests can check that every preset opens the fight it promises.
-import {createGame,restoreRecord} from '../game/engine.js';
-import {advanceScene,finishScene} from '../game/reply-turn.js';
-import {getJobView,syncCharacterLevel} from '../game/job-system.js';
-import {growingCurve} from '../game/level-xp.js';
-import {investStat} from '../game/stat-growth.js';
-import {changeParty} from '../game/party.js';
-import {changeCompanionHp,companionHealth} from '../game/party-health.js';
-import {changePlayResource,playResource} from '../game/play-resources.js';
-import {cityActions} from '../game/city-exploration.js';
-import {activeCombatTarget} from '../game/expedition-combat.js';
-import {encounterRules} from '../game/combat-rules.js';
-import {emptyRoundRecord,setCombatTacticDraft} from '../game/combat-round.js';
+import {createGame,restoreRecord} from '../../dist/game/engine.js';
+import {advanceScene,finishScene} from '../../dist/game/reply-turn.js';
+import {getJobView,syncCharacterLevel} from '../../dist/game/job-system.js';
+import {growingCurve} from '../../dist/game/level-xp.js';
+import {investStat} from '../../dist/game/stat-growth.js';
+import {changeParty} from '../../dist/game/party.js';
+import {changeCompanionHp,companionHealth} from '../../dist/game/party-health.js';
+import {changePlayResource,playResource} from '../../dist/game/play-resources.js';
+import {cityActions} from '../../dist/game/city-exploration.js';
+import {activeCombatTarget} from '../../dist/game/expedition-combat.js';
+import {encounterRules} from '../../dist/game/combat-rules.js';
+import {emptyRoundRecord,setCombatTacticDraft} from '../../dist/game/combat-round.js';
 
 export const PRESETS=Object.freeze([
   {id:'standard',title:'30층 구역 보스 · 4인',note:'장갑형 「염각왕 바르칸」. 기본 화면.',q:{floor:30,party:'사현서,사현우,편도아,해원결'}},

@@ -35,7 +35,7 @@ import {answerOoc} from './game/ooc.js';
 import {openOocDialog} from './ui/ooc-dialog.js';
 import {createAccountHistory} from './game/account-history.js';
 import {MAX_BACKUP_BYTES} from './game/save-backup.js';
-import {createDemoModelClient, mountModelSettings, unmountModelSettings} from './ui/model-settings.js';
+import {mountModelSettings, unmountModelSettings} from './ui/model-settings.js';
 import {advanceScene, buildSceneRequest, discardPendingScene, finishScene, needsSceneModel, campaignEntry, travelFromDeclaration, needsOpeningChoice, forkOpeningChoice, completedSceneTarget, buildCompletedSceneRequest, replaceCompletedScene} from './game/reply-turn.js';
 import {createReplyTiming} from './game/reply-timing.js';
 import {openingRegenerationToken,buildRegenerateOpeningRequest,applyRegeneratedOpening} from './game/profile-opening.js';
@@ -68,7 +68,6 @@ import {confirmDialog} from './ui/confirm-dialog.js';
 import {logParagraphRange, resolveLogEntryDeletion} from './ui/log-edit.js';
 import {bindMapPanning, chartedPlace, findMapMatch, mapTravelPlan, routeButtonLabel, mapPlaces, mapZoomLevels, readMapPosition, renderMap, restoredRouteNote, restoreMapPosition, revealMapSelection} from './ui/map.js';
 import {bindModelPicker, formatTelemetryElapsed, modelPicker, replyControls, replyTelemetry, telemetryPhase} from './ui/reply-controls.js';
-import {themeButton} from './ui/theme.js';
 import {combatSfxForJob, combatSfxForTurn, looksLikeDiceDeclaration, sfx, sfxHeaderButton} from './ui/sfx.js';
 import {createPorchArrivalTracker} from './ui/porch-sfx.js';
 import {performPorchSpecial,startPorchSpecialTalk} from './game/porch-special.js';
@@ -77,7 +76,7 @@ import {displayPrefs, layoutWidthInfo, streamPrefs, streamUnitInfo} from './ui/d
 import {replyHandwritingPrefs} from './ui/reply-handwriting.js';
 import {createSceneStreamParser} from './game/scene-stream-parser.js';
 import {updateStreamPreview} from './ui/stream-preview.js';
-import {accentThemeInfo, accentThemePrefs, ACCENT_THEME_EVENT, visualThemePrefs, VISUAL_THEME_EVENT} from './ui/visual-theme.js';
+import {accentThemeInfo, accentThemePrefs, ACCENT_THEME_EVENT} from './ui/visual-theme.js';
 import {applyCustomAccent, customAccentPalette, savedCustomAccent} from './ui/accent-custom.js';
 import {bindQuestPick} from './ui/d3-quest-pick.js';
 import {chapterDue, closeChapter, showChapter} from './ui/d3-chapter.js';
@@ -197,7 +196,7 @@ const content = $('content');
 const scenePopovers = bindScenePopovers(content);
 // 윗줄 일정 띠와 오늘 쪽지(내 일정 · 할 일). 게임 명령이 아니라 턴 · 세이브를 건드리지 않는다.
 const plannerNote = initPlannerNote({
-  getState: () => (playing() && !designPreview ? state : null),
+  getState: () => (playing() ? state : null),
   isCovered: () => notebookOpen,
   rerender: () => show(),
   closeSchedule: () => scenePopovers.close(),
@@ -295,12 +294,10 @@ const peek = $('peek');
 // Older cached game pages have a dock in place of the window layer.
 const windowLayer = $('play-windows') || $('game').appendChild(document.createElement('div'));
 windowLayer.id = 'play-windows';
-const fontPreview = document.documentElement.dataset.preview === 'fonts';
-const designPreview = document.documentElement.dataset.preview === 'design' || fontPreview;
-const tabStorage = () => designPreview ? null : window.sessionStorage;
+const tabStorage = () => window.sessionStorage;
 // 직접 고른 포인트 컬러 규칙이 최신 파생 공식과 맞도록 항상 갱신한다.
 if (accentThemePrefs.get() === 'custom' || !document.getElementById('accent-custom-style')) {
-  applyCustomAccent(savedCustomAccent(), {persist: !designPreview && accentThemePrefs.get() === 'custom'});
+  applyCustomAccent(savedCustomAccent(), {persist: accentThemePrefs.get() === 'custom'});
 }
 const compact = matchMedia('(max-width: 960px)');
 const places = Object.fromEntries(PLACES.map(place => [place.id,place]));
@@ -336,9 +333,8 @@ const playWindows = createPlayWindows(windowLayer,{
       editDraft = null; editStart = null; editSurface = null;
     }
   },
-  // 리뉴얼 결에서는 창을 가운데에 크게 띄우고, 예전 게임과 자리 기억을 나눠 쓴다.
-  storageKey:() => (designPreview ? 'npsc:tower:preview-window-positions' : 'npsc:tower:window-positions')+(renewalWindows() ? ':d3g' : ''),
-  sizes:() => renewalWindows() ? RENEWAL_WINDOW_SIZES : null,
+  storageKey:() => 'npsc:tower:window-positions:d3g',
+  sizes:() => RENEWAL_WINDOW_SIZES,
 });
 const creationKey = 'npsc:tower:character-creation';
 const preview = {mapPick:'bellgate', mapView:'map', peekZoom:1};
@@ -541,10 +537,10 @@ const panelHost = () => dialog.open ? peek : $('play-tool');
 const requestHistory = createAccountHistory({owner:()=>accountConfig.url ? accounts?.scopeId || 'signed-out' : null,storage:tabStorage, onChange() {
   if (dialog.open && activePanel === 'settings' && !(editDraft && editSurface === 'settings') && !modelOpen) renderPanel(peek);
 }});
-const modelClient = designPreview ? createDemoModelClient() : createAccountModelClient({owner:()=>accountConfig.url ? accounts?.scopeId || 'signed-out' : null,onChange:paintReplyControls,history:requestHistory});
+const modelClient = createAccountModelClient({owner:()=>accountConfig.url ? accounts?.scopeId || 'signed-out' : null,onChange:paintReplyControls,history:requestHistory});
 
 function refreshModelSettings() {
-  if (!designPreview) return modelClient.getSettings().catch(() => null);
+  return modelClient.getSettings().catch(() => null);
 }
 
 // Blocked actions and failed requests share the HUD toast: it overlays the page,
@@ -631,7 +627,7 @@ function toggleSfx(trigger) {
 
 // 컬러피커로 포인트 컬러를 직접 고른다. 끄는 동안(input)은 화면만 바꾸고, 놓았을 때(change) 알린다.
 function pickCustomAccent(input, done) {
-  const {hex} = applyCustomAccent(input.value, {persist: !designPreview});
+  const {hex} = applyCustomAccent(input.value, {persist: true});
   if (accentThemePrefs.get() !== 'custom') accentThemePrefs.set('custom');
   const pal = customAccentPalette(hex);
   for (const node of document.querySelectorAll('[data-act="set-accent-theme"][data-id="custom"]')) {
@@ -647,24 +643,11 @@ function pickCustomAccent(input, done) {
 function syncDisplayPrefsUI() {
   const {layoutWidth, sceneFontSize} = displayPrefs.get();
   const {enabled: sceneStreaming, unit: streamUnit} = streamPrefs.get();
-  const visualTheme = visualThemePrefs.get();
   const accentTheme = accentThemePrefs.get();
-  for (const btnNode of document.querySelectorAll('[data-act="set-visual-theme"]')) {
-    const selected = btnNode.dataset.id === visualTheme;
-    btnNode.setAttribute('aria-pressed', String(selected));
-    btnNode.classList.toggle('secondary', !selected);
-    btnNode.classList.toggle('ds-btn--primary', selected);
-    btnNode.classList.toggle('ds-btn--secondary', !selected);
-  }
   for (const btnNode of document.querySelectorAll('[data-act="set-accent-theme"]')) {
     const selected = btnNode.dataset.id === accentTheme;
     btnNode.setAttribute('aria-pressed', String(selected));
     btnNode.classList.toggle('secondary', !selected);
-  }
-  const brightnessToggle = $('theme-toggle');
-  if (brightnessToggle) {
-    brightnessToggle.disabled = visualTheme !== 'original';
-    brightnessToggle.title = visualTheme !== 'original' ? '오리지널 테마에서 밝기를 전환할 수 있어요' : '다크 도시에 / 아이스 슬레이트 테마 전환';
   }
   for (const btnNode of document.querySelectorAll('[data-act="set-layout-width"]')) {
     const selected = btnNode.dataset.id === layoutWidth;
@@ -855,7 +838,7 @@ function syncWaitingTelemetry(link = modelClient.status) {
       telemetry.dataset.mode = mode;
       telemetry.innerHTML = replyTelemetry({
         busy: Boolean(activeReplyKind), changingModel, cachedAnswer, link, elapsedMs, rpFocus,
-        stage: activeReplyStage, telemetry: activeReplyTelemetry, canCancel: !designPreview,
+        stage: activeReplyStage, telemetry: activeReplyTelemetry, canCancel: true,
       });
     } else {
       const timerNode = telemetry.querySelector('[data-rt-timer]');
@@ -924,7 +907,7 @@ function mailItemResolver(s) {
 }
 
 function resolveLetterModelSelection(s) {
-  if (designPreview || !s) return {ready: false, fallbackOnly: true, targetProvider: '', targetModel: ''};
+  if (!s) return {ready: false, fallbackOnly: true, targetProvider: '', targetModel: ''};
   const pref = mailState(s).settings?.letterModel || 'scene';
   if (pref === 'fallback') return {ready: false, fallbackOnly: true, targetProvider: '', targetModel: ''};
   const status = modelClient.status || {};
@@ -1129,7 +1112,7 @@ function syncMailCharCountUI(textarea) {
 
 // 목장 탭을 열 때 수거 시각이 지난 납품 상자를 정산한다(장면이 끝날 때도 정산된다).
 async function settleShippingIfDue() {
-  if (!playing() || state.pendingReply || designPreview) return;
+  if (!playing() || state.pendingReply) return;
   if (!shippingView(state).due) return;
   let shipped = null;
   const ok = await update(next => { shipped = settleRanchShipping(next); });
@@ -1139,7 +1122,7 @@ async function settleShippingIfDue() {
 }
 
 async function settleGateIfDue() {
-  if (!playing() || state.pendingReply || designPreview) return;
+  if (!playing() || state.pendingReply) return;
   if (!gateSettlementDue(state)) return;
   let settled = null;
   const ok = await update(next => { settled = settleGateNotes(next); });
@@ -1148,7 +1131,7 @@ async function settleGateIfDue() {
 }
 
 async function syncMailIfNeeded() {
-  if (!playing() || state.pendingReply || designPreview) return;
+  if (!playing() || state.pendingReply) return;
   const last = state.field?.mail?.meta?.syncedAt;
   if (last === state.clock?.elapsedMinutes) return;
   const ok = await update(next => { syncMailState(next, mailItemResolver(next)); });
@@ -1246,7 +1229,7 @@ async function handleMailUnseal(id, mode) {
     busyStage: 'requesting',
     busyStartedAt: Date.now(),
     busyTokens: 0,
-    busyCanCancel: !designPreview,
+    busyCanCancel: true,
     mailError: null,
   };
   showMailPanel();
@@ -1330,7 +1313,7 @@ async function handleMailUnseal(id, mode) {
 }
 
 async function handleMailRewrite(id, trigger) {
-  if (!playing() || !id || mailUI.busyMailId || state.pendingReply || designPreview) return;
+  if (!playing() || !id || mailUI.busyMailId || state.pendingReply) return;
   const slot = state.id;
   const entry = mailState(state).inbox.find(m => m.id === id);
   if (!entry || entry.kind === 'notice' || entry.openedAt === null) return;
@@ -1360,7 +1343,7 @@ async function handleMailRewrite(id, trigger) {
     busyStage: 'requesting',
     busyStartedAt: Date.now(),
     busyTokens: 0,
-    busyCanCancel: !designPreview,
+    busyCanCancel: true,
     mailError: null,
   };
   showMailPanel();
@@ -1537,7 +1520,6 @@ function paintReplyControls() {
   if (regenerate) {
     const reason = waiting ? '장면 응답을 기다리는 중' :
       sending || switching || savingProfile || changingParty ? '현재 작업을 마친 뒤 다시 받을 수 있어.' :
-      designPreview ? '플레이 중인 등반 기록에서 사용할 수 있어.' :
       !pending && !target ? '이 장면은 게임에서 확정한 기록이야.' :
       !cachedAnswer && target?.mode!=='missing' && ((practice && !pending) || link.phase!=='ready') ? '다시 받을 롤플레잉 모델을 선택해 줘.' : '';
     regenerate.disabled=Boolean(reason);
@@ -1616,7 +1598,7 @@ function notifyTurnFieldChanges(beforeIds, turnId) {
 }
 
 async function requestRegeneration(trigger,{regenerate=true} = {}) {
-  if (!playing() || regenerationSubmitPending || $('regeneration-dialog')?.open || activeReplyKind || sending || changingModel || switching || savingProfile || changingParty || designPreview) return;
+  if (!playing() || regenerationSubmitPending || $('regeneration-dialog')?.open || activeReplyKind || sending || changingModel || switching || savingProfile || changingParty) return;
   const pending=state.pendingReply;
   const target=pending ? null : currentRegenerationTarget(state);
   if (!pending && !target) return;
@@ -1672,7 +1654,7 @@ function refreshChronicleViews() {
 }
 
 async function runChapterSummary({beforePlace = null, afterPlace = null, force = false} = {}) {
-  if (!playing() || designPreview || !state) return false;
+  if (!playing() || !state) return false;
   if (summaryBusySlot) {
     if (force) notice('이전 장 요약을 작성하고 있어. 잠시만 기다려 줘.');
     return false;
@@ -1751,7 +1733,7 @@ async function runChapterSummary({beforePlace = null, afterPlace = null, force =
 }
 
 async function fetchSceneReply({basic=false,regenerate=false,instructions='',timing=null,onDispatch=null} = {}) {
-  if (!playing() || activeReplyKind || sending || changingModel || switching || savingProfile || changingParty || designPreview) return;
+  if (!playing() || activeReplyKind || sending || changingModel || switching || savingProfile || changingParty) return;
   const pending=state.pendingReply;
   const target=regenerate && !pending ? currentRegenerationTarget(state) : null;
   if (!pending && !target) return;
@@ -1965,7 +1947,7 @@ function header() {
         <span class="dossier-mono top-obj-k">${themeLabel('TARGET','목적지')}</span>
         <span class="top-obj-v" id="top-objective" data-type-text="hud:objective" data-type-value="${h(activeObjective)}">${h(activeObjective)}</span>
         <span class="dossier-mono top-obj-link">지도 ↗</span>
-      </button>${designPreview ? '' : plannerStripHTML(state)}`;
+      </button>${plannerStripHTML(state)}`;
 
     // 리뉴얼: 등반자·동반자·의뢰는 등반자 수첩 한 곳에 있다. 상단에는 남은 창만 둔다.
     const book = renewalWindows();
@@ -2030,7 +2012,6 @@ ${book ? '' : `<button type="button" class="topbutton top-drawer-btn" data-act="
       <div class="top-util-group">
         ${settings}
         ${sfxHeaderButton()}
-        ${themeButton()}
       </div>
     </div>
   </div>`;
@@ -2051,14 +2032,13 @@ ${book ? '' : `<button type="button" class="topbutton top-drawer-btn" data-act="
 // 방금 고친 화면 전체의 스타일·배치를 그 자리에서 다시 계산하게 된다.
 let headerHeight = '';
 function syncHeaderHeight() {
-  const height = $('topbar').offsetHeight + ($('design-options')?.offsetHeight || 0) + 'px';
+  const height = $('topbar').offsetHeight + 'px';
   if (height === headerHeight) return;
   headerHeight = height;
   document.documentElement.style.setProperty('--game-header-height',height);
 }
 
 function campaignEntryButton() {
-  if (designPreview) return '';
   const entry = campaignEntry(state);
   if (entry) return btn(entry === 'hall' ? '중앙 홀 경유 · 종문성 방면' : '종문성에서 본편 시작',
     'campaign-entry','room','tower-btn',`data-turn="${state.turn}"${canAct() ? '' : ' disabled'}`);
@@ -2241,7 +2221,7 @@ function renderGame() {
 // 저장을 처음 열었을 때(이미 와 있던 편지)는 소리 없이 기억만 한다. 장면 도착음과 겹치지 않게 조금 늦게 울린다.
 let mailSeen = {slot: null, ids: new Set()};
 function noticeMailArrivals() {
-  if (!playing() || designPreview) return;
+  if (!playing()) return;
   let ids;
   try {
     ids = visibleInbox(state).filter(m => m.openedAt === null).map(m => m.id);
@@ -2259,7 +2239,7 @@ function noticeMailArrivals() {
 
 const porchArrived = createPorchArrivalTracker();
 function noticePorchArrivals() {
-  if (!playing() || designPreview) return;
+  if (!playing()) return;
   // 장면 마침 소리보다 조금 늦게, 한 번에 여러 손님이 와도 노크는 한 차례만.
   if (porchArrived(state) && porchNotificationsEnabled(state)) {
     sfx.playSequence([{id: 'porchKnock', delay: 180}]);
@@ -2277,7 +2257,7 @@ const mapPanKey = id => 'npsc:tower:map-pan:' + id;
 let panSaveTimer = 0;
 
 function storedPan(id) {
-  if (designPreview || !id) return null;
+  if (!id) return null;
   try {
     const pan = JSON.parse(localStorage.getItem(mapPanKey(id)));
     return pan && Number.isFinite(pan.x) && Number.isFinite(pan.y) ? pan : null;
@@ -2287,7 +2267,7 @@ function storedPan(id) {
 function rememberPan() {
   clearTimeout(panSaveTimer);
   panSaveTimer = 0;
-  if (designPreview || !state?.id || !peekScroll) return;
+  if (!state?.id || !peekScroll) return;
   try { localStorage.setItem(mapPanKey(state.id),JSON.stringify(peekScroll)); } catch { /* The save file still keeps the last picked view. */ }
 }
 
@@ -2562,7 +2542,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
       if (tabbed && journalTab === 'atlas') { body = tabBar + `<div class="journal-atlas">${atlasWindowView(state)}</div>`; break; }
       // The journal lists the whole chronicle. Reuse it while the record and search are unchanged.
       const summaryBusy = Boolean(summaryBusySlot && summaryBusySlot === state?.id);
-      const modelReady = !designPreview && modelClient.status?.phase === 'ready';
+      const modelReady = modelClient.status?.phase === 'ready';
       body = tabBar + derivedView(state,'journal:'+JSON.stringify({...ctx.search,summaryBusy,modelReady,historyPage:historyPageVersion()}),()=>journalView({...ctx,summaryBusy,modelReady}));
       if (refreshOpenJournal(host,body)) return;
       break;
@@ -2664,7 +2644,7 @@ function renderPanel(host = dialog.open ? peek : $('play-tool')) {
         if (submit) submit.disabled = !canEditPlayer();
         return;
       }
-      body = gameSettingsView({state,loadMetrics:store?.loadMetrics,records:store?.list() || [],account:accounts?.user ? {user:accounts.user,status:store?.status,rememberLogin:accounts.rememberLogin} : null,requestHistory:requestHistory.list(),modelOpen,editDraft:editingHere ? editDraft : null,activeTab:settingsTab,preview:designPreview,busy:Boolean(switching || activeReplyKind || sending || savingProfile || changingParty || accounts?.busy),summaryBusy:Boolean(summaryBusySlot && summaryBusySlot === state?.id),modelStatus:modelClient.status});
+      body = gameSettingsView({state,loadMetrics:store?.loadMetrics,records:store?.list() || [],account:accounts?.user ? {user:accounts.user,status:store?.status,rememberLogin:accounts.rememberLogin} : null,requestHistory:requestHistory.list(),modelOpen,editDraft:editingHere ? editDraft : null,activeTab:settingsTab,busy:Boolean(switching || activeReplyKind || sending || savingProfile || changingParty || accounts?.busy),summaryBusy:Boolean(summaryBusySlot && summaryBusySlot === state?.id),modelStatus:modelClient.status});
       break;
     }
     default: return;
@@ -2699,7 +2679,7 @@ function renderPanel(host = dialog.open ? peek : $('play-tool')) {
       if (oldClock.contains(focused)) focused.focus({preventScroll:true});
     }
     const formHost = host.querySelector('[data-model-settings]');
-    if (formHost) mountModelSettings(formHost,modelClient,{preview:designPreview,onSaved:modelSaved});
+    if (formHost) mountModelSettings(formHost,modelClient,{onSaved:modelSaved});
     toolRender.set(host,{view,markup});
     if (previous && previous.view !== view) motion.reveal(host.querySelector('.kit-page') || host.querySelector('.tool-body'));
   }
@@ -2964,7 +2944,7 @@ const diaryWriter=createDiaryWriter({
 });
 
 function scheduleResidenceDiary(previous=null) {
-  if (!playing() || designPreview || state.pendingReply || pendingRewindUndo) return;
+  if (!playing() || state.pendingReply || pendingRewindUndo) return;
   void diaryWriter.tick(previous).catch(error=>console.warn('교환일기 작성 오류',error));
 }
 
@@ -2979,7 +2959,7 @@ function archiveResidenceVisit() {
 }
 
 async function rerollResidenceDiary(button) {
-  if (!playing() || designPreview || state.pendingReply || annexUi.writing || annexUi.aiBusy) return;
+  if (!playing() || state.pendingReply || annexUi.writing || annexUi.aiBusy) return;
   const session=annexUi,slot=state.id,target=diaryTarget(button);
   const current=()=>session===annexUi && state?.id===slot && notebookOpen && statusTab==='annex';
   if (modelClient.status.phase==='connecting') await refreshModelSettings();
@@ -3291,7 +3271,7 @@ async function askOutsideScene(question = '', original) {
   if (!canAct() || document.querySelector('.ooc-dialog[open]')) return;
   const trigger = $('draft');
   const slot = state.id;
-  const client = !designPreview && state.ui.replyMode === 'ai' && modelClient.status.phase === 'ready' ? modelClient : null;
+  const client = state.ui.replyMode === 'ai' && modelClient.status.phase === 'ready' ? modelClient : null;
   await openOocDialog({
     trigger, question, model:client?.status.model,
     async ask(text,history,signal) {
@@ -3331,7 +3311,7 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
   const camping = kind === 'camp-wait' || kind === 'rest-until-morning';
   const innStay = kind === 'inn-rest';
   const napRest = kind === 'nap';
-  const useAI = !itemCommand && !camping && !innStay && !napRest && !designPreview && state.ui.replyMode === 'ai';
+  const useAI = !itemCommand && !camping && !innStay && !napRest && state.ui.replyMode === 'ai';
   const timing=useAI ? createReplyTiming() : null;
   const command = (camping || innStay || napRest) ? {...destination,expectedTurn:renderedTurn} : {kind,expectedTurn:renderedTurn};
   if (kind === 'move') {
@@ -3435,7 +3415,7 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
       else if (kind === 'inspect') showToast(`INSPECT // T-${String(state.turn).padStart(2, '0')}`, `${placeName(state.place)} 현장 조사를 진행했습니다.`);
       const latestPlayer = state.log.findLast(entry => entry.role === 'player' && entry.turn === state.turn);
       notifyTurnFieldChanges(readyBefore, latestPlayer?.id);
-      if (state.ui.replyMode === 'ai' && !camping && !innStay && !designPreview) {
+      if (state.ui.replyMode === 'ai' && !camping && !innStay) {
         void runChapterSummary({beforePlace: prevPlace, afterPlace: state.place});
       }
     }
@@ -3472,7 +3452,7 @@ async function confirmCampaignChoice(form) {
       await store.save(next);
       setGame(next);
     } else {
-      const useAI = !designPreview && state.ui.replyMode === 'ai';
+      const useAI = state.ui.replyMode === 'ai';
       const command = prompt.declaration
         ? {kind:'act',text:prompt.declaration,expectedTurn:prompt.turn,partyStart:choice}
         : {kind:'start-campaign',expectedTurn:prompt.turn,partyStart:choice};
@@ -3566,7 +3546,7 @@ async function saveProfile(form) {
 
 async function saveWorldClock(form) {
   const slot = form.dataset.slot;
-  if (designPreview || !canEditPlayer() || slot !== state.id || form.inert || !form.reportValidity()) return;
+  if (!canEditPlayer() || slot !== state.id || form.inert || !form.reportValidity()) return;
   const {worldDate,worldHour,worldMinute} = form.elements;
   const date = worldDate.value, time = worldHour.value + ':' + worldMinute.value;
   const unchanged = date === worldDate.defaultValue && time === form.dataset.clockTime;
@@ -3915,7 +3895,7 @@ function setGame(next) {
   resetItemPages();
   playWindows.clear();
   state = next; creating = false; activePanel = 'map'; replyError = '';
-  campaignPrompt = state && !designPreview && !state.ui.keptOpening && needsOpeningChoice(state)
+  campaignPrompt = state && !state.ui.keptOpening && needsOpeningChoice(state)
     ? {id:state.id,turn:state.turn,legacy:true} : null;
   toolBeforeSettings = 'map';
   if (state) {
@@ -4182,7 +4162,7 @@ document.addEventListener('click',async event => {
     return;
   }
   if (['save-export','save-original','save-import','save-delete'].includes(action)) {
-    if (!store || designPreview || switching || sending || activeReplyKind || savingProfile || changingParty) return;
+    if (!store || switching || sending || activeReplyKind || savingProfile || changingParty) return;
     if (action === 'save-import') {
       peek.querySelector('[data-save-import]')?.click();
       return;
@@ -4291,14 +4271,8 @@ document.addEventListener('click',async event => {
     showToast('STREAM', `스트리밍 출력 단위: ${info.label} (${info.caption})`);
     return;
   }
-  if (action === 'set-visual-theme') {
-    const selected = visualThemePrefs.set(id);
-    sfx.play('click');
-    announce(`화면 테마: ${selected === 'rpg' ? 'RPG' : selected === 'd3' ? '리뉴얼' : '오리지널'}`);
-    return;
-  }
   if (action === 'set-accent-theme') {
-    if (id === 'custom') applyCustomAccent(savedCustomAccent(), {persist: !designPreview});
+    if (id === 'custom') applyCustomAccent(savedCustomAccent(), {persist: true});
     const selected = accentThemePrefs.set(id);
     const info = accentThemeInfo(selected);
     syncDisplayPrefsUI();
@@ -4308,7 +4282,7 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'porch-setting-freq') {
-    if (!state || state.pendingReply || designPreview) return;
+    if (!state || state.pendingReply) return;
     let nextSettings=null;
     const ok=await update(next=>{
       nextSettings=updatePorchSettings(next, {frequency:id});
@@ -4323,7 +4297,7 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'mail-setting-random' || action === 'mail-setting-random-cat' || action === 'mail-setting-random-all') {
-    if (!state || state.pendingReply || designPreview) return;
+    if (!state || state.pendingReply) return;
     let nextSettings = null;
     const ok = await update(next => {
       nextSettings = action === 'mail-setting-random'
@@ -4346,7 +4320,7 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'mail-setting-freq' || action === 'mail-setting-toggle') {
-    if (!state || state.pendingReply || designPreview) return;
+    if (!state || state.pendingReply) return;
     let nextSettings = null;
     const ok = await update(next => {
       if (action === 'mail-setting-freq') {
@@ -4371,7 +4345,7 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'chronicle-setting-toggle') {
-    if (!state || state.pendingReply || designPreview) return;
+    if (!state || state.pendingReply) return;
     let nextSettings = null;
     const ok = await update(next => {
       const cur = chronicleState(next).settings;
@@ -6326,7 +6300,7 @@ document.addEventListener('click',async event => {
   if (action === 'cancel-turn-rewind') return cancelTurnRewind();
   if (action === 'cancel-log-edit') return cancelLogEdit();
   if (action === 'cancel-ai') {
-    if (activeReplyKind && !designPreview) {
+    if (activeReplyKind) {
       sfx.play('click');
       // 보내려던 행동의 요청이면 멈춘 뒤 그 행동을 지운다.
       if (state.pendingReply && activeReplyKind !== 'save') userCancelledReply = state.pendingReply.id;
@@ -6360,19 +6334,7 @@ document.addEventListener('keydown',event => {
     if (!event.repeat) editForm.requestSubmit();
   }
 },true);
-document.addEventListener('click',event => {
-  if (!event.target.closest?.('[data-act="theme-toggle"]')) return;
-  if (visualThemePrefs.get() !== 'original') return;
-  sfx.play('click');
-  queueMicrotask(() => {
-    const isDay = document.documentElement.dataset.theme === 'day';
-    showToast('THEME', isDay ? '아이스 슬레이트(SLATE) 도시에 모드' : '옵시디언 다크(NIGHT) 도시에 모드');
-  });
-});
-document.addEventListener(VISUAL_THEME_EVENT, syncDisplayPrefsUI);
 document.addEventListener(ACCENT_THEME_EVENT, syncDisplayPrefsUI);
-// 화면 결마다 장면 구조가 달라서(리뉴얼은 행동판이 종이 밖) 바꾸면 다시 그린다.
-document.addEventListener(VISUAL_THEME_EVENT, () => { if (playing()) show(); });
 document.addEventListener('change',event => {
   const sortControl=event.target.closest?.('[data-kit-sort]');
   if (sortControl) {
@@ -6593,7 +6555,7 @@ document.addEventListener('change',async event => {
   }
   if (event.target.matches?.('[data-porch-notifications]')) {
     const control = event.target;
-    if (!state || state.pendingReply || designPreview) return;
+    if (!state || state.pendingReply) return;
     const notifications = control.checked;
     const ok = await update(next => updatePorchSettings(next,{notifications})
       ? {skipCheckpointMerge:true,preserveRewindUndo:true}
@@ -6645,7 +6607,7 @@ document.addEventListener('change',async event => {
   if (event.target.matches?.('[data-save-import]')) {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file || !store || designPreview || switching || sending || activeReplyKind || savingProfile || changingParty) return;
+    if (!file || !store || switching || sending || activeReplyKind || savingProfile || changingParty) return;
     switching = true;
     try {
       if (file.size > MAX_BACKUP_BYTES) throw Error('백업 파일은 64MB 이하의 JSON 파일이어야 해.');
@@ -6696,7 +6658,7 @@ document.addEventListener('change',async event => {
     return;
   }
   if (event.target.matches?.('[data-mail-setting="letterModel"]')) {
-    if (!state || state.pendingReply || designPreview) return;
+    if (!state || state.pendingReply) return;
     const chosen = event.target.value;
     const label = event.target.selectedOptions?.[0]?.textContent || chosen;
     const ok = await update(next => { updateMailSettings(next, {letterModel: chosen}); });
@@ -6709,7 +6671,7 @@ document.addEventListener('change',async event => {
     return;
   }
   if (event.target.matches?.('select[data-mail-setting="loverGreetingDays"]')) {
-    if (!state || state.pendingReply || designPreview) return;
+    if (!state || state.pendingReply) return;
     const {value, selectedOptions} = event.target;
     const loverGreetingDays = value === 'auto' ? null : Number(value);
     const label = selectedOptions[0].textContent;
@@ -6940,8 +6902,8 @@ document.addEventListener('submit',async event => {
     announce('등반자 설정으로 첫 장면을 준비하고 있어.');
     if (draftDirty && !await saveDraft()) return;
     await saving;
-    if (!designPreview && modelClient.status.phase === 'connecting') await refreshModelSettings();
-    const useModel = !designPreview && modelClient.status.phase === 'ready';
+    if (modelClient.status.phase === 'connecting') await refreshModelSettings();
+    const useModel = modelClient.status.phase === 'ready';
     const next = await characterStart.save({profile,from:state?.id || null,model:useModel ? modelClient : null,store});
     clearCreation();
     setGame(next);
@@ -6994,7 +6956,7 @@ window.addEventListener('pagehide',() => {
   diaryWriter.reset();
   mailAbortController?.abort('cancel-letter');
   mailAbortController = null;
-  if (!designPreview) modelClient.cancelGeneration('pagehide');
+  modelClient.cancelGeneration('pagehide');
   saveDraft();
   // The sidebar map lives outside the dialog, so record it before the panel check below.
   if (playing() && mapHost()?.querySelector('.floor-map__viewport')) readPan();
@@ -7010,77 +6972,21 @@ document.addEventListener('scroll',event => {
 const headerObserver = new ResizeObserver(syncHeaderHeight);
 headerObserver.observe($('topbar'));
 // 계정·캐릭터를 불러오는 동안 음악은 보류한다. 준비된 화면이 그려진 뒤 재생한다.
-initMusicPlayer({autoplay: !designPreview, suspended: true});
-if (designPreview) {
-  const options = document.createElement('section');
-  options.id = 'design-options';
-  $('topbar').after(options);
-  headerObserver.observe(options);
-  if (fontPreview) {
-    document.title = '플레이 글꼴 미리보기 · NPSC 탑 등반';
-    try {
-      const styles = ['font-preview-faces','font-preview-type','font-preview-bar'];
-      const loaded = styles.map(sheet => new Promise((resolve,reject) => {
-        const link = document.createElement('link');
-        link.rel = 'stylesheet';
-        const url = new URL('./ui/'+sheet+'.css',import.meta.url);
-        url.search = new URL(import.meta.url).search;
-        link.href = url.href;
-        link.onload = resolve;
-        link.onerror = reject;
-        document.head.append(link);
-      }));
-      const [{mountFontPreview}] = await Promise.all([import('./ui/font-preview.js'),...loaded]);
-      mountFontPreview(options);
-    } catch {
-      options.setAttribute('role','alert');
-      options.textContent = '글꼴 미리보기를 불러오지 못했어. 새로고침해서 다시 열어 줘.';
+initMusicPlayer({autoplay: true, suspended: true});
+accounts=createAccountFlow({config:accountConfig,getState:()=>state,getStore:()=>store,
+  setStore:next=>{store=next;},setGame,show,
+  closePanels:()=>{if(dialog.open) dialog.close();playWindows.clear();},
+  blocked:()=>Boolean(switching || sending || activeReplyKind || savingProfile || changingParty || changingModel),
+  beforeSwitch:async(readOnly=false)=>{
+    if(draftDirty && !await saveDraft()) {
+      if(readOnly)return true;
+      if(!recoveryBackup || !await confirmDialog({title:'저장되지 않은 기록',message:'현재 내용을 JSON 백업으로 내려받고 이동할까요? 계정에는 마지막으로 저장에 성공한 기록이 남아 있어요.',confirmLabel:'백업 후 이동',cancelLabel:'계속 머물기'}))return false;
+      downloadBackup(recoveryBackup,'저장실패_복구');draftDirty=false;
     }
-  } else {
-    document.title = '플레이 디자인 미리보기 · NPSC 탑 등반';
-    const {mountDesignOptions} = await import('./ui/design-options.js');
-    mountDesignOptions(options);
-  }
-  headerObserver.observe(options);
-  // Give the design controls a populated example without opening a saved game or a model connection.
-  const records = new Map();
-  store = {
-    list:() => [...records.values()].map(slot => ({id:slot.id,name:slot.player.name,place:slot.place,turn:slot.turn,updatedAt:slot.updatedAt})),
-    refresh:() => {},
-    select:id => structuredClone(records.get(id)),
-    saveUI(slot,ui) {
-      slot.ui = ui;
-      this.save(slot);
-    },
-    save:slot => {
-      slot.revision++;
-      slot.updatedAt = new Date().toISOString();
-      records.set(slot.id,structuredClone(slot));
-    },
-  };
-  const example = createGame({name:'예시 등반자', sheet:{
-    stats:{STR:12, DEX:16, INT:14, VIT:11, WIS:15, LUK:8},
-    resources:{hp:72, maxHp:100, mp:24, maxMp:40},
-  }},fontPreview ? {firstMeeting:'남라온'} : undefined);
-  store.save(example);
-  setGame(example);
-  show();
-} else {
-  accounts=createAccountFlow({config:accountConfig,getState:()=>state,getStore:()=>store,
-    setStore:next=>{store=next;},setGame,show,
-    closePanels:()=>{if(dialog.open) dialog.close();playWindows.clear();},
-    blocked:()=>Boolean(switching || sending || activeReplyKind || savingProfile || changingParty || changingModel),
-    beforeSwitch:async(readOnly=false)=>{
-      if(draftDirty && !await saveDraft()) {
-        if(readOnly)return true;
-        if(!recoveryBackup || !await confirmDialog({title:'저장되지 않은 기록',message:'현재 내용을 JSON 백업으로 내려받고 이동할까요? 계정에는 마지막으로 저장에 성공한 기록이 남아 있어요.',confirmLabel:'백업 후 이동',cancelLabel:'계속 머물기'}))return false;
-        downloadBackup(recoveryBackup,'저장실패_복구');draftDirty=false;
-      }
-      await saving;return true;
-    },
-    onIdentity:()=>{modelClient.cancelGeneration('pagehide');recoveryBackup=null;fault='';void refreshModelSettings();},onError:saveFailure});
-  if (!await accounts.initialize()) {void refreshModelSettings();await start();}
-}
+    await saving;return true;
+  },
+  onIdentity:()=>{modelClient.cancelGeneration('pagehide');recoveryBackup=null;fault='';void refreshModelSettings();},onError:saveFailure});
+if (!await accounts.initialize()) {void refreshModelSettings();await start();}
 
 startupLoading=false;
 checkLoadedDiary();

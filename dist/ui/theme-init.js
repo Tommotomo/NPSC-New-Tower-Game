@@ -1,8 +1,5 @@
-// Apply the saved mode before the first paint. Save it separately from game slots.
+// 첫 페인트 전에 리뉴얼(d3) 테마 · 포인트 컬러 · 레이아웃 너비 · 본문 크기를 적용한다.
 (() => {
-  const key = 'npsc.tower.display-theme';
-  const visualKey = 'npsc:tower:visual-theme:renewal-v1';
-  const visualOf = value => value === 'rpg' || value === 'original' ? value : 'd3';
   const accentKey = 'npsc:tower:accent-theme:v1';
   const accents = new Set(['ember', 'sky', 'jade', 'crimson', 'violet', 'gold', 'custom']);
   const customKey = 'npsc:tower:accent-custom:v1';
@@ -12,20 +9,12 @@
   const fontKey = 'npsc:tower:scene-font-size:v1';
   const widthMap = {full: 'none', wide: '1600px', normal: '1400px', narrow: '1200px'};
   const fontSizes = new Set([12, 13, 14, 15, 16, 17, 18, 20]);
-  const system = window.matchMedia('(prefers-color-scheme: dark)');
   const root = document.documentElement;
-  const preview = new URLSearchParams(location.search).get('preview');
-  const playPreview = preview === 'design' || preview === 'fonts';
-  const isolated = playPreview || root.hasAttribute('data-design-guide');
-  if (playPreview) root.dataset.preview = preview;
-  let preference = null;
-  const valid = value => value === 'day' || value === 'night';
+  const isolated = root.hasAttribute('data-design-guide');
   root.dataset.visualTheme = 'd3';
+  root.dataset.theme = 'night';
   root.dataset.accentTheme = 'ember';
   try {
-    const stored = localStorage.getItem(key);
-    if (valid(stored)) preference = stored;
-    root.dataset.visualTheme = visualOf(localStorage.getItem(visualKey));
     root.dataset.accentTheme = accentOf(localStorage.getItem(accentKey));
     // 직접 고른 포인트 컬러: 저장해 둔 규칙을 첫 화면 전에 붙인다(ui/accent-custom.js가 만든 것).
     const custom = JSON.parse(localStorage.getItem(customKey) || 'null');
@@ -52,24 +41,17 @@
     return customCanvas;
   }
   function update() {
-    const mode = root.dataset.visualTheme === 'd3' ? 'night' : preference || (system.matches ? 'night' : 'day');
-    root.dataset.theme = mode;
+    root.dataset.visualTheme = 'd3';
+    root.dataset.theme = 'night';
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = root.dataset.visualTheme === 'd3' ? (root.dataset.accentTheme === 'custom' ? customCanvasNow() : d3Canvas[root.dataset.accentTheme] || '#1b1512') : root.dataset.visualTheme === 'rpg' ? '#645040' : mode === 'day' ? '#eef1f4' : '#0f1114';
+    if (meta) meta.content = root.dataset.accentTheme === 'custom' ? customCanvasNow() : d3Canvas[root.dataset.accentTheme] || '#1b1512';
   }
 
   update();
-  system.addEventListener('change', update);
-  document.addEventListener('npsc:visual-theme-change', update);
   document.addEventListener('npsc:accent-theme-change', update);
   window.addEventListener('storage', event => {
     if (isolated) return;
-    if (event.key !== key && event.key !== visualKey && event.key !== accentKey && event.key !== widthKey && event.key !== fontKey && event.key !== null) return;
-    if (event.key === key || event.key === null) preference = valid(event.newValue) ? event.newValue : null;
-    if (event.key === visualKey || event.key === null) {
-      root.dataset.visualTheme = visualOf(event.newValue);
-      document.dispatchEvent?.(new Event('npsc:visual-theme-change'));
-    }
+    if (event.key !== accentKey && event.key !== widthKey && event.key !== fontKey && event.key !== null) return;
     if (event.key === accentKey || event.key === null) {
       root.dataset.accentTheme = accentOf(event.newValue);
       document.dispatchEvent?.(new Event('npsc:accent-theme-change'));
@@ -84,13 +66,5 @@
       root.style.setProperty('--scene-font-size', nextFont + 'px');
     }
     update();
-  });
-  document.addEventListener('click', event => {
-    if (!event.target.closest?.('[data-act="theme-toggle"]')) return;
-    if (root.dataset.visualTheme !== 'original') return;
-    preference = root.dataset.theme === 'night' ? 'day' : 'night';
-    update();
-    if (isolated) return;
-    try { localStorage.setItem(key, preference); } catch { /* Keep the tab's preference. */ }
   });
 })();

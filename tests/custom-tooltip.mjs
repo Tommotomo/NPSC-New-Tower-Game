@@ -123,7 +123,7 @@ test('upgradeTitleAttribute and upgradeTooltipsInTree migrate title to data-tool
 });
 
 test('all HTML entrypoints and CSS assets wire Paperlogy custom tooltips consistently', () => {
-  for (const file of ['index.html', 'field-preview.html', 'design-system.html']) {
+  for (const file of ['index.html', 'design-system.html']) {
     const html = readFileSync(join(root, 'dist', file), 'utf8');
     assert.match(html, /href="\.\/ui\/tooltip\.css"/, `${file} should link tooltip.css`);
     assert.match(html, /src="\.\/ui\/tooltip\.js"/, `${file} should load tooltip.js`);

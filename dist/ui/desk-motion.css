@@ -3,10 +3,6 @@ html[data-skin="field"] {
   --desk-hairline: color-mix(in srgb,var(--field-muted) 38%,transparent);
 }
 
-html[data-skin="field"] .preview-layout > :is(.preview-scene,.preview-kit,.preview-status) {
-  scroll-margin-block-start: calc(var(--game-header-height,54px) + 8px);
-}
-
 html[data-skin="field"] :is(.stage-reading-head,.play-tool .drawer-top) > h2 {
   min-width: 0;
   flex: 1 1 auto;
@@ -74,8 +70,4 @@ html[data-skin="field"] .tower-app :is(button[data-act],button[type="submit"]):e
   html[data-skin="field"] .tower-app [role="tab"][aria-selected="true"] {
     border-block-end: 2px solid Highlight;
   }
-}
-
-@media (max-width: 800px) {
-  html[data-skin="field"] .preview-scene > [data-scene-art] { height: clamp(158px,32vw,220px); }
 }

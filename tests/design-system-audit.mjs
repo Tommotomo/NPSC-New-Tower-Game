@@ -262,7 +262,7 @@ test('shared.js re-exports DS primitives with enforced button group sizing, tab 
 });
 
 test('HTML entrypoints wire dist/ui/ds/tokens.css, components.css, and custom-select.js safely', () => {
-  for (const file of ['index.html', 'design-system.html', 'combat-preview.html', 'combat-preview-frame.html', 'field-preview.html']) {
+  for (const file of ['index.html', 'design-system.html']) {
     const html = readFileSync(join(root, 'dist', file), 'utf8');
     const tokensIdx = html.indexOf('./ui/ds/tokens.css');
     const componentsIdx = html.indexOf('./ui/ds/components.css');

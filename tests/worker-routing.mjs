@@ -10,7 +10,7 @@ test('existing static links, navigation, media and HEAD requests retain their UR
     visits.push([incoming.method,new URL(incoming.url).pathname]);
     return new Response(incoming.method === 'HEAD' ? null : 'asset',{status:200});
   }}};
-  for (const path of ['/','/design-system','/design-system.html','/field-preview?view=settings','/field-preview.html','/game-app.js','/game/narration.js','/ui/views.css','/assets/hall.webp','/downloads/npsc-training-source.zip']) {
+  for (const path of ['/','/design-system','/design-system.html','/game-app.js','/game/narration.js','/ui/views.css','/assets/hall.webp','/downloads/npsc-training-source.zip']) {
     const incoming = request(path);
     const response = await worker.fetch(incoming,env);
     assert.equal(response.status,200);

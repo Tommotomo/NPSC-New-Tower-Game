@@ -107,7 +107,7 @@ test('the composer offers a fold for the choices and remembers that it is open',
 });
 
 test('the main-screen styles load after the renewed skin and stay off narrow screens', () => {
-  for (const page of ['index.html', 'combat-preview-frame.html']) {
+  for (const page of ['index.html']) {
     const html = readFileSync(new URL('../dist/' + page, import.meta.url), 'utf8');
     assert.ok(html.indexOf('./ui/d3-theme.css') < html.indexOf('./ui/d3-home.css'), page);
   }

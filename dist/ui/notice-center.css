@@ -104,8 +104,8 @@ html[data-skin="field"][data-visual-theme="d3"] .dossier-toast-progress {
 .notice-center-popover {
   box-sizing: border-box;
 }
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .notice-center-popover:popover-open,
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .notice-center-popover.is-open {
+html[data-skin="field"] #game.tower-app .scene-refined .notice-center-popover:popover-open,
+html[data-skin="field"] #game.tower-app .scene-refined .notice-center-popover.is-open {
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -276,7 +276,7 @@ html[data-skin="field"][data-visual-theme="d3"] .notice-center-popover .popup-he
 .notice-center-popover .nc-read-all:hover {
   color: var(--ds-accent-ink, var(--point-text, var(--sub)));
 }
-html[data-skin="field"] :is(#game, .kit-preview) .notice-center-popover .popup-head .popup-close,
+html[data-skin="field"] #game .notice-center-popover .popup-head .popup-close,
 .notice-center-popover .popup-head .popup-close {
   border: 0 !important;
   background: transparent !important;
@@ -287,7 +287,7 @@ html[data-skin="field"] :is(#game, .kit-preview) .notice-center-popover .popup-h
   margin-left: 0 !important;
   color: var(--ds-ink-muted, var(--ink-secondary));
 }
-html[data-skin="field"] :is(#game, .kit-preview) .notice-center-popover .popup-head .popup-close:hover,
+html[data-skin="field"] #game .notice-center-popover .popup-head .popup-close:hover,
 .notice-center-popover .popup-head .popup-close:hover {
   color: var(--ds-ink-primary, var(--ink-primary));
   background: transparent !important;

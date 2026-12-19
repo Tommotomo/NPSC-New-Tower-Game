@@ -12,7 +12,7 @@ import {initialKitchen,mealCombatEffects} from '../dist/game/kitchen-meal.js';
 import {backyardMinutes} from '../dist/game/world-clock.js';
 import {manaSlots} from '../dist/game/mana-slots.js';
 import {manaRecovery,manaRecoveryDescription} from '../dist/game/mana-recovery.js';
-import {buildScenario,readScenario} from '../dist/ui/combat-preview-scenario.js';
+import {buildScenario,readScenario} from './helpers/combat-scenario.mjs';
 import {cityActions} from '../dist/game/city-exploration.js';
 import {advanceScene,finishScene} from '../dist/game/reply-turn.js';
 import {validStagedCombat} from '../dist/game/expedition-combat.js';

@@ -23,24 +23,12 @@ html[data-skin="field"] .scene-refined {
 }
 
 /* Keep the existing scene query name as well as this refinement's queries. */
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .play-desk.is-reading-layout .play-stage.scene-refined {
-  container: scene-stage refined-scene / inline-size;
-}
-
-html[data-skin="field"] .tower-app.kit-preview .preview-scene.scene-refined {
+html[data-skin="field"] #game.tower-app .play-desk.is-reading-layout .play-stage.scene-refined {
   container: scene-stage refined-scene / inline-size;
 }
 
 html[data-skin="field"] .scene-refined .scene-popovers {
   display: contents;
-}
-
-/* RPG has a global !important font rule; this scene retains the chosen pair. */
-html[data-skin="field"][data-visual-theme="rpg"] .scene-refined,
-html[data-skin="field"][data-visual-theme="rpg"] .scene-refined *,
-html[data-skin="field"][data-visual-theme="rpg"] .scene-refined *::before,
-html[data-skin="field"][data-visual-theme="rpg"] .scene-refined *::after {
-  font-family: var(--scene-refined-font) !important;
 }
 
 html[data-skin="field"] .scene-refined :is(.scene-banner-inner, .stage-prose, .stage-encounters, .scene-writer),
@@ -128,7 +116,7 @@ html[data-skin="field"] .scene-refined .scene-integrated-banner .scene-banner-de
   overflow-wrap: anywhere;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-banner-navigation {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -138,7 +126,7 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   margin-top: -2px;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation .vx-scene-exits {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-banner-navigation .vx-scene-exits {
   position: static;
   inset: auto;
   display: flex;
@@ -154,7 +142,7 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   background: transparent;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation .linked-k {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-banner-navigation .linked-k {
   flex: none;
   color: #aab9c4;
   font-size: 10px;
@@ -162,7 +150,7 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   letter-spacing: .08em;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation .linked-list {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-banner-navigation .linked-list {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -171,7 +159,7 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   max-width: 100%;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation :is(.linked-chip, .linked-action-btn, .scene-popup-trigger) {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-banner-navigation :is(.linked-chip, .linked-action-btn, .scene-popup-trigger) {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -200,14 +188,14 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   overflow-wrap: anywhere;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation :is(.linked-chip, .linked-action-btn, .scene-popup-trigger) > span:not(.linked-arrow, .linked-target-tag) {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-banner-navigation :is(.linked-chip, .linked-action-btn, .scene-popup-trigger) > span:not(.linked-arrow, .linked-target-tag) {
   min-width: 0;
   font-size: inherit;
   font-weight: inherit;
   line-height: inherit;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation :is(.scene-icon, .linked-arrow) {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-banner-navigation :is(.scene-icon, .linked-arrow) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -217,12 +205,12 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   line-height: 1;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation .linked-chip:disabled {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-banner-navigation .linked-chip:disabled {
   color: #afbdc9;
   opacity: .85;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation .linked-actions {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-banner-navigation .linked-actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -237,66 +225,36 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   border: 0;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation .linked-action-btn.rp-focus-toggle[aria-pressed="true"] {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-banner-navigation .linked-action-btn.rp-focus-toggle[aria-pressed="true"] {
   border-color: rgba(209, 116, 91, .65);
   background: rgba(116, 47, 34, .22);
   color: #ff9d82;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation .linked-action-btn.is-primary {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-banner-navigation .linked-action-btn.is-primary {
   border-color: rgba(140, 194, 221, .6);
   background: rgba(63, 101, 121, .2);
   color: #b6daed;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation :is(.linked-chip, .linked-action-btn, .scene-popup-trigger):enabled:hover {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-banner-navigation :is(.linked-chip, .linked-action-btn, .scene-popup-trigger):enabled:hover {
   background: rgba(255, 255, 255, .09);
   color: #fff;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation :is(.linked-chip, .linked-action-btn, .scene-popup-trigger):focus-visible {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-banner-navigation :is(.linked-chip, .linked-action-btn, .scene-popup-trigger):focus-visible {
   outline: 2px solid #8cc2dd;
   outline-offset: 3px;
 }
 
-html[data-skin="field"]:not([data-visual-theme="d3"]) :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation .scene-popup-trigger,
-html[data-skin="field"]:not([data-visual-theme="d3"]) :is(#game, .kit-preview).tower-app .scene-refined .preview-field-controls .scene-popup-trigger {
-  flex: 0 0 28px;
-  width: 28px;
-  min-width: 28px;
-  height: 28px;
-  min-height: 28px;
-  padding: 0;
-}
-
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation .scene-popup-trigger[aria-expanded="true"],
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .preview-field-controls .scene-popup-trigger[aria-expanded="true"] {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-banner-navigation .scene-popup-trigger[aria-expanded="true"] {
   border-color: #8cc2dd;
   background: rgba(63, 101, 121, .35);
   color: #b6daed;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .preview-field-controls .scene-popup-trigger {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--border-strong);
-  border-radius: 0;
-  background: var(--bg-panel);
-  box-shadow: none;
-  color: var(--ink-primary);
-  font: 700 11px/1.4 var(--scene-refined-font);
-}
-
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .preview-field-controls .scene-popup-trigger .scene-icon {
-  flex: none;
-  width: 13px;
-  height: 13px;
-}
-
 /* Native popovers escape the illustrated banner's clipping in the top layer. */
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-popover {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-popover {
   display: none;
   box-sizing: border-box;
   position: fixed;
@@ -326,22 +284,22 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   overflow-wrap: anywhere;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-explore-popover {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-explore-popover {
   width: min(474px, calc(100vw - 24px));
   container: scene-explore / inline-size;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-popover:popover-open {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-popover:popover-open {
   display: block;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-popover.is-open {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-popover.is-open {
   display: block;
   z-index: 2000;
 }
 
 /* Header and × come from the shared popup chrome (.popup-head / .popup-close). */
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-popover .popup-head {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-popover .popup-head {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -351,22 +309,22 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
 }
 
 /* 머리줄을 끌어 옮기는 동안. 닫기 단추는 평소 손가락 모양을 지킨다. */
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-popover.is-dragging .popup-head { cursor: grabbing; }
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-popover.is-dragging { animation: none; user-select: none; }
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-popover .popup-head :is(button, a) { cursor: pointer; }
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-popover .popup-head:focus-visible { outline: 2px solid var(--point); outline-offset: -2px; }
+html[data-skin="field"] #game.tower-app .scene-refined .scene-popover.is-dragging .popup-head { cursor: grabbing; }
+html[data-skin="field"] #game.tower-app .scene-refined .scene-popover.is-dragging { animation: none; user-select: none; }
+html[data-skin="field"] #game.tower-app .scene-refined .scene-popover .popup-head :is(button, a) { cursor: pointer; }
+html[data-skin="field"] #game.tower-app .scene-refined .scene-popover .popup-head:focus-visible { outline: 2px solid var(--point); outline-offset: -2px; }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-popover-body {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-popover-body {
   padding: 10px 12px 12px;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-popover :is(button, summary):focus-visible {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-popover :is(button, summary):focus-visible {
   outline: 2px solid var(--sub);
   outline-offset: 2px;
 }
 
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined :is(.scene-activity-list, .scene-schedule-list) {
+html[data-skin="field"] #game.tower-app .scene-refined :is(.scene-activity-list, .scene-schedule-list) {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -375,14 +333,14 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined :is(.s
   padding: 0;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-activity-list {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-activity-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 5px;
   margin-top: 6px;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined button.scene-activity-item {
+html[data-skin="field"] #game.tower-app .scene-refined button.scene-activity-item {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -406,21 +364,21 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined button
   overflow-wrap: anywhere;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined button.scene-activity-item.is-wait {
+html[data-skin="field"] #game.tower-app .scene-refined button.scene-activity-item.is-wait {
   background: var(--bg-panel);
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined button.scene-activity-item:enabled:hover {
+html[data-skin="field"] #game.tower-app .scene-refined button.scene-activity-item:enabled:hover {
   border-color: var(--sub);
   background: var(--bg-panel);
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined button.scene-activity-item:disabled {
+html[data-skin="field"] #game.tower-app .scene-refined button.scene-activity-item:disabled {
   opacity: 1;
   cursor: default;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-activity-top {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-activity-top {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -431,7 +389,7 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   line-height: 1.5;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-activity-category {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-activity-category {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -440,31 +398,31 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   font-weight: 700;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-activity-time {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-activity-time {
   color: var(--ink-secondary);
   font-size: 11px;
   font-weight: 500;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-activity-title {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-activity-title {
   color: var(--ink-primary);
   font-size: 12px;
   font-weight: 700;
   line-height: 1.6;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined :is(.scene-activity-effects, .scene-activity-blocked) {
+html[data-skin="field"] #game.tower-app .scene-refined :is(.scene-activity-effects, .scene-activity-blocked) {
   color: var(--ink-secondary);
   font-size: 11px;
   font-weight: 400;
   line-height: 1.65;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-activity-blocked {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-activity-blocked {
   color: var(--point-text);
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-schedule-item {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-schedule-item {
   margin: 0;
   padding: 10px 0;
   border: 0;
@@ -472,7 +430,7 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   background: transparent;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-schedule-heading {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-schedule-heading {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -481,7 +439,7 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   margin-bottom: 3px;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined :is(.scene-schedule-heading, .scene-schedule-intel) h3 {
+html[data-skin="field"] #game.tower-app .scene-refined :is(.scene-schedule-heading, .scene-schedule-intel) h3 {
   margin: 0;
   color: var(--ink-primary);
   font-size: 12px;
@@ -489,25 +447,25 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined :is(.s
   line-height: 1.6;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-schedule-status {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-schedule-status {
   color: var(--sub);
   font-size: 11px;
   font-weight: 700;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-schedule-item :is(.scene-schedule-hours, .scene-schedule-location, .scene-schedule-next, .scene-schedule-retry) {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-schedule-item :is(.scene-schedule-hours, .scene-schedule-location, .scene-schedule-next, .scene-schedule-retry) {
   margin: 2px 0 0;
   color: var(--ink-secondary);
   font-size: 11px;
   line-height: 1.7;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-schedule-item .scene-schedule-hours {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-schedule-item .scene-schedule-hours {
   color: var(--ink-primary);
   font-weight: 500;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-schedule-details {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-schedule-details {
   margin-top: 5px;
   padding: 0;
   border: 0;
@@ -517,7 +475,7 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   line-height: 1.7;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-schedule-details > summary {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-schedule-details > summary {
   width: fit-content;
   max-width: 100%;
   min-height: 28px;
@@ -527,17 +485,17 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   cursor: pointer;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-schedule-benefits {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-schedule-benefits {
   margin: 2px 0 5px;
   padding-inline-start: 17px;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-schedule-benefits li {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-schedule-benefits li {
   padding: 0;
   border: 0;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-schedule-actions {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-schedule-actions {
   display: flex;
   align-items: stretch;
   flex-wrap: wrap;
@@ -545,7 +503,7 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   margin-top: 7px;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-schedule-action {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-schedule-action {
   box-sizing: border-box;
   display: inline-flex;
   flex-direction: column;
@@ -568,29 +526,29 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   white-space: normal;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-schedule-action:enabled:hover {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-schedule-action:enabled:hover {
   border-color: var(--sub);
   background: var(--bg-panel);
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined :is(.scene-schedule-help, .scene-schedule-intel p, .scene-popup-empty) {
+html[data-skin="field"] #game.tower-app .scene-refined :is(.scene-schedule-help, .scene-schedule-intel p, .scene-popup-empty) {
   margin: 8px 0 0;
   color: var(--ink-secondary);
   font-size: 11px;
   line-height: 1.7;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-schedule-intel {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-schedule-intel {
   padding-block: 10px 0;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-popover .scene-icon {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-popover .scene-icon {
   flex: none;
   width: 13px;
   height: 13px;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-schedule-action small {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-schedule-action small {
   display: block;
   color: var(--ink-secondary);
   font-size: 11px;
@@ -598,22 +556,22 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   line-height: 1.55;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-schedule-item.is-open .scene-schedule-status {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-schedule-item.is-open .scene-schedule-status {
   color: var(--point-text);
 }
 
 @container scene-explore (max-width: 370px) {
-  html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-activity-list {
+  html[data-skin="field"] #game.tower-app .scene-refined .scene-activity-list {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 /* Adjacent-route commands remain visibly actionable before confirmation. */
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .linked-chip:is([data-act="move"], [data-act="preview-move"]):enabled {
+html[data-skin="field"] #game.tower-app .scene-refined .linked-chip:is([data-act="move"], [data-act="preview-move"]):enabled {
   cursor: pointer;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .linked-chip:is([data-act="move"], [data-act="preview-move"]):disabled {
+html[data-skin="field"] #game.tower-app .scene-refined .linked-chip:is([data-act="move"], [data-act="preview-move"]):disabled {
   cursor: not-allowed;
 }
 
@@ -1116,7 +1074,7 @@ html[data-skin="field"] .play-stage.scene-refined .scene-writer {
   background: var(--bg-panel);
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-writer .vx-compose-box {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-writer .vx-compose-box {
   display: flex;
   align-items: stretch;
   flex-wrap: nowrap;
@@ -1129,13 +1087,13 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   box-shadow: none;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-writer .vx-compose-box:focus-within {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-writer .vx-compose-box:focus-within {
   border-color: var(--border-strong);
   outline: none;
   box-shadow: none;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-writer textarea.composer-input {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-writer textarea.composer-input {
   box-sizing: border-box;
   display: block;
   flex: 1 1 0;
@@ -1156,7 +1114,7 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   caret-color: var(--point);
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-writer .composer-actions {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-writer .composer-actions {
   display: flex;
   align-items: center;
   align-self: stretch;
@@ -1167,12 +1125,12 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   margin: 0;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-writer .composer-model {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-writer .composer-model {
   flex: 0 1 7.4rem;
   min-width: 0;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-writer .vx-send {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-writer .vx-send {
   flex: 0 0 86px;
   width: 86px;
   min-width: 86px;
@@ -1192,12 +1150,12 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   gap: 5px;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-writer .vx-send:enabled:hover {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-writer .vx-send:enabled:hover {
   background: var(--point-text, var(--point, #f36546));
   color: var(--console-on-accent, #fff);
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-writer .vx-send:disabled {
+html[data-skin="field"] #game.tower-app .scene-refined .scene-writer .vx-send:disabled {
   background: var(--point, #e9573a);
   color: var(--console-on-accent, #fff);
   opacity: .65;
@@ -1214,26 +1172,26 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
     width: 100%;
   }
 
-  html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation {
+  html[data-skin="field"] #game.tower-app .scene-refined .scene-banner-navigation {
     align-items: flex-start;
     gap: 6px;
   }
 
-  html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation .vx-scene-exits {
+  html[data-skin="field"] #game.tower-app .scene-refined .scene-banner-navigation .vx-scene-exits {
     flex-basis: 100%;
     gap: 6px;
   }
 
-  html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-writer .vx-compose-box {
+  html[data-skin="field"] #game.tower-app .scene-refined .scene-writer .vx-compose-box {
     flex-wrap: wrap;
   }
 
-  html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-writer textarea.composer-input {
+  html[data-skin="field"] #game.tower-app .scene-refined .scene-writer textarea.composer-input {
     flex-basis: 100%;
     width: 100%;
   }
 
-  html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-writer .composer-actions {
+  html[data-skin="field"] #game.tower-app .scene-refined .scene-writer .composer-actions {
     width: 100%;
   }
 
@@ -1264,36 +1222,27 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
 }
 
 @media (pointer: coarse) {
-  html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation :is(.linked-chip, .linked-action-btn, .scene-popup-trigger) {
+  html[data-skin="field"] #game.tower-app .scene-refined .scene-banner-navigation :is(.linked-chip, .linked-action-btn, .scene-popup-trigger) {
     min-height: 44px;
   }
 
-  html[data-skin="field"]:not([data-visual-theme="d3"]) :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation .scene-popup-trigger,
-html[data-skin="field"]:not([data-visual-theme="d3"]) :is(#game, .kit-preview).tower-app .scene-refined .preview-field-controls .scene-popup-trigger {
-    flex-basis: 44px;
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
+  html[data-skin="field"] #game.tower-app .scene-refined :is(.scene-schedule-action, .scene-schedule-details > summary, .scene-popover-close) {
     min-height: 44px;
   }
 
-  html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined :is(.scene-schedule-action, .scene-schedule-details > summary, .scene-popover-close) {
-    min-height: 44px;
-  }
-
-  html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-popover-close {
+  html[data-skin="field"] #game.tower-app .scene-refined .scene-popover-close {
     flex-basis: 44px;
     width: 44px;
     min-width: 44px;
     height: 44px;
   }
 
-  html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-writer .scene-regenerate {
+  html[data-skin="field"] #game.tower-app .scene-refined .scene-writer .scene-regenerate {
     width: 44px;
     height: 44px;
   }
 
-  html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-writer textarea.composer-input {
+  html[data-skin="field"] #game.tower-app .scene-refined .scene-writer textarea.composer-input {
     padding-block: 4px;
     font-size: 16px;
   }

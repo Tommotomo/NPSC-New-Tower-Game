@@ -1,6 +1,6 @@
 /* Sidebar typography follows the unified Montserrat + Paperlogy Tactical Dossier stack. */
-html[data-skin="field"] :is(#game, #preview-main) :is(
-  #play-status-rail, .status-notebook, #play-tool, #map-dialog, #preview-kit
+html[data-skin="field"] #game :is(
+  #play-status-rail, .status-notebook, #play-tool, #map-dialog
 ) {
   --sidebar-face: var(--dossier-font, var(--field-type));
   --sidebar-weight: 400;

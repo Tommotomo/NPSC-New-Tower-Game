@@ -19,16 +19,6 @@ html[data-skin="field"][data-theme="day"] {
   --stat-missing: #706a6e;
 }
 
-html[data-skin="field"][data-stat-contrast="soft"] {
-  --stat-ink-mix: 87%;
-  --stat-label-mix: 74%;
-}
-
-html[data-skin="field"][data-stat-contrast="strong"] {
-  --stat-ink-mix: 100%;
-  --stat-label-mix: 59%;
-}
-
 /* One full-page repeat, including the margins outside the desk's max-width.
    The sticky header repeats from the same horizontal origin. */
 html[data-skin="field"] :is(.app.tower-app, .tower-app > .topbar) {
@@ -61,12 +51,8 @@ html[data-skin="field"] .tower-app .composer-input:focus::placeholder {
   color: var(--console-accent-text);
 }
 
-html[data-skin="field"][data-input-focus="tint"] .tower-app :is(.scene-writer .vx-compose-box:focus-within, .player-question :focus, .journal-search input:focus) {
-  background-color: color-mix(in srgb, var(--console-accent-text) 12%, var(--console-well));
-}
-
 html[data-skin="field"] .tower-app :is(.sb-attributes dt, .sb-meter [data-side-type="helper"], .player-number-set .player-question > span),
-html[data-skin="field"] :is(#play-windows, #play-tool, #preview-kit) .player-answers [data-numeric-answer] > dt {
+html[data-skin="field"] :is(#play-windows, #play-tool) .player-answers [data-numeric-answer] > dt {
   color: var(--stat-label);
 }
 

@@ -10,7 +10,7 @@ import {cityActions} from '../dist/game/city-exploration.js';
 import {getJobView,restJobMana,useJobSkill} from '../dist/game/job-system.js';
 import {HEALER_GUARD_ID} from '../dist/game/skill-roles.js';
 import {applyRpResources,rpAbilityCost} from '../dist/game/rp-resources.js';
-import {buildScenario,readScenario} from '../dist/ui/combat-preview-scenario.js';
+import {buildScenario,readScenario} from './helpers/combat-scenario.mjs';
 import {advanceJob} from './helpers/job-trials.mjs';
 import {manaSlotMeter} from '../dist/ui/mana-slots.js';
 import {expeditionActionPad} from '../dist/ui/expedition-action-pad.js';

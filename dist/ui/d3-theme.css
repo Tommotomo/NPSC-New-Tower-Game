@@ -17,10 +17,6 @@ html[data-visual-theme="d3"] .d3-hide { display:none !important; }
 @media (max-width:960px) { html[data-visual-theme="d3"] .d3-mode-tabs { display:none !important; } }
 html:not([data-visual-theme="d3"]) :is(.scene-poster,.scene-dock,.choice-sigil) { display:none !important; }
 
-/* 문구: 리뉴얼은 한국어(=rpg 문구)를 쓴다. */
-html[data-visual-theme="d3"] [data-theme-copy="original"] { display:none !important; }
-html[data-visual-theme="d3"] [data-theme-copy="rpg"] { display:inline !important; }
-
 /* -----------------------------------------------------------------------------
    1. 색과 글꼴
    ----------------------------------------------------------------------------- */
@@ -248,12 +244,11 @@ html[data-skin="field"][data-visual-theme="d3"] #game .topbar .top-drawer-btn:ho
 html[data-skin="field"][data-visual-theme="d3"] #game .topbar .top-drawer-btn[aria-expanded="true"],
 html[data-skin="field"][data-visual-theme="d3"] #game .topbar .top-drawer-btn[aria-pressed="true"] { color:var(--d3-em); border-bottom-color:var(--d3-em); }
 html[data-skin="field"][data-visual-theme="d3"] .top-sup-badge { background:transparent; color:var(--d3-em); border:0; font-weight:700; }
-html[data-skin="field"][data-visual-theme="d3"] #game .topbar :is(.settings-toggle,.sfx-toggle,.theme-toggle) {
+html[data-skin="field"][data-visual-theme="d3"] #game .topbar :is(.settings-toggle,.sfx-toggle) {
   width:32px; height:32px; min-width:32px; padding:0; justify-content:center;
   background:rgba(var(--d3-g0-rgb),.78); border:1px solid var(--d3-ln); border-radius:0; color:var(--d3-t1);
 }
-html[data-skin="field"][data-visual-theme="d3"] #game .topbar .sfx-toggle-label,
-html[data-skin="field"][data-visual-theme="d3"] #game .topbar .theme-toggle { display:none; }
+html[data-skin="field"][data-visual-theme="d3"] #game .topbar .sfx-toggle-label { display:none; }
 html[data-skin="field"][data-visual-theme="d3"] #game .topbar :is(.settings-toggle,.sfx-toggle):hover { border-color:var(--d3-em); color:var(--d3-em); }
 
 /* -----------------------------------------------------------------------------
