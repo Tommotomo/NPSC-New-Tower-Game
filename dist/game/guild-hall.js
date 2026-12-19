@@ -343,7 +343,7 @@ export function guildNpcFocusSummary(state, name) {
   return {
     name,
     score:aff?.score ?? 0,
-    stage:aff?.confirmed || aff?.stage || '미조우',
+    stage:aff?.stage || '미조우',
     level:prog?.level || 1,
     branchName:reg?.branch.name || '자유 이동',
     why:reg?.why || '',

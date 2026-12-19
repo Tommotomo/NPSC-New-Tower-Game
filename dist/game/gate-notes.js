@@ -62,7 +62,7 @@ import {npcOnActivity} from './npc-activities.js';
 import {canaanSecretStage} from './canaan.js';
 import {homeCitySpec,isAtHomeCity} from './home-city.js';
 import {atBackyard,catRoster,josa} from './cats.js';
-import {labOpen,yardBlock,yardOpen} from './yard.js';
+import {labOpen,yardBlock,yardHome,yardOpen} from './yard.js';
 import {ranchOpen} from './ranch.js';
 import {backyardDay,backyardMinutes,worldTime,worldWeather} from './world-clock.js';
 import {porchMemoryLinesForPerson} from './porch-memory.js';
@@ -180,8 +180,9 @@ export function canReceivePorchVisitHere(state) {
 }
 
 // 동행은 아니어도 현재 장면에 있는 사람을 동시에 평상에 앉히지 않는다.
+// 같이 사는 동거인도 자기 집 평상의 손님이 아니다.
 export function porchUnavailablePeople(state) {
-  return new Set([...travellingParty(state),...(state.scenePeople || []),...(state.collaborators || []),state.encounter,state.companion]);
+  return new Set([...travellingParty(state),...(state.scenePeople || []),...(state.collaborators || []),state.encounter,state.companion,yardHome(state).mate]);
 }
 
 // ------------------------------------------------------------------ 인연 공개 (가나안 비밀 단계 준수)
@@ -258,7 +259,7 @@ function selectMorningCandidate(state, g, morningDay) {
 
   const roster=partyRoster(state);
   const known=new Set(roster.known || []);
-  const party=new Set(travellingParty(state));
+  const party=new Set([...travellingParty(state),yardHome(state).mate]);
   const affinities=characterAffinities(state);
   const homeCityId=homeCitySpec(state)?.cityId || null;
 

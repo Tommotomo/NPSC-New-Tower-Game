@@ -2,7 +2,7 @@ import {cityNpc,cityNpcHere} from './city-npcs.js';
 import {castCanon} from './cast-canon-data.js';
 import {castAgeLabel, castPerson, castProgression, characterSpeechSamples, mentionedPeople} from './cast-library.js';
 import {activeCombatTarget} from './expedition-combat.js';
-import {canSeparateIre,partyRoster,travelPartner} from './party.js';
+import {canSeparateIre,npcActivityGoal,partyRoster,travelPartner} from './party.js';
 import {activeTowerCastCrossing, isTowerPlace, TOWER_OBSERVABLE, towerCastPoolForPlace} from './tower-cast-encounters.js';
 import {activeJobQuestActorsHere, offeredJobQuestActorsHere} from './job-quests.js';
 
@@ -195,6 +195,9 @@ function pickCandidates(ranked, state, limit = 2) {
 export function canAppearHere(state,name) {
   if (state?.ui?.rpFocus === true) return Boolean(name) && name !== state.player?.name;
   if (!name || name === state.player?.name) return false;
+  // 다른 곳에서 독립 활동 중인 사람은 이 자리에 나타나지 않는다.
+  const away=npcActivityGoal(state,name);
+  if (away && away.place!==state.place) return false;
   if (cityNpc(name)) return cityNpcHere(state,name);
   if (activeJobQuestActorsHere(state).some(actor => actor.name === name) ||
       offeredJobQuestActorsHere(state, {includeApprentice:true}).some(actor => actor.name === name)) {

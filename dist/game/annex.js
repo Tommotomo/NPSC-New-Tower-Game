@@ -43,7 +43,7 @@ import {atBackyard,catRoster,josa} from './cats.js';
 import {expeditionBonds} from './bond-records.js';
 import {porchMemoryEvents} from './porch-memory.js';
 import {homeCityId,homeCitySpec,homeDwellingName,isAtHomeCity} from './home-city.js';
-import {labOpen,yardBlock,yardHome,yardOpen} from './yard.js';
+import {labOpen,setHousemate,yardBlock,yardHome,yardOpen} from './yard.js';
 import {adventureDay,worldTime,worldWeather} from './world-clock.js';
 import {annexDiarySchedule,annexWritingTime,isAnnexReplyDay} from './annex-time.js';
 import {placeById} from './data.js';
@@ -191,31 +191,44 @@ export function annexOpen(state) {
   return ANNEX_ENABLED && yardOpen(state) && Boolean(homeCityId(state));
 }
 
-export function activeAnnexPartner(state) {
-  const partners=romanticPartners(state);
-  if (!partners.length) return null;
-  const saved=annexOf(state)?.partner;
-  return partners.find(p=>p.name===saved) || partners[0];
-}
-
-// 연인이 있으면 연인, 없으면 함께 사는 사람(동거인), 둘 다 없으면 null(솔로).
+// 안채와 뒤뜰은 「동거인」 한 사람만 따른다(뒤뜰·의상실·목장과 같은 tower.yard.home.mate).
+// 동거인이 연인이면 연인 방, 아니면 동거인 방, 동거인이 없으면 null(솔로).
 export function activeAnnexCompanion(state) {
-  const romantic=activeAnnexPartner(state);
-  if (romantic) return romantic;
   const mate=yardHome(state)?.mate;
   if (!mate) return null;
+  const romantic=romanticPartners(state).find(p=>p.name===mate);
+  if (romantic) return romantic;
   const days=homeSettledDays(state);
   return {
     name:mate,
     stage:'동거인',
     rank:1,
-    score:0,
+    score:characterAffinities(state).get(mate)?.score ?? 0,
     daysTogether:days,
     milestones:{연인:null, 약혼자:null, 부부:null},
     quote:annexStageGreeting(mate, '동거인', state),
     sprite:ANNEX_SPRITE_BY_NAME[mate] || null,
     isRomantic:false,
   };
+}
+
+export function activeAnnexPartner(state) {
+  const companion=activeAnnexCompanion(state);
+  return companion?.isRomantic ? companion : null;
+}
+
+// 옛 저장본은 안채가 연인을 따로 골랐다(annex.partner, 없으면 첫 연인). 동거인이 비어 있으면
+// 그 사람을 동거인으로 옮긴다. 이미 동거인을 정해 두었다면 그 선택을 따른다. 한 번만 옮기고 칸을 지운다.
+export function migrateHousemate(state) {
+  const yard=state?.tower?.yard, a=yard?.annex;
+  if (!plain(a) || !Object.hasOwn(a,'partner')) return false;
+  const saved=a.partner;
+  delete a.partner;
+  if (yardHome(state).mate) return true;
+  const partners=romanticPartners(state);
+  const pick=partners.find(p=>p.name===saved) || partners[0];
+  if (pick) yard.home={...yardHome(state),mate:pick.name};
+  return true;
 }
 
 // 혼자 살면 「내 방」, 연인 또는 동거인과 함께 살면 「우리 방」!
@@ -1041,12 +1054,12 @@ function appendMemory(a, {day, partner, kind, text}) {
   a.memories.length=Math.min(a.memories.length, ANNEX_MEMORY_LIMIT);
 }
 
+// 연인을 동거인으로 정한다. 안채·뒤뜰·의상실·목장이 모두 같은 동거인을 따른다.
 export function selectAnnexPartner(state, name) {
   if (!annexOpen(state)) throw new Error('방이 아직 열리지 않았어.');
   const partners=romanticPartners(state);
   if (!partners.some(p=>p.name===name)) throw new Error('함께할 수 있는 연인이 아니야.');
-  const a=ensureAnnex(state);
-  a.partner=name;
+  setHousemate(state,name);
   return {ok:true, message:`${name}과의 우리 방으로 전환했다.`};
 }
 

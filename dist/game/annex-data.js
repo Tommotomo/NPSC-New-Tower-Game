@@ -336,7 +336,6 @@ const whole = n=>Number.isSafeInteger(n) && n>=0;
 export function initialAnnex() {
   return {
     v:1,
-    partner:null,
     timeOverride:null,
     theme:'wood',
     slots:{
@@ -441,7 +440,8 @@ function validMemory(m) {
 export function validAnnex(a) {
   if (a===undefined) return true;
   if (!plain(a) || a.v!==1) return false;
-  if (a.partner!==null && (typeof a.partner!=='string' || !a.partner.trim() || a.partner.length>40)) return false;
+  // 옛 「거처 동반자」 칸. 불러올 때 뒤뜰 동거인으로 옮기고 지운다(migrateHousemate).
+  if (a.partner!==undefined && a.partner!==null && (typeof a.partner!=='string' || !a.partner.trim() || a.partner.length>40)) return false;
   if (a.timeOverride!==undefined && a.timeOverride!==null && !ANNEX_TIME_MODES.includes(a.timeOverride)) return false;
   if (a.theme!==undefined && !ANNEX_THEME_IDS.includes(a.theme)) return false;
   if (!plain(a.slots)) return false;

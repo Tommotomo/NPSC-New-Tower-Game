@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {setHousemate} from '../dist/game/yard.js';
 import assert from 'node:assert/strict';
 import {createGame,restoreRecord,validateRecord} from '../dist/game/engine.js';
 import {adventureDay,worldTime,worldWeather,correctWorldClock} from '../dist/game/world-clock.js';
@@ -56,6 +57,9 @@ test('/관계로 확정한 연인의 일기는 플레이어 전용 존대 규칙
   advanceScene(s,{kind:'act',text:'/관계 사현서 연인',expectedTurn:s.turn},true);
   assert.equal(needsSceneModel(s,s.pendingReply.id),false);
   finishScene(s,s.pendingReply.id);
+  // 연인이 되어도 동거인은 직접 정한다. 안채와 뒤뜰은 동거인 한 사람만 따른다.
+  assert.equal(annexViewData(s).companion.name,'연혜성');
+  setHousemate(s,'사현서');
   assert.equal(annexViewData(s).companion.name,'사현서');
   assert.equal(worldTime(s).time,'08:59');
   const {writer,requests}=harness(s,{respond:()=>letter('사현서','오늘 하루는 어땠어? 잘 지냈어?')});

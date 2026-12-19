@@ -36,6 +36,7 @@ import {gameplayBackupKey,needsGameplayBackup,originalGameplayBackup} from './ga
 import {initializeCombatRules,validCombatRules} from './combat-rules.js';
 import {priorBond} from './prior-bonds.js';
 import {migrateRelationshipTrust,seedPriorTrust,validRelationshipTrust} from './relationship-trust.js';
+import {migrateHousemate} from './annex.js';
 import {validRecoveryState,validRecoveryReceipt,validStagedRecovery} from './recovery.js';
 import {captureTurnDomain,mergeTurnCheckpoint,compactTurnCheckpoints} from './turn-rewind.js';
 import {restoreSchedules,discoverSchedules,validSchedules,validStagedSchedule} from './event-schedules.js';
@@ -555,6 +556,7 @@ function restoreState(state) {
       const beforeGameplay=(!state.tower.routeBook || !state.field.scheduleBook || !state.tower.combatRules || !state.career.relationshipTrust) ? captureTurnDomain(state) : null;
       initializeCombatRules(state,{preserveLegacy:true});
       migrateRelationshipTrust(state);
+      migrateHousemate(state);
       restoreSchedules(state);
       restoreFloorRoutes(state);
       if (beforeGameplay) mergeTurnCheckpoint(state,beforeGameplay);

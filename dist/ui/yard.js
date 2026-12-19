@@ -604,33 +604,24 @@ function labView(state,ui) {
   return laboratoryView(state,ui,scene);
 }
 
-// 실제로 여러 명과 관계를 맺은 기존 저장본에서만 안채의 거처 설정을 유지한다.
-// 수첩은 현재 함께 사는 한 사람의 기록만 보여 준다.
-function residenceSetting(state) {
-  if (!annexOpen(state)) return '';
-  const partners=romanticPartners(state);
-  if (partners.length<2) return '';
-  const saved=state.tower.yard.annex?.partner;
-  const options=partners.map(({name,stage})=>
-    `<option value="${h(name)}"${saved===name?' selected':''}>${h(name)} · ${h(stage)}</option>`).join('');
-  return `<label class="yard-home-field"><span>거처 동반자</span><select class="ds-select ds-select--sm" data-residence-companion aria-label="거처 동반자">${options}</select></label>`;
-}
-
-// 함께 사는 사람: 동거인과, 동거인이 없어도 내 캐릭터가 뒤뜰 맵을 돌아다닐지를 고른다.
-// 호감도와 무관하게 누구든 고를 수 있다. 뒤뜰용 그림이 등록된 사람만 맵에 보인다(assets/yard/character/characters.json).
-function homeBar(state,setting='') {
+// 함께 사는 사람: 동거인 한 사람과, 동거인이 없어도 내 캐릭터가 뒤뜰 맵을 돌아다닐지를 고른다.
+// 안채 「우리 방」·의상실 안채/뒤뜰 차림·목장 탈것이 모두 이 동거인을 따른다. 연인을 고르면 연인 방이 된다.
+// 신뢰와 무관하게 누구든 고를 수 있다. 뒤뜰용 그림이 등록된 사람만 맵에 보인다(assets/yard/character/characters.json).
+function homeBar(state) {
   const home=yardHome(state);
-  const names=listPartyNames(state.player?.name);
+  const lovers=annexOpen(state) ? romanticPartners(state) : [];
+  const loverStage=new Map(lovers.map(({name,stage})=>[name,stage]));
+  const names=[...lovers.map(row=>row.name),...listPartyNames(state.player?.name).filter(name=>!loverStage.has(name))];
   const list=home.mate && !names.includes(home.mate) ? [home.mate,...names] : names;
-  const options=['<option value="">없음</option>',...list.map(name=>`<option value="${h(name)}"${name===home.mate ? ' selected' : ''}>${h(name)}</option>`)].join('');
+  const options=['<option value="">없음</option>',...list.map(name=>`<option value="${h(name)}"${name===home.mate ? ' selected' : ''}>${h(name)}${loverStage.has(name) ? ' · '+h(loverStage.get(name)) : ''}</option>`)].join('');
   const mine=Boolean(state.player?.yardSprite) || wardrobeState(state).on;   // 의상실 차림을 입었으면 통짜 그림이 없어도 나온다
   const missing=mine ? '' : ' 내 캐릭터는 안채 의상실에서 차림을 입거나 통짜 그림을 올려야 보인다.';
-  const note=home.mate ? `나와 ${josa(home.mate,'이','가')} 안채와 뒤뜰(고양이 방 · 강아지 방 · 목장 · 연구실) 가운데 어딘가를 돌아다닌다. 뒤뜰용 그림이 없는 사람은 보이지 않는다.`+missing
+  const note=home.mate ? `나와 ${josa(home.mate,'이','가')} 안채 「우리 방」에서 함께 지내고, 안채와 뒤뜰(고양이 방 · 강아지 방 · 목장 · 연구실) 가운데 어딘가를 돌아다닌다. 뒤뜰용 그림이 없는 사람은 보이지 않는다.`+missing
     : home.solo ? '내 캐릭터가 안채와 뒤뜰(고양이 방 · 강아지 방 · 목장 · 연구실) 가운데 어딘가를 돌아다닌다.'+missing
       : '동거인을 정하면 나와 동거인이 안채·뒤뜰 맵에 나타난다. 신뢰와 상관없이 누구든 고를 수 있다.';
   return `<div class="yard-home" role="group" aria-label="함께 사는 사람">
     <label class="yard-home-field"><span>동거인</span><select class="ds-select ds-select--sm" data-yard-mate aria-label="동거인">${options}</select></label>
-    ${setting}<label class="yard-home-check"><input type="checkbox" class="ds-checkbox-native ds-checkbox--sm" data-yard-solo${home.solo ? ' checked' : ''}><span>동거인이 없어도 돌아다니기</span></label>
+    <label class="yard-home-check"><input type="checkbox" class="ds-checkbox-native ds-checkbox--sm" data-yard-solo${home.solo ? ' checked' : ''}><span>동거인이 없어도 돌아다니기</span></label>
     <small class="yard-home-note">${h(note)}</small>
   </div>`;
 }
@@ -639,7 +630,7 @@ export function houseWindowView(state,{tab='kitchen',laboratory={},kitchen={},wa
   if (!catNestState(state).open) return `<div class="yard-window is-house-window">${labView(state,laboratory)}</div>`;
   const effectiveTab=HOUSE_TABS.includes(tab) ? tab : 'kitchen';
   const body=effectiveTab==='lab' ? labView(state,laboratory) : effectiveTab==='wardrobe' ? wardrobeView(state,wardrobe) : kitchenView(state,kitchen);
-  return `<div class="yard-window is-house-window">${houseTabs(state,effectiveTab)}${body}${homeBar(state,residenceSetting(state))}</div>`;
+  return `<div class="yard-window is-house-window">${houseTabs(state,effectiveTab)}${body}${homeBar(state)}</div>`;
 }
 
 export function backyardWindowView(state,{tab='cats',selected=null,list='owned',plot=0,zone=null,more=null,catSub='family',gardenSub='seeds',laboratory={},ranchSub='crew',ranchCodex='chicken',ranchPicked=[],ranchFacility='coop',ranchSelected=null,kitchen={},gate={}}={}) {

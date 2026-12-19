@@ -4,6 +4,7 @@ import {characterAffinities} from './affinity.js';
 import {derivedView} from './derived-cache.js';
 import {NPC_GROWTH_PROFILES,npcGrowthProfile} from './npc-growth-data.js';
 import {awardNpcXp,completeNpcTraining,npcProgress,npcTrainingReadiness} from './npc-progression.js';
+import {companionMaximumHealth} from './party-health.js';
 
 const VERSION=1;
 const craftNames=new Set(['백해든','남라온']);
@@ -32,9 +33,9 @@ function store(state,activities) {
   state.career={...state.career,npcActivities:activities};
 }
 
+// 최대 HP는 전투·회복과 같은 계산(party-health.js: 레벨 + 수호 부적 + 성장·장비 VIT)을 쓴다.
 function healthy(state,name) {
-  const progress=npcProgress(state,name);
-  const maximum=100+Math.floor(progress.level/5)*5+(state.field?.companionBonuses?.[name]?.maxHp ?? 0);
+  const maximum=companionMaximumHealth(state,name);
   return (state.tower?.companionHp?.['@'+name] ?? maximum)>=Math.ceil(maximum/2);
 }
 

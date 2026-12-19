@@ -34,6 +34,7 @@ import {
   selectAnnexPartner,
   setAnnexTheme,
   setAnnexTimeOverride,
+  romanticPartners,
   startAnnexScene,
 } from '../dist/game/annex.js';
 import {ANNEX_VOICE_PROFILES,buildLocalAnnexNoteText} from '../dist/game/annex-voice.js';
@@ -72,6 +73,9 @@ function makeState({cleared=22, homeCity='bellgate', lovers=[], mate=null, day=1
       giftAction:{person:name, points:score, bypassDailyCap:true, relationSet:stage, day:loveDay, token:{kind:'confess', label:'고백', itemId:'item.gift.camellia', itemName:'동백 꽃다발', day:loveDay, place:'종문성'}},
     });
   });
+  // 안채와 뒤뜰은 동거인 한 사람을 따른다. 연인과 함께 사는 장면은 옛 저장본 이관(migrateHousemate)처럼
+  // 가장 깊은 관계(부부 > 약혼자 > 연인)의 연인을 동거인으로 정해 둔다.
+  if (!mate && lovers.length) state.tower.yard.home = {mate: romanticPartners(state)[0].name, solo: false};
   validateRecord(state);
   return state;
 }
@@ -189,7 +193,8 @@ test('우리 방과 알림은 수첩 IV에서만 보이며 안채의 주방·의
 test('수첩에서 답장 초안은 상대와 날짜에 따라 분리하고 지난 일기는 읽기만 허용한다', () => {
   const s=makeState({day:10,lovers:[{name:'사현서'},{name:'남라온'}]});
   selectAnnexPartner(s,'사현서');
-  assert.match(houseWindowView(s), /data-residence-companion[^>]*>[\s\S]*?value="사현서" selected/);
+  assert.match(houseWindowView(s), /data-yard-mate[^>]*>[\s\S]*?value="사현서" selected>사현서 · 연인/);
+  assert.doesNotMatch(houseWindowView(s), /data-residence-companion/);
   const first=archiveAnnexDiary(s).entry;
   const draft='오늘의 초안 </textarea><b>반가워</b>';
   const annex={drafts:new Map([[diaryDraftKey(first.partner,first.day),draft]])};

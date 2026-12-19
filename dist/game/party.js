@@ -222,6 +222,12 @@ export function validPartyRoster(state) {
     });
 }
 
+// 독립 활동 장부를 직접 읽는다(npc-activities.js가 이 파일을 불러오므로 거꾸로 불러오지 않는다).
+export function npcActivityGoal(state,name) {
+  const scheduled=state?.career?.npcActivities?.scheduled;
+  return Array.isArray(scheduled) ? scheduled.find(goal=>Array.isArray(goal?.names) && goal.names.includes(name)) || null : null;
+}
+
 export function travellingParty(state) {
   return state.partyMembers ?? (state.companion ? [state.companion] : []);
 }
@@ -481,6 +487,17 @@ export function changeParty(state,action,name) {
   const fallback = leaving ? state.companion : action==='dismiss' ? state.encounter : null;
   if (name == null && !fallback && (leaving || action==='dismiss')) return false;
   const person=readPartyName(name ?? fallback,state.player.name);
+  if (action==='join' || action==='cooperate') {
+    // 다른 곳에서 독립 활동(npc-activities.js) 중인 사람은 끝날 때까지 부를 수 없다.
+    // 같은 자리에서 다시 부르면 활동이 중단된다(npc-activities.js의 interrupted 규칙).
+    const goal=npcActivityGoal(state,person);
+    if (goal && goal.place!==state.place && !state.partyMembers.includes(person)) {
+      const left=Math.max(0,(goal.dueAt ?? 0)-(state.clock?.elapsedMinutes ?? 0));
+      const last=person.charCodeAt(person.length-1)-0xac00;
+      const topic=last>=0 && last<11172 ? (last%28 ? '은' : '는') : '은(는)';
+      throw Error(person+topic+' 지금 다른 곳에서 독립 활동 중이야'+(left ? ' (약 '+Math.ceil(left/60)+'시간 남음)' : '')+'. 활동이 끝난 뒤 다시 불러 줘.');
+    }
+  }
   if (action==='dismiss' && person==='위새봄' && state.partyMembers.includes(person) &&
       partyRoster(state).present.includes('채이레') && canSeparateIre(state)) action='leave';
   return applyAction(state,action,person,{source:'menu'});

@@ -130,7 +130,7 @@ import {
 import {settleRanchShipping,shippingView} from './game/ranch-shipping.js';
 import {clearPorchTraces,dismissGateReply,doPorchFavor,gateSettlementDue,putGateItem,replyPorchGreeting,setPorchProp,setPorchTea,settleGateNotes,sharePorchTea,startPorchTeaTalk,startPorchVisit,takeGateItem,updatePorchSettings} from './game/gate-notes.js';
 import {porchNotificationsEnabled} from './game/gate-notes-data.js';
-import {addAnnexMemo,saveAnnexDiaryReply,annexRoomLabel,annexViewData,celebrateAnnexFeast,claimAnnexMilestone,claimAnnexNote,doAnnexRoutine,parseAnnexVoiceResponse,placeAnnexProp,prepareAnnexAiVoiceRequest,saveAnnexAiVoice,selectAnnexPartner,setAnnexTheme,setAnnexTimeOverride,startAnnexScene} from './game/annex.js';
+import {addAnnexMemo,saveAnnexDiaryReply,annexRoomLabel,annexViewData,celebrateAnnexFeast,claimAnnexMilestone,claimAnnexNote,doAnnexRoutine,parseAnnexVoiceResponse,placeAnnexProp,prepareAnnexAiVoiceRequest,saveAnnexAiVoice,setAnnexTheme,setAnnexTimeOverride,startAnnexScene} from './game/annex.js';
 import {RANCH_SPECIES} from './game/ranch-data.js';
 import {changeLaboratorySelection, laboratorySelection, laboratoryTarget} from './ui/laboratory.js';
 import {feedAllNestCats, feedNestCat, nestPlay, isInstantCatAction, performInstantCatAction, performPetCare, petCareActionState} from './game/cats.js';
@@ -6622,21 +6622,16 @@ document.addEventListener('change',async event => {
     if (host) renderInfoWindow('house',host);
     return;
   }
-  if (event.target.matches?.('[data-residence-companion]')) {
-    const name=event.target.value;
-    const changed=await update(next=>selectAnnexPartner(next,name));
-    if (changed) beginResidence();
-    show();
-    if (changed && notebookOpen && statusTab==='annex') archiveResidenceVisit();
-    return;
-  }
   if (event.target.matches?.('[data-yard-mate],[data-yard-solo]')) {
     // 안채·뒤뜰 창의 「함께 사는 사람」: 동거인과 혼자 돌아다니기. 턴과 게임 시간을 쓰지 않는다.
     const field = event.target, pickMate = field.matches('[data-yard-mate]');
     const badge = field.closest('.play-window')?.dataset.panel === 'house' ? '안채' : '뒤뜰';
     let line = '';
     const ok = await update(next => { line = pickMate ? setHousemate(next,field.value) : setSoloWalk(next,field.checked); });
+    // 동거인이 바뀌면 안채 「우리 방」 상대도 바뀐다.
+    if (ok && pickMate) beginResidence();
     show();
+    if (ok && pickMate && notebookOpen && statusTab==='annex') archiveResidenceVisit();
     if (ok && line) showToast(badge, line);
     sfx.play('click');
     return;

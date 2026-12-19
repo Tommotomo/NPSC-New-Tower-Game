@@ -1,4 +1,5 @@
 import {placeById} from './data.js';
+import {JOB_CATALOG} from './job-catalog.js';
 import {STAT_FIELDS} from './stat-fields.js';
 import {adventureDay, worldTime, worldWeather} from './world-clock.js';
 import {partyRoster} from './party.js';
@@ -653,10 +654,13 @@ function meaningfulAbility(player) {
   return raw;
 }
 
+// 직업 맞춤 의뢰는 전직한 직업(전문화했으면 그 이름)을 따른다. 등반 전 생업(sheet.job)은 쓰지 않는다.
 function meaningfulJob(state) {
-  const raw = cleanText(state?.career?.currentJob || state?.player?.sheet?.job || state?.player?.job, 30);
-  if (!raw || /미정|없음|무직|초행/u.test(raw)) return '';
-  return raw;
+  const career = state?.career;
+  const job = JOB_CATALOG.find(entry => entry.id === career?.jobId);
+  if (!job) return '';
+  const branch = job.branches?.find(entry => entry.id === career.branchId);
+  return cleanText((branch || job).name, 30);
 }
 
 export function rollArrivalBoardQuests(state, place = state.place) {
