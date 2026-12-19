@@ -482,7 +482,7 @@ export function performGuildHallAction(state, {type, id = '', choice = '', form 
     if (travellingParty(state).includes(id)) throw new Error(`${id}은 이미 동행 중이야.`);
     if (npcOnActivity(state, id)) throw new Error(`${id}은 지금 독립 활동 중이라 부를 수 없어.`);
     const score = characterAffinities(state).get(id)?.score ?? 0;
-    if (score < 60) throw new Error(`${id}을 다과에 초대하려면 신뢰(호감도)가 60 이상이어야 해 (지금 ${score}).`);
+    if (score < 60) throw new Error(`${id}을 다과에 초대하려면 신뢰가 60 이상이어야 해 (지금 ${score}).`);
     const hasTea = activeGuildPropIds(state).has('tea-samovar') || merit.score >= 60;
     if (!hasTea) throw new Error('황동 대형 차주전자를 들이거나 은패로 승급하면 타 지부 동료를 다과에 초대할 수 있어.');
     const today = dayOf(state);

@@ -433,14 +433,14 @@ function renderLoungeFocusCard(state, ui, ctx, gearTable) {
       <div class="guild-focus-top">
         ${spriteThumb(state, who)}
         <div class="guild-focus-meta">
-          <span class="guild-ph">${h(summary?.branchName || '자유 이동')} · ${h(summary?.stage || '동료')} (호감 ${h(summary?.score ?? 0)}) · Lv.${h(summary?.level ?? 1)}</span>
+          <span class="guild-ph">${h(summary?.branchName || '자유 이동')} · ${h(summary?.stage || '동료')} (신뢰 ${h(summary?.score ?? 0)}) · Lv.${h(summary?.level ?? 1)}</span>
           <h3 class="guild-ptitle">${face(who, 'guild-mini')} ${h(who)}</h3>
           <p class="guild-pnote">${h(summary?.whereLabel || '')}${summary?.why ? ` — ${h(summary.why)}` : ''}${summary?.dressedOutfitName ? ` · 길드 차림: <b>${h(summary.dressedOutfitName)}</b>` : ''}</p>
         </div>
         <div class="ds-btn-group guild-focus-actions" data-layout="hug" data-align="end">
           ${uiBtn('guild-open-wardrobe', who, '의상실 거울로 부르기', {
             disabled:!dressOk,
-            title:!wdOpen ? '10층 공략 후 안채 의상실이 열린다' : !dressOk ? '신뢰(호감도) 80 이상인 동료에게 옷을 맞춰 줄 수 있다' : `${who}의 길드·원정 유니폼 꾸미기`,
+            title:!wdOpen ? '10층 공략 후 안채 의상실이 열린다' : !dressOk ? '신뢰 80 이상인 동료에게 옷을 맞춰 줄 수 있다' : `${who}의 길드·원정 유니폼 꾸미기`,
           })}
           ${inParty
             ? renderButton({action:'party-change', className:'ds-btn ds-btn--secondary ds-btn--sm guild-btn', attrs:`data-command="leave" data-name="${h(who)}"${ctx.readOnly || state.pendingReply ? ' disabled' : ''}`, contentHTML:'<span class="ds-btn__label">동행 해제</span>'})
@@ -592,7 +592,7 @@ function renderLoungeRadarSub(state, ui, view, ctx, merit) {
             ${face(r.name, 'guild-face')}
             <div>
               <b>${h(r.name)} <small>Lv.${h(r.level)} · 숙련 ${h(r.mastery)}</small></b>
-              <span>${h(r.whereLabel)} · 호감 ${h(r.score)} (${h(r.stage)})</span>
+              <span>${h(r.whereLabel)} · 신뢰 ${h(r.score)} (${h(r.stage)})</span>
             </div>
           </button>
           <div class="guild-radar-tags">

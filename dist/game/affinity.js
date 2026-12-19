@@ -17,6 +17,24 @@ const confirmedScores = new Map([
 ]);
 export const affinityEventPoints = Object.freeze({insult:-12, betrayal:-35, apology:8, reconcile:20});
 const tierAt = score => tiers.findLastIndex(tier=>score>=tier.min);
+// 확정 관계가 보장하는 신뢰 바닥값. 단계 이름과 어긋나지 않도록 친구 60·절친 90을 따르고,
+// 연인 계열은 동행 혜택 표와 같은 60·80·90, 그 밖의 따뜻한 관계(스승·라이벌 등)는 30이다.
+const romanticTrustFloors = new Map([['연인',60], ['약혼자',80], ['부부',90]]);
+const coldRelations = new Set(['원수','적대 관계','경계하는 사이','서먹한 사이','헤어진 사이']);
+export function confirmedTrustFloor(value) {
+  if (romanticTrustFloors.has(value)) return romanticTrustFloors.get(value);
+  if (coldRelations.has(value)) return 0;
+  const target = confirmedScores.get(value);
+  return target === undefined ? 30 : Math.max(0,target);
+}
+
+// 신뢰를 쓰는 기록은 값 하나만 움직인다. 0 이상은 신뢰와 호감도가 같은 숫자이고,
+// 갈등으로 0 아래로 내려간 만큼만 호감도에 음수로 남는다(그동안 신뢰는 0).
+const relationBase = record => record.score<0 ? record.score : record.trust;
+function setRelation(record,value) {
+  record.score = value;
+  record.trust = Math.max(0,Math.min(100,value));
+}
 // The affinity replay normalizes every declaration in the chronicle on each
 // render. The result depends only on the text, so remember recent answers.
 const declarationKeys = new Map();
@@ -60,11 +78,28 @@ function replyName(line,state) {
 }
 
 function addScore(record,points,trust=true) {
+  if (trust && record.trust!==undefined) {
+    setRelation(record,Math.max(-100,Math.min(Math.min(100,record.ceiling),relationBase(record)+points)));
+    return;
+  }
   record.score = Math.max(-100,Math.min(record.ceiling,record.score+points));
   if (trust && record.trust!==undefined) record.trust=Math.max(0,Math.min(100,record.trust+points));
 }
 
 function awardGain(record,points,day,communication,trust=true) {
+  if (trust && record.trust!==undefined) {
+    if (record.trustGainDay!==day) {
+      record.trustGainDay=day;record.trustGainedToday=0;record.trustNaturalToday=0;
+    }
+    const available=communication ? dailyGainLimit-record.trustGainedToday
+      : Math.min(dailyGainLimit-record.trustGainedToday,naturalDailyLimit-record.trustNaturalToday);
+    const base=relationBase(record);
+    const gain=Math.max(0,Math.min(points,available,Math.min(100,record.ceiling)-base));
+    if (gain) setRelation(record,base+gain);
+    record.trustGainedToday+=gain;
+    if (!communication) record.trustNaturalToday+=gain;
+    return gain;
+  }
   if (record.gainDay !== day) {
     record.gainDay = day;
     record.gainedToday = 0;
@@ -170,6 +205,21 @@ function confirm(record,value,day) {
   record.ceiling = 100;
   record.repairLimit = null;
   const target = confirmedScores.get(value);
+  if (record.trust!==undefined) {
+    // 확정은 일일 한도와 상관없이 바로 효력이 난다. 따뜻한 관계는 바닥값까지 올리고 깎지 않는다.
+    if (target!==undefined && target<0) {
+      conflict(record);
+      record.repairLimit = Math.max(0,record.repairLimit);
+      record.ceiling = target;
+      if (tierAt(relationBase(record))!==tierAt(target)) setRelation(record,target);
+      return;
+    }
+    const floor=confirmedTrustFloor(value);
+    if (floor>relationBase(record)) setRelation(record,floor);
+    // 지금 신뢰보다 낮은 관계로 확정해도 쌓은 신뢰는 그대로 두고, 단계 이름만 확정한 관계로 보인다.
+    record.stageCap = target!==undefined && tierAt(relationBase(record))>tierAt(target) ? tierAt(target) : null;
+    return;
+  }
   if (target === undefined) return;
   if (target < 0) {
     conflict(record);
@@ -204,6 +254,10 @@ function computeCharacterAffinities(state) {
     }
     for (const record of records.values()) {
       record.trust ??= 0;
+      // 이 시점부터 호감도는 신뢰를 따른다. 갈등 중(음수)인 기록만 그 깊이를 남긴다.
+      if (record.score<0) record.trust=0;
+      else record.score=record.trust;
+      record.agreedAt=null;
       record.trustGainDay=record.gainDay;
       record.trustGainedToday=record.gainedToday;
       record.trustNaturalToday=record.naturalToday;
@@ -431,21 +485,25 @@ function computeCharacterAffinities(state) {
         awardOnce(person(respondent.name),'talk:'+words,respondent.points,day,true);
       }
       if (line.id===trustLedger?.anchorId) activateTrust();
-      // 수첩에서 직접 정한 신뢰는 호감도, 일일 획득량, 관계 단계를 건드리지 않는다.
+      // 수첩에서 직접 정한 신뢰는 일일 획득량을 건드리지 않는다. 호감도와 관계 단계는 신뢰를 따른다.
       const setTrust=line.role==='system' && line.trustChange;
       if (setTrust && Number.isInteger(setTrust.value) && setTrust.value>=0 && setTrust.value<=100 &&
           (!setTrust.prior || prior.get(setTrust.person)?.trust!=null)) {
         const record=person(setTrust.person);
-        if (record) record.trust=setTrust.value;
+        if (record) setRelation(record,setTrust.value);
       }
     }
     if (state.affinityCheckpoint && turn===state.affinityCheckpoint.throughTurn) {
       for (const [name,score] of Object.entries(state.affinityCheckpoint.scores)) {
         const record = person(name);
         if (!record) continue;
+        // 신뢰로 옮기던 시점의 옛 보정값은 이미 신뢰 출발점에 들어 있으니 다시 덮어쓰지 않는다.
+        // 다만 갈등(음수) 깊이는 출발점(신뢰 0)에 담기지 않으므로 그대로 남긴다.
+        if (record.trust!==undefined && trustLedger?.anchorId!==null && turn<=trustLedger?.throughTurn && score>=0) continue;
         if (record.repairLimit!==null) record.repairLimit=Math.min(100,score+Math.max(0,record.repairLimit-record.score));
         if (score>record.ceiling) record.ceiling=100;
-        record.score=score;
+        if (record.trust!==undefined) setRelation(record,score);
+        else record.score=score;
       }
     }
     if (missingTrustAnchor && turn===trustLedger.throughTurn) activateTrust();
@@ -464,9 +522,10 @@ function computeCharacterAffinities(state) {
     const fromHistory=history && !record.confirmed && score>=0;
     const confirmed=fromHistory ? history.relation : record.confirmed;
     const agreedTier = record.agreedAt!==null && score>=record.agreedAt ? tierAt(confirmedScores.get(confirmed)) : -1;
-    const index = Math.max(tierAt(score),agreedTier);
+    const reached = Math.max(tierAt(score),agreedTier);
+    const index = Number.isInteger(record.stageCap) && score>=0 ? Math.min(reached,record.stageCap) : reached;
     const special = fromHistory || (confirmed && !confirmedScores.has(confirmed));
-    const next = special ? null : tiers[index+1];
+    const next = special || index<reached ? null : tiers[index+1];
     summaries.set(name,{name,score,confirmed,stage:special ? confirmed : tiers[index].stage,
       ...(record.trust!==undefined ? {trust:record.trust} : {}),
       nextStage:next?.stage ?? null,nextScore:next?.min ?? null,

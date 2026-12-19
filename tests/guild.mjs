@@ -555,7 +555,7 @@ test('고정 인물이 조난된 의뢰는 의뢰인과 조난자가 호감도 +
   const client = characterAffinities(s).get('단우주').score;
   op(s, {type:'guild-rescue-accept', id:pin.id});
   const lines = walkRescue(s);
-  assert.match(lines[3], /단우주 호감도 \+5.*하늘 호감도 \+5/);
+  assert.match(lines[3], /단우주 신뢰 \+5.*하늘 신뢰 \+5/);
   assert.equal(characterAffinities(s).get('하늘').score - before, 5);
   assert.equal(characterAffinities(s).get('단우주').score - client, 5);
   assert.equal(s.items['item.guild.haneul'], 1);

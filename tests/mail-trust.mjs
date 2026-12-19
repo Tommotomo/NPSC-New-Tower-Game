@@ -17,12 +17,13 @@ const raon = '남라온';
 const reload = state => importGameBackup(exportGameBackup(state));
 const act = (s, text, pending = false) => advanceScene(s, {kind:'act', text, expectedTurn:s.turn}, pending);
 
-// 고의로 반대 방향의 호감도와 신뢰를 저장해 어느 값을 읽었는지 확인한다.
-function saved(trust, score, person = raon) {
+// 호감도는 이제 신뢰를 따른다. 표의 두 번째 값(옛 호감도)은 더 이상 따로 저장되지 않아 판정에 쓰이지 않는다.
+function saved(trust, _legacyScore, person = raon) {
   const s = createGame({name:'여울', priorBonds:[{person, relation:'옛 동문', trust, story:'같은 학교에 다녔다.'}]}, {firstMeeting:null});
   s.field.coins = 500;
-  s.affinityCheckpoint = {throughTurn:s.turn, scores:{[person]:score}};
-  return reload(s);
+  const loaded = reload(s);
+  assert.equal(characterAffinities(loaded).get(person).score, trust);
+  return loaded;
 }
 
 function invite(s, place, to = raon) {
@@ -123,7 +124,7 @@ test('옛 세이브가 응답 대기 중이어도 첫 우편 정산 전에 신�
   const loaded = reload(s);
   finishScene(loaded, loaded.pendingReply.id);
   const record = characterAffinities(loaded).get(raon);
-  assert.equal(record.score, 0);
+  assert.equal(record.score, 90);
   assert.equal(record.trust, 90);
   const reply = loaded.field.mail.inbox.find(m => m.replyToOutboxId === sent.id);
   assert.equal(reply.appointment?.status, 'confirmed');
@@ -147,7 +148,6 @@ test('일일 안부와 보스 소식은 신뢰가 더 높은 인물부터 보내
   const s = createGame({name:'서연', priorBonds:[
     {person:raon, relation:'동문', trust:60}, {person:'사현서', relation:'동문', trust:90},
   ]}, {firstMeeting:null});
-  s.affinityCheckpoint = {throughTurn:0, scores:{남라온:98, 사현서:0}};
   for (const kind of ['greeting', 'event']) {
     const n = reload(s);
     if (kind === 'event') n.tower.clearedFloors.push(10);
@@ -169,7 +169,7 @@ test('신뢰 기록이 없는 세이브는 최초 복원 후 기존 호감도와
   assert.equal(nextGreetingDaysRemaining(loaded, raon), 4);
   act(loaded, '/신뢰 남라온 0');
   const again = reload(loaded);
-  assert.equal(characterAffinities(again).get(raon).score, 70);
+  assert.equal(characterAffinities(again).get(raon).score, 0);
   assert.equal(nextGreetingDaysRemaining(again, raon), null);
 });
 

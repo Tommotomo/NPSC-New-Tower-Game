@@ -351,8 +351,8 @@ function settleStory(state, expedition, story, active, base, row, lead, minutes)
   expedition.active = null;
   advanceWorldClock(state, minutes);
   const pair = withWa(story.leader) + ' ' + story.companion + ' · ' + row.note;
-  const goods = [formatMoney(reward.coins), keepsake && keepsake.name + ' ×1', story.leader + ' 호감도 +' + reward.leader,
-    story.companion + ' 호감도 +' + reward.companion].filter(Boolean).join(' · ');
+  const goods = [formatMoney(reward.coins), keepsake && keepsake.name + ' ×1', story.leader + ' 신뢰 +' + reward.leader,
+    story.companion + ' 신뢰 +' + reward.companion].filter(Boolean).join(' · ');
   const prefix = isOverseas ? '현지 결말 · ' : '목적과 야영 · ';
   return {text:prefix + lead + ' ' + row.result + ' 사이 기록: ' + pair + '. ' + goods + ' 획득 · 원정 +' + xp + ' XP.',
     settled:true, extra:{guildExpedition:{...base, done:true, note:row.note, title:story.title, day:day(state)},
@@ -366,7 +366,7 @@ function settleRegular(state, expedition, kind, active, base, row, minutes) {
   state.items[kind.material] = (state.items[kind.material] || 0) + 1;
   expedition.active = null;
   advanceWorldClock(state, minutes);
-  return {text:'현장 일 · ' + row.result + ' ' + withSubject(active.leader) + ' 일을 마치고 고개를 끄덕인다. ' + formatMoney(coins) + ' · 재료 1 · ' + active.leader + ' 호감도 +2 획득 · 원정 +' + EXPEDITION_XP + ' XP.',
+  return {text:'현장 일 · ' + row.result + ' ' + withSubject(active.leader) + ' 일을 마치고 고개를 끄덕인다. ' + formatMoney(coins) + ' · 재료 1 · ' + active.leader + ' 신뢰 +2 획득 · 원정 +' + EXPEDITION_XP + ' XP.',
     settled:true, extra:{guildExpedition:{...base, done:true, title:kind.name, day:day(state)}, questAffinity:{person:active.leader, points:2}}};
 }
 

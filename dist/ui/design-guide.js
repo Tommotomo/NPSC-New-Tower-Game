@@ -1113,7 +1113,7 @@ function renderDataMatrixSection() {
     ['6. 현재 위치 · 층수', '<code class="guide-code-inline">.ds-kv--inline</code>', dsKv({layout: 'inline', items: [{label: '위치', value: '탑 4층 · 종루 회랑', icon: 'map-pin'}]}), '메타 바 단일 포맷, 캡슐 금지'],
     ['7. 시간 · 요일 · 날씨', '<code class="guide-code-inline">.ds-kv--inline</code>', dsKv({layout: 'inline', items: [{label: '시각', value: '14일차 (수) · 저녁 · 안개', icon: 'mist'}]}), '날씨 아이콘 + 단일 인라인 텍스트'],
     ['8. 목록 필터·카테고리', '<code class="guide-code-inline">.ds-chip</code>', dsChipGroup({size: 'sm', chips: [{label: '전체', pressed: true, count: 12}, {label: '장비', pressed: false, count: 5}]}), '클릭 가능 aria-pressed 토글 전용'],
-    ['9. NPC·동행·고양이·아이템', '<code class="guide-code-inline">.ds-entity</code> + <code class="guide-code-inline">.ds-thumb</code>', dsEntity({name: '세린', meta: '신뢰 · 호감도 +42', thumb: {src: './assets/portraits/npc-03.webp', alt: '세린', size: 'sm', variant: 'portrait'}, badge: dsBadge({variant: 'status', tone: 'accent', label: '동행 중'})}), '표준 썸네일 프레임 + 이름 + 메타'],
+    ['9. NPC·동행·고양이·아이템', '<code class="guide-code-inline">.ds-entity</code> + <code class="guide-code-inline">.ds-thumb</code>', dsEntity({name: '세린', meta: '신뢰 +42', thumb: {src: './assets/portraits/npc-03.webp', alt: '세린', size: 'sm', variant: 'portrait'}, badge: dsBadge({variant: 'status', tone: 'accent', label: '동행 중'})}), '표준 썸네일 프레임 + 이름 + 메타'],
     ['10. 미확인 알림 · 새 안내', '<code class="guide-code-inline">.ds-badge--count / dot</code>', `${dsBadge({variant: 'count', count: 5})} ${dsBadge({variant: 'dot', ariaLabel: '새 안내'})}`, '탭 건수는 18px 직각 count, 새 안내 트리거는 숫자 없이 6px 포인트 dot 전용'],
   ].map(([domain, comp, live, rule]) =>
     `<tr><td><strong>${domain}</strong></td><td>${comp}</td><td>${live}</td><td>${h(rule)}</td></tr>`

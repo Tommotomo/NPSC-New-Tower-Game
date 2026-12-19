@@ -146,7 +146,7 @@ test('인연 기록과 편지 받는 이 목록·카드는 사전 인연과 /신
   function check(state, stage, trust, score) {
     const recipient = eligibleMailRecipients(state).find(row => row.id === name);
     assert.equal(recipient.trust, trust);
-    assert.equal(recipient.score, score, '신뢰 변경은 기존 호감도 기록을 바꾸지 않는다');
+    assert.equal(recipient.score, score, '호감도는 신뢰를 따른다');
     const book = renderClimberBook(state, 'quest');
     assert.equal(book.match(/class="sb-rel-score [^"]*">([^<]+)</u)?.[1], `신뢰 ${trust}`);
     const mail = bookPageFour(state, {mailUI: {mode: 'compose', compose: {to: name}}});
@@ -155,14 +155,13 @@ test('인연 기록과 편지 받는 이 목록·카드는 사전 인연과 /신
     assert.ok(mail.includes(`<b>${name}</b><span>${expected}</span>`));
   }
 
-  check(s, '소꿉친구', 85, 0);
+  check(s, '소꿉친구', 85, 85);
   act('/관계 남라온 연인');
   act('/신뢰 남라온 55');
-  check(s, '연인', 55, 0);
-  check(importGameBackup(exportGameBackup(s)), '연인', 55, 0);
-  seedAffinity(s, name, 70);
+  check(s, '연인', 55, 55);
+  check(importGameBackup(exportGameBackup(s)), '연인', 55, 55);
   act('/신뢰 남라온 0');
-  check(s, '연인', 0, 70);
+  check(s, '연인', 0, 0);
 });
 
 test('신뢰가 없는 기록은 기존 호감도를 표시하고 탑 안 특별 인물에는 수치를 붙이지 않는다', () => {
@@ -198,10 +197,10 @@ test('recipient previews replay a long chronicle once and reflect later relation
   assert.ok(turnBatches <= s.turn + 1, `expected one chronicle replay, got ${turnBatches} turn batches`);
   assert.equal(recipients.find(r => r.id === '남라온').nextGreetingDays, null);
   seedAffinity(s, '남라온', 70);
-  assert.equal(eligibleMailRecipients(s).find(r => r.id === '남라온').nextGreetingDays, null);
+  assert.equal(eligibleMailRecipients(s).find(r => r.id === '남라온').nextGreetingDays, 4, 'the unified value updates the greeting estimate');
   seedTrust(s, '남라온', 30);
   const refreshed = eligibleMailRecipients(s).find(r => r.id === '남라온');
-  assert.equal(refreshed.score, 70);
+  assert.equal(refreshed.score, refreshed.trust);
   assert.notEqual(refreshed.nextGreetingDays, null, 'new trust updates the greeting estimate');
 });
 

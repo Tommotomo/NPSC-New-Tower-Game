@@ -256,7 +256,7 @@ function questCard(quest, revision) {
     : '';
   const money=quest.rewardAmount>0 ? renderMoney(quest.rewardAmount) : '';
   const item=quest.rewardItem ? '<strong>'+(money?'· ':'')+h(quest.rewardItem)+' ×1</strong>' : '';
-  const affinity=quest.affinityTarget ? '<strong>'+(money || item ? '· ' : '')+h(quest.affinityTarget)+' 호감도 +'+h(quest.affinityPoints || 2)+'</strong>' : '';
+  const affinity=quest.affinityTarget ? '<strong>'+(money || item ? '· ' : '')+h(quest.affinityTarget)+' 신뢰 +'+h(quest.affinityPoints || 2)+'</strong>' : '';
   const rewardHTML=money+item+affinity+'<strong>'+(money || item || affinity ? '· ' : '')+h(quest.rewardXp || 100)+' XP</strong>';
   const cardAttrs = ' data-quest-id="' + h(quest.id) + '"' + (quest.bond ? ' tabindex="-1"' : '');
   const typeName = quest.followup ? '후속 인연 의뢰' : kind === 'rp' ? 'RP 의뢰' : kind === 'job' ? '직업 이야기 '+quest.part+'편' : questKinds[kind]+' 의뢰';
@@ -624,7 +624,7 @@ export function bagGiftControl(item, model) {
   }).join('');
   const labelHTML = item.giftKindLabel
     ? `<span class="bag-gift-label is-special">${h(item.giftKindLabel)}</span>`
-    : `<span class="bag-gift-label">선물 · 기본 호감도 <b>+${h(item.giftBonus)}</b> <small>(인물당 1일 ${MAX_GIFTS_PER_DAY}회 · 취향에 따라 반응 변화)</small></span>`;
+    : `<span class="bag-gift-label">선물 · 기본 신뢰 <b>+${h(item.giftBonus)}</b> <small>(인물당 1일 ${MAX_GIFTS_PER_DAY}회 · 취향에 따라 반응 변화)</small></span>`;
   return `<div class="bag-gift">
     ${labelHTML}
     <span class="ds-btn-group bag-gift-actions" data-layout="hug">${targets}</span>
@@ -644,7 +644,7 @@ export function bagCompanionHealControl(item, model) {
     ? ` <em class="kit-perk-tag dossier-mono">${h(item.companionHealBy.name)} 연인 +${h(item.companionHealBonus)}</em>`
     : '';
   return `<div class="bag-heal">
-    <span class="bag-heal-label">동료 치료 · HP <b>+${h(item.companionHeal)}</b>${bonusTag} · 호감도 <b>+1</b></span>
+    <span class="bag-heal-label">동료 치료 · HP <b>+${h(item.companionHeal)}</b>${bonusTag} · 신뢰 <b>+1</b></span>
     <span class="ds-btn-group bag-heal-actions" data-layout="hug">${targets}</span>
   </div>`;
 }

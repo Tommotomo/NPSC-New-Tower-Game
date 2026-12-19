@@ -238,7 +238,7 @@ export function classifyNotice({badge = '', text = '', tone = 'info', category =
     fa === 'gift' ||
     fa === 'heal-companion' ||
     /^(?:선물|동료 치료|파티|동행|만난 사람|편지|동봉품 수령|잡우편|보관 삭제)/u.test(cleanBadge) ||
-    /(?:에게 .*선물|호감도\s*[+−-]|동봉품을 꺼내|편지를? (?:부쳤|보관|새로 받)|잡우편|함께 만남 ·|동행에 합류|동행에서 떠났)/u.test(body)
+    /(?:에게 .*선물|(?:호감도|신뢰)\s*[+−-]|동봉품을 꺼내|편지를? (?:부쳤|보관|새로 받)|잡우편|함께 만남 ·|동행에 합류|동행에서 떠났)/u.test(body)
   ) {
     return 'social';
   }

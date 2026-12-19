@@ -831,7 +831,7 @@ function questView(s,q,records) {
   const rewardParts = [];
   if (effectiveCoins > 0) rewardParts.push(formatMoney(effectiveCoins));
   if (item?.name) rewardParts.push(item.name + ' ×1');
-  if (q.affinityTarget) rewardParts.push(q.affinityTarget + ' 호감도 +2');
+  if (q.affinityTarget) rewardParts.push(q.affinityTarget + ' 신뢰 +2');
   rewardParts.push('100 XP');
   const rewardLabel = rewardParts.join(' · ');
   const ownedReq = q.reqItemId ? (s.items[q.reqItemId] || 0) : 0;
@@ -1545,7 +1545,7 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     } else {
       s.items[id]--;
     }
-    message = outcome.message + (generous ? ' (넉넉한 마음 · 호감도 +1)' : '');
+    message = outcome.message + (generous ? ' (넉넉한 마음 · 신뢰 +1)' : '');
     extra = outcome.extra;
   } else if (type === 'heal-companion') {
     const view = fieldView(s);
@@ -1568,7 +1568,7 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     const healPerkNote = item.companionHealBonus > 0 && item.companionHealBy
       ? ` (${item.companionHealBy.name} 동행 치료 지원 +${item.companionHealBonus})`
       : '';
-    message = `${person} 치료 · ${item.name} ×1 사용 · ${person} HP +${gained}${healPerkNote} (${after.current}/${after.maximum}) · 호감도 +1.`;
+    message = `${person} 치료 · ${item.name} ×1 사용 · ${person} HP +${gained}${healPerkNote} (${after.current}/${after.maximum}) · 신뢰 +1.`;
     extra = {companionHeal: {person, itemId: item.id, itemName: item.name, amount: gained, hp: after.current, maxHp: after.maximum, points: 1}};
   } else if (PATRONAGE_ACTIONS.includes(type)) {
     const detail = performPatronageActionDetail(s, {type, person, text});
@@ -1665,7 +1665,7 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
           const goods=[
             payoutCoins>0 && formatMoney(payoutCoins),
             view.rewardItem && view.rewardItem+' ×1',
-            quest.affinityTarget && quest.affinityTarget+' 호감도 +2',
+            quest.affinityTarget && quest.affinityTarget+' 신뢰 +2',
           ].filter(Boolean);
           const payout=(goods.length ? goods.join(' · ')+' 획득 · ' : '')+'원정 +100 XP.';
           message=leadText ? `${leadText} ${payout}` : `${quest.name} 완료 · ${payout}`;

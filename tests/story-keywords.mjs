@@ -100,7 +100,6 @@ test('편지와 별채의 지목한 질문은 지정한 한 편만 전달하고 
   for(const row of rows) {
     const s=make(name,90);
     changeParty(s,'leave',name);
-    s.affinityCheckpoint={throughTurn:s.turn,scores:{[name]:30}};
     const out=composeMail(s,{to:name,toKind:'fixed',text:'오늘은 이 이야기를 물어보고 싶었어요. '+row.question}).entry;
     s.clock.elapsedMinutes=out.arriveAt+72*60;
     syncMailState(s);

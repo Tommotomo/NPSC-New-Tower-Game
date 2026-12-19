@@ -183,7 +183,7 @@ export const HOME_CITIES = Object.freeze({
     flavor: '파도 소리가 바로 들리는 아담한 바닷가 거처. 간판 없는 마을 이웃들이 늘 반갑게 맞아 준다.',
     prose: '윤슬개 바닷가 거처로 돌아와 창가에 등을 켜고 쉬었다. 잔잔한 파도 소리를 들으며 깊이 잠든 뒤, 다음 날 {wake}에 갈매기 소리와 함께 일어났다.',
     perkTitle: '이웃 반찬 한 상',
-    perkSummary: '거처 휴식 시 이웃이 반찬을 나눠 줘 동행 동료 전원 호감도 +1(3일마다).',
+    perkSummary: '거처 휴식 시 이웃이 반찬을 나눠 줘 동행 동료 전원 신뢰 +1(3일마다).',
     perkKind: 'neighbor-dinner',
     homecomingLines: [
       '옆집 할머니가 따뜻한 생선조림 한 그릇을 툇마루에 올려 두고 가셨다.',
@@ -355,7 +355,7 @@ export const HOME_CITIES = Object.freeze({
     flavor: '은빛 올리브나무와 포도덩굴이 담장을 감싼 따뜻한 구릉 별채. 라벤더 향이 방 안까지 퍼진다.',
     prose: '올리베라 돌담 별채로 돌아와 포도나무 그늘 아래서 저녁을 먹고 일찍 잠들었다. 느리게 도는 풍차 소리를 들으며 푹 잔 뒤, 다음 날 {wake}에 햇살 속에서 일어났다.',
     perkTitle: '구릉 올리브 식탁',
-    perkSummary: '거처 휴식 시 이웃과 식탁을 나눠 동행 동료 전원 호감도 +1(3일마다).',
+    perkSummary: '거처 휴식 시 이웃과 식탁을 나눠 동행 동료 전원 신뢰 +1(3일마다).',
     perkKind: 'neighbor-dinner',
     homecomingLines: [
       '옆집 양조장 주인이 돌담 위에 갓 짠 올리브유 작은 병과 라벤더 비누를 올려 두었다.',
@@ -461,7 +461,7 @@ export const HOME_CITIES = Object.freeze({
     flavor: '붉은 사암 절벽 안을 파낸 서늘한 동굴 거처. 작은 도르래 바구니 고리가 발코니 난간에 달려 있다.',
     prose: '카스바르 절벽 방으로 돌아와 시원한 민트차를 마시고 바위 침상에 누웠다. 협곡을 지나는 저녁 바람 소리에 깊이 잠든 뒤, 다음 날 {wake}에 도르래 구르는 소리에 일어났다.',
     perkTitle: '동굴 찻집 민트차',
-    perkSummary: '거처 휴식 시 이웃과 차를 나눠 동행 동료 전원 호감도 +1(3일마다).',
+    perkSummary: '거처 휴식 시 이웃과 차를 나눠 동행 동료 전원 신뢰 +1(3일마다).',
     perkKind: 'neighbor-dinner',
     homecomingLines: [
       '건너편 절벽 가게 주인이 도르래 바구니에 빨간 술을 묶어 석류 당밀 작은 병을 보내왔다.',

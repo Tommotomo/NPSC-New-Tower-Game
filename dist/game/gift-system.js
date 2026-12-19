@@ -213,7 +213,7 @@ export const giftShopItems = [
   {
     id: 'item.gift.apology-letter', name: '진심의 사과 편지와 찻잎', price: 60,
     category: '기념품', subcategory: '선물·기념품',
-    description: '서먹하거나 틀어진 마음을 풀기 위해 정성껏 쓴 사과 편지와 은은한 찻잎. 갈등 상한을 풀고 호감도를 회복한다.',
+    description: '서먹하거나 틀어진 마음을 풀기 위해 정성껏 쓴 사과 편지와 은은한 찻잎. 갈등 상한을 풀고 신뢰를 회복한다.',
     giftBonus: 10, giftKind: 'reconcile', bypassDailyCap: true,
   },
   {
@@ -225,7 +225,7 @@ export const giftShopItems = [
   {
     id: 'item.gift.twin-knot', name: '우정의 쌍둥이 매듭', price: 150,
     category: '기념품', subcategory: '선물·기념품',
-    description: '같은 색 끈으로 나란히 엮은 두 개의 매듭. 동료(호감도 30+) 이상에게 건네면 우정의 증표로 기록된다.',
+    description: '같은 색 끈으로 나란히 엮은 두 개의 매듭. 동료(신뢰 30+) 이상에게 건네면 우정의 증표로 기록된다.',
     giftBonus: 10, giftKind: 'friendship', minAffinity: 30, bypassDailyCap: true,
   },
   {
@@ -243,49 +243,49 @@ export const giftShopItems = [
   {
     id: 'item.gift.camellia-letter', name: '붉은 동백 꽃다발과 연서', price: 350,
     category: '기념품', subcategory: '선물·기념품',
-    description: '진심을 눌러 담은 손편지와 붉은 동백 꽃다발. 호감도 60(친구) 이상 상대에게 고백해 연인이 될 수 있다.',
+    description: '진심을 눌러 담은 손편지와 붉은 동백 꽃다발. 신뢰 60(친구) 이상 상대에게 고백해 연인이 될 수 있다.',
     giftBonus: 10, giftKind: 'confess', minAffinity: 60, bypassDailyCap: true,
   },
   {
     id: 'item.gift.crescent-necklace', name: '은빛 초승달 목걸이', price: 750,
     category: '기념품', subcategory: '선물·기념품',
-    description: '맑은 은을 깎아 만든 초승달 펜던트 목걸이. 호감도 60(친구) 이상 상대에게 고백해 연인이 될 수 있다.',
+    description: '맑은 은을 깎아 만든 초승달 펜던트 목걸이. 신뢰 60(친구) 이상 상대에게 고백해 연인이 될 수 있다.',
     giftBonus: 14, giftKind: 'confess', minAffinity: 60, bypassDailyCap: true,
   },
   {
     id: 'item.gift.moon-ring', name: '달빛 은 약혼 반지', price: 2000,
     category: '기념품', subcategory: '선물·기념품',
-    description: '달빛을 머금은 듯 고요히 빛나는 세공 은반지. 연인(호감도 80+)에게 청혼해 약혼자가 될 수 있다.',
+    description: '달빛을 머금은 듯 고요히 빛나는 세공 은반지. 연인(신뢰 80+)에게 청혼해 약혼자가 될 수 있다.',
     giftBonus: 12, giftKind: 'engage', minAffinity: 80, bypassDailyCap: true,
   },
   {
     id: 'item.gift.nebula-ring', name: '성운석 약혼 반지', price: 4500,
     category: '기념품', subcategory: '선물·기념품',
-    description: '상층 성운 은석을 박아 빚은 고급 약혼 반지. 연인(호감도 80+)에게 청혼해 약혼자가 될 수 있다.',
+    description: '상층 성운 은석을 박아 빚은 고급 약혼 반지. 연인(신뢰 80+)에게 청혼해 약혼자가 될 수 있다.',
     giftBonus: 16, giftKind: 'engage', minAffinity: 80, bypassDailyCap: true,
   },
   {
     id: 'item.gift.gold-rings', name: '황금 서약 쌍가락지', price: 10000,
     category: '기념품', subcategory: '선물·기념품',
-    description: '평생을 함께 걷겠다는 서약을 새긴 순금 쌍가락지. 약혼자(또는 호감도 95+ 연인)와 부부 연을 맺는다.',
+    description: '평생을 함께 걷겠다는 서약을 새긴 순금 쌍가락지. 약혼자(또는 신뢰 95+ 연인)와 부부 연을 맺는다.',
     giftBonus: 18, giftKind: 'marry', minAffinity: 95, bypassDailyCap: true,
   },
   {
     id: 'item.gift.starlight-dowry', name: '별빛 보석 결혼 예물함', price: 25000,
     category: '기념품', subcategory: '선물·기념품',
-    description: '세공 보석과 서약 반지가 담긴 최고급 결혼 예물함. 약혼자(또는 호감도 95+ 연인)와 부부 연을 맺는다.',
+    description: '세공 보석과 서약 반지가 담긴 최고급 결혼 예물함. 약혼자(또는 신뢰 95+ 연인)와 부부 연을 맺는다.',
     giftBonus: 24, giftKind: 'marry', minAffinity: 95, bypassDailyCap: true,
   },
   {
     id: 'item.gift.anniversary-wine', name: '기념일 와인 바구니', price: 200,
     category: '기념품', subcategory: '선물·기념품',
-    description: '연인·약혼자·부부 전용 기념일 선물. 함께 나누면 호감도가 크게 오르고 두 사람의 체력·마나가 회복되며 집중(+1)을 얻는다.',
+    description: '연인·약혼자·부부 전용 기념일 선물. 함께 나누면 신뢰가 크게 오르고 두 사람의 체력·마나가 회복되며 집중(+1)을 얻는다.',
     giftBonus: 8, giftKind: 'date', bypassDailyCap: true,
   },
   {
     id: 'item.gift.star-lantern', name: '둘만의 별자리 랜턴', price: 450,
     category: '기념품', subcategory: '선물·기념품',
-    description: '불을 밝히면 천장에 별자리가 번지는 수제 랜턴. 연인·약혼자·부부에게 선물하면 큰 호감도와 함께 완벽히 회복되고 집중(+1)을 얻는다.',
+    description: '불을 밝히면 천장에 별자리가 번지는 수제 랜턴. 연인·약혼자·부부에게 선물하면 큰 신뢰와 함께 완벽히 회복되고 집중(+1)을 얻는다.',
     giftBonus: 12, giftKind: 'date', bypassDailyCap: true,
   },
 ];
@@ -332,7 +332,7 @@ export function inferItemTasteTag(item) {
 
 export function giftKindLabel(item) {
   switch (item?.giftKind) {
-    case 'confess': return '고백 선물 · 호감도 60+ → 연인';
+    case 'confess': return '고백 선물 · 신뢰 60+ → 연인';
     case 'engage': return '약혼 예물 · 연인(80+) → 약혼자';
     case 'marry': return '결혼 예물 · 약혼자/연인(95+) → 부부';
     case 'reconcile': return '화해 선물 · 갈등 회복';
@@ -383,22 +383,22 @@ export function giftBlockForTarget(state, item, person) {
   switch (item.giftKind) {
     case 'confess':
       if (isRomantic) return `${person}과는 이미 ${stage} 사이야.`;
-      if (score < (item.minAffinity || 60)) return `고백하려면 호감도 ${item.minAffinity || 60} 이상(친구)이 필요해 (현재 ${score}).`;
+      if (score < (item.minAffinity || 60)) return `고백하려면 신뢰 ${item.minAffinity || 60} 이상(친구)이 필요해 (현재 ${score}).`;
       return '';
     case 'engage':
       if (stage === '약혼자' || stage === '부부') return `${person}과는 이미 ${stage} 사이야.`;
       if (stage !== '연인') return `약혼 예물은 연인 사이에서만 건넬 수 있어 (현재 ${stage}).`;
-      if (score < (item.minAffinity || 80)) return `청혼하려면 호감도 ${item.minAffinity || 80} 이상이 필요해 (현재 ${score}).`;
+      if (score < (item.minAffinity || 80)) return `청혼하려면 신뢰 ${item.minAffinity || 80} 이상이 필요해 (현재 ${score}).`;
       return '';
     case 'marry':
       if (stage === '부부') return `${person}과는 이미 부부 사이야.`;
       if (stage !== '약혼자' && !(stage === '연인' && score >= (item.minAffinity || 95))) {
-        return `결혼 예물은 약혼자 또는 호감도 ${item.minAffinity || 95} 이상의 연인에게만 건넬 수 있어 (현재 ${stage} · ${score}).`;
+        return `결혼 예물은 약혼자 또는 신뢰 ${item.minAffinity || 95} 이상의 연인에게만 건넬 수 있어 (현재 ${stage} · ${score}).`;
       }
       return '';
     case 'friendship':
       if (score < (item.minAffinity || 30) && !isRomantic) {
-        return `우정 증표는 동료(호감도 ${item.minAffinity || 30}+) 이상에게 건넬 수 있어 (현재 ${score}).`;
+        return `우정 증표는 동료(신뢰 ${item.minAffinity || 30}+) 이상에게 건넬 수 있어 (현재 ${score}).`;
       }
       return '';
     case 'date':
@@ -556,7 +556,7 @@ export function resolveGiftPresentation(state, item, person, basePoints) {
   if (kind === 'confess') {
     const pts = Math.max(8, basePoints);
     return {
-      message: `${person}에게 ${item.name}을(를) 건네며 진심을 고백했다 · ${person}이(가) 마음을 받아들여 연인이 되었다! (호감도 +${pts})`,
+      message: `${person}에게 ${item.name}을(를) 건네며 진심을 고백했다 · ${person}이(가) 마음을 받아들여 연인이 되었다! (신뢰 +${pts})`,
       extra: {
         giftAction: {
           person, itemId: item.id, itemName: item.name, points: pts, day,
@@ -570,7 +570,7 @@ export function resolveGiftPresentation(state, item, person, basePoints) {
   if (kind === 'engage') {
     const pts = Math.max(10, basePoints);
     return {
-      message: `${person}에게 ${item.name}을(를) 끼워 주며 청혼했다 · ${person}과(와) 약혼자가 되었다! (호감도 +${pts})`,
+      message: `${person}에게 ${item.name}을(를) 끼워 주며 청혼했다 · ${person}과(와) 약혼자가 되었다! (신뢰 +${pts})`,
       extra: {
         giftAction: {
           person, itemId: item.id, itemName: item.name, points: pts, day,
@@ -584,7 +584,7 @@ export function resolveGiftPresentation(state, item, person, basePoints) {
   if (kind === 'marry') {
     const pts = Math.max(15, basePoints);
     return {
-      message: `${person}과(와) ${item.name}을(를) 나누며 평생의 서약을 맺었다 · 부부가 되었다! (호감도 +${pts})`,
+      message: `${person}과(와) ${item.name}을(를) 나누며 평생의 서약을 맺었다 · 부부가 되었다! (신뢰 +${pts})`,
       extra: {
         giftAction: {
           person, itemId: item.id, itemName: item.name, points: pts, day,
@@ -597,7 +597,7 @@ export function resolveGiftPresentation(state, item, person, basePoints) {
 
   if (kind === 'reconcile') {
     return {
-      message: `${person}에게 ${item.name}을(를) 건네며 진심으로 마음을 전했다 · 갈등이 누그러지고 호감도 +${basePoints}.`,
+      message: `${person}에게 ${item.name}을(를) 건네며 진심으로 마음을 전했다 · 갈등이 누그러지고 신뢰 +${basePoints}.`,
       extra: {
         giftAction: {
           person, itemId: item.id, itemName: item.name, points: basePoints, day,
@@ -609,7 +609,7 @@ export function resolveGiftPresentation(state, item, person, basePoints) {
 
   if (kind === 'friendship') {
     return {
-      message: `${person}에게 ${item.name}을(를) 건네며 변치 않을 우정을 약속했다 · 호감도 +${basePoints}.`,
+      message: `${person}에게 ${item.name}을(를) 건네며 변치 않을 우정을 약속했다 · 신뢰 +${basePoints}.`,
       extra: {
         giftAction: {
           person, itemId: item.id, itemName: item.name, points: basePoints, day,
@@ -628,7 +628,7 @@ export function resolveGiftPresentation(state, item, person, basePoints) {
     changeCompanionHp(state, person, COMPANION_HP_CHARM_STEP);
     const health = companionHealth(state, person);
     return {
-      message: `${person}에게 ${item.name}을(를) 걸어 주었다 · ${person} 최대 HP 영구 +${COMPANION_HP_CHARM_STEP} (${health?.current}/${health?.maximum}) · 호감도 +${basePoints}.`,
+      message: `${person}에게 ${item.name}을(를) 걸어 주었다 · ${person} 최대 HP 영구 +${COMPANION_HP_CHARM_STEP} (${health?.current}/${health?.maximum}) · 신뢰 +${basePoints}.`,
       extra: {
         giftAction: {
           person, itemId: item.id, itemName: item.name, points: basePoints, day,
@@ -653,7 +653,7 @@ export function resolveGiftPresentation(state, item, person, basePoints) {
       '집중(+1)',
     ].filter(Boolean).join(' · ');
     return {
-      message: `${person}과(와) ${item.name}을(를) 함께 나누며 특별한 시간을 보냈다 · 호감도 +${basePoints} · ${bonusNotes}.`,
+      message: `${person}과(와) ${item.name}을(를) 함께 나누며 특별한 시간을 보냈다 · 신뢰 +${basePoints} · ${bonusNotes}.`,
       extra: {
         giftAction: {
           person, itemId: item.id, itemName: item.name, points: basePoints, day,
@@ -665,7 +665,7 @@ export function resolveGiftPresentation(state, item, person, basePoints) {
 
   // Ordinary / taste-based gift (reaction depends on character's hidden likes/dislikes!)
   const {reaction, tasteTag, points, prose} = evaluateGiftReaction(person, item, basePoints);
-  const deltaText = points >= 0 ? `호감도 +${points}` : `호감도 ${points}`;
+  const deltaText = points >= 0 ? `신뢰 +${points}` : `신뢰 ${points}`;
   const reactionBadge = reaction === 'love' ? '매우 기뻐함'
     : reaction === 'like' ? '좋아함'
     : reaction === 'dislike' ? '별로 좋아하지 않음'

@@ -43,7 +43,7 @@ test('basic answers read live values without a model, turn, clock or checkpoint'
   assert.match(await answerOoc(state,'지금 위치와 시각은?'),/종문성.*09:00/);
   assert.match(localOocAnswer(state,'내 HP는 얼마야?'),/현재 HP · 7/);
   assert.match(localOocAnswer(state,'진행 중인 의뢰는?'),/진행 중인 의뢰/);
-  assert.match(localOocAnswer(state,'사현서의 호감도 알려 줘'),/사현서[\s\S]*호감도/);
+  assert.match(localOocAnswer(state,'사현서의 호감도 알려 줘'),/사현서[\s\S]*신뢰/);
   assert.match(localOocAnswer(state,'지금 동행은 누구야?'),/사현서/);
   assert.match(localOocAnswer(state,'사현서의 체력은?'),/사현서 \(HP /);
   assert.match(localOocAnswer(state,'방금 누구와 대화했어?'),/1턴 · 종문성/);

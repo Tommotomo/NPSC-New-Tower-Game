@@ -376,13 +376,13 @@ const honeyFruit = localItem('honey-fruit','꿀 절임 건과',5,'식료품','�
 const warmStew = localItem('warm-stew','보온 국병',7,'식료품','빵·조리식',
   '김이 살아 있는 진한 스튜. HP 6 · MP 4 동시 회복 및 환경 피로 1 경감.',{utility:'meal',giftBonus:3});
 const chamomileTea = localItem('chamomile-tea','캐모마일 찻잎',4,'식료품','차·음료',
-  '은은한 꽃향기가 마음을 가라앉힌다. MP 4 회복, 선물 시 호감도 +3.',{effect:{resource:'mp',amount:4},giftBonus:3});
+  '은은한 꽃향기가 마음을 가라앉힌다. MP 4 회복, 선물 시 신뢰 +3.',{effect:{resource:'mp',amount:4},giftBonus:3});
 const sugarDrop = localItem('sugar-drop','수제 설탕과자',4,'식료품','보존식·간식',
-  '작은 종이봉투에 담긴 맑은 사탕. HP 3 회복, 선물 시 호감도 +3.',{effect:{resource:'hp',amount:3},giftBonus:3});
+  '작은 종이봉투에 담긴 맑은 사탕. HP 3 회복, 선물 시 신뢰 +3.',{effect:{resource:'hp',amount:3},giftBonus:3});
 const scentPouch = localItem('scent-pouch','버들향 향낭',6,'기념품','선물·기념품',
-  '말린 버들잎과 허브를 담은 비단 주머니. 동료에게 선물하면 호감도 +4.',{giftBonus:4});
+  '말린 버들잎과 허브를 담은 비단 주머니. 동료에게 선물하면 신뢰 +4.',{giftBonus:4});
 const clockworkBox = localItem('clockwork-box','작은 태엽 오르골',9,'기념품','선물·기념품',
-  '태엽을 감으면 맑은 종소리가 울리는 오르골. 동료에게 선물하면 호감도 +4.',{giftBonus:4});
+  '태엽을 감으면 맑은 종소리가 울리는 오르골. 동료에게 선물하면 신뢰 +4.',{giftBonus:4});
 
 // --- Shared Crafting Materials ---
 const hempCord = localItem('hemp-cord','질긴 삼줄',3,'재료','섬유·부자재',
@@ -400,7 +400,7 @@ const herbBundle = localItem('herb-bundle','약초 다발',4,'재료','식물·�
 const tradeMalt = localItem('trade-malt','맷돌골 발효 맥아',6,'재료','식재료·곡물',
   '종문성 화덕에서 말린 향긋한 발효 맥아. 다른 마을 상점에 팔면 특산 시세를 받는다.',{originPlace:'bellgate'});
 const tradeBell = localItem('trade-bell','황동 풍경 종',8,'기념품','선물·기념품',
-  '종문성 장인이 깎은 작은 풍경 종. 타 지역 교역품이자 호감도 선물(+3)로 인기다.',{originPlace:'bellgate',giftBonus:3});
+  '종문성 장인이 깎은 작은 풍경 종. 타 지역 교역품이자 신뢰 선물(+3)로 인기다.',{originPlace:'bellgate',giftBonus:3});
 const tradeRivet = localItem('trade-rivet','노을쇠 단조 리벳 묶음',7,'재료','광물·금속',
   '노을쇠 대장간에서 단련한 정밀 리벳. 다른 마을에서 높은 값에 거래된다.',{originPlace:'redforge'});
 const tradeIngot = localItem('trade-ingot','정련 철괴',10,'재료','광물·금속',

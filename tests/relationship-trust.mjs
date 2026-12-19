@@ -33,11 +33,11 @@ test('equal trust gives every positive relationship the same benefits and thresh
   assert.equal(perkSpecForRecord({stage:'친구',score:0,trust:90}).innFree,true);
 });
 
-test('legacy spouse migrates once, keeps raw history, and excess gains cannot buffer later losses',()=>{
+test('legacy spouse migrates once, keeps the log, unifies the old score with trust, and excess gains cannot buffer later losses',()=>{
   const state=oldSlot();relation(state,'부부');
-  const before=structuredClone(state.log),raw=row(state).score;
+  const before=structuredClone(state.log);
   assert.equal(migrateRelationshipTrust(state),true);
-  assert.deepEqual(state.log,before);assert.equal(row(state).score,raw);assert.equal(row(state).trust,90);
+  assert.deepEqual(state.log,before);assert.equal(row(state).score,90);assert.equal(row(state).trust,90);
   assert.equal(migrateRelationshipTrust(state),false);
   gift(state,20);gift(state,50);assert.equal(row(state).trust,100);
   insult(state);assert.equal(row(state).trust,88);
@@ -45,10 +45,11 @@ test('legacy spouse migrates once, keeps raw history, and excess gains cannot bu
   assert.equal(row(JSON.parse(JSON.stringify(state))).trust,88);
 });
 
-test('new relationship declarations do not award trust and negative relationships still disable benefits',()=>{
+test('new relationship declarations lift trust to their floor at once and negative relationships still disable benefits',()=>{
   const state=oldSlot();migrateRelationshipTrust(state);
-  relation(state,'절친');assert.equal(row(state).trust,0);
-  relation(state,'부부');assert.equal(row(state).trust,0);
+  relation(state,'절친');assert.equal(row(state).trust,90);assert.equal(row(state).score,90);
+  relation(state,'부부');assert.equal(row(state).trust,90);
+  relation(state,'친구');assert.equal(row(state).trust,90);assert.equal(row(state).stage,'친구');
   gift(state,100);assert.equal(row(state).trust,100);
   relation(state,'헤어진 사이');assert.equal(perkSpecForRecord(row(state)).assist,0);
   assert.equal(row(state).trust,100);

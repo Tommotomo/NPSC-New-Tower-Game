@@ -108,7 +108,7 @@ test('정찰병 1편은 수락만 의뢰 창에서 하고, 장면 행동과 입�
   scene(s, {kind:'act', text:jobQuestLocalChoices(s)[0].label});
   const receipt = s.log.findLast(line => line.jobQuest?.settled);
   assert.match(receipt.text, /무연의 향표 매듭끈 ×1/);
-  assert.match(receipt.text, /차무연 호감도 \+3/);
+  assert.match(receipt.text, /차무연 신뢰 \+3/);
   assert.match(receipt.text, /전직 확정 · 정찰병/);
   assert.deepEqual(receipt.questAffinity, {person:'차무연', points:3});
   assert.equal(receipt.jobQuest.promoted.jobId, 'scout');

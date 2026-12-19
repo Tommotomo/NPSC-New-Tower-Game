@@ -210,7 +210,7 @@ test('ceremony crafting preserves explicit relationships while common trust cont
   setAffinity(s, {남라온: 45});
   assert.throws(() => performFieldAction(s, {
     type: 'gift', id: 'item.craft.silver-pendant', person: '남라온', expectedRevision: s.field.revision,
-  }), /호감도 60 이상/);
+  }), /신뢰 60 이상/);
 
   // At 60 affinity: confession succeeds -> 연인
   setAffinity(s, {남라온: 60});
@@ -227,7 +227,7 @@ test('ceremony crafting preserves explicit relationships while common trust cont
   advanceWorldClock(s, 24 * 60);
   assert.throws(() => performFieldAction(s, {
     type: 'gift', id: 'item.craft.mythril-ring', person: '남라온', expectedRevision: s.field.revision,
-  }), /호감도 80 이상/);
+  }), /신뢰 80 이상/);
 
   setAffinity(s, {남라온: 82}, {남라온: '연인'});
   performFieldAction(s, {

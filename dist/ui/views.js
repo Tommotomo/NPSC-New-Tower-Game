@@ -1090,7 +1090,7 @@ export function companionView({state, places, selectedCompanion=null}) {
     ${introduced?.evidence ? archiveDisclosure('첫 만남',paragraphs(introduced.evidence)) : ''}
     ${details.length ? '<section class="companion-record"><h4>'+icon('notebook')+'인물 기록</h4>'+details.join('')+'</section>' : ''}
     ${affinity ? archiveDisclosure('동행 단계별 패시브 혜택', affinityPerkRoadmap(affinity, {travelling, alive})) : ''}
-    ${affinity ? archiveDisclosure('관계 변화 안내','<p>함께 현장 사건을 겪거나 협력을 시작하면 2점, 파티에서 연속으로 24시간 동행할 때마다 2점이 올라. 이런 자연 상승은 한 사람당 게임 하루 최대 6점이야.</p><p>상대가 답한 새로운 대화는 1점, 감사나 격려처럼 마음을 전한 대화는 2점이야. 자연 상승과 대화·롤플레잉·화해를 모두 합쳐 하루 최대 10점까지 올라. 한도는 게임 시각 00:00에 갱신돼.</p><p>모욕과 배신은 호감도를 낮추고, 사과와 화해는 관계를 회복해. 90점부터는 절친이고 100점이 만점이야. 연인은 두 사람이 서로 사귀기로 한 장면에서 기록돼.</p>') : ''}
+    ${affinity ? archiveDisclosure('관계 변화 안내','<p>함께 현장 사건을 겪거나 협력을 시작하면 2점, 파티에서 연속으로 24시간 동행할 때마다 2점이 올라. 이런 자연 상승은 한 사람당 게임 하루 최대 6점이야.</p><p>상대가 답한 새로운 대화는 1점, 감사나 격려처럼 마음을 전한 대화는 2점이야. 자연 상승과 대화·롤플레잉·화해를 모두 합쳐 하루 최대 10점까지 올라. 한도는 게임 시각 00:00에 갱신돼.</p><p>모욕과 배신은 신뢰를 낮추고, 사과와 화해는 관계를 회복해. 90점부터는 절친이고 100점이 만점이야. 연인은 두 사람이 서로 사귀기로 한 장면에서 기록돼.</p>') : ''}
     ${expeditionArchive}
     ${person.canon ? actionLink('도시록에서 인물 기록 열기','https://tommotomo.github.io/NPSC-Tower-Atlas/#people/'+encodeURIComponent(person.name),{newTab:true,glyph:'arrow-up-right'}) : ''}
   </section>`;

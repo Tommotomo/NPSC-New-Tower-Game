@@ -270,7 +270,7 @@ export function jobQuestRewardLabel(quest) {
     : quest.part===3 ? '1차 각성'
     : quest.part===4 ? '2차 각성'
     : quest.part===5 ? '최종 각성' : '';
-  return [unlockTag, formatMoney(reward.coins), keepsake && keepsake.name+' ×1', target && target+' 호감도 +'+reward.affinity, reward.xp+' XP']
+  return [unlockTag, formatMoney(reward.coins), keepsake && keepsake.name+' ×1', target && target+' 신뢰 +'+reward.affinity, reward.xp+' XP']
     .filter(Boolean).join(' · ');
 }
 
@@ -399,7 +399,7 @@ export function settleJobQuest(state, quest, leadText = '') {
   if (keepsake) state.items[keepsake.id] = (state.items[keepsake.id] || 0)+1;
   state.field.quests[quest.id] = 'claimed';
   const target = affinityTarget(quest);
-  const goods = [formatMoney(reward.coins), keepsake && keepsake.name+' ×1', target && target+' 호감도 +'+reward.affinity].filter(Boolean);
+  const goods = [formatMoney(reward.coins), keepsake && keepsake.name+' ×1', target && target+' 신뢰 +'+reward.affinity].filter(Boolean);
   const text = [leadText, quest.complete, goods.join(' · ')+' 획득 · 원정 +'+reward.xp+' XP.'].filter(Boolean).join(' ');
   return {
     text,

@@ -237,7 +237,8 @@ test('all ordinary tiers are reachable through play and high affinity never auto
   assert.equal(row(s).nextStage,null);
   assert.equal(relationship(s,'헤어진 사이').stage,'헤어진 사이');
   assert.equal(relationship(s,'친구').stage,'친구');
-  assert.equal(row(s).score,60);
+  assert.equal(row(s).score,100);
+  assert.equal(row(s).nextStage,null);
   assert.equal(relationship(s,'가족',second).stage,'가족');
   assert.equal(row(s).stage,'친구');
 });
@@ -275,5 +276,7 @@ test('explicit hostility is preserved until repair, while named roles and later 
   assert.equal(relationship(s,'연인').stage,'연인');
   social(s,'insult','심한 말을 했다');
   assert.equal(row(s).stage,'연인');
-  assert.equal(relationship(s,'아는 사이').score,-92);
+  assert.equal(row(s).score,48);
+  r=relationship(s,'아는 사이');
+  assert.deepEqual([r.stage,r.score,r.trust],['아는 사이',48,48]);
 });

@@ -915,7 +915,7 @@ const MEM_TAG = Object.freeze({
 export function annexSituationalRoutine(state, {companion, voiceCtx, tableDish, claimable, cozyTier, pet, routineDoneToday, lastRoutineId}) {
   const rest=cozyTier?.restPct || 15;
   const rom=Boolean(companion?.isRomantic);
-  const romSuffix=rom ? ' · 호감 +2' : '';
+  const romSuffix=rom ? ' · 신뢰 +2' : '';
 
   const build=id=>{
     if (id==='heal') {
@@ -1200,7 +1200,7 @@ export function celebrateAnnexFeast(state) {
       annexAction:{person:comp?.isRomantic ? partnerName : '', kind:'feast', points:comp?.isRomantic ? 4 : 0, day:today},
     });
   }
-  return {ok:true, message:comp?.isRomantic ? `${comp.name}과(와) 기념 만찬 완료 · 호감 +4 · HP/MP 회복` : '기념 만찬 완료 · HP/MP 회복'};
+  return {ok:true, message:comp?.isRomantic ? `${comp.name}과(와) 기념 만찬 완료 · 신뢰 +4 · HP/MP 회복` : '기념 만찬 완료 · HP/MP 회복'};
 }
 
 // 오늘의 일상 3택 1 (하루 1회, 0턴 · 아늑함 등급 보너스 연동)
@@ -1276,7 +1276,7 @@ export function doAnnexRoutine(state, routineId, petId=null) {
 
   const label=comp ? spec.label : (routineId==='gear' ? '장비 손질하기' : spec.label);
   const message=comp?.isRomantic
-    ? `${comp.name}과(와) ${label} 완료 · 호감 +2${extraNote}`
+    ? `${comp.name}과(와) ${label} 완료 · 신뢰 +2${extraNote}`
     : comp
       ? `${comp.name}과(와) ${label} 완료${extraNote}`
       : `${label} 완료${extraNote}`;

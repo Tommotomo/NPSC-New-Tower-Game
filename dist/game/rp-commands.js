@@ -32,7 +32,7 @@ export const RP_COMMANDS = Object.freeze([
   {name:'조사', arg:'', sample:'/조사', note:'이번 턴을 이곳 조사로 처리한다'},
   {name:'동행', arg:'이름', sample:'/동행 ', note:'그 인물을 일행에 넣는다'},
   {name:'작별', arg:'이름', sample:'/작별 ', note:'그 인물과 동행을 마친다'},
-  {name:'호감도', arg:'이름', sample:'/호감도 ', note:'관계 단계와 호감도를 읽는다'},
+  {name:'호감도', arg:'이름', sample:'/호감도 ', note:'관계 단계와 신뢰를 읽는다'},
   {name:'신뢰', arg:'이름 점수', sample:'/신뢰 ', note:'현재 신뢰 확인 · 85로 지정, +10 또는 -20으로 조정'},
   {name:'관계', arg:'이름 관계', sample:'/관계 ', note:'관계 확정 · /관계 남라온 연인'},
   {name:'상태', arg:'', sample:'/상태', note:'등반자 시트를 그대로 읽는다'},

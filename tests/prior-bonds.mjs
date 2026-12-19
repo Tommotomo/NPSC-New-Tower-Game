@@ -98,16 +98,16 @@ test('빈 신뢰는 기존 값과 소속 기본값을 보존하며 입력한 0�
   assert.equal(check(reload(s),b.person).trust,0);
 });
 
-test('/신뢰 절대값·가감·조회는 경험치와 무관하고 관계, 호감도, 시간, 다른 인물을 바꾸지 않는다',()=>{
+test('/신뢰 절대값·가감·조회는 경험치와 무관하고 관계, 시간, 다른 인물을 바꾸지 않으며 호감도도 신뢰를 따른다',()=>{
   const s=create();
-  const score=check(s).score, other=check(s,b.person),time=s.clock.elapsedMinutes;
+  const other=check(s,b.person),time=s.clock.elapsedMinutes;
   for (const [arg,value] of [['85',85],['+10',95],['-20',75],['+100',100],['−100',0],['55',55],['',55]]) {
     send(s,('/신뢰 남라온 '+arg).trim(),true);
     validateRecord(s);
     assert.equal(needsSceneModel(s,s.pendingReply.id),false);
     finishScene(s,s.pendingReply.id);
     assert.equal(check(s).trust,value);
-    assert.equal(check(s).score,score);
+    assert.equal(check(s).score,value);
     assert.equal(check(s).stage,a.relation);
     assert.equal(s.clock.elapsedMinutes,time);
     assert.deepEqual(check(s,b.person),other);

@@ -92,5 +92,5 @@ test('status notebook renders a compact affinity leaderboard with filtering, sor
 
   const byRecent=renderStatusNotebook(state,'status',{relationFilter:'all',relationSort:'recent'});
   assert.match(byRecent,/최근순 ↓/);
-  assert.deepEqual(order(byRecent).slice(0,2),['하나','사현서']);
+  assert.deepEqual(order(byRecent).slice(0,2),['사현서','하나']);
 });

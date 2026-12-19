@@ -339,7 +339,7 @@ test('/관계는 이름과 관계만 뱃지로 표시하고 서술과 진행자 
   assert.ok(!readRpCommands(s,'ooc- /관계 남라온 연인 이게 뭐야?').relationship);
 });
 
-test('/관계 남라온 연인은 신뢰 55인 동료를 두 서술 모드에서 즉시 연인으로 기록하고 수첩과 저장본에 남긴다',()=>{
+test('/관계 남라온 연인은 신뢰 55인 동료를 두 서술 모드에서 즉시 연인으로 기록하고 신뢰를 연인 바닥값 60으로 올려 수첩과 저장본에 남긴다',()=>{
   for (const ai of [false,true]) {
     const original=createGame({name:'이솔'},{firstMeeting:'남라온'});
     original.log.push({role:'system',id:crypto.randomUUID(),turn:original.turn,place:original.place,
@@ -363,8 +363,8 @@ test('/관계 남라온 연인은 신뢰 55인 동료를 두 서술 모드에서
     const saved=reload(s);
     assert.equal(relation(saved).stage,'연인');
     assert.equal(relation(saved).confirmed,'연인');
-    assert.equal(relation(saved).trust,55);
-    assert.equal(relation(saved).score,55);
+    assert.equal(relation(saved).trust,60);
+    assert.equal(relation(saved).score,60);
     assert.match(renderClimberBook(saved,'quest',{person:'남라온'}),/ds-badge--status[^>]*>연인</u);
     const retry=structuredClone(saved);
     deleteTurnAnswer(retry,turnAnswerTarget(retry,retry.turn));

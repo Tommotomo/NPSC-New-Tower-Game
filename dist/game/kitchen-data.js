@@ -84,7 +84,7 @@ export const MEAL_BUFFS = Object.freeze({
   warm:{label:'따뜻함',kind:'passage',key:'wet',text:'층을 지날 때 쌓이는 젖음을 막는다'},
   fresh:{label:'상쾌함',kind:'passage',key:'wind',text:'층을 지날 때 쌓이는 바람 피로를 막는다'},
   clear:{label:'맑은 머리',kind:'instant',text:'먹으면 바로 집중(+1)을 준비한다'},
-  generous:{label:'넉넉한 마음',kind:'gift',text:'선물할 때 호감도가 1 더 오른다'},
+  generous:{label:'넉넉한 마음',kind:'gift',text:'선물할 때 신뢰가 1 더 오른다'},
   might:{label:'뱃심',kind:'guard',text:'전투 첫 라운드에 받는 피해가 15% 줄어든다'},
   ember:{label:'불씨',kind:'ember',text:'전투 1~3라운드에 등반자가 주는 피해가 10% 오른다'},
   mana:{label:'마력 순환',kind:'mana',text:'12시간 동안 전투 라운드가 끝날 때마다 MP +2'},
@@ -104,7 +104,7 @@ const TASTE = {든든:'hearty',달콤:'sweet',차:'tea',향신:'spice_drink',고
 const DISH_ROWS = [
   // 연구실에서 옮긴 음식. 기존 아이템 ID·재료·고정 회복 효과를 유지한다.
   ['field-meal','원정 비상식','snack','1-06-13',[[{ids:['item.town.barley-ration','item.field.halfmoon-bread'],label:'겨울보리 건빵 / 반달표 빵'},1],[{ids:['item.town.honey-fruit','item.npc.dry-fruit'],label:'꿀 절임 건과 / 마른 과일'},1]],'','든든','HP 8 · MP 5 회복, 환경 피로 해소.','item.craft.field-meal'],
-  ['expedition-tea','향기로운 원정 차 세트','tea','4-07-14',[[{ids:['item.town.chamomile-tea','item.town.trade-lotus'],label:'캐모마일 / 연꽃 찻잎'},1],[I.water,1]],'','차','MP 6 회복 + 집중(+1), 선물 시 호감도 +4.','item.craft.tea-set'],
+  ['expedition-tea','향기로운 원정 차 세트','tea','4-07-14',[[{ids:['item.town.chamomile-tea','item.town.trade-lotus'],label:'캐모마일 / 연꽃 찻잎'},1],[I.water,1]],'','차','MP 6 회복 + 집중(+1), 선물 시 신뢰 +4.','item.craft.tea-set'],
   ['awakening-cress-tea','물냉이 각성차','tea','1-01-07',[[I.cress,2],[I.water,1]],'','차','','item.lab.cress-tea'],
   ['turnip-pickle','붉은 순무 소금 절임','snack','3-05-08',[[I.turnip,3]],'','든든','','item.lab.turnip-pickle'],
   ['ember-yam','숯불 고구마 찜','snack','3-05-05',[[I.yam,3]],'','든든','','item.lab.ember-yam'],

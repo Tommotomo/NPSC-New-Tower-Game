@@ -1046,7 +1046,7 @@ function playAction(state,cat,verb,label,minutes,pick,receiptOf) {
     prose:receiptOf(people),
     ...(!ok ? {blocked:'안전한 곳에서만 할 수 있어. 조우를 마친 층이나 도시, 곁방에서 해 줘.'}
       : left===0 ? {blocked:'오늘은 재주를 다 썼어. 내일 다시 할 수 있어.'}
-        : !people.length ? {blocked:verb==='soothe' ? '호감도가 0 미만인 동행 동료가 없어.' : '함께 놀 동행 동료가 없어.'} : {}),
+        : !people.length ? {blocked:verb==='soothe' ? '사이가 틀어진 동행 동료가 없어.' : '함께 놀 동행 동료가 없어.'} : {}),
     apply:s=>{spend(s,cat.id);}});
 }
 

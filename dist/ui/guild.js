@@ -628,7 +628,7 @@ function rescueDetail(state, r, view, ctx = effectiveGuildContext(state)) {
     ['장부', r.branchName],
     ['받는 곳', r.handoffName],
     ['경로', r.route.label + ' ' + (r.route.minutes > 0 ? '+' : '−') + Math.abs(r.route.minutes) + '분' + (r.route.helped ? ' · 동료 도움 −15분' : '')],
-    ['보상', '원정 +' + r.reward.xp + ' XP · ' + formatCompactMoney(r.reward.coins) + (r.reward.keepsake ? ' · ' + r.reward.keepsake : '') + (r.solo ? '' : ' · ' + r.partner + ' 호감도')],
+    ['보상', '원정 +' + r.reward.xp + ' XP · ' + formatCompactMoney(r.reward.coins) + (r.reward.keepsake ? ' · ' + r.reward.keepsake : '') + (r.solo ? '' : ' · ' + r.partner + ' 신뢰')],
   ];
   const button = r.accepted
     ? act('guild-rescue-drop', r.id, revision, '구조 의뢰 내려놓기', {className:'guild-btn', size:'sm', disabled:ctx.readOnly, extra:' data-confirm="구조 의뢰를 내려놓을까요? 이 의뢰는 다시 붙지 않습니다."'})

@@ -10,7 +10,7 @@ export const CAT_FAMILIES = Object.freeze({
   hunter:{label:'사냥꾼',hint:'위험을 먼저 알아챈다',area:'yard'},
   lead:{label:'길잡이',hint:'층을 옮길 때 쌓이는 피로를 줄인다',area:'yard'},
   curious:{label:'호기심꾼',hint:'곁문과 수상한 방의 정체를 좁힌다',area:'yard'},
-  charm:{label:'애교꾼',hint:'동료와 어울려 현장 사건으로 호감도를 쌓는다',area:'yard'},
+  charm:{label:'애교꾼',hint:'동료와 어울려 현장 사건으로 신뢰를 쌓는다',area:'yard'},
   herder:{label:'목양꾼',hint:'큰 축사 가축을 몰고, 들판 이동 피로를 덜어 준다',area:'ranch'},
   brooder:{label:'보모',hint:'작은 우리와 알 부화를 돌보며 휴식을 돕는다',area:'ranch'},
   forager:{label:'땅파기',hint:'돼지 트러플·희귀 버섯과 숨은 채집물을 찾는다',area:'ranch'},
@@ -58,7 +58,7 @@ export const CATS = Object.freeze([
   cat('pumpkin','호박','살구빛 줄무늬','cat/StripedFawn','curious','겁 없다','수상한 방에서 상자의 겉을 1분 만에 한 번 더 살핀다.',1,food(town('honey-fruit'),'꿀 절임 건과'),{kind:'zone',zone:'Z09',label:'해시계 사막 · 81~90층'}),
   cat('tangerine','귤','벵골 무늬','cat/Bengal','hunter','장난꾸러기','미믹이 깨어날 때 먼저 덮쳐 선제 물기를 막는다.',null,food(town('barley-ration'),'겨울보리 건빵'),{kind:'zone',zone:'Z10',label:'백야의 성채 · 91~100층'}),
   cat('sumi','먹선','흑백 두 빛깔','cat/BicolorMidnight','fetch','깔끔하다','안전한 곳에서 「먹선이 물어 온 것 보기」. 지나온 구역의 지역 재료 1개.',1,food('item.room.crop.z14','먹이끼'),{kind:'zone',zone:'Z14',label:'빗글씨 서고 · 131~140층'}),
-  cat('cotton','솜사탕','랙돌','cat/RagdollFawn','charm','애교가 많다','「달래기」(15분). 호감도가 0 미만인 동행 동료와 현장 사건 2점.',1,food('loot.Z17.1','설탕날개'),{kind:'zone',zone:'Z17',label:'긴 식탁의 영지 · 161~170층'}),
+  cat('cotton','솜사탕','랙돌','cat/RagdollFawn','charm','애교가 많다','「달래기」(15분). 사이가 틀어진 동행 동료와 현장 사건 2점.',1,food('loot.Z17.1','설탕날개'),{kind:'zone',zone:'Z17',label:'긴 식탁의 영지 · 161~170층'}),
   cat('oldstar','옛별','은빛 포인트','cat/PointedSilver','curious','옛날 이야기를 좋아한다','수상한 방의 상자 정밀 조사를 15분에 끝낸다.',1,food(town('pure-water'),'정제수'),{kind:'zone',zone:'Z18',label:'별닻 천문대 · 171~180층'}),
 ]);
 
@@ -80,7 +80,7 @@ export const DOGS = Object.freeze([
   dog('mulgae','물개','검은 버니즈 마운틴 독','dog/Bernese_06_black_white','willow','물을 좋아한다','층을 공략할 때 쌓이는 젖음 −1.',food('item.floor-river-fish','여울 물고기'),{kind:'town',place:'floodgarden',label:'물버들뜰 수몰 정원'}),
   dog('kongtteok','콩떡','화이트 & 탄 잭 러셀 테리어','dog/JackRussel_01_white_tan','coal','사람을 좋아한다','안전한 곳에서 「같이 논다」(15분). 동행 동료 한 명과 현장 사건 2점.',food(town('trade-cider'),'사과울 첫물 사과즙'),{kind:'town',place:'orchardfold',label:'사과울 압착기 헛간'}),
   dog('bangseok','방석','크림 차우차우','dog/Chow_05_cream','cream','다정하다','안전한 곳에서 「다 같이 쉰다」(30분). 동행 전원과 현장 사건 2점.',food(town('honey-fruit'),'꿀 절임 건과'),{kind:'town',place:'fourways',label:'네갈래 역참 마당'}),
-  dog('mongsil','몽실','크림 포메라니안','dog/Pom_03_cream','cotton','애교가 많다','「달래기」(15분). 호감도가 0 미만인 동행 동료와 현장 사건 2점.',food(town('honey-fruit'),'꿀 절임 건과'),{kind:'zone',zone:'Z02',label:'물레방앗골 · 11~20층'}),
+  dog('mongsil','몽실','크림 포메라니안','dog/Pom_03_cream','cotton','애교가 많다','「달래기」(15분). 사이가 틀어진 동행 동료와 현장 사건 2점.',food(town('honey-fruit'),'꿀 절임 건과'),{kind:'zone',zone:'Z02',label:'물레방앗골 · 11~20층'}),
   dog('kingkung','킁킁','트라이컬러 비글','dog/Beagle_01_tricolor','pumpkin','겁 없다','수상한 방에서 상자의 겉을 1분 만에 한 번 더 냄새 맡는다.',food(town('smoked-jerky'),'훈제 어포'),{kind:'zone',zone:'Z03',label:'붉은소금 협곡 · 21~30층'}),
   dog('beongae','번개','블랙탄 저먼 셰퍼드','dog/German_01_black_tan','ink','조용하다','「다음 층 냄새 맡기」(5분). 다음 층의 지형을 먼저 알려 준다.',food(town('warm-stew'),'보온 국병'),{kind:'zone',zone:'Z06',label:'밀물 수도원 · 51~60층'}),
   dog('baram','바람','회색 시베리안 허스키','dog/Husky_02_grey_white','nurungji','떠돌이 기질','층을 공략할 때 쌓이는 바람 피로 −1.',food(town('barley-ration'),'겨울보리 건빵'),{kind:'zone',zone:'Z07',label:'천둥목장 · 61~70층'}),

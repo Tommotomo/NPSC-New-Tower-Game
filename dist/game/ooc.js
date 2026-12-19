@@ -54,7 +54,7 @@ function currentRecords(state, words) {
     growth: title+' Lv.'+level+' · '+xp+(nextXp ? '/'+nextXp : '')+' XP',
     manaSlots: mana.slots ? '마나 '+mana.slots.current+'/'+mana.slots.maximum+'칸' : undefined,
     money: formatMoney(field.coins),
-    relations: relations.map(r => r.name+' · '+r.stage+' · 호감도 '+r.score+(r.trust == null ? '' : ' · 신뢰도 '+r.trust)),
+    relations: relations.map(r => r.name+' · '+r.stage+(r.trust == null ? ' · 호감도 '+r.score : ' · 신뢰 '+r.trust+(r.score<0 ? ' (갈등 '+r.score+')' : ''))),
     quests: quests.map(q => q.name+' · '+(q.status==='ready' ? '보상 수령 가능' : q.progress)+' · '+q.objective+(q.location ? ' · '+q.location : '')),
     equipment: field.equipment.filter(slot => slot.item).map(slot => slot.label+' · '+slot.item.name),
     bag: namedFirst(field.bag,words).map(item => item.name+' ×'+item.quantity),

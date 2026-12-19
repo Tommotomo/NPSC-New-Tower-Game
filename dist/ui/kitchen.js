@@ -235,7 +235,7 @@ function tableHero(state,table,sel,model) {
     return `<button type="button" class="cat-btn is-mini" data-act="field-action" data-command="gift" data-id="${h(sel.itemId)}" data-person="${h(name)}" data-revision="${rev}"${block || model.busy ? ` disabled title="${h(block || '진행 중인 장면을 먼저 마쳐 줘.')}"` : ''}><span>${h(name)}</span></button>`;
   }).join('') : '';
   const giftSection=bag?.giftBonus>0
-    ? `<div class="kx-hero-gifts"><span class="kx-hero-gift-label">동행 일행에게 선물 · 호감도 +${h(bag.giftBonus)}</span>${gifts || '<span class="kx-hero-note">곁에 있는 일행에게 건넬 수 있다</span>'}</div>`
+    ? `<div class="kx-hero-gifts"><span class="kx-hero-gift-label">동행 일행에게 선물 · 신뢰 +${h(bag.giftBonus)}</span>${gifts || '<span class="kx-hero-note">곁에 있는 일행에게 건넬 수 있다</span>'}</div>`
     : '';
   const buff=sel.dish.buff ? MEAL_BUFFS[sel.dish.buff] : null;
   const taste=kitchenTasteLabel(sel.dish.tasteTag);

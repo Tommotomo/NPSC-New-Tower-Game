@@ -105,7 +105,7 @@ function room(state,v,ui) {
   }).join('');
   const sit=v.situationalRoutine,done=v.routineDoneToday;
   const choices=[[sit.id,({meal:'cloche',hearth:'fire',sunset:'dusk',petplay:'cat',heal:'heart',toast:'star'})[sit.id]||'cup',sit.label,sit.sub,sit.doneSub],
-    ['gear','compass',v.companion?'탑·여행 출발 준비':'출발 전 장비·짐 정비',v.companion?.isRomantic?'집중 +1　호감 +2':'집중 +1','집중 +1 적용됨']];
+    ['gear','compass',v.companion?'탑·여행 출발 준비':'출발 전 장비·짐 정비',v.companion?.isRomantic?'집중 +1　신뢰 +2':'집중 +1','집중 +1 적용됨']];
   const actions=choices.map(([id,glyph,name,sub,finished])=>{
     const picked=done && v.lastRoutineId===id;
     return btn('confirm',`${icon(glyph,23)}<span>${h(name)}<small>${h(picked?finished:sub)}</small></span>`,id,'choice'+(picked?' done':''),off(v.block || (done?'오늘 일상을 마쳤어.':'')));

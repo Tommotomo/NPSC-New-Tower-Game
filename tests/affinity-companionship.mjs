@@ -136,31 +136,32 @@ test('ordinary gains share an absolute cap with repair, and a loss never repleni
   assert.equal(score(state,visitor),8);
 });
 
-test('positive RP relationship declarations spend the remaining allowance while explicit relationship facts persist',()=>{
+test('positive RP relationship declarations lift trust to the relation floor at once while explicit relationship facts persist',()=>{
   const state=newGame(false);
   receipt(state,{cityEvent:'shared',people:[first]});
   receipt(state,{rpChange:{field:'relationship',person:first,value:'친구'}});
-  assert.equal(score(state,first),10);
+  assert.equal(score(state,first),60);
+  assert.equal(characterAffinities(state).get(first).trust,60);
   receipt(state,{rpChange:{field:'relationship',person:first,value:'절친'}});
   assert.equal(characterAffinities(state).get(first).confirmed,'절친');
-  assert.equal(score(state,first),10);
+  assert.equal(score(state,first),90);
   receipt(state,{rpChange:{field:'relationship',person:first,value:'연인'}});
   assert.equal(characterAffinities(reload(state)).get(first).stage,'연인');
-  assert.equal(score(state,first),10);
+  assert.equal(score(state,first),90);
 });
 
 test('an agreed friendship is immediate, can be strained by a committed insult and returns when trust recovers',()=>{
   const state=newGame(false);
   const relationship=()=>characterAffinities(reload(state)).get(first);
   say(state,'나와 원새벽은 서로 친구가 됐다.');
-  assert.deepEqual([relationship().stage,relationship().score,relationship().nextStage],['친구',10,'절친']);
+  assert.deepEqual([relationship().stage,relationship().score,relationship().trust,relationship().nextStage],['친구',60,60,'절친']);
   sleep(state);
   say(state,'원새벽을 모욕했다.');
-  assert.deepEqual([relationship().stage,relationship().score],['서먹한 사이',-2]);
+  assert.deepEqual([relationship().stage,relationship().score,relationship().trust],['동료',48,48]);
   say(state,'원새벽에게 진심으로 사과했다.');
   say(state,'나와 원새벽은 서로 화해했다.');
-  assert.deepEqual([relationship().stage,relationship().score],['얼굴만 아는 사이',8]);
+  assert.deepEqual([relationship().stage,relationship().score],['동료',58]);
   sleep(state);
   receipt(state,{cityEvent:'shared-recovery',people:[first]});
-  assert.deepEqual([relationship().stage,relationship().score],['친구',10]);
+  assert.deepEqual([relationship().stage,relationship().score],['친구',60]);
 });

@@ -188,7 +188,7 @@ export function performGazetteAction(state, {type, id, choice, form = {}}) {
     if (minutes) advanceWorldClock(state, minutes);
     const cast = hauntsOf.has(article.person) && article.tier !== 'anon' && !article.anon;
     return {text:'원고 넘기기 · 「' + title + '」(' + topic.name + ' · ' + angle.label + ').' + review + ' 제' + issue + '호(등반 ' + publishDay(issue) + '일차 아침 발행)에 실린다. '
-      + formatMoney(ARTICLE_COINS) + ' 원고료' + (cast ? ' · ' + article.person + ' 호감도 +2' : '') + (full ? ' · 이번 호 표지에 이름이 실린다 · ' + GAZETTE_COPY_ITEM.name + ' ×1' : '')
+      + formatMoney(ARTICLE_COINS) + ' 원고료' + (cast ? ' · ' + article.person + ' 신뢰 +2' : '') + (full ? ' · 이번 호 표지에 이름이 실린다 · ' + GAZETTE_COPY_ITEM.name + ' ×1' : '')
       + ' 획득 · 원정 +' + ARTICLE_XP + ' XP.',
     extra:{guildArticle:{action:'submit', issue, topic:id, person:article.person}, ...(cast ? {questAffinity:{person:article.person, points:2}} : {})}};
   }

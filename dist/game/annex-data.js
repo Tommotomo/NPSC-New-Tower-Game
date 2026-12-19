@@ -25,12 +25,12 @@ export const ANNEX_MILESTONES = Object.freeze([7, 30, 50, 100, 200, 365]);
 export const ANNEX_MILESTONE_SET = new Set(ANNEX_MILESTONES);
 
 export const ANNEX_MILESTONE_META = Object.freeze({
-  7:   {day:7,   title:'첫 일주일',    seal:'칠일',  rewardName:'들꽃 기념 다발',       bonus:'호감 +3 · HP/MP +20%'},
-  30:  {day:30,  title:'첫 달 기념',   seal:'한달',  rewardName:'기념일 촛대 장식',     bonus:'호감 +3 · HP/MP +20%'},
-  50:  {day:50,  title:'오십일 기념',  seal:'오십',  rewardName:'추억의 등불 장식',     bonus:'호감 +3 · HP/MP +25%'},
-  100: {day:100, title:'백일 기념',    seal:'백일',  rewardName:'백일 쌍반지 증표함',   bonus:'호감 +4 · HP/MP +30%'},
-  200: {day:200, title:'이백일 기념',  seal:'이백',  rewardName:'오래된 항해 앨범',     bonus:'호감 +4 · HP/MP +30%'},
-  365: {day:365, title:'일주년 기념',  seal:'일년',  rewardName:'사계절의 방 인장',     bonus:'호감 +5 · HP/MP +40%'},
+  7:   {day:7,   title:'첫 일주일',    seal:'칠일',  rewardName:'들꽃 기념 다발',       bonus:'신뢰 +3 · HP/MP +20%'},
+  30:  {day:30,  title:'첫 달 기념',   seal:'한달',  rewardName:'기념일 촛대 장식',     bonus:'신뢰 +3 · HP/MP +20%'},
+  50:  {day:50,  title:'오십일 기념',  seal:'오십',  rewardName:'추억의 등불 장식',     bonus:'신뢰 +3 · HP/MP +25%'},
+  100: {day:100, title:'백일 기념',    seal:'백일',  rewardName:'백일 쌍반지 증표함',   bonus:'신뢰 +4 · HP/MP +30%'},
+  200: {day:200, title:'이백일 기념',  seal:'이백',  rewardName:'오래된 항해 앨범',     bonus:'신뢰 +4 · HP/MP +30%'},
+  365: {day:365, title:'일주년 기념',  seal:'일년',  rewardName:'사계절의 방 인장',     bonus:'신뢰 +5 · HP/MP +40%'},
 });
 
 // 첫해의 기존 인장은 유지하고 이후에는 매 100일과 매 주년을 함께 센다.
@@ -57,7 +57,7 @@ export function annexMilestoneMeta(day, romantic=true) {
   if (ANNEX_MILESTONE_META[day]) return {...ANNEX_MILESTONE_META[day],year};
   const seal=day%YEAR_DAYS===0 ? year+'주년' : day+'일';
   return {day,year,seal,title:seal+' 기념',rewardName:seal+'의 기록',
-    bonus:(romantic ? '호감 +3 · ' : '')+'HP/MP +25%'};
+    bonus:(romantic ? '신뢰 +3 · ' : '')+'HP/MP +25%'};
 }
 
 // 방 분위기 테마 4종 (고양이 방 벽지/포인트 방식)
@@ -120,7 +120,7 @@ export const ANNEX_ROUTINES = Object.freeze([
     id:'tea',
     icon:'☕',
     label:'차 마시며 쉬기',
-    eff:'체력·마나 회복 · 호감 +2',
+    eff:'체력·마나 회복 · 신뢰 +2',
     desc:'창가 탁자에서 따뜻한 차를 나누며 숨을 고른다.',
     memoryLine:(partner)=>partner
       ? `방 창가에서 ${partner}과(와) 따뜻한 차를 나누며 숨을 골랐다.`
@@ -130,7 +130,7 @@ export const ANNEX_ROUTINES = Object.freeze([
     id:'gear',
     icon:'🕯️',
     label:'함께 출발 준비',
-    eff:'오늘의 집중 +1 · 호감 +2',
+    eff:'오늘의 집중 +1 · 신뢰 +2',
     desc:'등불 아래 장비와 배낭을 점검하며 다음 여정을 준비한다.',
     memoryLine:(partner)=>partner
       ? `등불 아래 ${partner}과(와) 나란히 앉아 장비를 손질하며 출발을 준비했다.`
@@ -140,7 +140,7 @@ export const ANNEX_ROUTINES = Object.freeze([
     id:'meal',
     icon:'🍽️',
     label:'오늘의 식탁 나누기',
-    eff:'주방 요리 공유 · 체력 회복 · 호감 +2',
+    eff:'주방 요리 공유 · 체력 회복 · 신뢰 +2',
     desc:'탁자에 올려 둔 요리나 따뜻한 저녁상을 나눠 먹는다.',
     memoryLine:(partner,dish)=>partner
       ? `탁자에서 ${partner}과(와) ${dish ? dish+'을(를)' : '따뜻한 저녁상을'} 마주 앉아 나눠 먹었다.`
@@ -150,7 +150,7 @@ export const ANNEX_ROUTINES = Object.freeze([
     id:'heal',
     icon:'🩹',
     label:'상처 돌보며 휴식',
-    eff:'체력·마나 집중 회복 · 호감 +2',
+    eff:'체력·마나 집중 회복 · 신뢰 +2',
     desc:'지친 몸과 상처를 돌보며 방에서 깊게 숨을 고른다.',
     memoryLine:(partner)=>partner
       ? `${partner}의 손길 속에 상처를 돌보며 방에서 한숨 돌렸다.`
@@ -160,7 +160,7 @@ export const ANNEX_ROUTINES = Object.freeze([
     id:'toast',
     icon:'🥂',
     label:'기념일 축배 들기',
-    eff:'기념 건배 · 회복 + 집중 · 호감 +2',
+    eff:'기념 건배 · 회복 + 집중 · 신뢰 +2',
     desc:'함께 쌓은 시간을 기념하며 두 잔을 맞부딪친다.',
     memoryLine:(partner,extra)=>partner
       ? `${partner}과(와) ${extra ? extra+'을 ' : ''}기념하며 잔을 부딪쳤다.`
@@ -170,7 +170,7 @@ export const ANNEX_ROUTINES = Object.freeze([
     id:'hearth',
     icon:'🔥',
     label:'벽난로 불 쬐기',
-    eff:'온기 회복 보너스 · 호감 +2',
+    eff:'온기 회복 보너스 · 신뢰 +2',
     desc:'비바람과 추위를 피해 벽난로 앞에서 몸을 녹인다.',
     memoryLine:(partner)=>partner
       ? `${partner}과(와) 벽난로 불을 쬐며 창밖 날씨를 바라보았다.`
@@ -180,7 +180,7 @@ export const ANNEX_ROUTINES = Object.freeze([
     id:'sunset',
     icon:'🌇',
     label:'창가 노을 감상',
-    eff:'마나 회복 보너스 · 호감 +2',
+    eff:'마나 회복 보너스 · 신뢰 +2',
     desc:'붉게 물드는 창가에 기대어 하루를 돌아본다.',
     memoryLine:(partner)=>partner
       ? `${partner}과(와) 창가에 기대어 붉게 물드는 노을을 바라보았다.`
@@ -190,7 +190,7 @@ export const ANNEX_ROUTINES = Object.freeze([
     id:'petplay',
     icon:'🐾',
     label:'멍냥이와 나른한 시간',
-    eff:'체력·마나 회복 · 호감 +2',
+    eff:'체력·마나 회복 · 신뢰 +2',
     desc:'방에서 함께 지내는 반려동물을 쓰다듬는다.',
     memoryLine:(partner,petName)=>partner
       ? `${partner}과(와) ${petName || '반려동물'}을(를) 쓰다듬으며 한가로이 쉬었다.`

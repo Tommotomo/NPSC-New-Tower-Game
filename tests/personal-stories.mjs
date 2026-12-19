@@ -92,7 +92,6 @@ test('one-to-one letters can address an unlocked confidence but cannot reveal th
   for(const trust of [0,60,90]){
     const s=meeting('천태율',trust);
     changeParty(s,'leave','천태율');
-    s.affinityCheckpoint={throughTurn:s.turn,scores:{천태율:30}};
     const out=composeMail(s,{to:'천태율',toKind:'fixed',text:'태율아, 오늘은 네 속이야기 들려줘. 천천히 기다릴게.'}).entry;
     s.clock.elapsedMinutes=out.arriveAt+72*60;
     syncMailState(s);

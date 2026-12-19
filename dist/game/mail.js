@@ -1220,7 +1220,7 @@ function processOutboxDeliveries(state, now, itemResolver, justSent = null) {
     const trust = relationshipValue(aff);
     if (isFixed && trust <= -60) {
       out.status = 'returned';
-      out.returnedReason = '받지 않음 (호감 −60 이하 · 뜯지 않은 채 돌아옴)';
+      out.returnedReason = '받지 않음 (신뢰 −60 이하 · 뜯지 않은 채 돌아옴)';
       addMailLog(state, `편지 반송 · ${out.to}에게 보낸 편지가 「받지 않음」 표식과 함께 돌아왔다.`, {id: out.id, action: 'return', to: out.to});
       continue;
     }

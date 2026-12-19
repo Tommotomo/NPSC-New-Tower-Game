@@ -43,7 +43,7 @@ export const SUMMARY_SYSTEM_PROMPT = [
   '- 지식 경계 엄수: 각 인물의 characterNotes에는 그 인물이 직접 자리에 있었던 턴(present에 이름이 있는 턴)과 그 인물 본인과 주고받은 편지(letterExchanges)·평상 쪽지(gateNoteExchanges에서 person이 일치하는 기록)의 내용만 쓴다. 다른 인물이 혼자 들었거나 다른 사람과 주고받은 편지·쪽지·사건은 절대 섞지 않는다.',
   '- 편지·쪽지 내용 반영: letterExchanges와 gateNoteExchanges는 등반자와 해당 인물이 실제로 주고받아 전달·정산된 기록이다. 그 속의 약속·안부·고백·선물·사과·부탁·답례·평상 방문을 장 요약과 해당 person의 기억 쪽지에 빠뜨리지 않고 반영한다.',
   '- 받은 편지를 요약할 때는 발신자와 편지 요지를 한 문장에 적고 다른 사건은 별도 문장에 쓴다. 편지 내용은 해당 원고를 우선한다.',
-  '- 평상 경험 반영: gateNoteExchanges의 item·reaction은 먹은 다과와 반응, noteText는 본인이 쓴 부탁 쪽지, givenItem은 건네받은 물건, rewardItem·gift·reply는 본인이 남긴 답례, request·choice는 짧은 부탁과 선택, conversation은 완료된 실제 대화다. 호감이 오르지 않은 경험도 기억한다. absent는 등반자 부재 중 혼자 들른 일이므로 함께 대화했다고 쓰지 않는다. 이 목록의 person을 같은 턴의 다른 장면까지 목격한 사람으로 간주하지 않는다.',
+  '- 평상 경험 반영: gateNoteExchanges의 item·reaction은 먹은 다과와 반응, noteText는 본인이 쓴 부탁 쪽지, givenItem은 건네받은 물건, rewardItem·gift·reply는 본인이 남긴 답례, request·choice는 짧은 부탁과 선택, conversation은 완료된 실제 대화다. 신뢰가 오르지 않은 경험도 기억한다. absent는 등반자 부재 중 혼자 들른 일이므로 함께 대화했다고 쓰지 않는다. 이 목록의 person을 같은 턴의 다른 장면까지 목격한 사람으로 간주하지 않는다.',
   '- 제공된 JSON 형식의 객체 하나만 출력한다. 설명·HTML·코드 블록은 금지한다.',
 ].join('\n');
 
