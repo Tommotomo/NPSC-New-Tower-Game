@@ -140,6 +140,8 @@ GDS의 **Primitive → Semantic → Component** 3계층을 따른다.
 | **Meta** (`--ds-text-meta`) | `--ds-font-ui` | `11px` | `500` | `1.4` | `0.02em` | 보조 설명, 날짜·시간, 배지, 카운터 |
 | **Numeric** (별도 토큰 없음 — 위 단계 크기 재사용 + `tabular-nums`) | **모달·금액·UI 수치 `--ds-font-ui`** / 메인·수첩 대형 장식 `--ds-font-numeric` | `12px` / `16px` / `24px` | `600` (대형 세리프 `500`) | `1.1` | `0` | **모든 모달 내 금액(`금/은/동`), 수량, HP/MP, 스탯, 카운트는 페이퍼로지 + `tabular-nums` 통일** |
 
+> **글자 하한 · 반 픽셀 (v2.5, 결정 D5-A)**: 게임 화면 글자는 **11px 이상**(`--ds-text-meta`). 배지 안 숫자만 10px 예외. 반 픽셀 크기(11.5 · 12.5 …)는 쓰지 않는다 — 레거시 CSS 582곳을 정리했다(11px 이상은 아래 단계로 내림, 10.5px은 하한 11px로 올림). 11px 미만은 210곳 남아 래칫으로 줄인다(`tests/design-system-audit.mjs`).
+
 > **모달 상단 헤더 vs 컨텐츠 본문 서체 원칙 (엄격 준수)**: **을유1945 명조(`--ds-font-display`, `600`) + 부가설명 페이퍼로지(`--ds-font-ui`)** 조합은 **모달 최상단 헤더(`.ds-modal__title`, `.window-titlebar h2`, `#map-dialog .drawer-top h2`, `.popup-head > h2` 등)**와 메인/등반자 수첩 대형 디스플레이 제목에만 적용한다. **모든 모달의 컨텐츠 본문**(섹션 제목, 카드·항목·동물·시설 타이틀, 부가설명, 금액 표기)은 예외 없이 **100% 페이퍼로지(`--ds-font-ui`)**로 통일한다.
 
 ---
@@ -521,10 +523,15 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
   - 적용: 멍냥이 방 포근함, 산책 구역 도감(옛 점은 앞 10칸만 세어 30칸 구역에서 틀렸다 — 비율로 고쳤다).
 
 ### 4-10. 오버레이 · 표면 계약 (v2.5)
-- **확인 대화상자 `dsConfirm({title, body, danger, confirmLabel, cancelLabel, showCancel, opener})`**: 네이티브 `<dialog class="ds-modal ds-modal--sm ds-confirm">`에 ds-modal 해부(머리 · 본문 문단 · 바닥 같은 폭 단추 묶음)를 그리고 `dsOpenDialog`로 연다(배경 · Esc · × = 취소, 연 단추로 포커스 복귀, 두 번 누르기 막기). 위험한 확인은 `danger`(확인 단추 = `--danger`, `role="alertdialog"`). 확인하면 `true`. 이미 열린 확인 창이 있으면 바로 `false`. 게임의 `confirmDialog` · `alertDialog`(9곳 호출)는 이 함수로 그린다.
+- **확인 대화상자 `dsConfirm({title, body, danger, confirmLabel, cancelLabel, showCancel, opener})`**: 네이티브 `<dialog class="ds-modal ds-modal--sm ds-confirm">`에 ds-modal 해부(머리 · 본문 문단 · 바닥 같은 폭 단추 묶음)를 그리고 `dsOpenDialog`로 연다(배경 · Esc · × = 취소, 연 단추로 포커스 복귀, 두 번 누르기 막기). 위험한 확인은 `danger`(확인 단추 = `--danger`, `role="alertdialog"`). 확인하면 `true`. 이미 열린 확인 창이 있으면 바로 `false`. 게임의 `confirmDialog` · `alertDialog`(10곳 호출)는 이 함수로 그린다.
   - 아직 DS 해부가 아닌 대화상자(래칫 — 새로 만들지 않는다): 이동 · ooc · 모닥불 2종 · 장면 다시 받기 · 거처 일기. 새 대화상자는 `ds-modal`로 만든다.
 - **장면 위 표면 `data-surface="stage"`**: 장면 그림 · 어두운 배경 바로 위의 표면(메인 화면 왼쪽 칸, 던전 도크, 방 지도). 글자 · 포인트는 다크 그대로, 테두리만 순백 알파 4단 원시값(`--ds-p-white-a14/24/40/72`)으로 다시 계산하고 `--ds-border-control`까지 같은 블록에서 맞춘다. 메인 화면의 옛 `--d3-home-bd-*` 변수는 이 원시값의 별칭이 됐고, 도크 · 방 지도에서 DS 테두리를 다시 묶던 d3-home 규칙 2개는 지웠다.
 - **지도 자리 `.ds-hotspot` · `.ds-hotspot__label`(Domain 2B)**: 그림 위 누르는 자리. 영역 상자는 투명(그림을 가리지 않음), 최소 누름 영역 `--ds-hotspot-min`(32px), 쌓임 `--ds-hotspot-z`(380, 인물을 눌러야 하는 길드는 150). 이름표는 자리 아래 가운데, 고른 자리 `aria-pressed="true"`(포인트 테두리 · 포인트 이름), 포커스 링은 이름표에, 강조 `data-tone="on"`(새 소식) · `"done"`(완료 채움). 키보드 순서는 마크업 순서. 주방 · 연구실 · 의상실 · 길드 지도 4곳이 쓴다.
+
+### 4-11. 목록-상세 조립 규칙 `ds-browse` (v2.5 · L3)
+- 별도 부품이 아니라 **조립 규칙**이다. `[data-ds-window]` 안에 `[data-ds-split="list-detail"]`을 두고, 목록 칸(`main`)은 **도구 줄**(`.ds-filter-bar`: 칩 묶음 → 검색 → 끝 칸 정렬/토글) → **목록**(`.ds-tile` 격자 또는 `.ds-list--boxed` 행 단추, `aria-pressed`로 고름) → 쪽 넘김(`dsPagination`), 상세 칸(`aside`)은 **인스펙터**(`.ds-inspector`, 바닥 행동 칸 `__foot` = 수량 결합 + 주 버튼 하나)로 채운다. 창 960px 미만이면 상세가 목록 아래로 내려간다.
+- 기준 화면은 보급 상점(도구 줄 · 타일 · 인스펙터가 DS). 상점의 바깥 2열 틀(`kit-shop-split`)은 아직 화면 폭 기준 레거시 그리드라 다음 차례에 `list-detail`로 옮긴다. 의상실 · 연구실 · 가방 · 길드 게시판도 같은 순서로 조립한다.
+- 리빙 가이드 06장 「v2.5 · 정보 표시」 데모가 이 조립을 그대로 보여 준다.
 
 ### 4-5. 공용 UI 헬퍼 및 렌더러 계약 (Single Source of Truth)
 
@@ -653,4 +660,11 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - C14: `confirm-dialog.js`를 dsConfirm 위임으로 줄였다(메시지 → 제목 · 문단 나누기만 남김). 옛 `.app-confirm-dialog` 규칙(scene-refinement · d3, `!important` 1개 포함) 제거. 나머지 대화상자 6곳은 래칫.
 - C15: 메인 화면 왼쪽 칸 · 던전 도크 · 방 지도에 `data-surface="stage"`. `--d3-home-bd-*` → DS 원시값 별칭, 도크 · 지도 DS 테두리 재지정 규칙 제거. 왼쪽 칸은 픽셀 비교 동일.
 - C16: `.kx-spot` · `.kx-floor`(주방 · 연구실 · 의상실 · 길드) → `.ds-hotspot`. 고른 자리 표시를 `is-active` 클래스 대신 `aria-pressed`로.
+
+### 묶음 F · 글자 · 간격 · 가이드 마감
+- L5 · D-4(결정 D5-A · D6-A): 간격 반 칸 토큰(`--ds-space-0-5` · `--ds-space-1-5`)은 묶음 B에서 넣었다. 레거시 CSS 반 픽셀 글자 582곳 → 0(11px 이상은 아래 단계로, 10.5px → 11px, 9.5px 이하는 가까운 정수). 11px 미만 328 → 210곳(래칫).
+- D-5: 좁은 화면(960px 이하)에서 장면 위 바로가기(길드 게시판 · 소식 · 여관 · 안내 · RP 집중)를 오른쪽 정렬 → 왼쪽부터 흐르게. 「더 보기」 메뉴로 접는 것은 하지 않았다(두 줄 흐름으로 충분, 메인 화면 다른 작업과 겹침).
+- D-6: 리빙 가이드 미리보기 칸을 `[data-ds-window]` 창 컨테이너로 만들어 768 · 390 미리보기에서 DS 분할 · 보조 탭이 실제 폭대로 반응한다(제안의 실폭 `iframe` 대신 — DS 부품이 창 폭 컨테이너 쿼리로 반응하게 바뀌었으므로. 앱 셸 `@media` 규칙은 미리보기에 걸리지 않는다). 폭 선택은 세그먼트, 좁은 화면 머리줄의 포인트 칩 7개는 셀렉트 하나로.
+- D-7: 스켈레톤 하나로 — 토큰 `--ds-skeleton-bg` · `--ds-skeleton-shine`(뿌리 · 양피지 · 다크 블록), `.ds-skeleton`을 흐르는 빛 모양으로 바꾸고 `skeleton.css`(sk-*)의 값 · 키프레임(`ds-skeleton-shimmer`)을 DS에서 받게 했다.
+- L3: 목록-상세 조립 규칙을 문서화(4-11).
 

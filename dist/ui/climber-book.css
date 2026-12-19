@@ -118,7 +118,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-sec.is-sm h3 { font-size:17px; }
   & .cb-cnt { margin-left:auto; font-size:12px; color:var(--t3); white-space:nowrap; }
   & .cb-cnt b { font-family:var(--num); font-weight:500; font-size:17px; color:var(--t1); margin-left:3px; }
-  & .cb-empty { font-size:12.5px; color:var(--t3); padding:14px 0; }
+  & .cb-empty { font-size:12px; color:var(--t3); padding:14px 0; }
   /* v2.5 C11: 글자 링크(.cb-link)는 DS .ds-btn--link가 맡는다. 양피지 위 색만 아래에서 덧입힌다. */
 
   & .cb-bar { position:relative; display:block; height:2px; background:var(--ls); }
@@ -157,7 +157,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-left { padding-right:2px; }
   & .cb-stats { margin-top:2px; }
   & .cb-stat { display:grid; grid-template-columns:54px 74px minmax(0,1fr) 46px; align-items:center; height:43px; border-bottom:1px solid var(--ls); }
-  & .cb-stat-name { font-size:13.5px; }
+  & .cb-stat-name { font-size:13px; }
   & .cb-stat-pips { display:flex; gap:8px; }
   & .cb-dia { display:inline-block; width:8px; height:8px; transform:rotate(45deg); border:1px solid var(--ln); flex:none; }
   & .cb-dia.is-on { background:var(--em); border-color:var(--em); }
@@ -168,11 +168,11 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-stat.is-top .cb-stat-val { font-size:31px; }
   & .cb-atks { display:grid; grid-template-columns:repeat(3,1fr); margin-top:14px; }
   & .cb-atk { display:flex; flex-direction:column; padding:10px 12px 8px; }
-  & .cb-atk>i { font-size:11.5px; color:var(--t3); }
+  & .cb-atk>i { font-size:11px; color:var(--t3); }
   & .cb-atk>b { font-family:var(--num); font-weight:500; font-size:22px; line-height:1.2; }
   & .cb-atk.is-top { background:linear-gradient(180deg,rgba(var(--d3-em-rgb, 255,110,32),.30),rgba(var(--d3-em-rgb, 255,110,32),.12)); }
   & .cb-atk.is-top>:is(i,b) { color:var(--em); }
-  & .cb-jump { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; height:40px; margin-top:14px; padding:0 14px; border:1px solid var(--ln); font-size:12.5px; color:var(--t2); }
+  & .cb-jump { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; height:40px; margin-top:14px; padding:0 14px; border:1px solid var(--ln); font-size:12px; color:var(--t2); }
   & .cb-jump b { color:var(--t1); font-weight:600; }
   & .cb-jump>span:last-child { display:inline-flex; align-items:center; gap:8px; color:var(--t3); }
   & .cb-jump>span:last-child b { font-family:var(--num); font-weight:500; font-size:16px; }
@@ -184,9 +184,9 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
      일부 브라우저·그래픽 환경에서 글자가 그려지지 않는다. */
   & .cb-strip { position:absolute; z-index:45; left:50%; bottom:2px; width:min(430px,100%); transform:translateX(-50%) rotate(-1.6deg); padding:28px 44px 30px; text-align:center; color:var(--ink); isolation:isolate; }
   & .cb-strip::before { content:""; position:absolute; inset:0; z-index:-1; background:url(../assets/d3/strip.webp) center/100% 100%; filter:drop-shadow(0 10px 18px rgba(0,0,0,.55)); pointer-events:none; }
-  & .cb-strip>span { display:block; font-family:var(--serif); font-weight:600; font-size:16.5px; line-height:1.45; overflow-wrap:anywhere; text-wrap:balance; word-break:keep-all;
+  & .cb-strip>span { display:block; font-family:var(--serif); font-weight:600; font-size:16px; line-height:1.45; overflow-wrap:anywhere; text-wrap:balance; word-break:keep-all;
     display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
-  & .cb-strip>small { display:block; margin-top:6px; font-size:11.5px; color:var(--ink3); }
+  & .cb-strip>small { display:block; margin-top:6px; font-size:11px; color:var(--ink3); }
 
   /* 오른쪽: 착용 장비 (옛 장비 칸 마크업을 줄 단위로 다시 짠다) */
   & .cb-right { padding:0 14px 6px 0; margin-right:-14px; }
@@ -195,8 +195,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-gear-ally-meta { margin:0 0 12px; padding:10px 12px; border:1px solid var(--ls); background:rgba(0,0,0,.22); }
   & .cb-gear-ally-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:6px; }
   & .cb-gear-ally-head>strong { font-family:var(--serif); font-size:16px; color:var(--t1); }
-  & .cb-gear-ally-head>span { font-size:11.5px; color:var(--t3); }
-  & .cb-gear-ally-stats { display:flex; flex-wrap:wrap; gap:4px 10px; margin-top:6px; font-size:11.5px; color:var(--t2); }
+  & .cb-gear-ally-head>span { font-size:11px; color:var(--t3); }
+  & .cb-gear-ally-stats { display:flex; flex-wrap:wrap; gap:4px 10px; margin-top:6px; font-size:11px; color:var(--t2); }
   & .cb-gear-ally-stats b { font-family:var(--num); font-weight:500; color:var(--t1); }
   & .cb-gear-ally-stats em { margin-left:2px; font-style:normal; color:var(--em); font-size:11px; }
   & :is(.cb-gear,.companion-gear-wrap) .equipment-panel { margin:0; padding:0; border:0; background:none; box-shadow:none; }
@@ -208,7 +208,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & :is(.cb-gear,.companion-gear-wrap) .equip-lock-note { margin:10px 0 6px; padding:8px 10px; border-left:2px solid var(--em); background:rgba(0,0,0,.22); font-size:12px; line-height:1.55; color:var(--t2); }
   & :is(.cb-gear,.companion-gear-wrap) .equip-combat-summary { margin-top:12px; padding-top:10px; border-top:1px solid var(--ls); }
   & :is(.cb-gear,.companion-gear-wrap) .equip-combat-stats { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:6px; font-size:12px; color:var(--t3); }
-  & :is(.cb-gear,.companion-gear-wrap) .equip-combat-stats>b { font-size:12.5px; font-weight:500; color:var(--em); }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-combat-stats>b { font-size:12px; font-weight:500; color:var(--em); }
   & :is(.cb-gear,.companion-gear-wrap) .equip-combat-chips { display:flex; flex-wrap:wrap; gap:4px 8px; margin-top:6px; }
   & :is(.cb-gear,.companion-gear-wrap) .equip-combat-chip { padding:2px 7px; border:1px solid var(--ls); font-size:11px; color:var(--t2); }
   & :is(.cb-gear,.companion-gear-wrap) .equip-rack { display:block; margin:0; padding:0; gap:0; }
@@ -216,15 +216,15 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & :is(.cb-gear,.companion-gear-wrap) :is(.equip-slot-head,.equip-slot-top,.equip-slot-info) { display:contents; }
   & :is(.cb-gear,.companion-gear-wrap) .equip-ico-frame { grid-column:1; grid-row:1 / span 4; align-self:start; position:relative; width:60px; height:60px; display:grid; place-items:center; margin:0; padding:0; background:var(--d3-g1, #241C17); border:1px solid var(--ln); border-radius:0; }
   & :is(.cb-gear,.companion-gear-wrap) .equip-ico-frame>img { width:40px; height:40px; image-rendering:pixelated; }
-  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-kicker { grid-column:2; display:flex; align-items:center; gap:6px; padding-right:76px; min-height:18px; font-size:11.5px; color:var(--t3); }
-  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-kicker h5 { font-size:11.5px; color:var(--t3); font-weight:400; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-kicker { grid-column:2; display:flex; align-items:center; gap:6px; padding-right:76px; min-height:18px; font-size:11px; color:var(--t3); }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-kicker h5 { font-size:11px; color:var(--t3); font-weight:400; }
   & :is(.cb-gear,.companion-gear-wrap) .cond-dot { font-size:11px; font-weight:400; color:var(--t3); border:0; background:none; padding:0; height:auto; }
   & :is(.cb-gear,.companion-gear-wrap) .cond-dot::before { content:"· "; }
   & :is(.cb-gear,.companion-gear-wrap) .equipment-current { grid-column:2; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; padding-right:76px; margin:1px 0 0; }
   & :is(.cb-gear,.companion-gear-wrap) .equip-slot-name { font-family:var(--serif); font-weight:600; font-size:17px; line-height:1.3; color:var(--t1); }
   & :is(.cb-gear,.companion-gear-wrap) .kit-gear-tier { display:inline-flex; align-items:center; height:18px; padding:0 6px; border:1px solid var(--em); color:var(--em); font-size:11px; font-style:normal; background:none; border-radius:0; }
   & :is(.cb-gear,.companion-gear-wrap) .equip-enh-badge { position:absolute; left:0; top:14px; height:16px; padding:0 4px; background:var(--em); color:var(--d3-on-em, #1B1512); font-size:11px; font-weight:600; line-height:16px; border:0; border-radius:0; font-style:normal; }
-  & :is(.cb-gear,.companion-gear-wrap) .equip-stat-pills { grid-column:2; margin-top:3px; font-size:12.5px; font-weight:400; color:var(--em); background:none; border:0; padding:0; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-stat-pills { grid-column:2; margin-top:3px; font-size:12px; font-weight:400; color:var(--em); background:none; border:0; padding:0; }
   & :is(.cb-gear,.companion-gear-wrap) .equip-slot-sub { grid-column:2; margin-top:4px; font-size:12px; line-height:1.5; color:var(--t3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card.is-equipped:not(:first-child):not(:has(details[open])) .equip-slot-sub { display:none; }
   & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card:has(details[open]) .equip-slot-sub { white-space:normal; }
@@ -252,7 +252,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & :is(.cb-gear,.companion-gear-wrap) .equip-cand-meta { display:flex; flex-direction:column; min-width:0; }
   & :is(.cb-gear,.companion-gear-wrap) .equip-cand-meta strong { font-size:13px; font-weight:600; color:var(--t1); display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
   & :is(.cb-gear,.companion-gear-wrap) .equip-cand-meta .equip-enh-badge { position:static; }
-  & :is(.cb-gear,.companion-gear-wrap) .equip-cand-meta small { font-size:11.5px; color:var(--t3); }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-cand-meta small { font-size:11px; color:var(--t3); }
   & :is(.cb-gear,.companion-gear-wrap) .equip-cand-meta small.equip-stat-inline { color:var(--em); }
   & :is(.cb-gear,.companion-gear-wrap) .equip-holder-tag { font-style:normal; font-size:11px; font-weight:400; color:var(--t3); }
   & :is(.cb-gear,.companion-gear-wrap) .equip-no-spare { font-size:11px; color:var(--t3); white-space:nowrap; }
@@ -264,12 +264,12 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card:not(.is-equipped) { grid-template-columns:44px minmax(0,1fr); padding:10px 0; }
   & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card:not(.is-equipped) .equip-ico-frame { width:44px; height:44px; }
   & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card:not(.is-equipped) .equip-ico-frame>img { width:24px; height:24px; }
-  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card:not(.is-equipped) .equip-slot-sub { position:absolute; right:0; top:50%; transform:translateY(-50%); margin:0; max-width:52%; font-size:11.5px; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card:not(.is-equipped) .equip-slot-sub { position:absolute; right:0; top:50%; transform:translateY(-50%); margin:0; max-width:52%; font-size:11px; }
   & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card:not(.is-equipped):has(.equip-drawer-details) .equip-slot-sub { position:static; transform:none; max-width:none; padding-right:76px; }
   & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card:not(.is-equipped) :is(.equip-slot-kicker,.equipment-current) { padding-right:0; }
   & .cb-gear-sum { margin-top:14px; }
   & .cb-gear-sum>span { display:block; font-size:12px; color:var(--t3); }
-  & .cb-gear-sum>b { display:block; margin-top:3px; font-size:12.5px; font-weight:400; color:var(--em); }
+  & .cb-gear-sum>b { display:block; margin-top:3px; font-size:12px; font-weight:400; color:var(--em); }
   & .cb-kraft { position:relative; z-index:45; margin:22px -8px 0 -10px; padding:50px 30px 34px 36px; color:var(--ink); isolation:isolate; transform:rotate(-1.2deg); }
   & .cb-kraft::before { content:""; position:absolute; inset:0; z-index:-1; background:url(../assets/d3/kraft.webp) center/100% 100%; filter:drop-shadow(0 14px 22px rgba(0,0,0,.5)); pointer-events:none; }
   & .cb-right>.cb-kraft { margin-top:auto; }
@@ -300,7 +300,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-ms { position:absolute; top:0; width:110px; margin-left:-55px; display:flex; flex-direction:column; align-items:center; text-align:center; }
   & .cb-ms>b { height:38px; line-height:38px; font-family:var(--num); font-weight:500; font-size:22px; color:var(--t1); }
   & .cb-ms>i { width:13px; height:13px; margin:6px 0; transform:rotate(45deg); background:var(--em); }
-  & .cb-ms>span { margin-top:6px; font-size:11.5px; color:var(--t2); white-space:nowrap; }
+  & .cb-ms>span { margin-top:6px; font-size:11px; color:var(--t2); white-space:nowrap; }
   & .cb-ms-now { margin-left:6px; padding:0 5px; border:1px solid var(--t1); color:var(--t1); font-size:11px; font-weight:400; }
   & .cb-ms>small { max-width:124px; margin-top:2px; font-family:var(--serif); font-size:12px; color:var(--t1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   & .cb-ms.is-lock>small { color:var(--t3); }
@@ -319,7 +319,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .weapon-stance-ico>img { width:28px; height:28px; image-rendering:pixelated; }
   & .weapon-stance-info { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:10px; align-items:center; }
   & .weapon-stance-role { display:contents; }
-  & .weapon-stance-role>span:first-child { grid-column:1; font-size:11.5px; color:var(--t3); }
+  & .weapon-stance-role>span:first-child { grid-column:1; font-size:11px; color:var(--t3); }
   & .weapon-stance-role>span:last-child { grid-column:2; grid-row:1 / span 3; font-size:12px; color:var(--em); white-space:nowrap; }
   & button.weapon-stance-btn .weapon-stance-role>span:last-child { height:32px; padding:0 12px; display:inline-flex; align-items:center; border:1px solid var(--ln); color:var(--t1); }
   & button.weapon-stance-btn:enabled:hover .weapon-stance-role>span:last-child { border-color:var(--em); color:var(--em); }
@@ -347,14 +347,14 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .job-story-part { font-size:12px; color:var(--t3); }
   & .job-story-part::before { content:""; display:inline-block; width:7px; height:7px; margin-right:8px; transform:rotate(45deg); border:1px solid var(--ln); }
   & .job-story-copy b { font-size:13px; font-weight:400; color:var(--t1); }
-  & .job-story-copy small { display:block; font-size:11.5px; color:var(--t3); }
+  & .job-story-copy small { display:block; font-size:11px; color:var(--t3); }
   & .job-story-state { font-size:12px; font-weight:400; color:var(--t3); white-space:nowrap; }
   & .job-story-row:is([data-status="offered"],[data-status="active"],[data-status="ready"]) .job-story-state { color:var(--em); border-bottom:1px solid var(--em); }
   & .job-story-row:is([data-status="offered"],[data-status="active"],[data-status="ready"]) .job-story-part::before { border-color:var(--em); }
   & .job-story-row[data-status="claimed"] .job-story-part::before { background:var(--em); border-color:var(--em); }
   & .job-story-row[data-status="locked"] .job-story-copy b { color:var(--t3); }
-  & .job-story-accept { padding:4px 10px; font-size:11.5px; }
-  & .job-story-help { display:block; margin-top:10px; font-size:11.5px; line-height:1.55; color:var(--t3); }
+  & .job-story-accept { padding:4px 10px; font-size:11px; }
+  & .job-story-help { display:block; margin-top:10px; font-size:11px; line-height:1.55; color:var(--t3); }
   & .cand-exam-box { display:flex; flex-direction:column; gap:6px; margin:8px 0; padding:10px 12px; border-left:2px solid var(--em); background:rgba(255,255,255,0.03); }
   & .cand-exam-box small { font-size:12px; line-height:1.5; color:var(--t2); }
   & .job-trial-skill { margin:14px 0; }
@@ -372,7 +372,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-grow:is(:hover,:focus-within) { background:linear-gradient(90deg,rgba(var(--d3-em-pp-rgb, 194,80,15),.08),transparent 80%); }
   & .cb-grow-name { display:flex; flex-direction:column; white-space:nowrap; }
   & .cb-grow-name>b { font-size:14px; font-weight:600; color:var(--ink); }
-  & .cb-grow-name>small { font-size:11.5px; color:var(--ink3); }
+  & .cb-grow-name>small { font-size:11px; color:var(--ink3); }
   & .cb-grow-bar { position:relative; height:2px; margin:0 8px 0 4px; background:#B5A78E; }
   & .cb-grow-bar>span { position:absolute; left:0; top:-.5px; height:3px; background:var(--em-ink); }
   & .cb-grow-bar>i { position:absolute; top:1px; width:0; height:0; }
@@ -387,8 +387,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-grow-all { height:32px; padding:0 9px; border:1px solid var(--ds-border-parchment-strong); font-size:12px; color:var(--ink); }
   & .cb-grow-all:hover { border-color:var(--em-ink); color:var(--rust); }
   & .cb-growth-preview { border-top:1px solid var(--ppl); padding:8px 0 10px; min-height:58px; }
-  & .cb-prev-h { display:block; font-size:11.5px; color:var(--ink3); }
-  & .cb-growth-preview>p { display:none; margin-top:3px; font-size:12.5px; line-height:1.6; color:var(--ink2); }
+  & .cb-prev-h { display:block; font-size:11px; color:var(--ink3); }
+  & .cb-growth-preview>p { display:none; margin-top:3px; font-size:12px; line-height:1.6; color:var(--ink2); }
   & .cb-growth-preview>p[data-default] { display:block; }
   & .cb-growth:has(.cb-grow:is(:hover,:focus-within)) .cb-growth-preview>p { display:none; }
   & .cb-growth:has(.cb-grow[data-stat-code="STR"]:is(:hover,:focus-within)) .cb-growth-preview>p[data-for="STR"],
@@ -403,7 +403,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-growth-foot { border-top:1px solid var(--ppl); padding-top:12px; }
   & .cb-growth-dmg { display:flex; flex-wrap:wrap; gap:4px 18px; font-size:12px; color:var(--ink2); }
   & .cb-growth-dmg b { font-family:var(--num); font-weight:500; font-size:16px; color:var(--ink); margin-left:3px; }
-  & .cb-growth-foot>p { margin-top:6px; font-size:11.5px; line-height:1.55; color:var(--ink3); }
+  & .cb-growth-foot>p { margin-top:6px; font-size:11px; line-height:1.55; color:var(--ink3); }
   & .cb-growth-reset { margin-top:10px; padding:6px 12px; border:1px solid var(--rust); background:none; color:var(--rust); font:inherit; font-size:12px; font-weight:600; cursor:pointer; }
   & .cb-growth-reset:hover:not(:disabled) { background:var(--rust); color:#fff; }
   & .cb-growth-reset:disabled { opacity:.5; cursor:default; }
@@ -411,9 +411,9 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   /* 직업 기술 */
   & .cb-skills>.cb-sec:first-child { margin-top:0; }
   & .cb-ready .advance-box { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; margin:0; padding:12px 0; border:0; border-bottom:1px solid var(--ls); background:none; }
-  & .cb-ready .advance-box>strong { font-size:12.5px; font-weight:400; color:var(--t2); }
+  & .cb-ready .advance-box>strong { font-size:12px; font-weight:400; color:var(--t2); }
   & .cb-ready .advance-box>p { font-size:13px; font-weight:600; color:var(--t1); }
-  & .cb-ready .advance-box>small { flex-basis:100%; font-size:11.5px; color:var(--t3); }
+  & .cb-ready .advance-box>small { flex-basis:100%; font-size:11px; color:var(--t3); }
   & .skill-deck { display:block; margin:0; padding:0; }
   & .skill-card { margin:0; padding:0; border:0; border-bottom:1px solid var(--ls); border-left:2px solid transparent; background:none; border-radius:0; }
   & .skill-card[open] { border-left-color:var(--em); background:linear-gradient(90deg,rgba(var(--d3-em-rgb, 255,110,32),.10),transparent 70%); }
@@ -434,30 +434,30 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .micro-pill { display:inline-flex; align-items:center; gap:4px; padding:0; border:0; background:none; border-radius:0; font-size:12px; font-weight:400; color:var(--t3); }
   & .micro-pill .job-glyph { display:none; }
   & .skill-chev { display:none; }
-  & .skill-drawer { padding:0 10px 14px 64px; font-size:12.5px; color:var(--t2); }
+  & .skill-drawer { padding:0 10px 14px 64px; font-size:12px; color:var(--t2); }
   & .skill-drawer>p { margin-top:2px; font-size:12px; color:var(--t3); }
-  & .skill-drawer>p.skill-desc { margin:0 0 4px; font-size:12.5px; line-height:1.6; color:var(--t2); }
+  & .skill-drawer>p.skill-desc { margin:0 0 4px; font-size:12px; line-height:1.6; color:var(--t2); }
   & .skill-role-sheet { display:grid; gap:3px; margin:0 0 8px; }
   & .skill-role-sheet>div { display:grid; grid-template-columns:4em 1fr; gap:8px; align-items:baseline; }
-  & .skill-role-sheet dt { font-size:11.5px; color:var(--t3); }
-  & .skill-role-sheet dd { margin:0; font-size:12.5px; line-height:1.55; color:var(--t2); }
-  & .skill-role-sheet dd small { display:block; font-size:11.5px; color:var(--t3); }
+  & .skill-role-sheet dt { font-size:11px; color:var(--t3); }
+  & .skill-role-sheet dd { margin:0; font-size:12px; line-height:1.55; color:var(--t2); }
+  & .skill-role-sheet dd small { display:block; font-size:11px; color:var(--t3); }
   & .skill-guard-card { padding:10px 10px 12px 64px; }
   & .skill-guard-card .skill-role-sheet { margin-top:6px; }
   & .skill-drawer>.sb-job-button[data-act="combat-loadout"] { display:inline-flex; width:fit-content; height:auto; margin-top:8px; padding:0 0 1px; border:0; border-bottom:1px solid var(--ln); color:var(--t2); }
   & .skill-drawer>.sb-job-button[data-act="combat-loadout"][aria-pressed="true"] { color:var(--em); border-color:var(--em); }
   & .skill-syn-list { margin-top:10px; display:flex; flex-direction:column; gap:4px; }
-  & .skill-syn-row { display:flex; gap:8px; align-items:baseline; font-size:11.5px; line-height:1.55; color:var(--t3); background:none; border:0; padding:0; }
+  & .skill-syn-row { display:flex; gap:8px; align-items:baseline; font-size:11px; line-height:1.55; color:var(--t3); background:none; border:0; padding:0; }
   & .skill-syn-row>b { flex:none; font-weight:400; color:var(--t2); }
   & .skill-syn-row.is-match>b, & .skill-syn-row.is-match { color:var(--em); }
   & .skill-cast-bar { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
   & .cast-btn { flex-direction:row; gap:6px; }
-  & .cast-btn>small { font-size:11.5px; color:inherit; opacity:.8; }
+  & .cast-btn>small { font-size:11px; color:inherit; opacity:.8; }
   & .cast-btn:not(.is-ability,.is-trait):enabled { background:var(--em); border-color:var(--em); color:var(--d3-on-em, #1B1512); font-weight:600; }
   & .cast-btn:not(.is-ability,.is-trait):enabled:hover { color:var(--d3-on-em, #1B1512); filter:brightness(1.08); }
   & .job-status-foot { margin-top:12px; padding:8px 12px; border:1px solid var(--em); font-size:12px; color:var(--t1); background:none; }
   & .job-status-foot b { color:var(--em); }
-  & .job-last-use { display:block; margin-top:12px; font-size:11.5px; color:var(--t3); }
+  & .job-last-use { display:block; margin-top:12px; font-size:11px; color:var(--t3); }
   /* 다음 전직 단계 */
   & .cb-advance { margin-top:18px; }
   & .cb-advance.is-open { margin:0 0 20px; }
@@ -467,7 +467,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & :is(.cb-advance,.cb-trial) :is(.advance-summary,.advance-head) { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
   & .cb-advance .advance-summary::before, & .cb-advance .advance-summary::after { content:none; }
   & :is(.cb-advance,.cb-trial) :is(.advance-summary,.advance-head) strong { font-family:var(--serif); font-weight:600; font-size:17px; color:var(--t1); }
-  & .advance-badge { display:inline-flex; align-items:center; height:22px; padding:0 8px; border:1px solid var(--em); color:var(--em); font-size:11.5px; white-space:nowrap; background:none; border-radius:0; }
+  & .advance-badge { display:inline-flex; align-items:center; height:22px; padding:0 8px; border:1px solid var(--em); color:var(--em); font-size:11px; white-space:nowrap; background:none; border-radius:0; }
   & .advance-badge.is-lock { border-color:var(--ln); color:var(--t3); }
   & .advance-details { margin:0; padding:0; border:0; background:none; }
   & .advance-reason { margin-top:8px; font-size:12px; color:var(--t3); }
@@ -479,8 +479,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cand-detail-row { display:flex; flex-wrap:wrap; gap:4px 12px; }
   & .cand-detail-row .micro-pill.is-point { font-size:13px; font-weight:600; color:var(--t1); }
   & .cand-detail-row .micro-pill.is-point .job-emblem-svg { color:var(--em); }
-  & .cand-detail-desc { margin-top:6px; font-size:12.5px; line-height:1.6; color:var(--t2); }
-  & :is(.cand-training-note,.cand-titles) { display:block; margin-top:6px; font-size:11.5px; color:var(--t3); }
+  & .cand-detail-desc { margin-top:6px; font-size:12px; line-height:1.6; color:var(--t2); }
+  & :is(.cand-training-note,.cand-titles) { display:block; margin-top:6px; font-size:11px; color:var(--t3); }
   & .cand-skill-preview { margin-top:8px; font-size:12px; color:var(--t3); }
   & .cand-skill-preview .micro-pill { color:var(--em); }
   & .cand-confirm-btn { width:100%; height:40px; margin-top:12px; font-size:13px; }
@@ -560,7 +560,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-profile-body :is(.cb-en,.cb-name,.cb-profile-facts,dt,dd,.cb-kicker,.job-record-copy) { text-shadow:0 1px 10px rgba(var(--d3-deep-rgb, 18,14,11),.88),0 0 3px rgba(var(--d3-deep-rgb, 18,14,11),.75); }
   & .cb-profile .cb-en { color:var(--t2); }
   & .cb-profile .cb-name { margin-top:0; }
-  & .cb-profile-facts { margin-top:4px; font-size:12.5px; color:var(--t2); }
+  & .cb-profile-facts { margin-top:4px; font-size:12px; color:var(--t2); }
   & .cb-facts>div { margin-top:16px; }
   & .cb-facts dt { font-size:12px; color:var(--t2); }
   & .cb-facts dd { margin-top:4px; padding-left:19px; font-size:13px; line-height:1.6; color:var(--t1); overflow-wrap:anywhere; }
@@ -575,8 +575,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .job-record-slot.is-empty .job-record-art::before { content:""; position:absolute; inset:0; background:url(../assets/d3/hatch-w.png) 0 0/256px 256px; opacity:.22; }
   & .job-record-slot.is-empty .job-record-art::after { content:""; position:absolute; left:50%; top:50%; width:9px; height:9px; margin:-5px 0 0 -5px; transform:rotate(45deg); border:1px solid var(--ln); }
   & .job-record-copy { display:flex; flex-direction:column; min-width:0; }
-  & .job-record-copy b { font-size:12.5px; font-weight:400; color:var(--t2); }
-  & .job-record-copy small { font-size:11.5px; color:var(--t3); }
+  & .job-record-copy b { font-size:12px; font-weight:400; color:var(--t2); }
+  & .job-record-copy small { font-size:11px; color:var(--t3); }
   & .cb-profile-acts { display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin-top:20px; }
   & .cb-backstory { margin-top:14px; }
   & .cb-backstory>summary { display:inline-flex; align-items:center; gap:8px; font-size:12px; font-weight:400; color:var(--t2); border-bottom:1px solid var(--ln); padding-bottom:1px; }
@@ -592,8 +592,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-answers .player-answer-group[open]>summary::after { content:"−"; }
   & .cb-answers .player-answers { display:block; margin:0; padding:0 0 10px; }
   & .cb-answers .player-answers>div { display:block; margin:0 0 10px; padding:0; border:0; background:none; }
-  & .cb-answers .player-answers dt { font-size:11.5px; color:var(--t3); }
-  & .cb-answers .player-answers dd { margin-top:2px; font-size:12.5px; line-height:1.65; color:var(--t2); overflow-wrap:anywhere; white-space:pre-wrap; }
+  & .cb-answers .player-answers dt { font-size:11px; color:var(--t3); }
+  & .cb-answers .player-answers dd { margin-top:2px; font-size:12px; line-height:1.65; color:var(--t2); overflow-wrap:anywhere; white-space:pre-wrap; }
 
   /* 가운데: 인연 */
   & .cb-bonds { padding-right:12px; margin-right:-12px; }
@@ -615,8 +615,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-party-pill.is-selected { border-color:var(--ds-accent-default); background:var(--ds-accent-soft); }
   & .cb-party-pill-body { min-width:0; flex:1; display:flex; flex-direction:column; gap:1px; }
   & .cb-party-pill-top { display:flex; align-items:baseline; justify-content:space-between; gap:6px; }
-  & .cb-party-pill-top>b { font-size:12.5px; font-weight:700; color:var(--ds-ink-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  & .cb-party-pill-top>span { font-size:11.5px; font-weight:700; color:var(--ds-accent-ink); }
+  & .cb-party-pill-top>b { font-size:12px; font-weight:700; color:var(--ds-ink-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  & .cb-party-pill-top>span { font-size:11px; font-weight:700; color:var(--ds-accent-ink); }
   & .cb-party-pill-sub { font-size:11px; color:var(--ds-ink-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
   & .cb-mates { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
@@ -649,16 +649,16 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-hero-notrust { font-size:12px; color:var(--ds-ink-muted); }
   & .cb-mate-row-info { min-width:0; display:flex; flex-direction:column; gap:2px; }
   & .cb-mate-row-top { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-  & .cb-mate-row-name { font-size:13.5px; font-weight:700; color:var(--ds-ink-primary); text-align:left; }
+  & .cb-mate-row-name { font-size:13px; font-weight:700; color:var(--ds-ink-primary); text-align:left; }
   & .cb-mate-row-name:hover { color:var(--ds-accent-ink); }
-  & .cb-mate-row-sub { font-size:11.5px; color:var(--ds-ink-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  & .cb-mate-row-sub { font-size:11px; color:var(--ds-ink-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   & .cb-mate-acts { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; padding-top:2px; }
-  & .cb-mate-acts>small, & .party-actions>small { flex-basis:100%; font-size:11.5px; color:var(--ds-ink-muted); }
+  & .cb-mate-acts>small, & .party-actions>small { flex-basis:100%; font-size:11px; color:var(--ds-ink-muted); }
   & :is(.cb-mate-acts,.party-actions,.cb-meet,.cb-person,.cb-quest-source,.cb-offer-body) .tower-btn:not(.ds-btn) { height:30px; min-height:0; padding:0 10px; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--ds-border-strong); border-radius:0; background:transparent; color:var(--ds-ink-primary); font-size:12px; font-weight:600; white-space:nowrap; box-shadow:none; }
   & :is(.cb-mate-acts,.party-actions,.cb-meet,.cb-person) .tower-btn:not(.ds-btn):enabled:hover { border-color:var(--ds-accent-default); color:var(--ds-accent-ink); }
   & :is(.cb-mate-acts,.party-actions,.cb-meet,.cb-person) .tower-btn:not(.secondary):not(.ds-btn):enabled { background:var(--ds-accent-solid); border-color:var(--ds-accent-solid); color:var(--ds-ink-on-accent); font-weight:700; }
   & :is(.cb-mate-acts,.party-actions,.cb-meet,.cb-person) .tower-btn:not(.ds-btn):disabled { color:var(--ds-ink-muted); border-color:var(--ds-border-subtle); background:transparent; }
-  & .cb-free { display:flex; align-items:center; gap:10px; margin-top:10px; font-size:11.5px; color:var(--ds-ink-muted); }
+  & .cb-free { display:flex; align-items:center; gap:10px; margin-top:10px; font-size:11px; color:var(--ds-ink-muted); }
   & .cb-free>span { display:inline-flex; gap:5px; }
   & .cb-free i { width:22px; height:22px; display:grid; place-items:center; border:1px dashed var(--ds-border-default); color:var(--ds-ink-muted); font-size:13px; }
 
@@ -669,10 +669,10 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & :is(.cb-here .party-roster-portrait,.cb-rel-face) { position:relative; display:block; width:36px; height:36px; overflow:hidden; border:1px solid var(--ln); background:var(--ds-bg-surface); flex:none; }
   & :is(.cb-here .party-roster-portrait,.cb-rel-face)>:is(svg,img) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 16%; border:0; border-radius:0; }
   & .cb-here .party-roster-person { display:flex; flex-direction:column; min-width:0; }
-  & .cb-here .party-roster-person>strong { font-size:13.5px; font-weight:600; color:var(--t1); }
-  & .cb-here .party-roster-person>span { font-size:11.5px; color:var(--t3); }
+  & .cb-here .party-roster-person>strong { font-size:13px; font-weight:600; color:var(--t1); }
+  & .cb-here .party-roster-person>span { font-size:11px; color:var(--t3); }
   & .cb-here-trust { display:inline-flex; align-items:baseline; gap:8px; white-space:nowrap; }
-  & .cb-here-trust>small { font-size:11.5px; color:var(--t3); }
+  & .cb-here-trust>small { font-size:11px; color:var(--t3); }
   & .cb-here-trust>b { font-family:var(--num); font-weight:500; font-size:19px; color:var(--t1); min-width:26px; text-align:right; }
   & .cb-here .party-roster-role { display:none; }
   & .cb-here .party-member>summary:hover .party-roster-person>strong, & .cb-here .party-member[open] .party-roster-person>strong { color:var(--em); }
@@ -683,14 +683,14 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-meet .party-picker { display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px 10px; margin:0; padding:0; border:0; background:none; }
   & .cb-meet .vx-entry-field { display:flex; flex-direction:column; gap:4px; flex:1 1 180px; min-width:0; margin:0; padding:0; }
   & .cb-meet .vx-entry-field[hidden] { display:none; }
-  & .cb-meet .vx-entry-field>span { font-size:11.5px; color:var(--t3); font-weight:400; }
-  & .cb-meet .vx-entry-field input { height:32px; padding:0 10px; border:1px solid var(--ln); border-radius:0; background:var(--ds-bg-deep); color:var(--t1); font-size:12.5px; }
+  & .cb-meet .vx-entry-field>span { font-size:11px; color:var(--t3); font-weight:400; }
+  & .cb-meet .vx-entry-field input { height:32px; padding:0 10px; border:1px solid var(--ln); border-radius:0; background:var(--ds-bg-deep); color:var(--t1); font-size:12px; }
 
   /* 인물 도시에 (1안: 외곽·좌측 보더 및 그라데이션 제거 · 투명 5대 섹션 · DS v2.1 통일) */
   & .cb-person {
     margin-top:16px; padding:0; border:0; background:transparent;
     display:flex; flex-direction:column; gap:20px;
-    font-size:12.5px; color:var(--ds-ink-secondary);
+    font-size:12px; color:var(--ds-ink-secondary);
   }
   & .cb-dsec {
     padding-top:16px; border-top:1px solid var(--ds-border-subtle);
@@ -700,15 +700,15 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-dsec-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
   & .cb-dsec-title {
     margin:0; display:inline-flex; align-items:center; gap:7px;
-    font-family:var(--ds-font-ui); font-size:14.5px; font-weight:700; line-height:1.3; color:var(--ds-ink-primary);
+    font-family:var(--ds-font-ui); font-size:14px; font-weight:700; line-height:1.3; color:var(--ds-ink-primary);
   }
   & .cb-dsec-title .ds-icon { color:var(--ds-accent-ink); }
-  & .cb-dsec-meta { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px 8px; font-size:11.5px; color:var(--ds-ink-muted); }
+  & .cb-dsec-meta { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px 8px; font-size:11px; color:var(--ds-ink-muted); }
   & .cb-dsec-meta b { color:var(--ds-ink-primary); font-weight:700; }
   & .cb-subhead {
     margin:0; padding-bottom:6px; border-bottom:1px solid var(--ds-border-subtle);
     display:inline-flex; align-items:center; gap:6px; width:100%;
-    font-family:var(--ds-font-ui); font-size:12.5px; font-weight:700; color:var(--ds-ink-primary);
+    font-family:var(--ds-font-ui); font-size:12px; font-weight:700; color:var(--ds-ink-primary);
   }
   & .cb-subhead .ds-icon { color:var(--ds-accent-ink); }
   & .cb-muted-note { margin:0; font-size:12px; line-height:1.55; color:var(--ds-ink-muted); word-break:keep-all; }
@@ -745,15 +745,15 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-prerel-row[open] .cb-disclosure-chev { transform:rotate(180deg); }
   & .cb-disclosure-body { padding:4px 0 8px; display:flex; flex-direction:column; gap:10px; }
   & .cb-disclosure.is-subtle { border-top:0; }
-  & .cb-disclosure.is-subtle>summary { min-height:28px; padding:4px 0; font-size:11.5px; color:var(--ds-ink-muted); }
-  & .cb-rule-note { margin:4px 0 0; font-size:11.5px; line-height:1.55; color:var(--ds-ink-secondary); word-break:keep-all; }
+  & .cb-disclosure.is-subtle>summary { min-height:28px; padding:4px 0; font-size:11px; color:var(--ds-ink-muted); }
+  & .cb-rule-note { margin:4px 0 0; font-size:11px; line-height:1.55; color:var(--ds-ink-secondary); word-break:keep-all; }
   & .cb-rules-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; padding-top:6px; border-top:1px solid var(--ds-border-subtle); }
   & .cb-rule-cell { display:flex; flex-direction:column; gap:3px; }
-  & .cb-rule-cell>b { font-size:11.5px; font-weight:700; color:var(--ds-ink-primary); }
-  & .cb-rule-cell>p { font-size:11.5px; line-height:1.5; color:var(--ds-ink-secondary); word-break:keep-all; }
+  & .cb-rule-cell>b { font-size:11px; font-weight:700; color:var(--ds-ink-primary); }
+  & .cb-rule-cell>p { font-size:11px; line-height:1.5; color:var(--ds-ink-secondary); word-break:keep-all; }
 
   /* ② 착용 장비 (착용 강조 + 빈 칸 2×2 컴팩트 · 무그라데이션 · 단일 보더) */
-  & .cb-eq-summary-line { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; font-size:11.5px; line-height:1.5; color:var(--ds-ink-muted); word-break:keep-all; }
+  & .cb-eq-summary-line { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; font-size:11px; line-height:1.5; color:var(--ds-ink-muted); word-break:keep-all; }
   & .cb-eq-summary-line>span { flex:none; font-weight:600; color:var(--ds-ink-secondary); }
   & .cb-eq-summary-line>b { font-weight:600; color:var(--ds-status-info); }
   & .cb-lock-note { display:flex; align-items:flex-start; gap:7px; padding:8px 0; border-bottom:1px solid var(--ds-border-subtle); font-size:12px; line-height:1.5; color:var(--ds-ink-secondary); }
@@ -768,9 +768,9 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-eq-kicker { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
   & .cb-eq-kicker h5 { margin:0; font-size:11px; font-weight:600; color:var(--ds-ink-muted); }
   & .cb-eq-name-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-  & .cb-eq-name-row>strong { font-family:var(--ds-font-ui); font-size:13.5px; font-weight:700; color:var(--ds-ink-primary); }
+  & .cb-eq-name-row>strong { font-family:var(--ds-font-ui); font-size:13px; font-weight:700; color:var(--ds-ink-primary); }
   & .cb-eq-stats { font-size:12px; font-weight:600; color:var(--ds-accent-ink); }
-  & .cb-eq-desc { font-size:11.5px; line-height:1.48; color:var(--ds-ink-secondary); word-break:keep-all; }
+  & .cb-eq-desc { font-size:11px; line-height:1.48; color:var(--ds-ink-secondary); word-break:keep-all; }
   & .cb-eq-btns { justify-self:end; }
   & .cb-eq-featured:has(.cb-eq-details) .cb-eq-btns { padding-right:82px; }
   & .cb-eq-featured>.cb-eq-details>.cb-eq-summary { position:absolute; right:12px; top:11px; }
@@ -796,7 +796,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-eq-cand:last-child { border-bottom:0; padding-bottom:0; }
   & .cb-eq-cand.is-occupied { opacity:.56; }
   & .cb-eq-cand-meta { min-width:0; display:flex; flex-direction:column; gap:2px; }
-  & .cb-eq-cand-meta>strong { display:flex; flex-wrap:wrap; align-items:center; gap:5px; font-size:12.5px; font-weight:600; color:var(--ds-ink-primary); }
+  & .cb-eq-cand-meta>strong { display:flex; flex-wrap:wrap; align-items:center; gap:5px; font-size:12px; font-weight:600; color:var(--ds-ink-primary); }
   & .cb-eq-cand-meta>small { font-size:11px; color:var(--ds-ink-muted); }
   & .cb-eq-cand-meta>small.is-stat { color:var(--ds-accent-ink); }
   & .cb-eq-spare, & .cb-eq-holder { font-size:11px; font-weight:400; color:var(--ds-ink-muted); }
@@ -812,15 +812,15 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
     padding:7px 10px; border:1px solid var(--ds-border-subtle); background:transparent;
   }
   & .cb-stat-cell.is-main { border-color:var(--ds-border-accent); }
-  & .cb-stat-cell-k { display:inline-flex; align-items:center; gap:4px; font-size:11.5px; font-weight:600; color:var(--ds-ink-secondary); }
+  & .cb-stat-cell-k { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; color:var(--ds-ink-secondary); }
   & .cb-stat-cell.is-main .cb-stat-cell-k { color:var(--ds-accent-ink); }
-  & .cb-stat-cell-v { display:inline-flex; align-items:baseline; gap:4px; font-size:14.5px; font-weight:700; color:var(--ds-ink-primary); }
-  & .cb-stat-cell-v em { font-size:10.5px; font-weight:700; }
+  & .cb-stat-cell-v { display:inline-flex; align-items:baseline; gap:4px; font-size:14px; font-weight:700; color:var(--ds-ink-primary); }
+  & .cb-stat-cell-v em { font-size:11px; font-weight:700; }
   & .cb-stat-cell-v em.is-grow { color:var(--ds-accent-ink); }
   & .cb-stat-cell-v em.is-eq { color:var(--ds-status-info); }
   & .cb-build-rows { display:flex; flex-direction:column; gap:7px; padding-top:4px; }
   & .cb-build-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 10px; font-size:12px; }
-  & .cb-build-k { font-size:11.5px; color:var(--ds-ink-muted); }
+  & .cb-build-k { font-size:11px; color:var(--ds-ink-muted); }
   & .cb-build-order { display:inline-flex; align-items:center; gap:3px; font-weight:600; color:var(--ds-ink-primary); }
   & .cb-build-order .ds-icon { color:var(--ds-ink-muted); }
   & .cb-bonus-chips { display:flex; flex-wrap:wrap; gap:5px; }
@@ -845,7 +845,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-token-row { display:flex; flex-wrap:wrap; gap:6px; }
   & .cb-taste-rows { display:flex; flex-direction:column; gap:7px; }
   & .cb-taste-row { display:grid; grid-template-columns:68px minmax(0,1fr); align-items:start; gap:8px; }
-  & .cb-taste-label { font-size:11.5px; font-weight:600; color:var(--ds-ink-muted); padding-top:3px; }
+  & .cb-taste-label { font-size:11px; font-weight:600; color:var(--ds-ink-muted); padding-top:3px; }
   & .cb-taste-chips { display:flex; flex-wrap:wrap; gap:5px; }
   & .cb-gate-note { padding:6px 0 6px 11px; border-left:2px solid var(--ds-border-strong); display:flex; flex-direction:column; gap:3px; font-size:12px; line-height:1.55; color:var(--ds-ink-secondary); word-break:keep-all; }
   & .cb-gate-note-head { display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700; color:var(--ds-ink-muted); }
@@ -860,14 +860,14 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-summary-cols { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px 20px; }
   & .cb-summary-cols.is-single { grid-template-columns:minmax(0,1fr); }
   & .cb-summary-col { display:flex; flex-direction:column; gap:6px; min-width:0; }
-  & .cb-prose-p { font-size:12.5px; line-height:1.65; color:var(--ds-ink-secondary); word-break:keep-all; }
+  & .cb-prose-p { font-size:12px; line-height:1.65; color:var(--ds-ink-secondary); word-break:keep-all; }
   & .cb-prose-p b { color:var(--ds-ink-primary); font-weight:600; }
   & .cb-lore-tabs { width:100%; }
   & .cb-lore-body { display:flex; flex-direction:column; gap:14px; }
   & .cb-lore-part { display:flex; flex-direction:column; gap:8px; }
-  & .cb-prose { display:flex; flex-direction:column; gap:9px; font-size:12.5px; line-height:1.72; color:var(--ds-ink-secondary); word-break:keep-all; }
+  & .cb-prose { display:flex; flex-direction:column; gap:9px; font-size:12px; line-height:1.72; color:var(--ds-ink-secondary); word-break:keep-all; }
   & .cb-speech-list { display:flex; flex-direction:column; gap:6px; }
-  & .cb-speech-item { display:flex; align-items:flex-start; gap:8px; padding:6px 0 6px 10px; border-left:2px solid var(--ds-border-default); font-size:12.5px; line-height:1.6; color:var(--ds-ink-primary); word-break:keep-all; }
+  & .cb-speech-item { display:flex; align-items:flex-start; gap:8px; padding:6px 0 6px 10px; border-left:2px solid var(--ds-border-default); font-size:12px; line-height:1.6; color:var(--ds-ink-primary); word-break:keep-all; }
   & .cb-speech-item .ds-icon { color:var(--ds-accent-ink); margin-top:2px; }
   & .cb-prerel-list { display:flex; flex-direction:column; border-top:1px solid var(--ds-border-subtle); }
   & .cb-prerel-row { border-bottom:1px solid var(--ds-border-subtle); }
@@ -875,8 +875,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-prerel-row>summary:hover .cb-prerel-info>b { color:var(--ds-accent-ink); }
   & .cb-prerel-info { min-width:0; display:flex; flex-direction:column; gap:2px; }
   & .cb-prerel-info>b { font-size:13px; font-weight:700; color:var(--ds-ink-primary); }
-  & .cb-prerel-info>small { font-size:11.5px; line-height:1.45; color:var(--ds-ink-secondary); word-break:keep-all; }
-  & .cb-prerel-body { padding:2px 0 12px 42px; display:flex; flex-direction:column; gap:8px; font-size:12.5px; line-height:1.7; color:var(--ds-ink-secondary); word-break:keep-all; }
+  & .cb-prerel-info>small { font-size:11px; line-height:1.45; color:var(--ds-ink-secondary); word-break:keep-all; }
+  & .cb-prerel-body { padding:2px 0 12px 42px; display:flex; flex-direction:column; gap:8px; font-size:12px; line-height:1.7; color:var(--ds-ink-secondary); word-break:keep-all; }
   & .cb-atlas-link { flex:none; }
 
   /* 비동행자 장비 보관 회수 (만난 사람 행) */
@@ -887,30 +887,30 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .sb-rel-gear-info>em { font-style:normal; font-size:11px; color:var(--t3); }
   & .sb-rel-gear-info>strong { font-weight:600; color:var(--t1); }
   & .sb-rel-gear-info>small { font-size:11px; color:var(--em); }
-  & .sb-rel-gear-row .eq-mini-btn { height:26px; padding:0 9px; border:1px solid var(--ln); color:var(--t2); font-size:11.5px; background:none; white-space:nowrap; }
+  & .sb-rel-gear-row .eq-mini-btn { height:26px; padding:0 9px; border:1px solid var(--ln); color:var(--t2); font-size:11px; background:none; white-space:nowrap; }
   & .sb-rel-gear-row .eq-mini-btn:enabled:hover { border-color:var(--em); color:var(--em); }
 
   /* 신뢰 읽기(만난 사람 펼침 · 로드맵) */
   & .affinity-reading { margin:0; padding:0; border:0; background:none; }
   & .affinity-labels { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
-  & .affinity-labels strong { font-family:var(--ds-font-ui); font-size:13.5px; font-weight:700; color:var(--ds-ink-primary); }
+  & .affinity-labels strong { font-family:var(--ds-font-ui); font-size:13px; font-weight:700; color:var(--ds-ink-primary); }
   & .affinity-labels span { font-size:12px; color:var(--ds-ink-muted); }
   & .affinity-perk-roadmap { display:flex; flex-direction:column; gap:0; margin:2px 0 8px; padding:0; list-style:none; }
   & .affinity-roadmap-row { padding:8px 0; border:0; border-bottom:1px solid color-mix(in srgb, var(--ds-border-subtle) 65%, transparent); background:transparent; }
   & .affinity-roadmap-row:last-child { border-bottom:0; padding-bottom:2px; }
   & .affinity-roadmap-row.is-active .affinity-roadmap-stage { color:var(--ds-accent-ink); }
   & .affinity-roadmap-head { display:flex; align-items:center; gap:8px; }
-  & .affinity-roadmap-stage { font-family:var(--ds-font-ui); font-size:12.5px; font-weight:700; color:var(--ds-ink-primary); }
-  & .affinity-roadmap-req { font-size:11.5px; color:var(--ds-ink-muted); }
+  & .affinity-roadmap-stage { font-family:var(--ds-font-ui); font-size:12px; font-weight:700; color:var(--ds-ink-primary); }
+  & .affinity-roadmap-req { font-size:11px; color:var(--ds-ink-muted); }
   & .affinity-roadmap-state { margin-inline-start:auto; }
-  & .affinity-roadmap-desc { margin:5px 0 0; font-family:var(--ds-font-ui); font-size:11.5px; line-height:1.52; color:var(--ds-ink-secondary); word-break:keep-all; }
+  & .affinity-roadmap-desc { margin:5px 0 0; font-family:var(--ds-font-ui); font-size:11px; line-height:1.52; color:var(--ds-ink-secondary); word-break:keep-all; }
   & .affinity-track { position:relative; height:2px; margin-top:8px; background:var(--ls); border:0; border-radius:0; overflow:visible; }
   & .affinity-track>div { position:absolute; top:0; bottom:0; background:var(--em); border-radius:0; }
   & .affinity-track>div.is-negative { background:var(--ds-status-danger); }
-  & .affinity-next { display:block; margin-top:8px; font-size:11.5px; color:var(--t3); }
+  & .affinity-next { display:block; margin-top:8px; font-size:11px; color:var(--t3); }
   & .affinity-perks { margin-top:8px; padding:0; border:0; background:none; }
   & .affinity-perk-head { display:block; }
-  & .affinity-perk-status { display:block; font-size:11.5px; color:var(--t3); }
+  & .affinity-perk-status { display:block; font-size:11px; color:var(--t3); }
   & .affinity-perk-chips { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:4px; }
   & .affinity-perk-chip { padding:0; border:0; background:none; border-radius:0; font-size:12px; font-weight:400; color:var(--em); }
   & .affinity-perks.is-standby .affinity-perk-chip { color:var(--t2); }
@@ -919,7 +919,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-rels { margin-top:6px; }
   & .sb-rel-item.is-removable { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; column-gap:10px; border-bottom:1px solid var(--ls); }
   & .sb-rel-item.is-removable>.sb-rel-row { border-bottom:0; min-width:0; }
-  & .sb-rel-remove { align-self:start; margin-top:12px; height:24px; padding:0 9px; border:1px solid var(--ln); color:var(--t3); font-size:11.5px; white-space:nowrap; transition:border-color .15s ease, color .15s ease, background-color .15s ease; }
+  & .sb-rel-remove { align-self:start; margin-top:12px; height:24px; padding:0 9px; border:1px solid var(--ln); color:var(--t3); font-size:11px; white-space:nowrap; transition:border-color .15s ease, color .15s ease, background-color .15s ease; }
   & .sb-rel-remove:enabled:hover { border-color:#B8605A; color:#E89B95; background:rgba(184,96,90,.12); }
   & .sb-rel-remove:disabled { opacity:.42; }
   & .sb-rel-row { margin:0; padding:0; border:0; border-bottom:1px solid var(--ls); background:none; border-radius:0; }
@@ -927,9 +927,9 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .sb-rel-head::before, & .sb-rel-head::after { content:none; }
   & .cb-rel-face { grid-column:1; grid-row:1; }
   & .sb-rel-top, & .sb-rel-bar-row, & .sb-rel-who, & .sb-rel-stat { display:contents; }
-  & .sb-rel-name { grid-column:2; grid-row:1; align-self:start; margin-top:1px; font-size:13.5px; font-weight:600; color:var(--t1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  & .sb-rel-name { grid-column:2; grid-row:1; align-self:start; margin-top:1px; font-size:13px; font-weight:600; color:var(--t1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   & .sb-rel-badge { display:none; }
-  & .sb-rel-stage { grid-column:2; grid-row:1; align-self:end; font-size:11.5px; color:var(--t3); background:none; border:0; padding:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  & .sb-rel-stage { grid-column:2; grid-row:1; align-self:end; font-size:11px; color:var(--t3); background:none; border:0; padding:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   & :is(.sb-rel-score,.sb-rel-target) { display:none; }
   & .cb-rel-num { grid-column:4; grid-row:1; font-family:var(--num); font-weight:500; font-size:19px; line-height:1; color:var(--t1); text-align:right; }
   & .cb-rel-num.is-high { color:var(--em); font-size:21px; }
@@ -945,16 +945,16 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .sb-rel-row:hover .sb-rel-name, & .sb-rel-row[open] .sb-rel-name { color:var(--em); }
   & .sb-rel-body { margin:0; padding:4px 0 14px 48px; border:0; background:none; font-size:12px; color:var(--t2); }
   & .sb-gift-block { margin:10px 0 0; padding:0; border:0; background:none; }
-  & :is(.sb-gift-quota,.sb-taste-head) { font-size:11.5px; color:var(--t3); }
+  & :is(.sb-gift-quota,.sb-taste-head) { font-size:11px; color:var(--t3); }
   & .sb-taste-head { margin-top:6px; }
   & :is(.sb-taste-list,.sb-token-list) { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:3px; }
   & :is(.sb-taste-chip,.sb-token-pill) { padding:0; border:0; background:none; border-radius:0; font-size:12px; color:var(--t2); }
   & .sb-taste-chip:is(.is-love,.is-like) { color:var(--em); }
-  & .sb-taste-empty { font-size:11.5px; color:var(--t3); }
-  & .sb-rel-meta { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:8px; font-size:11.5px; color:var(--t3); }
+  & .sb-taste-empty { font-size:11px; color:var(--t3); }
+  & .sb-rel-meta { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:8px; font-size:11px; color:var(--t3); }
   & .cb-relnotes { margin-top:18px; }
   & .cb-relnotes .is-note, & .cb-profile-facts, & .cb-facts dd.is-serif { white-space:pre-line; overflow-wrap:anywhere; }
-  & .cb-relnotes li { margin-top:6px; padding-left:19px; font-size:12.5px; line-height:1.6; color:var(--t2); }
+  & .cb-relnotes li { margin-top:6px; padding-left:19px; font-size:12px; line-height:1.6; color:var(--t2); }
   & .cb-relnotes li>b { margin-right:8px; color:var(--t1); }
 
   /* 오른쪽: 임무 (양피지) */
@@ -972,14 +972,14 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-quests .cb-dia.is-on { background:var(--em-ink); border-color:var(--em-ink); }
   & .cb-quest { padding:14px 0 14px; border-bottom:1px solid var(--ppl); }
   & .cb-quest-kick { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; font-size:12px; color:var(--ink2); }
-  & .cb-stamp { flex:none; display:inline-flex; align-items:center; height:22px; padding:0 8px; border:1px solid var(--rust); color:var(--rust); font-size:11.5px; font-weight:600; transform:rotate(-3deg); white-space:nowrap; }
+  & .cb-stamp { flex:none; display:inline-flex; align-items:center; height:22px; padding:0 8px; border:1px solid var(--rust); color:var(--rust); font-size:11px; font-weight:600; transform:rotate(-3deg); white-space:nowrap; }
   & .cb-quest:is(.is-ready,.is-due) .cb-stamp { background:var(--em); border-color:var(--em); color:var(--d3-on-em, #1B1512); }
   & .cb-quest.is-due { box-shadow:inset 3px 0 0 var(--em); padding-left:12px; margin-left:-12px; }
   & .cb-quest.is-claimed .cb-stamp { border-color:var(--ds-border-parchment-strong); color:var(--ink3); }
   & .cb-quest h4 { margin-top:4px; font-family:var(--serif); font-weight:600; font-size:17px; line-height:1.35; color:var(--ink); overflow-wrap:anywhere; }
   & .cb-quest h4.is-lg { font-size:21px; }
-  & .cb-quest-desc { margin-top:5px; font-size:12.5px; line-height:1.65; color:var(--ink2); }
-  & .cb-quest-next { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:baseline; gap:10px; margin-top:8px; font-size:12.5px; line-height:1.6; color:var(--ink); }
+  & .cb-quest-desc { margin-top:5px; font-size:12px; line-height:1.65; color:var(--ink2); }
+  & .cb-quest-next { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:baseline; gap:10px; margin-top:8px; font-size:12px; line-height:1.6; color:var(--ink); }
   & .cb-quest-next>.cb-dia { align-self:start; margin-top:6px; }
   & .cb-quest-next>b { font-family:var(--num); font-weight:500; font-size:19px; line-height:1; color:var(--ink); white-space:nowrap; }
   & .cb-checks { margin:6px 0 0 18px; }
@@ -992,21 +992,21 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-quest-foot { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-top:10px; font-size:12px; color:var(--ink2); }
   & .cb-quest-acts { flex:none; display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:8px 12px; max-width:62%; }
   & .cb-quest-acts>i { font-size:12px; color:var(--ink3); }
-  & .cb-quest-hint { margin-top:8px; font-size:11.5px; line-height:1.55; color:var(--rust); }
+  & .cb-quest-hint { margin-top:8px; font-size:11px; line-height:1.55; color:var(--rust); }
   & .cb-quest-source { margin-top:8px; }
   & :is(.cb-quest-source,.cb-offer-body) .tower-btn:not(.ds-btn) { height:auto; padding:0 0 1px; border:0; border-bottom:1px solid #B5A78E; color:var(--ink2); }
   & :is(.cb-quest-source,.cb-offer-body) .tower-btn:not(.ds-btn):hover { color:var(--rust); border-color:var(--rust); }
   & .cb-threat { padding:9px 0; border-bottom:1px solid var(--ppl); }
-  & .cb-threat>summary { display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:12.5px; color:var(--ink); }
+  & .cb-threat>summary { display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:12px; color:var(--ink); }
   & .cb-threat>summary>b { font-weight:600; }
-  & .cb-threat>summary>small { font-size:11.5px; color:var(--rust); }
+  & .cb-threat>summary>small { font-size:11px; color:var(--rust); }
   & .cb-threat>p { margin-top:5px; font-size:12px; line-height:1.6; color:var(--ink2); }
   & .cb-offer { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid var(--ppl); }
   & .cb-offer>details>summary { display:flex; flex-direction:column; gap:1px; }
-  & .cb-offer-kick { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-size:11.5px; color:var(--ink3); }
+  & .cb-offer-kick { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-size:11px; color:var(--ink3); }
   & .cb-offer .cb-tag { height:18px; padding:0 6px; border-color:#B5A78E; color:var(--ink2); font-size:11px; }
   & .cb-offer .cb-tag.is-urgent { border-color:var(--em-ink); color:var(--rust); background:rgba(var(--d3-em-rgb, 255,110,32),.14); }
-  & .cb-offer>details>summary>b { font-size:13.5px; font-weight:600; line-height:1.45; color:var(--ink); overflow-wrap:anywhere; }
+  & .cb-offer>details>summary>b { font-size:13px; font-weight:600; line-height:1.45; color:var(--ink); overflow-wrap:anywhere; }
   & .cb-offer>details>summary>small { font-size:12px; color:var(--ink2); }
   & .cb-offer>details>summary>small.cb-offer-quota { color:var(--rust); font-weight:600; }
   & .cb-offer>details>summary:hover>b { color:var(--rust); }
@@ -1016,10 +1016,10 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-done>summary>b { font-family:var(--num); font-weight:500; font-size:15px; color:var(--ink); }
   & .cb-done[open]>summary>svg, & .cb-done[open]>summary>.ds-icon { transform:rotate(90deg); }
   & .cb-done>ol { margin-top:8px; }
-  & .cb-done li { border-bottom:1px solid var(--ppl); font-size:12.5px; color:var(--ink2); }
+  & .cb-done li { border-bottom:1px solid var(--ppl); font-size:12px; color:var(--ink2); }
   & .cb-done li summary { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:6px 0; }
   & .cb-done li summary>b { font-weight:400; color:var(--ink); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  & .cb-done li summary>small { flex:none; font-size:11.5px; font-weight:400; color:var(--ink3); }
+  & .cb-done li summary>small { flex:none; font-size:11px; font-weight:400; color:var(--ink3); }
   & .cb-done li summary:hover>b, & .cb-done li details[open] summary>b { color:var(--rust); }
   & .cb-done li details[open] summary>b { white-space:normal; }
   & .cb-done-body { padding:0 0 10px 12px; font-size:12px; line-height:1.6; color:var(--ink2); }
@@ -1128,7 +1128,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .job-roster-cell.is-open .job-roster-copy, & .job-roster-cell.is-locked .job-roster-copy { flex-direction:row; align-items:baseline; gap:10px; }
   & .job-roster-copy b { font-size:14px; font-weight:600; color:var(--t1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   & .job-roster-cell.is-open .job-roster-copy b, & .job-roster-cell.is-locked .job-roster-copy b { font-family:var(--num); font-size:13px; font-weight:500; color:var(--t2); }
-  & .job-roster-copy small { font-size:11.5px; color:var(--t3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  & .job-roster-copy small { font-size:11px; color:var(--t3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   & .job-roster-bar { position:relative; display:block; height:2px; margin:3px 0 1px; background:var(--ls); }
   & .job-roster-bar>span { position:absolute; left:0; top:0; bottom:0; background:var(--t2); }
   & .job-roster-cell.is-active .job-roster-bar>span { background:var(--em); }
@@ -1142,20 +1142,20 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .job-learn-box>summary::before, & .job-learn-box>summary::after, & .job-cross-box>summary::before, & .job-cross-box>summary::after { content:none; }
   & .job-learn-box>summary strong, & .job-cross-box>summary strong { font-family:var(--serif); font-weight:600; font-size:15px; }
   & .job-learn-box>summary span, & .job-cross-box>summary span { margin-left:auto; font-family:var(--num); font-size:14px; color:var(--t2); }
-  & .job-learn-note { margin:8px 0; font-size:11.5px; line-height:1.55; color:var(--t3); }
+  & .job-learn-note { margin:8px 0; font-size:11px; line-height:1.55; color:var(--t3); }
   & .job-learn-list, & .job-cross-list { list-style:none; margin:0; padding:0; }
   & .job-learn-list>li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; align-items:center; padding:9px 0; border:0; border-bottom:1px solid var(--ls); background:none; }
-  & .job-learn-list>li>small { grid-column:1; font-size:11.5px; line-height:1.5; color:var(--t3); }
+  & .job-learn-list>li>small { grid-column:1; font-size:11px; line-height:1.5; color:var(--t3); }
   & .job-learn-list>li>.sb-job-button { grid-column:2; grid-row:1 / span 2; }
   & .job-learn-head { display:flex; align-items:center; gap:8px; }
-  & .job-learn-head b { font-size:13.5px; font-weight:600; color:var(--t1); }
-  & .job-learn-head small { font-size:11.5px; color:var(--t3); }
+  & .job-learn-head b { font-size:13px; font-weight:600; color:var(--t1); }
+  & .job-learn-head small { font-size:11px; color:var(--t3); }
   & .job-cross-list>li { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 0; border:0; border-bottom:1px solid var(--ls); background:none; }
   & .job-cross-list>li>span { display:flex; flex-direction:column; min-width:0; }
   & .job-cross-list>li b { font-size:13px; font-weight:400; color:var(--t1); }
-  & .job-cross-list>li small { font-size:11.5px; color:var(--t3); }
+  & .job-cross-list>li small { font-size:11px; color:var(--t3); }
   & .job-cross-list>li .sb-job-button[aria-pressed="true"] { border-color:var(--em); color:var(--em); }
-  & .job-mastery-line { display:flex; flex-direction:column; gap:4px; margin:4px 0 8px; font-size:11.5px; color:var(--t3); }
+  & .job-mastery-line { display:flex; flex-direction:column; gap:4px; margin:4px 0 8px; font-size:11px; color:var(--t3); }
 }
 
 /* ================================================================ Ⅴ 편지함 */
@@ -1203,9 +1203,9 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-mail-row-body { min-width:0; display:flex; flex-direction:column; gap:2px; }
   & .cb-mail-row-top { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
   & .cb-mail-row-who { display:flex; align-items:center; gap:6px; min-width:0; }
-  & .cb-mail-row-who b { font-size:13.5px; font-weight:600; color:var(--t1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  & .cb-mail-row-who b { font-size:13px; font-weight:600; color:var(--t1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   & .cb-mail-row.is-selected .cb-mail-row-who b { color:var(--em); }
-  & .cb-mail-kind { flex:none; height:17px; padding:0 5px; display:inline-flex; align-items:center; border:1px solid var(--ls); font-size:10.5px; color:var(--t3); white-space:nowrap; }
+  & .cb-mail-kind { flex:none; height:17px; padding:0 5px; display:inline-flex; align-items:center; border:1px solid var(--ls); font-size:11px; color:var(--t3); white-space:nowrap; }
   & .cb-mail-kind.is-accent { border-color:rgba(var(--d3-em-rgb, 255,110,32),.5); color:var(--em); }
   & .cb-mail-kind.is-inst { border-color:rgba(var(--d3-sub-rgb, 233,185,138),.45); color:var(--d3-sub, #E9B98A); }
   & .cb-mail-kind.is-returned { border-color:#B8605A; color:#D88A84; }
@@ -1217,7 +1217,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-mail-keep:hover:not(:disabled), & .cb-mail-keep:focus-visible { color:var(--em); border-color:var(--ls); }
   & .cb-mail-keep.is-on { color:var(--em); }
   & .cb-mail-row.is-random.is-unread { opacity:1; }
-  & .cb-mail-random-bar { margin-top:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 8px; border:1px dashed var(--ls); font-size:11.5px; color:var(--t2); }
+  & .cb-mail-random-bar { margin-top:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 8px; border:1px dashed var(--ls); font-size:11px; color:var(--t2); }
   & .cb-mail-random-bar b { color:var(--em); }
   & .cb-mail-row-date { flex:none; font-size:11px; color:var(--t3); white-space:nowrap; }
   & .cb-mail-row-preview { font-size:12px; color:var(--t2); line-height:1.45; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -1282,7 +1282,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
     border-inline:1px solid var(--env-band-edge); box-shadow:3px 0 7px rgba(26,18,10,.24); }
   & .cb-env-band::before { content:""; position:absolute; top:0; bottom:0; left:calc(50% - 1.5px); width:3px; z-index:0;
     background:repeating-linear-gradient(180deg,var(--env-cord-hi) 0 3.5px,var(--env-cord) 3.5px 7px); box-shadow:1.5px 0 1.5px rgba(28,18,8,.28); }
-  & .cb-env-band-no, & .cb-env-band-foot { position:relative; z-index:1; padding:3px 0; background:var(--env-band); color:var(--env-band-ink); opacity:.78; font-size:9.5px; letter-spacing:.2em; line-height:1; }
+  & .cb-env-band-no, & .cb-env-band-foot { position:relative; z-index:1; padding:3px 0; background:var(--env-band); color:var(--env-band-ink); opacity:.78; font-size:10px; letter-spacing:.2em; line-height:1; }
   & .cb-env-band-no { writing-mode:vertical-rl; font-family:var(--num) !important; }
   & .cb-env-band-foot { letter-spacing:.24em; padding-left:.24em; }
   & .cb-env-wax { position:absolute; z-index:2; left:50%; top:50%; width:106%; aspect-ratio:1; transform:translate(-50%,-50%); background:center/contain no-repeat;
@@ -1407,7 +1407,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-env-card[data-paper="festival"] .cb-env-band { left:3.8%; width:14.8%; top:10px; bottom:10px; border-inline:none; box-shadow:none; padding:22px 0;
     background:url(../assets/mail/festival-band.svg) center/100% 100% no-repeat, linear-gradient(165deg,#8C4B38,#A1533F 45%,#87402E); }
   & .cb-env-card[data-paper="festival"] .cb-env-band::before { left:calc(100% + 9px); width:1px; background:none; border-left:1.5px dashed rgba(121,68,39,.64); box-shadow:none; }
-  & .cb-env-card[data-paper="festival"] :is(.cb-env-band-no,.cb-env-band-foot) { writing-mode:horizontal-tb; background:transparent; letter-spacing:.14em; font-size:10.5px; opacity:.96; }
+  & .cb-env-card[data-paper="festival"] :is(.cb-env-band-no,.cb-env-band-foot) { writing-mode:horizontal-tb; background:transparent; letter-spacing:.14em; font-size:11px; opacity:.96; }
   /* 12 오래된 유실 우편 — 접힌 자국과 바랜 반송 도장 */
   & .cb-env-card[data-paper="lost"] { --env-a:#E3D9BF; --env-b:#D1C2A2; --env-c:#BBA787; --env-edge:#5F513B; --env-line:rgba(79,66,47,.4);
     --env-band:#686149; --env-band-edge:#483F31; --env-band-hi:#BCAB85; --env-band-ink:#FFF0D2; --env-cord:#805D44; --env-cord-hi:#DBC49B;
@@ -1432,7 +1432,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-env-from>b { font-weight:700; color:var(--env-ink2); }
   & .cb-env-from>span:last-child { min-width:0; overflow:hidden; text-overflow:ellipsis; }
   & .cb-env-name { display:block; margin-top:14px; padding-bottom:9px; border-bottom:1px solid var(--env-line); font-family:var(--serif) !important; font-weight:700; font-size:23px; line-height:1.1; color:var(--env-ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  & .cb-env-route { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin:0; padding:8px 0 7px; border-bottom:1px solid var(--env-line); border-bottom-color:color-mix(in srgb, var(--env-line) 65%, transparent); font-size:11.5px; color:var(--env-ink2); }
+  & .cb-env-route { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin:0; padding:8px 0 7px; border-bottom:1px solid var(--env-line); border-bottom-color:color-mix(in srgb, var(--env-line) 65%, transparent); font-size:11px; color:var(--env-ink2); }
   & .cb-env-route b { font-weight:700; color:var(--env-ink); }
   & .cb-env-arrow { color:var(--env-ink3); }
   /* 목각 분류 도장: 두 겹 테두리, 살짝 기울여 찍은 잉크 */
@@ -1458,8 +1458,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-env-stamp-mark .d3-mark-base { fill:#DDD3BE; }
   & .cb-env-stamp-mark .d3-mark-point { fill:#C9A255; }
   & .cb-env-stamp-foot { display:flex; align-items:baseline; justify-content:space-between; gap:4px; line-height:1; }
-  & .cb-env-stamp-foot>i { font-style:normal; font-size:7.5px; letter-spacing:.08em; color:#594C3B; white-space:nowrap; }
-  & .cb-env-stamp-foot>b { font-family:var(--num) !important; font-size:9.5px; font-weight:700; color:#3B3025; }
+  & .cb-env-stamp-foot>i { font-style:normal; font-size:8px; letter-spacing:.08em; color:#594C3B; white-space:nowrap; }
+  & .cb-env-stamp-foot>b { font-family:var(--num) !important; font-size:10px; font-weight:700; color:#3B3025; }
   /* 우표 왼쪽 아래 모서리에 겹쳐 찍은 물결 소인(테마 잉크) */
   & .cb-env-postmark { position:absolute; z-index:2; left:-86%; top:62%; width:155%; height:auto; transform:rotate(-7deg); overflow:visible; pointer-events:none; opacity:.84; }
   & .cb-env-ink { stroke:var(--rust); fill:var(--rust); }
@@ -1505,7 +1505,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-env-scan::after { content:""; position:absolute; inset:0 auto 0 0; width:38%; background:linear-gradient(90deg,transparent,var(--em),transparent); }
   & .cb-env-scan.is-fast::after { width:48%; }
   & .cb-env-tel-body { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; padding:9px 13px; min-height:40px; }
-  & .cb-env-tel-left { display:inline-flex; align-items:center; gap:9px; min-width:0; font-size:12.5px; color:var(--t1); }
+  & .cb-env-tel-left { display:inline-flex; align-items:center; gap:9px; min-width:0; font-size:12px; color:var(--t1); }
   & .cb-env-tel-left>b { font-weight:600; color:var(--t1); }
   & .cb-env-telemetry.is-muted .cb-env-tel-left { color:var(--d3-sub, #E9B98A); font-size:12px; }
   & .cb-env-telemetry.is-error .cb-env-tel-left { color:#F5B7BD; font-size:12px; }
@@ -1523,7 +1523,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-env-tok { padding:1px 6px; border:1px solid rgba(var(--d3-em-rgb, 255,110,32),.4); background:rgba(var(--d3-em-rgb, 255,110,32),.11); color:var(--d3-em-hi, var(--em)); font-weight:600; }
   & .cb-env-tok[hidden] { display:none; }
   & .cb-env-timer { padding:1px 6px; border:1px solid var(--ls); background:rgba(0,0,0,.3); color:var(--t1); font-weight:600; }
-  & .cb-env-cancel:not(.ds-btn) { height:25px; padding:0 9px; border:1px solid var(--ln); background:rgba(0,0,0,.22); color:var(--t2); font-size:11.5px; }
+  & .cb-env-cancel:not(.ds-btn) { height:25px; padding:0 9px; border:1px solid var(--ln); background:rgba(0,0,0,.22); color:var(--t2); font-size:11px; }
   & .cb-env-cancel:not(.ds-btn):hover { border-color:#E8707C; color:#F5B7BD; background:rgba(232,112,124,.12); }
   /* 읽은 편지(양피지 위)에서 다시 쓰기 중 표시되는 통신 계기판 보정 */
   & .cb-sheet .cb-env-telemetry { border-color:rgba(var(--d3-em-pp-rgb, 194,80,15),.45); background:rgba(var(--d3-em-pp-rgb, 194,80,15),.08); }
@@ -1551,8 +1551,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-letter-meta>small { font-size:12px; color:var(--ink3); }
   & .cb-letter-stamps { display:flex; flex-direction:column; align-items:flex-end; gap:5px; flex:none; }
   /* 편지지의 분류 도장도 봉투의 목각 도장과 같은 결(두 겹 테두리 · 기울여 찍은 잉크) */
-  & .cb-letter-stamps .cb-stamp { height:26px; padding:0 11px; border-width:2px; outline:1px solid currentColor; outline-offset:-5px; font-family:var(--serif) !important; font-weight:700; font-size:12.5px; letter-spacing:.12em; transform:rotate(-3.5deg); opacity:.86; mix-blend-mode:multiply; }
-  & .cb-letter-date { font-size:11.5px; color:var(--ink3); }
+  & .cb-letter-stamps .cb-stamp { height:26px; padding:0 11px; border-width:2px; outline:1px solid currentColor; outline-offset:-5px; font-family:var(--serif) !important; font-weight:700; font-size:12px; letter-spacing:.12em; transform:rotate(-3.5deg); opacity:.86; mix-blend-mode:multiply; }
+  & .cb-letter-date { font-size:11px; color:var(--ink3); }
   & .cb-formal-box { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 16px; margin-top:12px; padding:10px 12px; border:1px solid var(--ppl); background:rgba(36,28,23,.04); font-size:12px; }
   & .cb-formal-box>div { display:flex; gap:8px; min-width:0; }
   & .cb-formal-box dt { flex:none; color:var(--ink3); font-weight:600; }
@@ -1561,7 +1561,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-letter-body { margin-top:14px; flex:1; display:flex; flex-direction:column; gap:10px; color:var(--ink); }
   & .cb-letter-greet { font-family:var(--serif); font-weight:600; font-size:15px; line-height:1.55; color:var(--ink); }
   & .cb-letter-body p { font-family:var(--serif); font-weight:400; font-size:14px; line-height:1.8; color:#241C17; word-break:keep-all; overflow-wrap:anywhere; }
-  & .cb-letter-body.is-notice p { font-family:var(--ui); font-size:13.2px; line-height:1.72; }
+  & .cb-letter-body.is-notice p { font-family:var(--ui); font-size:13px; line-height:1.72; }
   /* 잡우편 표시 효과 — 읽기 어렵게 만들지 않는 선에서 결만 바꾼다 */
   & .cb-letter-body.is-look-crayon p, & .cb-letter-body.is-look-crayon .cb-letter-greet { font-family:var(--ui); font-weight:600; color:#6B3A1F; letter-spacing:.02em; transform:rotate(-.4deg); }
   & .cb-letter-body.is-look-mirror .cb-letter-greet, & .cb-letter-body.is-look-mirror .cb-letter-sign { font-style:italic; letter-spacing:.08em; }
@@ -1572,8 +1572,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-letter-body.is-look-cutout p { font-family:var(--ui); font-weight:700; letter-spacing:.05em; }
   & .cb-letter-sign { margin-top:6px; display:flex; flex-direction:column; align-items:flex-end; gap:2px; text-align:right; }
   & .cb-letter-sign>span { font-family:var(--serif); font-size:13px; color:var(--ink2); }
-  & .cb-letter-sign>b { font-family:var(--serif); font-weight:600; font-size:15.5px; color:var(--ink); }
-  & .cb-letter-ps { margin-top:10px; padding-top:9px; border-top:1px dashed #B5A78E; font-size:12.5px; line-height:1.65; color:var(--ink2); }
+  & .cb-letter-sign>b { font-family:var(--serif); font-weight:600; font-size:15px; color:var(--ink); }
+  & .cb-letter-ps { margin-top:10px; padding-top:9px; border-top:1px dashed #B5A78E; font-size:12px; line-height:1.65; color:var(--ink2); }
   & .cb-letter-ps>b { font-family:var(--serif); color:var(--rust); margin-right:7px; }
   /* 발신인이 직접 쓴 부분만. 편지 머리·도장·게임 기록은 수첩의 활자를 유지한다. */
   & .cb-letter-body:is([data-hand-state="ready"],[data-hand-state="local"]) {
@@ -1594,21 +1594,21 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   }
   & .cb-mail-facts { margin-top:14px; padding:10px 13px; border:1px solid #B5A78E; border-left:3px solid var(--em-ink); background:rgba(var(--d3-em-ink-rgb, 150,64,10),.06); display:flex; flex-direction:column; gap:7px; }
   & .cb-mail-facts-head { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11px; color:var(--rust); font-weight:600; letter-spacing:.03em; }
-  & .cb-mail-fact-row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding-top:8px; border-top:1px solid rgba(181,167,142,.55); font-size:12.5px; color:var(--ink); }
+  & .cb-mail-fact-row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding-top:8px; border-top:1px solid rgba(181,167,142,.55); font-size:12px; color:var(--ink); }
   & .cb-mail-fact-row:first-of-type { padding-top:0; border-top:0; }
   & .cb-mail-fact-main { display:flex; align-items:center; gap:9px; min-width:0; }
   & .cb-mail-item-ico { width:30px; height:30px; flex:none; display:grid; place-items:center; border:1px solid var(--ds-border-parchment-strong); background:var(--d3-g1, #241C17); }
   & .cb-mail-item-ico>img { width:20px; height:20px; image-rendering:pixelated; }
   & .cb-mail-fact-main b { font-weight:600; color:var(--ink); }
-  & .cb-mail-fact-main small { display:block; font-size:11.5px; color:var(--ink3); }
+  & .cb-mail-fact-main small { display:block; font-size:11px; color:var(--ink3); }
   & .cb-mail-fact-acts { display:flex; align-items:center; gap:6px; flex:none; }
   & .cb-mail-stage .cb-sheet .cb-link { color:var(--ink2); border-color:#B5A78E; }
   & .cb-mail-stage .cb-sheet .cb-link:hover { color:var(--rust); border-color:var(--rust); }
   & .cb-letter-foot { margin-top:auto; padding-top:14px; display:flex; flex-direction:column; gap:7px; }
   & .cb-letter-foot-row { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding-top:11px; border-top:1px solid var(--ppl); }
   & .cb-letter-acts { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-  & .cb-letter-src { font-size:11.5px; color:var(--ink3); white-space:nowrap; }
-  & .cb-letter-hint { font-size:11.5px; color:var(--rust); line-height:1.5; }
+  & .cb-letter-src { font-size:11px; color:var(--ink3); white-space:nowrap; }
+  & .cb-letter-hint { font-size:11px; color:var(--rust); line-height:1.5; }
 
   /* 새 편지 쓰기 */
   & .cb-compose-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding-bottom:10px; border-bottom:1px solid var(--ppl); }
@@ -1620,10 +1620,10 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-reply-ref p { margin-top:6px; line-height:1.6; color:var(--ink2); }
   & .cb-compose-field { margin-top:12px; display:flex; flex-direction:column; gap:6px; }
   & .cb-compose-label { display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; font-weight:600; color:var(--ink); }
-  & .cb-compose-label small { font-weight:400; font-size:11.5px; color:var(--ink3); }
+  & .cb-compose-label small { font-weight:400; font-size:11px; color:var(--ink3); }
   & .cb-compose-label small.is-warn { color:var(--rust); font-weight:600; }
   & .cb-recip-groups { display:flex; gap:6px; }
-  & .cb-recip-tab:not(.ds-chip) { height:26px; padding:0 10px; border:1px solid #B5A78E; font-size:11.5px; color:var(--ink2); }
+  & .cb-recip-tab:not(.ds-chip) { height:26px; padding:0 10px; border:1px solid #B5A78E; font-size:11px; color:var(--ink2); }
   & .cb-recip-tab:not(.ds-chip)[aria-pressed="true"] { border-color:var(--em-ink); color:var(--rust); background:rgba(var(--d3-em-rgb, 255,110,32),.10); font-weight:600; }
   & .cb-recip-select { width:100%; height:36px; padding:0 10px; border:1px solid var(--ds-border-parchment-strong); background:rgba(255,252,244,.52); color:var(--ink); font-family:var(--ui); font-size:13px; }
   & .cb-recip-select:focus { outline:none; border-color:var(--em-ink); }
@@ -1633,14 +1633,14 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-recip-card-face .sb-lv-badge { display:none; }
   & .cb-recip-card-info { min-width:0; flex:1; display:flex; flex-direction:column; gap:1px; }
   & .cb-recip-card-info>div { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
-  & .cb-recip-card-info b { font-family:var(--serif); font-weight:600; font-size:14.5px; color:var(--ink); }
-  & .cb-recip-card-info span { font-size:11.5px; color:var(--rust); }
-  & .cb-recip-card-info small { font-size:11.5px; color:var(--ink3); }
+  & .cb-recip-card-info b { font-family:var(--serif); font-weight:600; font-size:14px; color:var(--ink); }
+  & .cb-recip-card-info span { font-size:11px; color:var(--rust); }
+  & .cb-recip-card-info small { font-size:11px; color:var(--ink3); }
   & .cb-paper-field { flex:none; min-width:0; }
   & .cb-paper-footer { align-items:center; flex-wrap:wrap; gap:4px 10px; }
   & .cb-paper-footer small { margin-left:auto; }
   & .cb-paper-picker { display:grid; grid-template-columns:auto 24px minmax(0,1fr) 24px; align-items:center; gap:3px; width:min(100%,212px); }
-  & .cb-paper-picker label { margin-right:3px; font-size:11.5px; color:var(--ink2); }
+  & .cb-paper-picker label { margin-right:3px; font-size:11px; color:var(--ink2); }
   & .cb-paper-picker :is(select,.ds-dropdown) { min-width:0; width:100%; }
   & .cb-paper-picker :is(select:not(.ds-select-native),.ds-dropdown__trigger) { height:26px; padding:0 4px; gap:3px; font-size:12px; }
   & .cb-paper-picker .ds-dropdown__value { display:block; }
@@ -1699,14 +1699,14 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
     color:var(--ink); font-family:var(--serif); font-size:14px; line-height:1.8;
   }
   & .cb-writing-paper .cb-compose-textarea:focus { outline:none; box-shadow:none; background:transparent; }
-  & .cb-compose-textarea::placeholder { color:#675947; font-family:var(--ui); font-size:12.5px; }
+  & .cb-compose-textarea::placeholder { color:#675947; font-family:var(--ui); font-size:12px; }
   & .cb-extras { margin-top:12px; border-top:1px solid var(--ppl); padding-top:10px; display:flex; flex-direction:column; gap:7px; }
   & .cb-extra-toggle:disabled { opacity:.62; }
   & .cb-extra-item { border:1px solid var(--ppl); background:rgba(36,28,23,.03); padding:8px 11px; }
   & .cb-extra-item.is-on { border-color:var(--em-ink); background:rgba(var(--d3-em-rgb, 255,110,32),.07); }
-  & .cb-extra-toggle { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; font-size:12.5px; color:var(--ink); text-align:left; }
+  & .cb-extra-toggle { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; font-size:12px; color:var(--ink); text-align:left; }
   & .cb-extra-toggle>span:first-child { display:flex; align-items:center; gap:8px; font-weight:600; }
-  & .cb-extra-toggle small { font-size:11.5px; color:var(--ink3); font-weight:400; }
+  & .cb-extra-toggle small { font-size:11px; color:var(--ink3); font-weight:400; }
   & .cb-extra-body { margin-top:9px; padding-top:9px; border-top:1px solid rgba(181,167,142,.6); display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
   & .cb-extra-body.is-one { grid-template-columns:minmax(0,1fr); }
   & .cb-extra-body label { display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--ink3); }
@@ -1717,7 +1717,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-post-mode { display:flex; flex-direction:column; gap:2px; padding:8px 10px; text-align:left; border:1px solid #B5A78E; background:rgba(36,28,23,.03); color:var(--ink); }
   & .cb-post-mode[aria-pressed="true"] { border-color:var(--em-ink); background:rgba(var(--d3-em-rgb, 255,110,32),.10); }
   & .cb-post-mode:disabled { opacity:.52; }
-  & .cb-post-mode>span { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:3px 6px; font-size:12.5px; font-weight:600; }
+  & .cb-post-mode>span { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:3px 6px; font-size:12px; font-weight:600; }
   & .cb-post-mode>span b { font-family:var(--num); font-size:14px; color:var(--rust); }
   & .cb-post-mode>small { font-size:11px; color:var(--ink3); }
   & .cb-dispatch-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
@@ -1736,12 +1736,12 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-appt-face { position:relative; width:28px; height:28px; flex:none; overflow:hidden; border:1px solid var(--ln); background:var(--d3-g1, #241C17); }
   & .cb-appt-face>:is(img,svg) { width:100%; height:100%; object-fit:cover; object-position:50% 16%; border:0; border-radius:0; }
   & .cb-appt-face .sb-lv-badge { display:none; }
-  & .cb-appt-who b { font-size:13.5px; font-weight:600; color:var(--t1); }
+  & .cb-appt-who b { font-size:13px; font-weight:600; color:var(--t1); }
   & .cb-appt-badge { font-size:11px; padding:0 6px; height:19px; display:inline-flex; align-items:center; border:1px solid var(--ln); color:var(--t2); white-space:nowrap; }
   & .cb-appt.is-pending .cb-appt-badge { border-color:var(--em); color:var(--em); }
-  & .cb-appt-when { font-size:12.5px; color:var(--t1); display:flex; align-items:center; gap:7px; }
-  & .cb-appt-when small { color:var(--t3); font-size:11.5px; }
-  & .cb-appt-note { font-size:11.5px; color:var(--t3); line-height:1.5; }
+  & .cb-appt-when { font-size:12px; color:var(--t1); display:flex; align-items:center; gap:7px; }
+  & .cb-appt-when small { color:var(--t3); font-size:11px; }
+  & .cb-appt-note { font-size:11px; color:var(--t3); line-height:1.5; }
   & .cb-appt-acts { display:flex; gap:6px; margin-top:4px; }
   & .cb-appt-past { margin-top:10px; }
   & .cb-appt-past>summary { display:inline-flex; align-items:center; gap:7px; font-size:12px; color:var(--t2); border-bottom:1px solid var(--ln); padding-bottom:1px; }
@@ -1754,8 +1754,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-transit-row>b { font-family:var(--num); font-weight:500; font-size:14px; color:var(--t1); white-space:nowrap; }
   & .cb-transit-row>b.is-em { color:var(--em); font-family:var(--ui); font-size:12px; font-weight:600; }
   & .cb-mail-side>.cb-kraft { margin:auto 2px 4px 2px; padding:98px 22px 32px 24px; min-height:304px; }
-  & .cb-mail-side>.cb-kraft h3 { font-size:15.5px; }
-  & .cb-mail-side>.cb-kraft li { font-size:11.5px; margin-top:10px; }
+  & .cb-mail-side>.cb-kraft h3 { font-size:15px; }
+  & .cb-mail-side>.cb-kraft li { font-size:11px; margin-top:10px; }
 }
 @media (max-width:1320px) {
   html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-book .cb-page-mail { grid-template-columns:308px minmax(400px,1fr) 276px; column-gap:22px; }
@@ -1771,7 +1771,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
 @media (max-width:560px) {
   html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-book {
     & .cb-tabs { gap:12px; }
-    & .cb-tabs>button { font-size:12.5px; gap:5px; }
+    & .cb-tabs>button { font-size:12px; gap:5px; }
     & .cb-tabs>button>i { font-size:16px; }
     & .cb-env-card { min-height:250px; }
     & .cb-env-main { padding:22px 16px 16px calc(12.96% + 28px); }
@@ -1797,7 +1797,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   border:1px solid var(--ds-border-default, var(--d3-ln));
   border-left:3px solid var(--ds-accent-default, var(--d3-em));
   background:var(--ds-bg-surface, var(--d3-g1));
-  font-size:12.5px; line-height:1.5; color:var(--ds-ink-primary, var(--d3-t1));
+  font-size:12px; line-height:1.5; color:var(--ds-ink-primary, var(--d3-t1));
 }
 .scene-mail-banner > span { flex:1 1 auto; min-width:0; }
 .scene-mail-banner-actions { flex:none; }
@@ -1822,7 +1822,7 @@ html[data-visual-theme="d3"] .stage-reading .scene-mail-banner {
 .cb-patron-head {
   display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 10px;
   padding:8px 12px; cursor:pointer; list-style:none;
-  color:var(--ink-primary, var(--d3-t1, rgb(239 230 214))); font-size:12.5px; font-weight:600;
+  color:var(--ink-primary, var(--d3-t1, rgb(239 230 214))); font-size:12px; font-weight:600;
 }
 .cb-patron-head::-webkit-details-marker { display:none; }
 .cb-patron-head:hover { background:var(--bg-hover, var(--d3-g2, rgb(46 36 29))); }
@@ -1845,7 +1845,7 @@ html[data-visual-theme="d3"] .stage-reading .scene-mail-banner {
   display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:8px 10px;
 }
 .cb-patron-info { min-width:0; flex:1 1 200px; display:flex; flex-direction:column; gap:4px; }
-.cb-patron-name { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:13.5px; color:var(--ds-p-ink-900, rgb(36 28 23)); }
+.cb-patron-name { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:13px; color:var(--ds-p-ink-900, rgb(36 28 23)); }
 .cb-patron-name strong,
 .cb-patron-box-head strong { font-family:var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); color:var(--ds-p-ink-900, rgb(36 28 23)); font-weight:700; }
 .cb-patron-pills { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; }
@@ -1854,8 +1854,8 @@ html[data-visual-theme="d3"] .stage-reading .scene-mail-banner {
   display:flex; flex-direction:column; gap:2px; font-size:11px; color:var(--ds-p-ink-700, rgb(76 64 50));
 }
 .cb-patron-pill-top { display:inline-flex; align-items:center; gap:4px; font-weight:700; }
-.cb-patron-pill-name { font-size:11.5px; line-height:1.35; word-break:keep-all; }
-.cb-patron-pill-cost { font-size:10.5px; line-height:1.25; font-weight:700; color:var(--ds-p-ink-500, rgb(97 84 67)); margin-top:auto; padding-top:2px; }
+.cb-patron-pill-name { font-size:11px; line-height:1.35; word-break:keep-all; }
+.cb-patron-pill-cost { font-size:11px; line-height:1.25; font-weight:700; color:var(--ds-p-ink-500, rgb(97 84 67)); margin-top:auto; padding-top:2px; }
 .cb-patron-pill.is-done { border-bottom-color:var(--ds-p-success-paper, rgb(43 106 55)); }
 .cb-patron-pill.is-done .cb-patron-pill-top { color:var(--ds-p-success-paper, rgb(43 106 55)); }
 .cb-patron-pill.is-next { border-bottom-color:var(--ds-accent-on-parchment, var(--d3-em-ink, rgb(150 64 10))); }
@@ -1863,11 +1863,11 @@ html[data-visual-theme="d3"] .stage-reading .scene-mail-banner {
 .cb-patron-pill.is-locked { opacity:.68; }
 .cb-patron-desc { margin:0; font-size:12px; line-height:1.55; color:var(--ds-p-ink-700, rgb(76 64 50)); word-break:keep-all; }
 .cb-patron-desc b { color:var(--ds-p-ink-900, rgb(36 28 23)); font-weight:700; }
-.cb-patron-reward { margin:0; display:flex; align-items:flex-start; gap:5px; font-size:11.5px; line-height:1.5; color:var(--ds-p-ink-500, rgb(97 84 67)); word-break:keep-all; }
+.cb-patron-reward { margin:0; display:flex; align-items:flex-start; gap:5px; font-size:11px; line-height:1.5; color:var(--ds-p-ink-500, rgb(97 84 67)); word-break:keep-all; }
 .cb-patron-reward .ds-icon { margin-top:2px; }
 .cb-patron-act { flex:none; }
 .cb-patron-quote {
-  margin:0; padding:6px 11px; font-size:12.5px; line-height:1.58; word-break:keep-all;
+  margin:0; padding:6px 11px; font-size:12px; line-height:1.58; word-break:keep-all;
   background:var(--ds-p-parchment-200, rgb(226 215 190)); color:var(--ds-p-ink-900, rgb(36 28 23));
   border-left:2px solid var(--ds-accent-on-parchment, var(--d3-em-ink, rgb(150 64 10)));
 }
@@ -1881,7 +1881,7 @@ html[data-visual-theme="d3"] .stage-reading .scene-mail-banner {
   display:flex; flex-direction:column; justify-content:space-between; gap:7px;
 }
 .cb-patron-box-head {
-  display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12.5px;
+  display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12px;
   color:var(--ds-p-ink-900, rgb(36 28 23));
 }
 .cb-patron-price { color:var(--ds-p-ink-900, rgb(36 28 23)); font-weight:700; }
@@ -1893,7 +1893,7 @@ html[data-visual-theme="d3"] .stage-reading .scene-mail-banner {
   padding-top:10px; border-top:1px solid var(--ds-p-parchment-300, rgb(203 191 166));
 }
 .cb-patron-scene-acts { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-left:auto; }
-.cb-patron-scene-hint { flex:1 1 200px; font-size:11.5px; line-height:1.48; color:var(--ds-p-ink-700, rgb(76 64 50)); word-break:keep-all; }
+.cb-patron-scene-hint { flex:1 1 200px; font-size:11px; line-height:1.48; color:var(--ds-p-ink-700, rgb(76 64 50)); word-break:keep-all; }
 .cb-patron:not(.is-dark) .cb-patron-body .ds-btn--secondary:disabled {
   color:var(--ds-p-ink-700, rgb(76 64 50));
   border-color:var(--ds-p-parchment-400, rgb(181 167 142));
@@ -1947,12 +1947,12 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
 .cb-patron.is-dark .cb-patron-scene-bar { border-top-color:var(--ds-border-subtle); }
 .cb-patron-souvenirs { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
 .cb-patron-souvenir {
-  display:inline-flex; align-items:baseline; gap:5px; padding:3px 7px; font-size:11.5px;
+  display:inline-flex; align-items:baseline; gap:5px; padding:3px 7px; font-size:11px;
   border:1px solid var(--border-strong, var(--d3-ln, rgb(106 88 71))); background:var(--bg-panel, var(--d3-g1, rgb(36 28 23)));
   color:var(--ink-primary, var(--d3-t1, rgb(239 230 214)));
 }
 .cb-patron-souvenir em { font-style:normal; font-size:10px; color:var(--d3-em, var(--point)); }
-.cb-patron-souvenir small { font-size:10.5px; color:var(--ink-muted, var(--d3-t3, rgb(166 151 130))); }
+.cb-patron-souvenir small { font-size:11px; color:var(--ink-muted, var(--d3-t3, rgb(166 151 130))); }
 
 /* 작은 화면에서도 거처와 편지함까지 한 줄에 보이도록 숫자를 이름 위로 올린다. */
 @media (max-width:480px) {

@@ -62,7 +62,7 @@
 .settings-card h3 {
   margin: 0;
   font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif));
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.35;
   color: var(--ds-ink-primary, var(--ink-primary, var(--field-ink)));
@@ -178,7 +178,7 @@
   justify-content: space-between;
   gap: 6px 12px;
   min-height: 24px;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 
 .settings-kv-row dt {
@@ -228,7 +228,7 @@
 }
 
 .settings-slot-name {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ds-ink-primary, var(--field-ink));
   overflow-wrap: anywhere;
@@ -269,7 +269,7 @@
   box-sizing: border-box;
   cursor: pointer;
   list-style: none;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ds-ink-secondary, var(--field-ink));
   user-select: none;
@@ -319,7 +319,7 @@
 }
 
 .settings-disclosure-toolbar small {
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--ds-ink-muted, var(--console-secondary));
 }
 
@@ -534,7 +534,7 @@ html[data-skin="field"] .top-actions .settings-toggle {
 .model-instructions-actions small { color: var(--field-muted); font-variant-numeric: tabular-nums; }
 
 .model-config-section, .provider-keys { display: grid; gap: 9px; min-width: 0; }
-.model-config-section h4 { margin: 0; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--field-ink); }
+.model-config-section h4 { margin: 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--field-ink); }
 .model-config-section + .model-config-section { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--field-line); }
 .provider-key-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 5px 8px; }
 .provider-key-row .settings-actions { align-items: center; }
@@ -543,7 +543,7 @@ html[data-skin="field"] .top-actions .settings-toggle {
 .provider-key-row .key-confirm p { margin-bottom: 6px; }
 .registered-models { display: grid; padding: 0; list-style: none; }
 .registered-models li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-block: 5px; border-top: 1px solid var(--field-line); }
-.registered-models li span { min-width: 0; overflow-wrap: anywhere; font-size: 12.5px; }
+.registered-models li span { min-width: 0; overflow-wrap: anywhere; font-size: 12px; }
 .model-instructions textarea[aria-invalid="true"] { border-color: var(--console-accent-text); }
 
 /* 효과음 컨트롤 */
@@ -598,7 +598,7 @@ html[data-skin="field"] .top-actions .settings-toggle {
 
 .sfx-preview-row small {
   color: var(--ds-ink-muted, var(--console-secondary));
-  font-size: 11.5px;
+  font-size: 11px;
 }
 
 .sfx-preview-btn { flex: none; }
@@ -669,7 +669,7 @@ html[data-visual-theme="d3"] .accent-theme-swatch {
   border: 1px solid var(--border-strong, var(--console-border));
   background: var(--bg-input, var(--console-well));
   color: var(--field-ink, var(--ink-primary));
-  font: 600 12.5px/1.3 var(--ds-font-ui, var(--dossier-font, var(--field-type)));
+  font: 600 12px/1.3 var(--ds-font-ui, var(--dossier-font, var(--field-type)));
   cursor: pointer;
 }
 
@@ -709,7 +709,7 @@ html[data-visual-theme="d3"] .accent-theme-swatch {
 }
 .accent-custom-row input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
 .accent-custom-row input[type="color"]::-webkit-color-swatch { border: 0; }
-.accent-custom-row code { font-size: 11.5px; letter-spacing: .03em; }
+.accent-custom-row code { font-size: 11px; letter-spacing: .03em; }
 
 @media (max-width: 520px) {
   .porch-frequency-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

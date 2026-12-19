@@ -144,7 +144,7 @@
   display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 32px; padding: 5px 11px; box-sizing: border-box;
   border: 1px solid var(--border-strong, rgba(24, 30, 36, .26)); border-radius: 0;
   background: var(--bg-elevated, var(--ds-bg-elevated)); color: var(--ink-primary, var(--ds-ink-primary));
-  font: 700 11.5px/1.25 var(--field-type, inherit); text-align: left; cursor: pointer;
+  font: 700 11px/1.25 var(--field-type, inherit); text-align: left; cursor: pointer;
   transition: background-color 110ms ease, border-color 110ms ease;
 }
 .cat-btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -152,7 +152,7 @@
 .cat-btn:disabled { cursor: not-allowed; border-color: var(--border-hair, rgba(24, 30, 36, .16)); color: var(--ink-muted, var(--ds-ink-muted)); }
 .cat-btn small {
   flex: 0 1 auto; margin-left: auto; min-width: 0; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: 10.5px; font-weight: 500; color: var(--ink-muted, var(--ds-ink-muted));
+  font-size: 11px; font-weight: 500; color: var(--ink-muted, var(--ds-ink-muted));
 }
 .cat-bond-head, .cat-talent-head { display: flex; justify-content: space-between; gap: 8px; font-size: var(--ui-type-label, 12px); }
 .cat-bond .cat-pips { margin-top: 6px; }
@@ -175,7 +175,7 @@
 .cat-act-group h4 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 6px; font-size: 12px; font-weight: 800; color: var(--ink-primary, var(--ds-ink-primary)); }
 .cat-act-group h4 i { align-self: center; width: 7px; height: 7px; background: var(--group); }
 .cat-act-group h4 span { font-size: 10px; color: var(--ink-muted, var(--ds-ink-muted)); }
-.cat-act-group h4 small { flex-basis: 100%; font-size: 10.5px; font-weight: 500; color: var(--ink-muted, var(--ds-ink-muted)); }
+.cat-act-group h4 small { flex-basis: 100%; font-size: 11px; font-weight: 500; color: var(--ink-muted, var(--ds-ink-muted)); }
 .cat-btn.is-accent { border-color: var(--point-border, var(--point, var(--ds-accent-default))); background: var(--point-soft, rgba(214, 63, 36, .1)); }
 .cat-btn.is-accent > span { color: var(--point-text, var(--point, var(--ds-accent-default))); }
 .cat-btn.is-blocked { opacity: .7; }
@@ -317,7 +317,7 @@ body:has(#game .play-desk.notebook-open) #page-cat-menu { opacity: 0; pointer-ev
 .cat-act-group h4 small.is-wait { color: var(--warn, var(--ds-status-warning)); font-weight: 600; }
 
 /* 놓아주기: 접어 둔 확인 단계 뒤에 둔다 */
-.cat-release { margin-top: 8px; border-top: 1px dashed var(--line, var(--ds-border-default)); padding-top: 6px; font-size: 11.5px; }
+.cat-release { margin-top: 8px; border-top: 1px dashed var(--line, var(--ds-border-default)); padding-top: 6px; font-size: 11px; }
 .cat-release summary { cursor: pointer; color: var(--ink-muted, var(--ds-ink-muted)); width: max-content; }
 .cat-release p { margin: 6px 0; color: var(--ink-muted, var(--ds-ink-muted)); line-height: 1.5; }
 .cat-btn.is-danger { border-color: #b4533f; color: #b4533f; }
@@ -373,7 +373,7 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat
 }
 #page-cat-menu .page-cat-menu-head { display: flex; align-items: baseline; gap: 6px; padding: 2px 6px 6px; margin-bottom: 2px; border-bottom: 2px dotted #c7ae82; }
 #page-cat-menu .page-cat-menu-head b { font-size: 13px; font-weight: 800; white-space: nowrap; }
-#page-cat-menu .page-cat-menu-head span { font-size: 10.5px; font-weight: 500; color: #7a6446; white-space: nowrap; }
+#page-cat-menu .page-cat-menu-head span { font-size: 11px; font-weight: 500; color: #7a6446; white-space: nowrap; }
 #page-cat-menu button {
   display: flex; align-items: center; justify-content: flex-start; gap: 8px; box-sizing: border-box;
   width: 100%; min-height: 28px; padding: 0 6px; border: 0; border-radius: 0;

@@ -118,8 +118,8 @@ dialog.od-gate {
 #game .od-cut.is-steamed .od-cut-mid { background: radial-gradient(ellipse at 50% 80%,var(--od-tone-soft),var(--ds-bg-surface) 83%); }
 /* 천장에 고인 공기. 잠긴 방에는 공기가 없다. */
 #game .od-cut.is-air .od-cut-mid { background: linear-gradient(180deg, var(--ds-bg-surface) 0 54%, var(--od-tone-soft) 54% 100%); }
-#game .od-cut.is-air .od-cut-mid::after { content: "공기"; position: absolute; left: 10px; top: 6px; font-size: 10.5px; letter-spacing: .3em; color: var(--ds-ink-muted); }
-#game .od-cut.is-flooded .od-cut-mid::after { content: "물"; position: absolute; left: 10px; top: 6px; font-size: 10.5px; color: var(--od-tone); }
+#game .od-cut.is-air .od-cut-mid::after { content: "공기"; position: absolute; left: 10px; top: 6px; font-size: 11px; letter-spacing: .3em; color: var(--ds-ink-muted); }
+#game .od-cut.is-flooded .od-cut-mid::after { content: "물"; position: absolute; left: 10px; top: 6px; font-size: 11px; color: var(--od-tone); }
 #game .od-cut.is-flooded .od-cut-mid { background: linear-gradient(180deg, color-mix(in srgb, var(--od-tone) 14%, var(--ds-bg-surface)), var(--od-tone-soft)); }
 #game .od-cut.is-sill .od-cut-mid { background: radial-gradient(ellipse 46% 60% at 50% 108%, color-mix(in srgb, var(--ds-ink-primary) 62%, transparent) 0 46%, transparent 47%), var(--ds-bg-surface); }
 #game .od-cut-way {
@@ -160,7 +160,7 @@ dialog.od-gate {
 }
 #game .od-card > .ds-sigil { color: var(--ds-ink-secondary); }
 #game .od-card-body { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
-#game .od-card-body > b { font-size: 13.5px; font-weight: var(--ds-weight-semibold); line-height: 19px; }
+#game .od-card-body > b { font-size: 13px; font-weight: var(--ds-weight-semibold); line-height: 19px; }
 #game .od-card-meta { display: flex; flex-wrap: wrap; gap: 6px; }
 #game .od-card-why, #game .od-move-why { font-size: var(--ds-text-meta); line-height: 1.5; color: var(--ds-ink-muted); }
 #game .od-card:hover:not(:disabled) { border-color: var(--ds-border-accent); }

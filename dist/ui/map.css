@@ -217,7 +217,7 @@ html[data-skin="field"] .floor-map--tower .floor-map__pin[aria-pressed="true"] .
 }
 .atlas-doc-figure figcaption {
   margin-bottom: 8px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--sub, var(--console-secondary));
 }
@@ -247,7 +247,7 @@ html :is(.floor-map,.preview-map,.pathway-panel,#map-dialog[data-panel="map"]) *
   position:absolute; top:50%; transform:translateY(-50%); z-index:2;
   display:inline-flex; align-items:center; gap:4px; height:19px; padding:0 6px;
   border:1.3px dashed #ef9f27; background:#1c1810; color:#fac775;
-  font-size:10.5px; font-weight:700; line-height:1; white-space:nowrap; pointer-events:none;
+  font-size:11px; font-weight:700; line-height:1; white-space:nowrap; pointer-events:none;
 }
 .floor-map__side-room.is-known { border-style:solid; pointer-events:auto; cursor:pointer; }
 .floor-map__side-room.is-known:hover { background:#2a2112; }
@@ -267,7 +267,7 @@ html :is(.floor-map,.preview-map,.pathway-panel,#map-dialog[data-panel="map"]) *
   position:absolute; top:50%; transform:translateY(-50%); z-index:2;
   display:inline-flex; align-items:center; gap:4px; height:19px; padding:0 6px;
   border:1.3px dashed #56b89a; background:#10201b; color:#a8eed6;
-  font-size:10.5px; font-weight:700; line-height:1; white-space:nowrap; pointer-events:none;
+  font-size:11px; font-weight:700; line-height:1; white-space:nowrap; pointer-events:none;
 }
 .floor-map__npc-room.is-stacked { transform:translateY(2px); }
 .floor-map__npc-room.is-known { border-style:solid; pointer-events:auto; cursor:pointer; }
@@ -295,7 +295,7 @@ html :is(.floor-map,.preview-map,.pathway-panel,#map-dialog[data-panel="map"]) *
 .floor-map__district {
   display:inline-flex; align-items:center; height:19px; padding:0 7px;
   border:1.3px dashed #6fc3b8; background:#0f1c1b; color:#a8e3da;
-  font-size:10.5px; font-weight:700; line-height:1; white-space:nowrap; cursor:pointer; pointer-events:auto;
+  font-size:11px; font-weight:700; line-height:1; white-space:nowrap; cursor:pointer; pointer-events:auto;
 }
 .floor-map__district:hover { background:#16302d; }
 .floor-map__district.is-visited { border-style:solid; }

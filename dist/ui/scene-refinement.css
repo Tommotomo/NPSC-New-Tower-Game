@@ -213,7 +213,7 @@ html[data-skin="field"] #game.tower-app .scene-refined .scene-banner-navigation 
 html[data-skin="field"] #game.tower-app .scene-refined .scene-banner-navigation .linked-actions {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start; /* v2.5 D-5: 좁은 화면에서 바로가기를 왼쪽부터 흐르게(넓은 화면은 d3가 이미 왼쪽 정렬) */
   flex-wrap: wrap;
   flex: 0 1 auto;
   gap: 6px;
@@ -634,7 +634,7 @@ html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions button:
   background: var(--bg-elevated);
   box-shadow: none;
   color: var(--ink-secondary);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
   white-space: normal;
@@ -692,7 +692,7 @@ html[data-skin="field"] .scene-refined :is(.encounter-obs, .encounter-clue) {
   padding: 0;
   border: 0;
   background: transparent;
-  font-size: 11.5px;
+  font-size: 11px;
   line-height: 1.65;
 }
 

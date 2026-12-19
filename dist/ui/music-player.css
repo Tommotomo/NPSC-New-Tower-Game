@@ -67,7 +67,7 @@ html[data-layout-width="narrow"] #game .topinner[data-in-play="1"] .mp-box { --m
 #game .mp-panel .mp-mode-btn.is-on, #game .mp-panel .mp-mode-btn[aria-pressed="true"] { background:rgba(var(--d3-em-rgb, 255,110,32),.16); color:var(--ds-accent-hover); font-weight:700; }
 #game .mp-panel .mp-row { display:flex; align-items:baseline; gap:10px; }
 #game .mp-panel .mp-title { flex:1; min-width:0; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-#game .mp-panel .mp-time { font-size:10.5px; color:var(--ds-ink-muted); font-variant-numeric:tabular-nums; }
+#game .mp-panel .mp-time { font-size:11px; color:var(--ds-ink-muted); font-variant-numeric:tabular-nums; }
 #game .mp-panel .mp-line { position:relative; height:2px; background:var(--ds-border-subtle); cursor:pointer; }
 #game .mp-panel .mp-line::before { content:""; position:absolute; inset:-6px 0; }
 #game .mp-panel .mp-line i { position:absolute; inset:0 auto 0 0; width:0; background:var(--ds-accent-default); }
@@ -78,7 +78,7 @@ html[data-layout-width="narrow"] #game .topinner[data-in-play="1"] .mp-box { --m
 #game .mp-panel .mp-mute { width:24px; }
 #game .mp-panel .mp-mute[aria-pressed="true"] { color:var(--ds-ink-muted); }
 #game .mp-panel .mp-rep { position:relative; }
-#game .mp-panel .mp-rep b { position:absolute; right:3px; top:3px; font-size:7.5px; line-height:1; font-weight:700; color:var(--ds-border-strong); }
+#game .mp-panel .mp-rep b { position:absolute; right:3px; top:3px; font-size:8px; line-height:1; font-weight:700; color:var(--ds-border-strong); }
 #game .mp-panel .mp-rep[aria-pressed="true"] { color:var(--ds-accent-hover); }
 #game .mp-panel .mp-rep[aria-pressed="true"] b { color:var(--ds-accent-hover); }
 

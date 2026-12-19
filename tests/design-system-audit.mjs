@@ -1163,3 +1163,37 @@ test('v2.5 overlay & surface: dsConfirm, stage surface tokens, hotspot contract'
   }
   assert.deepEqual(offenders, [], 'new dialogs must use the ds-modal anatomy');
 });
+
+// v2.5 묶음 F — 글자 · 간격 · 가이드 마감 잠금
+test('v2.5 type floor, half-pixel zero, skeleton unification, guide preview containers', async () => {
+  // 반 픽셀 글자 0, 11px 미만 래칫
+  let half = 0, under = 0;
+  const fs = /font-size\s*:\s*([0-9.]+)px/gu;
+  const font = /(?<![-\w])font\s*:\s*[^;{}]*?\b([0-9.]+)px(?=\s*(?:\/|\s|;|!|\}|$))/gu;
+  for (const file of readdirSync(uiDir).filter(f => f.endsWith('.css'))) {
+    const css = stripCssComments(readFileSync(join(uiDir, file), 'utf8'));
+    for (const re of [fs, font]) for (const m of css.matchAll(re)) {
+      const v = Number(m[1]);
+      if (!Number.isInteger(v)) half++;
+      if (v < 11) under++;
+    }
+  }
+  assert.equal(half, 0, 'no half-pixel font sizes in legacy CSS');
+  assert.ok(under <= 210, `font sizes under 11px must not grow (now ${under}, ceiling 210)`);
+  // 스켈레톤 하나로
+  const tokens = readFileSync(join(dsDir, 'tokens.css'), 'utf8');
+  assert.equal((tokens.match(/--ds-skeleton-bg:/gu) || []).length, 3, 'skeleton tokens in root, parchment and dark blocks');
+  const comp = stripCssComments(readFileSync(join(dsDir, 'components.css'), 'utf8'));
+  assert.match(comp, /\.ds-skeleton \{[^}]*background-color: var\(--ds-skeleton-bg\);[^}]*animation: ds-skeleton-shimmer/u);
+  const sk = stripCssComments(readFileSync(join(uiDir, 'skeleton.css'), 'utf8'));
+  assert.match(sk, /--sk-bg: var\(--ds-skeleton-bg\);/u);
+  assert.doesNotMatch(sk, /npsc-sk-shimmer/u);
+  // 가이드: 미리보기 칸 = 창 컨테이너, 폭 선택 세그먼트, 좁은 머리줄 셀렉트
+  const guide = readFileSync(join(uiDir, 'design-guide.js'), 'utf8');
+  assert.match(guide, /data-preview-stage data-ds-window/u);
+  assert.match(guide, /class="ds-segmented ds-segmented--sm" role="group" aria-label="미리보기 폭"/u);
+  assert.match(guide, /class="ds-select ds-select--sm guide-accent-select"/u);
+  // 장면 위 바로가기: 좁은 화면에서 왼쪽부터
+  const scene = stripCssComments(readFileSync(join(uiDir, 'scene-refinement.css'), 'utf8'));
+  assert.match(scene, /\.scene-banner-navigation \.linked-actions \{[^}]*justify-content: flex-start;/u);
+});

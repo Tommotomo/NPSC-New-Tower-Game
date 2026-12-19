@@ -129,7 +129,7 @@ html[data-skin="field"] .vx-character .player-editor { gap: 10px; }
   border: 1px solid var(--border-hair, var(--field-line));
   background: var(--bg-input, var(--field-panel));
   color: var(--ink-secondary, var(--field-ink));
-  font-size: 11.5px;
+  font-size: 11px;
 }
 .player-direct-editor .player-choice-set label:has(input:checked) {
   border-color: var(--sub-border, var(--field-accent));

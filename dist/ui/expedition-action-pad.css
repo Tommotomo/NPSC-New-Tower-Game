@@ -152,7 +152,7 @@
 
 .exp-route-badge {
   padding: 0 5px;
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 800;
   line-height: 1.45;
   background: var(--exp-ok-soft);
@@ -165,13 +165,13 @@
   color: var(--point-text);
 }
 .expedition-route.is-hero .expedition-route-label strong {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 800;
   color: var(--ink-primary);
 }
 .expedition-route-exec {
   flex: none;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
   color: var(--sub);
@@ -222,7 +222,7 @@
   color: var(--point-text);
 }
 .expedition-attack-title strong {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--ink-primary);
 }
@@ -258,7 +258,7 @@
   letter-spacing: -0.04em;
 }
 .expedition-attack-dmg span {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--ink-muted);
 }
@@ -267,13 +267,13 @@
   background: var(--expedition-accent);
   border-color: var(--expedition-accent);
   color: var(--ds-ink-on-accent);
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
 .exp-rem-pill {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--ink-muted);
   white-space: nowrap;
@@ -286,7 +286,7 @@
 }
 .expedition-attack-foot small {
   display: block;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--exp-warn);
   line-height: 1.35;
@@ -388,7 +388,7 @@
   border: 1px solid var(--sub-border);
   background: var(--sub-soft);
   color: var(--sub);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
 }
 .exp-assist-pill,
@@ -397,7 +397,7 @@
 .exp-guard-pill,
 .exp-retreat-pill {
   padding: 1px 6px;
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -445,7 +445,7 @@
 }
 .expedition-crisis-banner strong {
   color: var(--point-text);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -509,7 +509,7 @@
 .expedition-tactic-meta {
   display: block;
   padding: 7px 9px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--ink-secondary);
   line-height: 1.4;
@@ -519,7 +519,7 @@
   padding: 5px 9px;
   background: var(--bg-panel);
   border-top: 1px solid var(--border-hair);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--exp-warn);
 }
@@ -614,7 +614,7 @@
   border: 1px solid var(--border-hair); background: var(--bg-input, transparent); color: var(--ink-primary); cursor: pointer; font: inherit; }
 .prc-slot .prc-glyph { color: var(--ink-muted); }
 .prc-slot-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
-.prc-slot-text small { font-size: 8.5px; letter-spacing: .06em; color: var(--ink-muted); }
+.prc-slot-text small { font-size: 9px; letter-spacing: .06em; color: var(--ink-muted); }
 .prc-slot-text span { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .prc-slot:hover:not(:disabled) { border-color: var(--border-strong); }
 .prc-slot.is-auto { border-style: dashed; border-color: var(--exp-ok-border, var(--border-strong)); }
@@ -627,7 +627,7 @@
 .prc-targets { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .prc-targets > small { font-size: 9px; color: var(--ink-muted); margin-right: 2px; }
 .prc-target { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 2px; border: 1px solid var(--border-hair); border-radius: 999px;
-  background: transparent; color: var(--ink-secondary); font: inherit; font-size: 11.5px; cursor: pointer; }
+  background: transparent; color: var(--ink-secondary); font: inherit; font-size: 11px; cursor: pointer; }
 .prc-target .prc-avatar { --prc-size: 22px; }
 .prc-target[aria-pressed="true"] { border-color: var(--expedition-accent); color: var(--expedition-accent); background: color-mix(in srgb, var(--expedition-accent) 10%, transparent); }
 .prc-target[aria-pressed="true"] .prc-avatar { border-color: var(--expedition-accent); }
@@ -652,7 +652,7 @@
 .prc-rhead { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
 .prc-rhead b { font-size: 15px; letter-spacing: -.01em; color: var(--ink-primary); }
 .prc-speed { margin-left: auto; font-size: 9px; color: var(--ink-muted); letter-spacing: .06em; }
-.prc-gear { display: inline-flex; align-items: center; padding: 1px 5px; border: 1px solid var(--expedition-accent); color: var(--expedition-accent); font-size: 9.5px; white-space: nowrap; }
+.prc-gear { display: inline-flex; align-items: center; padding: 1px 5px; border: 1px solid var(--expedition-accent); color: var(--expedition-accent); font-size: 10px; white-space: nowrap; }
 .prc-rhead { justify-content: flex-start; align-items: center; }
 .prc-creset { flex: none; width: 20px; height: 20px; padding: 0; border: 1px solid var(--border-hair); background: transparent; color: var(--ink-muted); cursor: pointer; font-size: 12px; line-height: 1; }
 .prc-creset:hover { color: var(--ink-primary); border-color: var(--border-strong); }
@@ -700,7 +700,7 @@
 .prc-pair.is-chain .prc-avatar + .prc-avatar { margin-left: -6px; }
 .prc-qshield { font-size: 10px; padding: 2px 6px; border: 1px solid var(--border-hair); color: var(--ink-secondary); }
 .prc-qtactics { display: inline-flex; margin-left: auto; border: 1px solid var(--border-hair); }
-.prc-qtactic { height: 26px; padding: 0 10px; border: 0; background: transparent; color: var(--ink-muted); font: inherit; font-size: 11.5px; cursor: pointer; }
+.prc-qtactic { height: 26px; padding: 0 10px; border: 0; background: transparent; color: var(--ink-muted); font: inherit; font-size: 11px; cursor: pointer; }
 .prc-qtactic + .prc-qtactic { border-left: 1px solid var(--border-hair); }
 .prc-qtactic[aria-pressed="true"] { background: var(--expedition-accent); color: var(--ds-ink-on-accent); }
 .prc-qtactic:disabled { opacity: .5; cursor: not-allowed; }
@@ -708,14 +708,14 @@
 .prc-qrow { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0; padding: 0; list-style: none; }
 .prc-qstage { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 0 6px; border-left: 1px solid var(--border-hair); }
 .prc-qstage:first-child { padding-left: 0; border-left: 0; }
-.prc-qstage-name { font-size: 9.5px; color: var(--ink-muted); white-space: nowrap; }
+.prc-qstage-name { font-size: 10px; color: var(--ink-muted); white-space: nowrap; }
 .prc-qstage.is-enemy .prc-qstage-name { color: var(--expedition-accent); font-weight: 700; }
 .prc-qstage > ol { display: flex; gap: 3px; margin: 0; padding: 0; list-style: none; }
 .prc-qtoken { display: flex; align-items: center; gap: 5px; height: 32px; max-width: 132px; padding: 0 7px 0 3px; background: var(--bg-panel, transparent); border: 1px solid var(--border-hair); }
 .prc-qtoken .prc-avatar { --prc-size: 24px; }
 .prc-qtoken > span:last-child { display: flex; flex-direction: column; min-width: 0; line-height: 1.12; }
 .prc-qtoken b { font-size: 11px; color: var(--ink-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.prc-qtoken small { font-size: 9.5px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prc-qtoken small { font-size: 10px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .prc-qtoken.is-player { border-color: var(--ink-primary); }
 .prc-qtoken.is-auto .prc-avatar { border-style: dashed; }
 .prc-qtoken.is-enemy { border-color: var(--expedition-accent); background: color-mix(in srgb, var(--expedition-accent) 12%, var(--bg-panel, transparent)); }
@@ -809,7 +809,7 @@
 
 /* 리뉴얼 지휘줄: 내 행동 줄 끝에 지휘줄 단추와 같은 결로. 상태 글은 단추 앞에 옅게. */
 html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .expedition-weapon-swap { margin-left:auto; gap:8px; }
-html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .expedition-weapon-swap small { color:var(--d3-t3); font-size:11.5px; font-weight:400; white-space:nowrap; }
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .expedition-weapon-swap small { color:var(--d3-t3); font-size:11px; font-weight:400; white-space:nowrap; }
 html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .expedition-weapon-swap-btn { height:34px; padding:0 11px; border:1px solid var(--d3-ln); border-radius:0; background:none; color:var(--d3-t1); font-size:12px; font-weight:400; white-space:nowrap; }
 html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .expedition-weapon-swap-btn:hover:not(:disabled) { border-color:var(--d3-em); color:var(--d3-em); }
 
@@ -849,7 +849,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-ac
   min-width: 0;
 }
 .prc-pet-head b {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--ink-primary);
 }
@@ -878,7 +878,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-ac
 }
 .prc-pet-desc {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 11px;
   line-height: 1.4;
   color: var(--ink-secondary);
   word-break: keep-all;

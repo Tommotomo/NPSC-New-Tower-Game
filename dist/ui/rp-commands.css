@@ -40,11 +40,11 @@
 .rp-command-menu ul { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:2px; }
 #game .rp-command-menu li > button {
   display:grid; grid-template-columns:auto auto 1fr; align-items:center; column-gap:8px; width:100%; min-height:38px; padding:6px 8px;
-  border:0; border-radius:var(--ds-control-radius); background:transparent; color:var(--ds-ink-primary); font:inherit; font-size:12.5px; text-align:start; box-shadow:none; cursor:pointer;
+  border:0; border-radius:var(--ds-control-radius); background:transparent; color:var(--ds-ink-primary); font:inherit; font-size:12px; text-align:start; box-shadow:none; cursor:pointer;
 }
 #game .rp-command-menu li > button:is(:hover, :focus-visible):enabled { background:var(--ds-accent-soft); outline:none; }
 .rp-command-arg { font-size:11px; color:var(--ds-ink-muted); border:1px dashed currentColor; border-radius:var(--ds-control-radius); padding:0 4px; line-height:16px; }
-.rp-command-note { grid-column:3; font-size:11.5px; color:var(--ds-ink-secondary); min-width:0; }
+.rp-command-note { grid-column:3; font-size:11px; color:var(--ds-ink-secondary); min-width:0; }
 .rp-command-menu li > button > .rp-badge + .rp-command-note { grid-column:2 / 4; }
 
 /* 뱃지: 메뉴에서는 실제 칩, 입력칸 뒤에서는 같은 모양의 바탕만 그린다(글자 자리는 바꾸지 않는다). */

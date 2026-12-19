@@ -939,3 +939,20 @@ html[data-design-guide] body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* v2.5 D-6: 좁은 화면 머리줄 — 포인트 칩 7개 대신 셀렉트 하나 */
+.guide-accent-select {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .guide-accent-btn,
+  .guide-custom-picker {
+    display: none;
+  }
+
+  .guide-accent-select {
+    display: inline-block;
+    width: auto;
+  }
+}

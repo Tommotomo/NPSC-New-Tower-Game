@@ -2678,16 +2678,20 @@
     margin-top: var(--ds-space-2);
   }
 
-  @keyframes ds-skeleton-pulse {
-    0%, 100% { opacity: 0.45; }
-    50% { opacity: 0.85; }
+  /* v2.5 D-7: 스켈레톤 하나로 — 이미지 · 장면 응답 자리(skeleton.css의 sk-*)와 같은 바탕 + 흐르는 빛. */
+  @keyframes ds-skeleton-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
   }
 
   .ds-skeleton {
     display: block;
-    background: color-mix(in srgb, var(--ds-ink-muted) 22%, var(--ds-bg-elevated));
+    background-color: var(--ds-skeleton-bg);
+    background-image: linear-gradient(100deg, transparent 22%, var(--ds-skeleton-shine) 50%, transparent 78%);
+    background-repeat: no-repeat;
+    background-size: 220% 100%;
     border-radius: var(--ds-control-radius);
-    animation: ds-skeleton-pulse 1.6s ease-in-out infinite;
+    animation: ds-skeleton-shimmer 1.5s ease-in-out infinite;
   }
 
   .ds-skeleton--line {

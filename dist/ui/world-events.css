@@ -16,5 +16,5 @@
   border-top: 1px solid var(--border-hair, var(--field-line));
 }
 .field-kit .wev-setting.is-stack { flex-direction: column; align-items: stretch; }
-.field-kit .wev-setting strong { display: block; font: 800 11.5px/1.4 var(--field-type); color: var(--ink-primary, var(--field-ink)); }
-.field-kit .wev-setting small { display: block; font: 500 10.5px/1.5 var(--field-type); color: var(--ink-secondary, var(--console-secondary)); }
+.field-kit .wev-setting strong { display: block; font: 800 11px/1.4 var(--field-type); color: var(--ink-primary, var(--field-ink)); }
+.field-kit .wev-setting small { display: block; font: 500 11px/1.5 var(--field-type); color: var(--ink-secondary, var(--console-secondary)); }

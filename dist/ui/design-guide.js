@@ -139,7 +139,8 @@ function stageWrap(title, subtitle, bodyHTML, extraClass = '') {
   const surfaceLabel = state.surface === 'parchment' ? '양피지 표면 (parchment)' : '다크 크롬 (dark)';
   return `<div class="guide-canvas-wrap">` +
     `<div class="guide-canvas-bar"><strong>${h(title)}</strong><span>${h(subtitle)} · ${h(surfaceLabel)}</span></div>` +
-    `<div class="guide-stage ds-surface${extraClass ? ' ' + extraClass : ''}" data-preview-stage data-surface="${h(state.surface)}">${bodyHTML}</div>` +
+    // v2.5 D-6: 미리보기 칸이 창 컨테이너(ds-window)라 768 · 390 미리보기에서 DS 분할 · 보조 탭이 실제 폭대로 반응한다.
+    `<div class="guide-stage ds-surface${extraClass ? ' ' + extraClass : ''}" data-preview-stage data-ds-window data-surface="${h(state.surface)}">${bodyHTML}</div>` +
     `</div>`;
 }
 
@@ -161,7 +162,9 @@ function renderToolbar() {
         `<span>${h(item.id === 'custom' ? '직접' : item.label.split(' ').at(-1))}</span>` +
         `</button>`;
     }).join('') +
-      `<input type="color" class="guide-custom-picker" id="guide-custom-color" value="${h(state.customHex)}" aria-label="직접 고르기 포인트 컬러 선택" title="직접 포인트 컬러 고르기">`;
+      `<input type="color" class="guide-custom-picker" id="guide-custom-color" value="${h(state.customHex)}" aria-label="직접 고르기 포인트 컬러 선택" title="직접 포인트 컬러 고르기">` +
+      // v2.5 D-6: 좁은 화면에서는 칩 7개 대신 셀렉트 하나(CSS가 480px 미만에서 바꿔 보인다).
+      `<select class="ds-select ds-select--sm guide-accent-select" id="guide-accent-select" aria-label="포인트 컬러">${ACCENT_THEMES.map(item => `<option value="${h(item.id)}"${state.accent === item.id ? ' selected' : ''}>${h(item.label)}</option>`).join('')}</select>`;
   }
 
   const surfaceHost = document.getElementById('guide-surface-switcher');
@@ -173,21 +176,14 @@ function renderToolbar() {
 
   const vpHost = document.getElementById('guide-viewport-switcher');
   if (vpHost) {
-    vpHost.innerHTML = [
-      ['desktop', 'Desktop', 'device-desktop'],
+    // v2.5 D-6: 미리보기 폭은 하나 고르기 → 세그먼트(주 버튼으로 칠하지 않는다).
+    vpHost.innerHTML = `<div class="ds-segmented ds-segmented--sm" role="group" aria-label="미리보기 폭" data-ds-seg-key="guide-viewport">` + [
+      ['desktop', '데스크톱', 'device-desktop'],
       ['tablet', '768px', 'layout-outside'],
       ['mobile', '390px', 'layout-inside'],
     ].map(([id, label, icon]) =>
-      dsButton({
-        label,
-        variant: state.viewport === id ? 'primary' : 'ghost',
-        size: 'sm',
-        icon,
-        action: 'set-viewport',
-        id,
-        pressed: state.viewport === id,
-      })
-    ).join('');
+      `<button type="button" class="ds-segmented__item" data-act="set-viewport" data-id="${id}" aria-pressed="${state.viewport === id}">${dsIcon(icon, {size: 'xs'})}<span>${label}</span></button>`
+    ).join('') + '</div>';
   }
 }
 
@@ -353,7 +349,7 @@ function renderOverviewSection() {
           </tr>
           <tr>
             <td><strong>v2.5 · 레이아웃 · 정보 표시</strong></td>
-            <td>창 해부 · 좌우 분할 · 기준점 허용 목록, 상태 띠 · 선택 타일 · 행 단추 · 인스펙터 · 보조 설명 · 머리줄 채택, 설정 한 줄 · 검색 · 도구 줄 · 글자 링크 · 처리 중 · 작은 수량 결합 · 주 버튼 하나, 진행 슬롯 · 단계 · 눈금 막대, 확인 대화상자 · 장면 위 표면 · 지도 자리</td>
+            <td>창 해부 · 좌우 분할 · 기준점 허용 목록, 상태 띠 · 선택 타일 · 행 단추 · 인스펙터 · 보조 설명 · 머리줄 채택, 설정 한 줄 · 검색 · 도구 줄 · 글자 링크 · 처리 중 · 작은 수량 결합 · 주 버튼 하나, 진행 슬롯 · 단계 · 눈금 막대, 확인 대화상자 · 장면 위 표면 · 지도 자리, 글자 하한 11px · 반 픽셀 0 · 스켈레톤 하나로</td>
             <td><code class="guide-code-inline">[data-ds-window]</code> · <code class="guide-code-inline">[data-ds-split]</code> · <code class="guide-code-inline">.ds-status-bar</code> · <code class="guide-code-inline">.ds-tile</code> · <code class="guide-code-inline">.ds-inspector</code> · <code class="guide-code-inline">.ds-list-row--interactive</code> · <code class="guide-code-inline">.ds-hint</code> · <code class="guide-code-inline">.ds-setting-row</code> · <code class="guide-code-inline">.ds-search</code> · <code class="guide-code-inline">.ds-btn--link</code> · <code class="guide-code-inline">.ds-work-slot</code> · <code class="guide-code-inline">.ds-steps</code> · <code class="guide-code-inline">.ds-meter</code> · <code class="guide-code-inline">dsConfirm</code> · <code class="guide-code-inline">data-surface="stage"</code> · <code class="guide-code-inline">.ds-hotspot</code> · <code class="guide-code-inline">--ds-space-0-5/1-5</code></td>
             <td>${dsBadge({variant: 'status', tone: 'accent', label: '최신 v2.5', icon: 'spark'})}</td>
           </tr>
@@ -1641,10 +1637,10 @@ function renderOverlaysFormsSection() {
           ${dsButton({label: '위험한 확인 열기', variant: 'secondary', size: 'sm', attrs: 'data-guide-confirm="danger"'})}
         </div>
         ${dsHint('dsConfirm({title, body, danger}) 한 함수: 머리 · 본문 · 같은 폭 단추 묶음, 배경을 누르거나 Esc로 닫으면 false, 연 단추로 포커스가 돌아간다.')}
-        <div data-surface="stage" style="position:relative; height:150px; border:1px solid var(--ds-border-default); background:linear-gradient(160deg, var(--ds-bg-deep), var(--ds-bg-elevated))">
-          <button type="button" class="ds-hotspot" aria-pressed="true" style="left:24px; top:22px; width:150px; height:60px" title="화덕 · 요리하기"><span class="ds-hotspot__label"><b>화덕</b><small>2칸 조리 중</small></span></button>
-          <button type="button" class="ds-hotspot" aria-pressed="false" style="left:210px; top:30px; width:120px; height:50px" title="조리대"><span class="ds-hotspot__label" data-tone="on"><b>조리대</b><small>새 요리책</small></span></button>
-          <button type="button" class="ds-hotspot" aria-pressed="false" style="left:360px; top:26px; width:120px; height:56px" title="식탁"><span class="ds-hotspot__label" data-tone="done"><b>식탁</b><small>완성 2</small></span></button>
+        <div data-surface="stage" style="position:relative; height:150px; overflow:hidden; border:1px solid var(--ds-border-default); background:linear-gradient(160deg, var(--ds-bg-deep), var(--ds-bg-elevated))">
+          <button type="button" class="ds-hotspot" aria-pressed="true" style="left:4%; top:22px; width:28%; height:60px" title="화덕 · 요리하기"><span class="ds-hotspot__label"><b>화덕</b><small>2칸 조리 중</small></span></button>
+          <button type="button" class="ds-hotspot" aria-pressed="false" style="left:38%; top:30px; width:24%; height:50px" title="조리대"><span class="ds-hotspot__label" data-tone="on"><b>조리대</b><small>새 요리책</small></span></button>
+          <button type="button" class="ds-hotspot" aria-pressed="false" style="left:68%; top:26px; width:26%; height:56px" title="식탁"><span class="ds-hotspot__label" data-tone="done"><b>식탁</b><small>완성 2</small></span></button>
           <span class="ds-hint" style="position:absolute; right:8px; bottom:6px">data-surface="stage": 테두리 순백 14 · 24 · 40%</span>
         </div>
       </div>
@@ -2136,6 +2132,10 @@ document.addEventListener('change', event => {
     state.radioCard = target.value;
     renderOverlaysFormsSection();
   }
+});
+
+document.addEventListener('change', event => {
+  if (event.target.id === 'guide-accent-select') applyAccent(event.target.value);
 });
 
 document.addEventListener('input', event => {

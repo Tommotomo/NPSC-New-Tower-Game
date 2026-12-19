@@ -6,8 +6,9 @@
 
 :root,
 html[data-skin="field"][data-visual-theme="d3"] {
-  --sk-bg: color-mix(in srgb, var(--ds-ink-primary) 8%, transparent);
-  --sk-shine: color-mix(in srgb, var(--ds-accent-default) 18%, transparent);
+  /* v2.5 D-7: 값은 DS 스켈레톤 토큰 하나에서 온다(.ds-skeleton과 같은 모양). */
+  --sk-bg: var(--ds-skeleton-bg);
+  --sk-shine: var(--ds-skeleton-shine);
   --sk-border: var(--ds-border-subtle);
   --sk-surface: color-mix(in srgb, var(--ds-bg-surface) 84%, transparent);
   --sk-paper-bg: color-mix(in srgb, var(--ds-ink-on-parchment) 10%, transparent);
@@ -16,10 +17,7 @@ html[data-skin="field"][data-visual-theme="d3"] {
   --sk-ink: var(--ds-ink-muted);
 }
 
-@keyframes npsc-sk-shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
+/* v2.5 D-7: 흐르는 빛 키프레임은 DS ds-skeleton-shimmer 하나를 쓴다. */
 
 @keyframes npsc-sk-reveal {
   from { opacity: 0; }
@@ -38,7 +36,7 @@ html[data-skin="field"][data-visual-theme="d3"] {
   background-image: linear-gradient(100deg, transparent 22%, var(--sk-shine) 50%, transparent 78%);
   background-size: 220% 100%;
   background-repeat: no-repeat;
-  animation: npsc-sk-shimmer 1.5s ease-in-out infinite;
+  animation: ds-skeleton-shimmer 1.5s ease-in-out infinite;
 }
 
 .sk-paper .sk-block,
@@ -56,7 +54,7 @@ img[data-img-state="loading"] {
   background-image: linear-gradient(100deg, transparent 22%, var(--sk-shine) 50%, transparent 78%);
   background-size: 220% 100%;
   background-repeat: no-repeat;
-  animation: npsc-sk-shimmer 1.45s ease-in-out infinite;
+  animation: ds-skeleton-shimmer 1.45s ease-in-out infinite;
 }
 
 :is(.atlas-poster, .atlas-doc-figure, .stage-prose, .cb-sheet) img[data-img-state="loading"] {
@@ -85,7 +83,7 @@ img[data-img-state="loaded"][data-img-fade="1"] {
   background-image: linear-gradient(100deg, transparent 22%, var(--sk-shine) 50%, transparent 78%);
   background-size: 220% 100%;
   background-repeat: no-repeat;
-  animation: npsc-sk-shimmer 1.45s ease-in-out infinite;
+  animation: ds-skeleton-shimmer 1.45s ease-in-out infinite;
 }
 
 /* 초상 · 아이콘 프레임: 실제 이미지를 불러오는 동안 공란·임시 SVG 깜빡임 대신 스켈레톤 */
@@ -110,7 +108,7 @@ img[data-img-state="loaded"][data-img-fade="1"] {
   background-image: linear-gradient(100deg, transparent 22%, var(--sk-shine) 50%, transparent 78%);
   background-size: 220% 100%;
   background-repeat: no-repeat;
-  animation: npsc-sk-shimmer 1.45s ease-in-out infinite;
+  animation: ds-skeleton-shimmer 1.45s ease-in-out infinite;
 }
 
 :is(
@@ -132,7 +130,7 @@ img[data-img-state="loaded"][data-img-fade="1"] {
   background-image: linear-gradient(100deg, transparent 22%, var(--sk-shine) 50%, transparent 78%);
   background-size: 220% 100%;
   background-repeat: no-repeat;
-  animation: npsc-sk-shimmer 1.6s ease-in-out infinite;
+  animation: ds-skeleton-shimmer 1.6s ease-in-out infinite;
 }
 
 /* 뒤뜰 방 · 텃밭 · 연구실 배경 이미지(CSS background-image) 로딩 스켈레톤 */
@@ -150,7 +148,7 @@ img[data-img-state="loaded"][data-img-fade="1"] {
   background-image: linear-gradient(100deg, transparent 22%, var(--sk-shine) 50%, transparent 78%);
   background-size: 220% 100%;
   background-repeat: no-repeat;
-  animation: npsc-sk-shimmer 1.5s ease-in-out infinite;
+  animation: ds-skeleton-shimmer 1.5s ease-in-out infinite;
 }
 
 /* D-3 전체 화면 배경 풍경(--scene-art) 로딩 스켈레톤 및 부드러운 등장 */
@@ -158,7 +156,7 @@ html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout[dat
   background-color: var(--d3-g0, #1B1512);
   background-image: linear-gradient(108deg, rgba(27, 21, 18, 0.96) 24%, rgba(var(--d3-em-rgb, 255, 110, 32), 0.08) 50%, rgba(27, 21, 18, 0.96) 76%);
   background-size: 220% 100%;
-  animation: npsc-sk-shimmer 2.1s ease-in-out infinite;
+  animation: ds-skeleton-shimmer 2.1s ease-in-out infinite;
   filter: none;
   transform: none;
 }
@@ -500,7 +498,7 @@ html[data-skin="field"][data-visual-theme="d3"] .boot-sk-exits {
   z-index: calc(var(--ds-z-modal) + 10);
   font-family: var(--ds-font-ui);
   font-variant-numeric: tabular-nums;
-  font-size: 10.5px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   letter-spacing: 0.04em;
@@ -555,7 +553,7 @@ html[data-skin="field"][data-visual-theme="d3"] .stage-reply-skeleton {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--sk-ink);
@@ -667,7 +665,7 @@ html[data-skin="field"][data-visual-theme="d3"] .stage-stream-caret {
   background-image: linear-gradient(100deg, transparent 22%, var(--sk-shine) 50%, transparent 78%);
   background-size: 220% 100%;
   background-repeat: no-repeat;
-  animation: npsc-sk-shimmer 1.4s ease-in-out infinite;
+  animation: ds-skeleton-shimmer 1.4s ease-in-out infinite;
 }
 
 [data-model-settings][data-model-loading="true"] [data-registered-models]:empty::before,
@@ -681,14 +679,14 @@ html[data-skin="field"][data-visual-theme="d3"] .stage-stream-caret {
   background-image: linear-gradient(100deg, transparent 22%, var(--sk-shine) 50%, transparent 78%);
   background-size: 220% 100%;
   background-repeat: no-repeat;
-  animation: npsc-sk-shimmer 1.4s ease-in-out infinite;
+  animation: ds-skeleton-shimmer 1.4s ease-in-out infinite;
 }
 
 [data-model-settings][data-model-loading="true"] textarea[name="instructions"] {
   background-image: linear-gradient(100deg, transparent 22%, var(--sk-shine) 50%, transparent 78%);
   background-size: 220% 100%;
   background-repeat: no-repeat;
-  animation: npsc-sk-shimmer 1.5s ease-in-out infinite;
+  animation: ds-skeleton-shimmer 1.5s ease-in-out infinite;
 }
 
 [data-model-settings][data-model-listing="true"] [data-model-select]::after,
@@ -702,7 +700,7 @@ html[data-skin="field"][data-visual-theme="d3"] .stage-stream-caret {
   background-image: linear-gradient(100deg, transparent 22%, var(--sk-shine) 50%, transparent 78%);
   background-size: 220% 100%;
   background-repeat: no-repeat;
-  animation: npsc-sk-shimmer 1.4s ease-in-out infinite;
+  animation: ds-skeleton-shimmer 1.4s ease-in-out infinite;
 }
 
 /* 동작 줄이기 선호 환경 */

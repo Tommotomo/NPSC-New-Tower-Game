@@ -11,7 +11,7 @@ html[data-skin="field"] #game.tower-app .scene-refined .scene-hub-popover.is-ope
 .scene-hub-popover .hub-tabs { flex:none; }
 .scene-hub-popover .scene-popover-body { flex:1 1 auto; min-height:0; overflow-y:auto; }
 .scene-hub-popover.is-resizing { user-select:none; }
-.scene-hub-popover .hub-head-clock { margin-left:auto; font-size:11.5px; font-weight:400; color:var(--ink-secondary); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.scene-hub-popover .hub-head-clock { margin-left:auto; font-size:11px; font-weight:400; color:var(--ink-secondary); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .scene-hub-popover .hub-head-clock + .popup-close,
 html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clock + .popup-close { margin-left:0; }
 .scene-hub-popover .hub-resize-corner {
@@ -24,7 +24,7 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 .scene-hub-popover .hub-resize-corner:is(:hover,:focus-visible),
 .scene-hub-popover.is-resizing .hub-resize-corner { opacity:1; color:var(--point-text, var(--sub)); }
 .scene-hub-popover .hub-resize-corner:focus-visible { outline:2px solid var(--point, var(--sub)); outline-offset:-2px; }
-.scene-hub-popover .hub-tab-badge:not(.ds-badge) { padding:0; font-size:11.5px; font-weight:700; font-variant-numeric:tabular-nums; background:none; color:var(--ds-accent-ink, var(--point-text, var(--sub))); }
+.scene-hub-popover .hub-tab-badge:not(.ds-badge) { padding:0; font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; background:none; color:var(--ds-accent-ink, var(--point-text, var(--sub))); }
 .scene-hub-popover .hub-panel[hidden] { display:none; }
 
 /* ── ① 일정표 탭 (C안 확정: 7일 × 4시간대 매트릭스 + 정사각형 마을 이미지 상세 카드) ── */
@@ -53,15 +53,15 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 
 .scene-popover .wsched-row { border-top:1px solid var(--border-hair); }
 .scene-popover .wsched-period { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:6px 2px; border-right:1px solid var(--border-hair); text-align:center; background:rgba(0,0,0,.04); }
-.scene-popover .wsched-period b { font-size:11.5px; }
-.scene-popover .wsched-period small { font-size:9.5px; color:var(--ink-secondary); }
+.scene-popover .wsched-period b { font-size:11px; }
+.scene-popover .wsched-period small { font-size:10px; color:var(--ink-secondary); }
 .scene-popover .wsched-period.is-now { background:var(--point-soft, var(--sub-soft)); color:var(--point-text, var(--sub)); }
 
 .scene-popover .wsched-cell { display:flex; flex-direction:column; gap:3px; min-height:56px; padding:4px 3px; border-left:1px solid var(--border-hair); min-width:0; }
 .scene-popover .wsched-cell.is-today { background:color-mix(in srgb, var(--point, var(--sub)) 5%, transparent); }
 .scene-popover .wsched-cell.is-now { box-shadow:inset 0 0 0 1.5px var(--point, var(--sub)); background:var(--point-soft, var(--sub-soft)); }
-.scene-popover .wsched-now-tag { font-size:9.5px; font-weight:700; color:var(--point-text, var(--sub)); line-height:1.1; }
-.scene-popover .wsched-cell-clash { display:inline-flex; align-items:center; gap:2px; font-size:9.5px; font-weight:600; color:var(--point-text, var(--sub)); line-height:1.1; }
+.scene-popover .wsched-now-tag { font-size:10px; font-weight:700; color:var(--point-text, var(--sub)); line-height:1.1; }
+.scene-popover .wsched-cell-clash { display:inline-flex; align-items:center; gap:2px; font-size:10px; font-weight:600; color:var(--point-text, var(--sub)); line-height:1.1; }
 .scene-popover .wsched-cell-clash .icon { width:10px; height:10px; }
 .scene-popover .wsched-cell-clash[hidden] { display:none; }
 
@@ -72,7 +72,7 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 /* 위의 display:flex 규칙이 #game으로 더 세서, 같은 세기로 적지 않으면 거르기 · 반복 체크로 접은 칩이 화면에 그대로 남는다. */
 #game .scene-popover .wsched-chip[hidden] { display:none; }
 .scene-popover .wsched-chip-time { font-size:9px; opacity:.82; line-height:1.1; }
-.scene-popover .wsched-chip-name { font-size:10.5px; font-weight:600; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.scene-popover .wsched-chip-name { font-size:11px; font-weight:600; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .scene-popover .wsched-chip.is-selected { box-shadow:0 0 0 1.5px var(--point, var(--sub)); }
 
 /* 일정 종류별 색 토큰 — 소식 절정/새 소식은 테마 포인트 컬러를 따른다 */
@@ -95,12 +95,12 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 .scene-popover .wsched-detail-kicker { display:block; font-size:11px; font-weight:700; color:var(--point-text, var(--sub)); }
 .scene-popover .wsched-detail-head h4 { margin:2px 0 0; font-size:14px; font-weight:700; line-height:1.3; }
 .scene-popover .wsched-detail-travel { flex:none; padding:2px 7px; border:1px solid var(--border-hair); font-size:11px; color:var(--ink-secondary); white-space:nowrap; }
-.scene-popover .wsched-detail-meta { display:flex; flex-wrap:wrap; gap:5px; font-size:11.5px; color:var(--ink-secondary); }
+.scene-popover .wsched-detail-meta { display:flex; flex-wrap:wrap; gap:5px; font-size:11px; color:var(--ink-secondary); }
 .scene-popover .wsched-detail-meta > span { display:inline-flex; align-items:center; gap:4px; padding:2px 7px; background:rgba(0,0,0,.06); }
 .scene-popover .wsched-detail-acts { display:flex; flex-wrap:wrap; gap:6px; padding-top:7px; border-top:1px solid var(--ds-border-subtle); }
 
 /* ── ② 소식 탭 (시각 몰입형 종루 첩보지) ── */
-#game .scene-popover .news { display:flex; flex-direction:column; gap:14px; min-width:0; font-size:12.5px; line-height:1.55; color:var(--ink-primary); }
+#game .scene-popover .news { display:flex; flex-direction:column; gap:14px; min-width:0; font-size:12px; line-height:1.55; color:var(--ink-primary); }
 #game .scene-popover .news :is(h3, p, ul, ol, blockquote) { margin:0; }
 #game .scene-popover .news :is(ul, ol) { padding:0; list-style:none; }
 #game .scene-popover .news .icon { display:inline-grid; place-items:center; width:14px; height:14px; flex:none; }
@@ -119,8 +119,8 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 /* 소식 상단 주간 요약 띠 */
 .scene-popover .news-today { display:flex; flex-direction:column; gap:8px; padding:10px 12px; border:1px solid var(--border-strong, var(--sub-border)); }
 .scene-popover .news-week-hd { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.scene-popover .news-week-hd .news-hd { display:inline-flex; align-items:center; gap:6px; font-size:12.5px; }
-#game .scene-popover .news-week-more { padding:2px 4px; border:0; background:transparent; font-size:11.5px; font-weight:600; color:var(--point-text, var(--sub)); cursor:pointer; }
+.scene-popover .news-week-hd .news-hd { display:inline-flex; align-items:center; gap:6px; font-size:12px; }
+#game .scene-popover .news-week-more { padding:2px 4px; border:0; background:transparent; font-size:11px; font-weight:600; color:var(--point-text, var(--sub)); cursor:pointer; }
 #game .scene-popover .news-week-more:hover { text-decoration:underline; }
 .scene-popover .news-week-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; }
 #game .scene-popover .news-week-chip { display:flex; align-items:center; gap:7px; padding:6px; min-width:0; cursor:pointer; text-align:left; }
@@ -128,7 +128,7 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 .scene-popover .news-week-avatar { width:28px; height:28px; border-radius:50%; object-fit:cover; object-position:50% 18%; flex:none; border:1px solid rgba(255,255,255,.35); }
 .scene-popover .news-week-text { display:flex; flex-direction:column; min-width:0; }
 .scene-popover .news-week-text small { font-size:10px; opacity:.85; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.scene-popover .news-week-text b { font-size:11.5px; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.scene-popover .news-week-text b { font-size:11px; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
 .scene-popover .news-group { display:flex; flex-direction:column; gap:8px; min-width:0; }
 .scene-popover .news-hd { display:flex; align-items:baseline; gap:8px; font-size:13px; font-weight:700; }
@@ -143,7 +143,7 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 .scene-popover .news-sum-thumb { width:64px; height:64px; object-fit:cover; display:block; flex:none; }
 .scene-popover .news-sum-wax { position:absolute; top:3px; left:3px; width:24px; height:24px; object-fit:contain; filter:drop-shadow(0 2px 4px rgba(0,0,0,.55)); pointer-events:none; }
 .scene-popover .news-sum-text { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
-.scene-popover .news-sum-quote { font-size:11.5px; color:var(--ink-secondary); line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.scene-popover .news-sum-quote { font-size:11px; color:var(--ink-secondary); line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 
 /* 펼친 카드: 머리글은 태그·남은 시간만 선명하게 남기고 아래 시네마틱 히어로와 이어진다 */
 .scene-popover .news-card[open] { border-color:var(--point-border, var(--sub-border, var(--border-strong))); background:var(--point-soft, var(--sub-soft, transparent)); }
@@ -157,10 +157,10 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 .scene-popover .news-line { display:flex; align-items:center; flex-wrap:wrap; gap:5px 7px; }
 .scene-popover .news-title { font-size:14px; font-weight:700; line-height:1.4; word-break:keep-all; }
 .scene-popover .news-sub { font-size:11px; color:var(--ink-secondary); }
-.scene-popover .news-tag { display:inline-flex; align-items:center; height:19px; padding:0 6px; border:1px solid var(--border-strong, var(--sub-border)); font-size:10.5px; color:var(--ink-secondary); white-space:nowrap; }
+.scene-popover .news-tag { display:inline-flex; align-items:center; height:19px; padding:0 6px; border:1px solid var(--border-strong, var(--sub-border)); font-size:11px; color:var(--ink-secondary); white-space:nowrap; }
 .scene-popover .news-tag.is-temper[data-temper="urgent"] { border-color:currentColor; color:#B5452B; }
 .scene-popover .news-tag.is-here { border-color:var(--point, var(--sub)); color:var(--point-text, var(--sub)); }
-.scene-popover .news-ticks { display:inline-flex; align-items:center; gap:5px; margin-left:auto; font-size:10.5px; color:var(--ink-secondary); white-space:nowrap; }
+.scene-popover .news-ticks { display:inline-flex; align-items:center; gap:5px; margin-left:auto; font-size:11px; color:var(--ink-secondary); white-space:nowrap; }
 .scene-popover .news-ticks > span { display:inline-flex; gap:2px; }
 .scene-popover .news-ticks i { width:6px; height:6px; transform:rotate(45deg); border:1px solid currentColor; display:block; }
 .scene-popover .news-ticks i.f { background:currentColor; }
@@ -172,27 +172,27 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 .scene-popover .news-hero-img { width:100%; height:100%; object-fit:cover; display:block; }
 .scene-popover .news-hero-scrim { position:absolute; inset:0; background:linear-gradient(180deg, rgba(var(--d3-deep-rgb, 18,18,22),.18) 0%, rgba(var(--d3-deep-rgb, 18,18,22),.48) 48%, rgba(var(--d3-deep-rgb, 18,18,22),.92) 100%); }
 .scene-popover .news-hero-top { position:absolute; top:9px; left:12px; right:64px; display:flex; flex-wrap:wrap; gap:5px; }
-.scene-popover .news-hero-cat { padding:2px 7px; background:rgba(var(--d3-deep-rgb, 18,18,22),.78); border:1px solid rgba(255,255,255,.32); color:#F3F0EA; font-size:10.5px; font-weight:600; }
-.scene-popover .news-hero-pill { display:inline-flex; align-items:center; gap:4px; padding:2px 7px; background:rgba(var(--d3-deep-rgb, 18,18,22),.82); border:1px solid rgba(var(--d3-em-rgb, 240,164,104),.55); color:var(--d3-em-hi, var(--d3-t1, #F3F0EA)); font-size:10.5px; font-weight:600; }
+.scene-popover .news-hero-cat { padding:2px 7px; background:rgba(var(--d3-deep-rgb, 18,18,22),.78); border:1px solid rgba(255,255,255,.32); color:#F3F0EA; font-size:11px; font-weight:600; }
+.scene-popover .news-hero-pill { display:inline-flex; align-items:center; gap:4px; padding:2px 7px; background:rgba(var(--d3-deep-rgb, 18,18,22),.82); border:1px solid rgba(var(--d3-em-rgb, 240,164,104),.55); color:var(--d3-em-hi, var(--d3-t1, #F3F0EA)); font-size:11px; font-weight:600; }
 .scene-popover .news-hero-pill.is-climax { background:var(--d3-em, var(--point, var(--sub))); border-color:var(--d3-em, var(--point, var(--sub))); color:var(--d3-on-em, var(--bg-canvas, #111)); font-weight:700; animation:newsBellPulse 2.2s infinite; }
 @keyframes newsBellPulse { 0%,100% { box-shadow:0 0 0 0 color-mix(in srgb, var(--d3-em, var(--point, var(--sub))) 55%, transparent); } 50% { box-shadow:0 0 0 6px transparent; } }
 .scene-popover .news-hero-wax { position:absolute; top:8px; right:10px; width:46px; height:46px; object-fit:contain; filter:drop-shadow(0 4px 8px rgba(0,0,0,.65)); pointer-events:none; }
 .scene-popover .news-hero-bottom { position:absolute; bottom:9px; left:12px; right:62px; color:#F3F0EA; }
 .scene-popover .news-hero-meta { display:flex; align-items:center; flex-wrap:wrap; gap:4px; font-size:11px; color:var(--d3-sub, var(--sub)); }
-.scene-popover .news-hero-title { display:block; margin-top:2px; font-size:15.5px; font-weight:700; line-height:1.25; color:#F3F0EA; text-shadow:0 1px 4px rgba(0,0,0,.7); }
+.scene-popover .news-hero-title { display:block; margin-top:2px; font-size:15px; font-weight:700; line-height:1.25; color:#F3F0EA; text-shadow:0 1px 4px rgba(0,0,0,.7); }
 
 /* 현장 대사 인용구 */
 .scene-popover .news-quote { position:relative; padding:9px 11px 9px 18px; border-left:3px solid var(--point, var(--sub)); background:rgba(0,0,0,.05); display:flex; flex-direction:column; gap:3px; }
 .scene-popover .news-quote-mark { position:absolute; left:5px; top:3px; font-size:20px; line-height:1; font-family:serif; opacity:.45; color:var(--point-text, var(--sub)); }
-.scene-popover .news-quote-line { font-size:12.5px; font-weight:700; line-height:1.45; word-break:keep-all; }
-.scene-popover .news-quote-scene { font-size:11.5px; color:var(--ink-secondary); line-height:1.45; word-break:keep-all; }
+.scene-popover .news-quote-line { font-size:12px; font-weight:700; line-height:1.45; word-break:keep-all; }
+.scene-popover .news-quote-scene { font-size:11px; color:var(--ink-secondary); line-height:1.45; word-break:keep-all; }
 
 /* 시각적 갈등 저울 (⚖) */
 .scene-popover .news-scales { position:relative; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
-.scene-popover .news-side { display:flex; flex-direction:column; gap:2px; padding:8px 10px; border:1px solid var(--border-hair); font-size:11.5px; }
+.scene-popover .news-side { display:flex; flex-direction:column; gap:2px; padding:8px 10px; border:1px solid var(--border-hair); font-size:11px; }
 .scene-popover .news-side.is-left { border-color:color-mix(in srgb, var(--point, var(--sub)) 45%, transparent); background:color-mix(in srgb, var(--point, var(--sub)) 9%, transparent); }
 .scene-popover .news-side.is-right { border-color:rgba(76,92,110,.45); background:rgba(59,76,94,.08); }
-.scene-popover .news-side strong { font-size:11.5px; font-weight:700; line-height:1.3; }
+.scene-popover .news-side strong { font-size:11px; font-weight:700; line-height:1.3; }
 .scene-popover .news-side small { font-size:11px; color:var(--ink-secondary); line-height:1.35; word-break:keep-all; }
 .scene-popover .news-scales-mid { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:22px; height:22px; border-radius:50%; display:grid; place-items:center; background:var(--d3-g1, #222); color:#F3F0EA; border:1px solid var(--border-strong, #aaa); font-size:11px; box-shadow:0 2px 6px rgba(0,0,0,.35); }
 
@@ -201,16 +201,16 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 .scene-popover .news-pal-img { width:42px; height:42px; border-radius:50%; object-fit:cover; object-position:50% 18%; border:2px solid var(--point, var(--sub)); flex:none; }
 .scene-popover .news-pal-fallback { width:42px; height:42px; border-radius:50%; display:grid; place-items:center; background:var(--point, var(--sub)); color:var(--d3-on-em, var(--bg-canvas, #fff)); font-weight:700; flex:none; }
 .scene-popover .news-pal-body { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
-.scene-popover .news-pal-head { display:flex; align-items:center; gap:6px; font-size:11.5px; }
+.scene-popover .news-pal-head { display:flex; align-items:center; gap:6px; font-size:11px; }
 .scene-popover .news-pal-head b { color:var(--point-text, var(--sub)); }
 .scene-popover .news-pal-head span { font-size:10px; padding:1px 5px; background:rgba(0,0,0,.08); color:var(--ink-secondary); }
-.scene-popover .news-pal-body p { font-size:11.5px; color:var(--ink-secondary); line-height:1.4; word-break:keep-all; }
+.scene-popover .news-pal-body p { font-size:11px; color:var(--ink-secondary); line-height:1.4; word-break:keep-all; }
 
 /* 근거 인장 스탬프 보드 */
 .scene-popover .news-stamps-wrap { display:flex; flex-direction:column; gap:6px; padding-top:8px; border-top:1px solid var(--border-hair); }
 .scene-popover .news-stamps-hd { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .scene-popover .news-stamps-hd .news-k { margin:0; }
-#game .scene-popover .news-jump-explore { display:inline-flex; align-items:center; gap:4px; padding:2px 4px; border:0; background:transparent; font-size:11.5px; font-weight:700; color:var(--point-text, var(--sub)); cursor:pointer; }
+#game .scene-popover .news-jump-explore { display:inline-flex; align-items:center; gap:4px; padding:2px 4px; border:0; background:transparent; font-size:11px; font-weight:700; color:var(--point-text, var(--sub)); cursor:pointer; }
 #game .scene-popover .news-jump-explore:hover { text-decoration:underline; }
 .scene-popover .news-evidence { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; }
 .scene-popover .news-stamp { display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 6px; border:1px solid var(--border-hair); text-align:center; opacity:.86; }
@@ -218,10 +218,10 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 .scene-popover .news-stamp.is-mine { border-style:solid; }
 .scene-popover .news-stamp-ic { width:24px; height:24px; border-radius:50%; display:grid; place-items:center; background:rgba(0,0,0,.07); color:var(--ink-secondary); }
 .scene-popover .news-stamp.is-done .news-stamp-ic { background:var(--point, var(--sub)); color:var(--d3-on-em, var(--bg-canvas, #fff)); }
-.scene-popover .news-stamp b { font-size:11.5px; font-weight:700; }
+.scene-popover .news-stamp b { font-size:11px; font-weight:700; }
 .scene-popover .news-stamp b span { color:var(--point-text, var(--sub)); }
 .scene-popover .news-stamp small { font-size:10px; color:var(--ink-secondary); }
-.scene-popover .news-seal-unlock { display:flex; align-items:center; gap:6px; padding:6px 9px; border:1px solid var(--point, var(--sub)); background:var(--point-soft, var(--sub-soft)); font-size:11.5px; font-weight:700; color:var(--point-text, var(--sub)); }
+.scene-popover .news-seal-unlock { display:flex; align-items:center; gap:6px; padding:6px 9px; border:1px solid var(--point, var(--sub)); background:var(--point-soft, var(--sub-soft)); font-size:11px; font-weight:700; color:var(--point-text, var(--sub)); }
 
 .scene-popover :is(.news-notice, .news-omen, .news-follows, .news-role, .news-goal) { font-size:12px; text-wrap:pretty; word-break:keep-all; }
 .scene-popover :is(.news-omen, .news-follows, .news-role) b { margin-right:8px; font-size:11px; color:var(--ink-secondary); }
@@ -229,10 +229,10 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 .scene-popover .news-climax { display:flex; align-items:center; gap:6px; font-size:12px; }
 .scene-popover .news-climax b { font-size:11px; color:var(--ink-secondary); }
 .scene-popover .news-climax.is-now { color:var(--point-text, var(--sub)); font-weight:700; }
-.scene-popover .news-hint { display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--ink-secondary); }
+.scene-popover .news-hint { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--ink-secondary); }
 .scene-popover .news-hint.is-wait,
 .scene-popover .news-hint.is-nominated { color:var(--point-text, var(--sub)); }
-.scene-popover .news-k { display:block; margin-bottom:4px; font-size:11.5px; color:var(--ink-secondary); font-weight:700; }
+.scene-popover .news-k { display:block; margin-bottom:4px; font-size:11px; color:var(--ink-secondary); font-weight:700; }
 .scene-popover .news-block { display:flex; flex-direction:column; gap:4px; }
 .scene-popover .news-routes-fold > summary { cursor:pointer; }
 
@@ -248,7 +248,7 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 .scene-popover :is(.news-endings, .news-roles) { display:flex; flex-direction:column; }
 #game .scene-popover :is(.news-ending, .news-role-btn) { display:flex; flex-direction:column; gap:2px; width:100%; min-height:42px; padding:7px 8px; border:0; border-top:1px solid var(--border-hair); background:transparent; cursor:pointer; }
 #game .scene-popover :is(.news-ending, .news-role-btn):enabled:hover { background:var(--point-soft, var(--sub-soft, rgba(0,0,0,.04))); }
-.scene-popover :is(.news-ending, .news-role-btn) strong { display:inline-flex; align-items:center; gap:5px; font-size:12.5px; }
+.scene-popover :is(.news-ending, .news-role-btn) strong { display:inline-flex; align-items:center; gap:5px; font-size:12px; }
 .scene-popover :is(.news-ending, .news-role-btn) small { font-size:11px; color:var(--ink-secondary); }
 .scene-popover .news-ending.is-hidden strong,
 .scene-popover .news-role-btn.is-nominated strong { color:var(--point-text, var(--sub)); }
@@ -256,8 +256,8 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 .scene-popover .news-actions { display:flex; flex-wrap:wrap; gap:8px; }
 #game .scene-popover .news-btn { display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:0 12px; border:1px solid var(--border-strong, var(--sub-border)); background:transparent; font-size:12px; white-space:nowrap; cursor:pointer; }
 #game .scene-popover .news-btn.is-primary { background:var(--point, var(--sub)); border-color:var(--point, var(--sub)); color:var(--d3-on-em, var(--bg-canvas, #fff)); font-weight:700; }
-#game .scene-popover .news-btn.is-quiet { min-height:28px; padding:0 8px; font-size:11.5px; }
-.scene-popover .news-foot { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; padding-top:8px; border-top:1px solid var(--border-hair); font-size:11.5px; color:var(--ink-secondary); }
+#game .scene-popover .news-btn.is-quiet { min-height:28px; padding:0 8px; font-size:11px; }
+.scene-popover .news-foot { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; padding-top:8px; border-top:1px solid var(--border-hair); font-size:11px; color:var(--ink-secondary); }
 .scene-popover .news-foot > span:first-child { flex:1; min-width:0; }
 .scene-popover .news-foot-actions { display:inline-flex; gap:6px; }
 
@@ -266,17 +266,17 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 .scene-popover .news-after-bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.42; }
 .scene-popover .news-after-scrim { position:absolute; inset:0; background:linear-gradient(90deg, rgba(var(--d3-deep-rgb, 18,18,22),.94) 0%, rgba(var(--d3-deep-rgb, 18,18,22),.76) 65%, rgba(var(--d3-deep-rgb, 18,18,22),.45) 100%); }
 .scene-popover .news-after-body { position:relative; z-index:1; display:flex; flex-direction:column; gap:2px; min-width:0; }
-.scene-popover .news-after-body small { display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:700; color:#8DE0BC; }
+.scene-popover .news-after-body small { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:700; color:#8DE0BC; }
 .scene-popover .news-after-body strong { font-size:13px; color:#F3F0EA; }
-.scene-popover .news-after-body span { font-size:11.5px; color:var(--d3-t2, #C9C9C9); }
-.scene-popover .news-after-go { position:relative; z-index:1; flex:none; display:inline-flex; align-items:center; gap:4px; padding:5px 9px; border:1px solid #78C6A3; color:#8DE0BC; font-size:11.5px; font-weight:600; }
+.scene-popover .news-after-body span { font-size:11px; color:var(--d3-t2, #C9C9C9); }
+.scene-popover .news-after-go { position:relative; z-index:1; flex:none; display:inline-flex; align-items:center; gap:4px; padding:5px 9px; border:1px solid #78C6A3; color:#8DE0BC; font-size:11px; font-weight:600; }
 
 .scene-popover .news-empty-line { font-size:12px; color:var(--ink-secondary); }
 .scene-popover .news-more { border-top:1px solid var(--border-hair); }
 .scene-popover .news-more > summary { padding:9px 0; font-size:12px; color:var(--ink-secondary); cursor:pointer; }
 .scene-popover .news-fold > summary { display:flex; align-items:center; gap:8px; }
 .scene-popover .news-fold-n { font-variant-numeric:tabular-nums; }
-.scene-popover .news-fold-now { margin-left:auto; font-size:11.5px; font-weight:600; color:var(--point-text, var(--sub)); }
+.scene-popover .news-fold-now { margin-left:auto; font-size:11px; font-weight:600; color:var(--point-text, var(--sub)); }
 .scene-popover .news-fold-body { padding:4px 0 10px; }
 
 /* 연대기 (썸네일 포함) */
@@ -286,7 +286,7 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 .scene-popover .news-chron-top { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
 .scene-popover .news-chronicle small { display:block; font-size:11px; color:var(--ink-secondary); }
 .scene-popover .news-date { font-size:11px; color:var(--ink-secondary); flex:none; }
-.scene-popover .news-involve { font-size:11.5px; color:var(--point-text, var(--sub)); margin-top:2px; }
+.scene-popover .news-involve { font-size:11px; color:var(--point-text, var(--sub)); margin-top:2px; }
 
 .scene-popover .news-hidden li { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 0; font-size:12px; }
 .scene-popover .news-settings { display:flex; flex-direction:column; gap:10px; padding-bottom:8px; }
@@ -294,7 +294,7 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 .scene-popover .news-setting.is-stack { flex-direction:column; align-items:stretch; }
 .scene-popover .news-setting small { display:block; font-size:11px; color:var(--ink-secondary); }
 .scene-popover .news-chips { display:flex; flex-wrap:wrap; gap:4px; }
-#game .scene-popover :is(.news-chip, .news-switch) { min-height:30px; padding:0 9px; border:1px solid var(--border-strong, var(--sub-border)); background:transparent; font-size:11.5px; cursor:pointer; }
+#game .scene-popover :is(.news-chip, .news-switch) { min-height:30px; padding:0 9px; border:1px solid var(--border-strong, var(--sub-border)); background:transparent; font-size:11px; cursor:pointer; }
 #game .scene-popover :is(.news-chip, .news-switch)[aria-pressed="true"] { border-color:var(--point, var(--sub)); color:var(--point-text, var(--sub)); font-weight:700; }
 
 /* 장면 종이 위 단추의 점과 종소리 띠 */

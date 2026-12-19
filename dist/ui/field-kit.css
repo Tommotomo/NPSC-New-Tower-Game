@@ -115,7 +115,7 @@ html[data-skin="field"] .tower-app .field-kit .kit-shop-route .tower-btn,
 }
 .field-kit .kit-section-bar > b,
 .field-kit .kit-quest-group-title > :is(b,span) {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 750;
   color: var(--ink-muted, var(--field-muted));
   font-variant-numeric: tabular-nums;
@@ -133,7 +133,7 @@ html[data-skin="field"] .tower-app .field-kit .kit-shop-route .tower-btn,
   background: var(--border-hair, var(--field-line));
 }
 .field-kit .kit-section-bar > small {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--ink-muted, var(--field-muted));
   white-space: nowrap;
@@ -153,7 +153,7 @@ html[data-skin="field"] .tower-app .field-kit .kit-shop-route .tower-btn,
 }
 .field-kit .kit-chip-alert {
   padding: 0 4px;
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 800;
   line-height: 1.35;
   border: 1px solid var(--point-border, var(--field-accent));
@@ -174,7 +174,7 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn.kit-action:not(.seconda
   border-radius: 0;
   background: var(--kit-act-bg);
   color: var(--kit-act-fg);
-  font: 750 11.5px/1.25 var(--field-type);
+  font: 750 11px/1.25 var(--field-type);
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease;
@@ -199,7 +199,7 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn.secondary:not(.ds-btn),
   border-radius: 0;
   background: var(--bg-elevated, var(--field-faint));
   color: var(--ink-primary, var(--field-ink));
-  font: 700 11.5px/1.25 var(--field-type);
+  font: 700 11px/1.25 var(--field-type);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -281,8 +281,8 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
 }
 .field-kit .kit-settle:empty { display: none; }
 .field-kit .kit-settle > span { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.field-kit .kit-settle small { flex: none; font: 700 10.5px/1.4 var(--field-type); color: var(--ink-muted, var(--field-muted)); }
-.field-kit .kit-settle strong { font: 750 11.5px/1.4 var(--field-type); color: var(--ink-primary, var(--field-ink)); }
+.field-kit .kit-settle small { flex: none; font: 700 11px/1.4 var(--field-type); color: var(--ink-muted, var(--field-muted)); }
+.field-kit .kit-settle strong { font: 750 11px/1.4 var(--field-type); color: var(--ink-primary, var(--field-ink)); }
 /* v2.5: 보조 설명(.kit-hint)은 DS .ds-hint로 옮겼다. */
 
 /* ============================================================================
@@ -337,7 +337,7 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
 }
 .field-kit .kit-quest-heading { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .field-kit .kit-quest .kit-quest-title {
-  font: 800 12.5px/1.4 var(--field-type);
+  font: 800 12px/1.4 var(--field-type);
   color: var(--ink-primary, var(--field-ink));
 }
 .field-kit .kit-quest-type,
@@ -370,7 +370,7 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
   color: var(--ds-status-success);
 }
 .field-kit .kit-story {
-  font: 450 11.5px/1.55 var(--field-type);
+  font: 450 11px/1.55 var(--field-type);
   color: var(--ink-secondary, var(--console-secondary));
   overflow-wrap: anywhere;
 }
@@ -388,9 +388,9 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
   align-items: baseline;
   gap: 7px;
   color: var(--ink-primary, var(--field-ink));
-  font: 600 11.5px/1.5 var(--field-type);
+  font: 600 11px/1.5 var(--field-type);
 }
-.field-kit .kit-quest-next > b { color: var(--ink-secondary, var(--console-secondary)); font-size: 10.5px; font-weight: 750; white-space: nowrap; }
+.field-kit .kit-quest-next > b { color: var(--ink-secondary, var(--console-secondary)); font-size: 11px; font-weight: 750; white-space: nowrap; }
 .field-kit .kit-quest-next > span { min-width: 0; overflow-wrap: anywhere; }
 .field-kit .kit-quest-count { color: var(--ink-secondary, var(--console-secondary)); font-size: 11px; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .field-kit .kit-steps {
@@ -402,7 +402,7 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
   font: 500 11px/1.5 var(--field-type);
   color: var(--ink-secondary, var(--console-secondary));
 }
-.field-kit .kit-steps b { flex: none; font: 700 10.5px/1.4 var(--field-type); color: var(--ink-muted, var(--field-muted)); }
+.field-kit .kit-steps b { flex: none; font: 700 11px/1.4 var(--field-type); color: var(--ink-muted, var(--field-muted)); }
 /* v2.5 C6: 의뢰 체크리스트는 DS .ds-steps가 맡는다. */
 .field-kit .kit-quest-source { display: flex; align-items: center; }
 .field-kit .kit-quest-rewards { min-width: 0; flex: 1 1 160px; }
@@ -486,7 +486,7 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
 .field-kit :is(.kit-mago-reserve,.kit-sell-summary) b { color: var(--ink-primary, var(--field-ink)); font-weight: 800; }
 .field-kit .kit-mago-reserve .kit-action:not(.ds-btn) { min-height: 28px !important; padding: 3px 10px !important; font-size: 11px !important; }
 .field-kit .kit-sell-total { display: inline-flex; align-items: center; gap: 6px; }
-.field-kit .kit-sell-total small { font-size: 10.5px; color: var(--ink-muted, var(--field-muted)); }
+.field-kit .kit-sell-total small { font-size: 11px; color: var(--ink-muted, var(--field-muted)); }
 .field-kit .kit-price-total { font-style: normal; font-size: 11px; color: var(--ink-muted, var(--field-muted)); }
 
 .field-kit .kit-shop-split {
@@ -531,7 +531,7 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
 .field-kit .kit-item-art { width: 32px; height: 32px; }
 .field-kit .kit-inspector-title { flex: 1 1 0; min-width: 0; }
 .field-kit .kit-inspector-title h4 {
-  font: 800 12.5px/1.35 var(--field-type);
+  font: 800 12px/1.35 var(--field-type);
   color: var(--ink-primary, var(--field-ink));
   overflow-wrap: anywhere;
 }
@@ -546,7 +546,7 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
 }
 .field-kit .kit-shop-inspector .kit-description {
   margin: 0;
-  font: 450 11.5px/1.55 var(--field-type);
+  font: 450 11px/1.55 var(--field-type);
   color: var(--ink-secondary, var(--console-secondary));
 }
 .field-kit .kit-inspector-foot {
@@ -653,7 +653,7 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
   border: 1px dashed var(--border-strong, var(--field-line));
   background: var(--bg-input, var(--console-well));
   color: var(--ink-muted, var(--field-muted));
-  font: 500 11.5px/1.55 var(--field-type);
+  font: 500 11px/1.55 var(--field-type);
 }
 .field-kit .kit-bag-dock {
   min-width: 0;
@@ -679,7 +679,7 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
 .field-kit .kit-dock-ico .kit-tile-art { width: 32px; height: 32px; }
 .field-kit .kit-dock-title { flex: 1 1 0; min-width: 0; }
 .field-kit .kit-dock-title h4 {
-  font: 800 12.5px/1.3 var(--field-type);
+  font: 800 12px/1.3 var(--field-type);
   color: var(--ink-primary, var(--field-ink));
   overflow-wrap: anywhere;
 }
@@ -710,7 +710,7 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
 }
 .field-kit .kit-bag-dock .kit-description {
   margin: 0;
-  font: 450 11.5px/1.55 var(--field-type);
+  font: 450 11px/1.55 var(--field-type);
   color: var(--ink-secondary, var(--console-secondary));
 }
 .field-kit .kit-action-group {
@@ -839,7 +839,7 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
   align-items: baseline;
   justify-content: space-between;
   gap: 4px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--ds-ink-primary, var(--ink-primary, var(--field-ink)));
 }
@@ -848,7 +848,7 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
   font-weight: 600;
 }
 .bag-custom-stats__code {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--ds-ink-muted, var(--ink-muted, var(--field-muted)));
 }
@@ -881,16 +881,16 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
 }
 .field-kit .kit-ore-meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .field-kit .kit-ore-meta h4 {
-  font: 800 12.5px/1.35 var(--field-type);
+  font: 800 12px/1.35 var(--field-type);
   color: var(--ink-primary, var(--field-ink));
   overflow-wrap: anywhere;
 }
-.field-kit .kit-ore-sub { font-size: 11.5px; line-height: 1.5; color: var(--ink-secondary, var(--console-secondary)); }
+.field-kit .kit-ore-sub { font-size: 11px; line-height: 1.5; color: var(--ink-secondary, var(--console-secondary)); }
 .field-kit .kit-ore-tip {
   padding: 8px 10px;
   border: 1px dashed var(--border-strong, var(--field-line));
   background: var(--bg-elevated, var(--field-faint));
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--ink-secondary, var(--console-secondary));
 }
 .field-kit .kit-ore-tip b { color: var(--ink-primary, var(--field-ink)); }
@@ -904,9 +904,9 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
   background: var(--bg-elevated, var(--field-panel));
 }
 .field-kit .kit-facility-pill strong { font-size: 11px; font-weight: 800; color: var(--ink-primary, var(--field-ink)); }
-.field-kit .kit-facility-pill small { font-size: 10.5px; line-height: 1.4; color: var(--ink-secondary, var(--console-secondary)); }
+.field-kit .kit-facility-pill small { font-size: 11px; line-height: 1.4; color: var(--ink-secondary, var(--console-secondary)); }
 .field-kit .kit-supply-copy,
-.field-kit .kit-ore-use { font-size: 11.5px; color: var(--ink-secondary, var(--console-secondary)); }
+.field-kit .kit-ore-use { font-size: 11px; color: var(--ink-secondary, var(--console-secondary)); }
 .field-kit .equip-enh-badge {
   display: inline-flex;
   align-items: center;
@@ -981,7 +981,7 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
 }
 
 /* Item category tag primitive (retained for shared usage) */
-.item-cat-tag { display: inline-flex; align-items: stretch; max-width: 100%; border: 1px solid var(--field-line); background: var(--field-panel); font: 600 10.5px/1.1 var(--field-type); }
+.item-cat-tag { display: inline-flex; align-items: stretch; max-width: 100%; border: 1px solid var(--field-line); background: var(--field-panel); font: 600 11px/1.1 var(--field-type); }
 .item-cat-main { padding: 2px 6px; font-weight: 700; color: var(--field-ink); background: var(--field-faint); white-space: nowrap; }
 .item-cat-sub { padding: 2px 6px; font-weight: 500; color: var(--console-secondary); background: var(--console-well); border-inline-start: 1px solid var(--field-line); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -1053,12 +1053,12 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
 .field-kit .kit-fuse-state { font-size: 11px; color: var(--ink-muted, var(--field-muted)); }
 .field-kit .kit-fuse-state.is-in { color: var(--d3-em, var(--accent, inherit)); font-weight: 700; }
 .field-kit .kit-fuse-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.field-kit .kit-fuse-slot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 68px; margin: 0; padding: 6px; border: 1px dashed var(--border-strong, var(--console-border)); background: none; color: inherit; font: inherit; font-size: 11.5px; text-align: center; }
+.field-kit .kit-fuse-slot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 68px; margin: 0; padding: 6px; border: 1px dashed var(--border-strong, var(--console-border)); background: none; color: inherit; font: inherit; font-size: 11px; text-align: center; }
 .field-kit .kit-fuse-slot.is-filled { border-style: solid; cursor: pointer; }
 .field-kit .kit-fuse-slot:not(.is-filled) > span { opacity: .6; }
 .field-kit .kit-fuse-result { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 10px; border: 1px solid var(--border-strong, var(--console-border)); }
 .field-kit .kit-fuse-result > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.field-kit .kit-fuse-result > div > span, .field-kit .kit-fuse-result.is-empty > span { font-size: 11.5px; opacity: .8; }
+.field-kit .kit-fuse-result > div > span, .field-kit .kit-fuse-result.is-empty > span { font-size: 11px; opacity: .8; }
 .field-kit .kit-fuse-result.is-empty { border-style: dashed; }
 .field-kit .kit-fuse .kit-inspector-actions .kit-fuse-go { flex: 2 1 auto; }
 .field-kit .kit-fuse-fee { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 4px 8px; }
@@ -1076,17 +1076,17 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
 .field-kit .kit-dismantle-name { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .field-kit .kit-dismantle-name strong { font-size: 14px; font-weight: 600; }
 .field-kit .kit-dismantle-name small { font-size: 12px; color: var(--ink-muted, var(--field-muted)); }
-.field-kit .kit-dismantle-out { flex: none; font-size: 12.5px; white-space: nowrap; color: var(--ink-secondary, var(--console-secondary)); }
+.field-kit .kit-dismantle-out { flex: none; font-size: 12px; white-space: nowrap; color: var(--ink-secondary, var(--console-secondary)); }
 .field-kit .kit-dismantle-out b { font-weight: 600; color: var(--ink-primary, var(--field-ink)); }
 .field-kit .kit-dismantle-tag { flex: none; padding: 2px 7px; border: 1px solid var(--d3-em, var(--accent, currentColor)); color: var(--d3-em, var(--accent, inherit)); font-size: 11px; white-space: nowrap; }
 .field-kit .kit-dismantle-why { flex: none; font-size: 12px; line-height: 1.5; text-align: right; color: var(--ink-muted, var(--field-muted)); }
-.field-kit .kit-dismantle-swap { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 0; border: 0; border-block: 1px solid var(--border-hair, var(--console-border)); background: transparent; font-size: 12.5px; }
+.field-kit .kit-dismantle-swap { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 0; border: 0; border-block: 1px solid var(--border-hair, var(--console-border)); background: transparent; font-size: 12px; }
 .field-kit .kit-dismantle-swap strong { font-size: 14px; font-weight: 600; }
-.field-kit .kit-dismantle-kv { display: grid; grid-template-columns: max-content 1fr; column-gap: 14px; margin: 0; font-size: 12.5px; }
+.field-kit .kit-dismantle-kv { display: grid; grid-template-columns: max-content 1fr; column-gap: 14px; margin: 0; font-size: 12px; }
 .field-kit .kit-dismantle-kv dt, .field-kit .kit-dismantle-kv dd { margin: 0; padding: 6px 0; border-top: 1px solid var(--border-subtle, var(--console-border)); }
 .field-kit .kit-dismantle-kv dt { opacity: .75; }
 .field-kit .kit-dismantle-kv dd { text-align: right; }
-.field-kit .kit-dismantle-kv dd small { font-size: 11.5px; opacity: .8; }
+.field-kit .kit-dismantle-kv dd small { font-size: 11px; opacity: .8; }
 .field-kit .kit-dismantle-detail .kit-inspector-actions .kit-dismantle-go { flex: 1 1 auto; }
 .field-kit .kit-shop-inspector.kit-dismantle-detail { gap: 10px !important; }
 
