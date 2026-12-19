@@ -1,7 +1,7 @@
 // 목장 창(뒤뜰의 목장 탭). 멍냥이 방 · 텃밭 · 연구실과 같은 A안 2열 틀을 쓴다.
 // 왼쪽: 시설별 552×336 방목장 그림(가축이 걸어 다닌다) + 시설 이동 · 가축 타일 · 부화기
 // 오른쪽: 고른 가축 양피지 카드 + 서브 탭 [당번 · 파견대 | 가공 · 분양 | 도감]
-import {dsIcon, dsStatusBar, dsStatusChip, escapeHTML as h, formatDuration} from './shared.js';
+import {dsIcon, dsQtyAction, dsStatusBar, dsStatusChip, escapeHTML as h, formatDuration} from './shared.js';
 import {formatCompactMoney, renderMoney} from './money.js';
 import {resolveItemIcon} from '../game/icon-db.js';
 import {SHIP_HOUR,shipPrice} from '../game/ranch-shipping.js';
@@ -979,16 +979,20 @@ export function ranchView(state,{sub='crew',codexSpecies='chicken',pickedPets=[]
   const expReady=view.expeditions.some(e=>e.ready);
   const agingReady=view.aging.some(j=>j.ready);
   const coins=state.field?.coins ?? 0;
-  const hayBuyButtons=RANCH_HAY_BUNDLES.map(qty=>{
-    const cost=qty*RANCH_HAY.price;
-    const priceText=formatCompactMoney(cost);
-    const reason=view.blocked
-      || (coins<cost ? '동화 '+cost+'닢이 필요해.' : '')
-      || (!Number.isSafeInteger(view.hay+qty) ? '가방 보유 수량이 한도에 도달했어.' : '');
-    const aria='건초 '+qty+'개 사기 · '+priceText;
-    return `<button type="button" class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini yard-buy-pack__btn" data-act="ranch-buy-hay" data-count="${qty}" aria-label="${h(aria)}"${reason ? ` disabled title="${h(reason)}"` : ` title="${h('목장 건초·모이 '+qty+'개 사기 ('+priceText+')')}"`}><span>${qty}개 · ${h(priceText)}</span></button>`;
-  }).join('');
-  const hayBuyGroup=`<span class="yard-buy-pack" role="group" aria-label="건초 사기"><span class="yard-buy-pack__label">건초 사기</span><span class="yard-buy-pack__btns">${hayBuyButtons}</span></span>`;
+  // v2.5 C12: 5 · 10 · 30 고정 묶음 단추 대신 수량 결합(1~30개, 처음 값은 첫 묶음 5개).
+  const hayMax=Math.max(...RANCH_HAY_BUNDLES);
+  const hayAffordable=Math.min(hayMax,Math.floor(coins/RANCH_HAY.price));
+  const hayReason=view.blocked
+    || (hayAffordable<1 ? '동화 '+RANCH_HAY.price+'닢이 필요해.' : '')
+    || (!Number.isSafeInteger(view.hay+1) ? '가방 보유 수량이 한도에 도달했어.' : '');
+  const hayStart=Math.max(1,Math.min(RANCH_HAY_BUNDLES[0],hayAffordable));
+  const hayQty=dsQtyAction({
+    size:'xs',
+    className:'yard-buy-pack__qty',
+    stepper:{value:hayStart,min:1,max:Math.max(1,hayAffordable),disabled:Boolean(hayReason),label:'건초 살 개수',inputLabel:'건초 살 개수 입력'},
+    button:{label:'사기',variant:'secondary',action:'ranch-buy-hay',disabled:Boolean(hayReason),attrs:`data-count="${hayStart}" title="${h(hayReason || '목장 건초·모이 사기 (개당 '+formatCompactMoney(RANCH_HAY.price)+')')}"`},
+  });
+  const hayBuyGroup=`<span class="yard-buy-pack" role="group" aria-label="건초 사기"><span class="yard-buy-pack__label">건초 · 개당 ${h(formatCompactMoney(RANCH_HAY.price))}</span>${hayQty}</span>`;
 
   return `<div class="yard-room yard-ranch">
     ${dsStatusBar({className:'yard-status',

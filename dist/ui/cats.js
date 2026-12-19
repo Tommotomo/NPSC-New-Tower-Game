@@ -1,5 +1,5 @@
 // 고양이·강아지 화면. 동물 방 창과 페이지 바깥 동행을 그린다. 그림은 32px 프레임 시트를 CSS로 잘라 쓴다.
-import {escapeHTML as h, actionButton, dsEmpty, dsIcon, dsStatusBar, formatDuration, dsStatusChip} from './shared.js';
+import {escapeHTML as h, actionButton, dsEmpty, dsIcon, dsQtyAction, dsStatusBar, formatDuration, dsStatusChip} from './shared.js';
 import {formatCompactMoney} from './money.js';
 import {sfx} from './sfx.js';
 import {cityActions} from '../game/city-exploration.js';
@@ -7,7 +7,7 @@ import {listPartyNames} from '../game/party.js';
 import {
   activeCat,animalEntry,BOND_MAX,BOND_STAGES,catDuties,catNestState,catRoster,catSceneMood,catsHere,DUTY_TEXT,josa,nestFeedAllState,nestFeedState,nestPlayState,SPECIES,talentLeft,talentLimit,
   adoptWait,adoptWaitText,sendHomeState,companionState,CAT_FAMILIES,VISIT_SLOT,animalFamilyView,
-  SNACK_BUNDLES,petCareActionState,petCodexSummary,
+  SNACK_BUY_MAX,SNACK_BUY_STEP,petCareActionState,petCodexSummary,
 } from '../game/cats.js';
 import {CAT_TREAT_ID} from '../game/lab-data.js';
 import {petRoomDecorView} from '../game/pet-room.js';
@@ -167,20 +167,20 @@ function statusStrip(state,species,options,decor) {
   const buyLock=!buy
     ? (state.pendingReply ? '진행 중인 장면을 먼저 마쳐 주세요.' : '둥지가 있는 곳에서 살 수 있다.')
     : (buy.blocked && !/^동화 \d+닢이 필요해\.$/u.test(buy.blocked) && !/^가방 보유 수량이/u.test(buy.blocked) ? buy.blocked : '');
-  const buyButtons=SNACK_BUNDLES.map(qty=>{
-    const cost=snack.price*qty;
-    const priceText=formatCompactMoney(cost);
-    const reason=buyLock
-      || (coins<cost ? '동화 '+cost+'닢이 필요해.' : '')
-      || (!Number.isSafeInteger(count+qty) ? '가방 보유 수량이 한도에 도달했어.' : '');
-    const tip=reason || ('둥지 관리인에게 '+snack.name+' '+qty+'개를 산다 (동화 '+cost+'닢 · 턴 없음)');
-    const aria=snack.name+' '+qty+'개 사기 · '+priceText;
-    const attrs=buy
-      ? ` data-act="discover-city" data-id="${h(buy.id)}" data-turn="${h(state.turn)}" data-count="${qty}"`
-      : '';
-    return `<button type="button" class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini yard-buy-pack__btn"${attrs} aria-label="${h(aria)}"${reason ? ` disabled title="${h(tip)}"` : ` title="${h(tip)}"`}><span>${qty}개 · ${h(priceText)}</span></button>`;
-  }).join('');
-  const buyGroup=`<span class="yard-buy-pack" role="group" aria-label="${h(snack.name)} 구매"><span class="yard-buy-pack__label">${h(snack.name)} 사기</span><span class="yard-buy-pack__btns">${buyButtons}</span></span>`;
+  // v2.5 C12: 5 · 10 · 30 고정 묶음 단추 대신 수량 결합(5개 단위 · 살 수 있는 만큼까지). 단가는 이름표에 둔다.
+  const affordable=Math.floor(coins/snack.price);
+  const maxBuy=Math.min(SNACK_BUY_MAX,affordable-affordable%SNACK_BUY_STEP);
+  const buyReason=buyLock
+    || (maxBuy<SNACK_BUY_STEP ? '동화 '+snack.price*SNACK_BUY_STEP+'닢이 필요해.' : '')
+    || (!Number.isSafeInteger(count+SNACK_BUY_STEP) ? '가방 보유 수량이 한도에 도달했어.' : '');
+  const buyQty=dsQtyAction({
+    size:'xs',
+    className:'yard-buy-pack__qty',
+    stepper:{value:SNACK_BUY_STEP,min:SNACK_BUY_STEP,max:Math.max(SNACK_BUY_STEP,maxBuy),step:SNACK_BUY_STEP,disabled:Boolean(buyReason),label:`${snack.name} 살 개수`,inputLabel:`${snack.name} 살 개수 입력`},
+    button:{label:'사기',variant:'secondary',action:buy ? 'discover-city' : '',id:buy?.id || '',disabled:Boolean(buyReason),
+      attrs:`${buy ? `data-turn="${h(state.turn)}" data-count="${SNACK_BUY_STEP}" ` : ''}title="${h(buyReason || '둥지 관리인에게 '+snack.name+'을(를) 산다 (개당 동화 '+snack.price+'닢 · 턴 없음)')}"`},
+  });
+  const buyGroup=`<span class="yard-buy-pack" role="group" aria-label="${h(snack.name)} 구매"><span class="yard-buy-pack__label">${h(snack.name)} · 개당 ${h(formatCompactMoney(snack.price))}</span>${buyQty}</span>`;
   const feedAll=nestFeedAllState(state,species);
   const feedAllLabel=feedAll.ok ? `모두 먹이 (${feedAll.count})` : '모두 먹이';
   const feedAllButton=`<button type="button" class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini" data-act="cat-feed-all" data-id="${species}"${feedAll.ok ? ` title="오늘 안 먹은 ${h(SPECIES[species].label)}에게 한 번에 먹이 주기 · 턴을 쓰지 않음"` : ` disabled title="${h(feedAll.reason)}"`}><span>${h(feedAllLabel)}</span></button>`;
@@ -376,12 +376,13 @@ function visitBox(state,options,species) {
     const row=rows.find(entry=>entry.id===id);
     if (!row) return '';
     const watching=group.some(option=>actionVerb(option).startsWith('watch-'));
-    // 시안 순서: 지켜보기 → 맡기기 → 먹이 내밀기·데려간다(주 동작이 오른쪽 끝)
+    // 시안 순서: 지켜보기 → 맡기기 → 먹이 내밀기·데려간다(주 동작이 오른쪽 끝).
+    // v2.5 D4(A): 목록 행 안의 단추는 보조(secondary)로 둔다. 한 화면의 주 버튼은 하나(상세 칸 · 상태 띠 몫).
     const rank=option=>{ const verb=actionVerb(option); return verb.startsWith('watch-') ? 0 : verb.startsWith('ally-') ? 1 : verb.startsWith('treat-') ? 2 : 3; };
     const buttons=[...group].sort((a,b)=>rank(a)-rank(b)).map(option=>{
       const verb=actionVerb(option);
-      if (verb.startsWith('adopt-')) return optButton(state,option,'데려간다','primary');
-      if (verb.startsWith('treat-')) return optButton(state,option,'먹이 내밀기','primary');
+      if (verb.startsWith('adopt-')) return optButton(state,option,'데려간다');
+      if (verb.startsWith('treat-')) return optButton(state,option,'먹이 내밀기');
       if (verb.startsWith('watch-')) return optButton(state,option,'지켜보기');
       return optButton(state,option,(option.people?.[0] || '동료')+'에게 맡기기');
     }).join('');

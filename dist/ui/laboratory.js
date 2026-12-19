@@ -1,6 +1,6 @@
 // 뒤뜰 연구실 탭 (뒤뜰 A안 · 주방 탭 통일 집중형).
 // [왼쪽: 클릭 가능한 연구실 맵(552×336) · 작업대 3칸 현황 바 · 도우미/안내 1줄 | 오른쪽: 양피지 집중 카드 · 작업 모드 서브탭(제작 · 연구 · 강화)]
-import {dsIcon, dsStatusBar, dsStatusChip, escapeHTML as h, formatDuration} from './shared.js';
+import {dsIcon, dsSearch, dsStatusBar, dsStatusChip, escapeHTML as h, formatDuration} from './shared.js';
 import {formatCompactMoney, renderMoney} from './money.js';
 import {fieldView} from '../game/field-kit.js';
 import {LAB_WORKBENCHES,labWorkbenchForItem} from '../game/lab-data.js';
@@ -547,7 +547,7 @@ export function laboratoryView(state,ui={},scene='') {
               ${kindSelect || zoneSelect ? `<span class="kx-selects">${kindSelect}${zoneSelect}</span>` : ''}
             </div>
             <div class="lab-search-bar">
-              <input type="search" class="ds-input ds-input--sm lab-search-input" data-lab-search value="${h(sel.search)}" placeholder="이름 · 재료 · 효과 검색" aria-label="연구실 검색">
+              ${dsSearch({value: sel.search, placeholder: '이름 · 재료 · 효과 검색', label: '연구실 검색', inputClass: 'lab-search-input', attrs: 'data-lab-search'})}
             </div>
             ${listHtml}
             ${pager}

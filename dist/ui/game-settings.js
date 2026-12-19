@@ -63,7 +63,7 @@ function appearanceSettingsSection(display, accentTheme) {
   const activeWidth = display?.layoutWidth || 'full';
   const widthButtons = LAYOUT_WIDTHS.map(option => {
     const selected = option.id === activeWidth;
-    return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} ds-btn ds-btn--${selected ? 'primary' : 'secondary'} ds-btn--md ds-btn--multiline layout-width-btn" data-act="set-layout-width" data-id="${h(option.id)}" aria-pressed="${selected}"><strong>${h(option.label)}</strong><small class="dossier-mono">${h(option.caption)}</small></button>`;
+    return `<button type="button" class="ds-segmented__item" data-act="set-layout-width" data-id="${h(option.id)}" aria-pressed="${selected}" title="${h(option.caption)}">${h(option.label)}</button>`;
   }).join('');
   const customHex = savedCustomAccent();
   const customPal = customAccentPalette(customHex);
@@ -75,19 +75,19 @@ function appearanceSettingsSection(display, accentTheme) {
   return `<section class="settings-card settings-section display-settings-section"><h3>외관 · 테마</h3>
     <div class="settings-block display-accent-group">
       <div class="settings-block-head">
-        <span class="display-setting-label">포인트 컬러</span>
+        <span class="ds-setting-row__label">포인트 컬러</span>
         <label class="accent-custom-row"><span>직접 고를 색</span><input type="color" data-accent-custom value="${h(customHex.toLowerCase())}" aria-label="포인트 컬러 직접 고르기"><code class="dossier-mono" data-accent-custom-code>${h(customHex)}</code></label>
       </div>
       <div class="accent-theme-grid" role="group" aria-label="포인트 컬러">${accentButtons}</div>
     </div>
-    <div class="settings-row">
-      <div class="settings-row-copy"><span class="display-setting-label">레이아웃 너비</span></div>
-      <div class="layout-width-grid settings-seg-bar" role="group" aria-label="레이아웃 가로 너비">${widthButtons}</div>
+    <div class="ds-setting-row">
+      <div class="ds-setting-row__copy"><span class="ds-setting-row__label">레이아웃 너비</span></div>
+      <div class="ds-segmented ds-segmented--sm settings-seg" role="group" aria-label="레이아웃 가로 너비">${widthButtons}</div>
     </div>
-    <div class="settings-row daylight-row">
+    <div class="ds-setting-row daylight-row">
       ${dsSwitch({label:'시간대에 따라 바탕 바꾸기',description:'게임 시각에 맞춰 메인 화면 바탕의 빛이 새벽 · 아침 · 낮 · 저녁 · 밤으로 바뀌어. 끄면 늘 같은 바탕이야.',checked:daylightPrefs.get(),attrs:'data-daylight'})}
     </div>
-    <div class="settings-row sun-orbit-row">
+    <div class="ds-setting-row sun-orbit-row">
       ${dsSwitch({label:'해의 궤도 표시',description:'바탕에 해 · 달과 그 길을 그려. 꺼도 빛은 게임 시각을 따라 바뀌어.',checked:sunOrbitPrefs.get(),disabled:!daylightPrefs.get(),attrs:'data-sun-orbit'})}
     </div>
   </section>`;
@@ -100,12 +100,12 @@ function replyHandwritingSection() {
   ).join('');
   return `<section class="settings-card settings-section reply-handwriting-settings">
     <h3>교환일기</h3>
-    <label class="settings-row">
-      <span class="display-setting-label">내 손글씨체</span>
+    <label class="ds-setting-row">
+      <span class="ds-setting-row__label">내 손글씨체</span>
       <select class="ds-select ds-select--sm settings-font-select" data-reply-handwriting aria-label="내 손글씨체">${options}</select>
     </label>
     <div class="reply-handwriting-sample" aria-label="손글씨 미리보기">내일은 같이 산책할래?</div>
-    <small class="display-setting-help">이 브라우저에서 작성 중인 글과 지난 답장에 적용돼.</small>
+    <small class="ds-hint">이 브라우저에서 작성 중인 글과 지난 답장에 적용돼.</small>
     <small class="reply-handwriting-credit">부산단디손글씨 · 부산광역시</small>
   </section>`;
 }
@@ -113,25 +113,25 @@ function replyHandwritingSection() {
 function readingSettingsSection(display, stream) {
   const streamingOn = stream?.enabled !== false;
   return `<section class="settings-card settings-section reading-settings-section"><h3>장면 읽기</h3>
-    <label class="settings-row display-font-row">
-      <span class="display-setting-label">현재 장면 글자 크기</span>
+    <label class="ds-setting-row display-font-row">
+      <span class="ds-setting-row__label">현재 장면 글자 크기</span>
       ${sceneFontSelectHTML(display?.sceneFontSize)}
     </label>
-    <div class="settings-row">
-      <div class="settings-row-copy">
-        <span class="display-setting-label">실시간 스트리밍 출력</span>
-        <small class="display-setting-help">응답이 생성되는 대로 바로 표시해. 끄면 완성된 뒤 한 번에 나타나.</small>
+    <div class="ds-setting-row">
+      <div class="ds-setting-row__copy">
+        <span class="ds-setting-row__label">실시간 스트리밍 출력</span>
+        <small class="ds-hint">응답이 생성되는 대로 바로 표시해. 끄면 완성된 뒤 한 번에 나타나.</small>
       </div>
-      <div class="visual-theme-grid settings-seg-bar" role="group" aria-label="실시간 스트리밍 출력">
-        <button type="button" class="tower-btn ${streamingOn ? '' : 'secondary'} ds-btn ds-btn--${streamingOn ? 'primary' : 'secondary'} ds-btn--md visual-theme-btn" data-act="set-scene-streaming" data-id="on" aria-pressed="${streamingOn}">켜짐</button>
-        <button type="button" class="tower-btn ${!streamingOn ? '' : 'secondary'} ds-btn ds-btn--${!streamingOn ? 'primary' : 'secondary'} ds-btn--md visual-theme-btn" data-act="set-scene-streaming" data-id="off" aria-pressed="${!streamingOn}">꺼짐</button>
+      <div class="ds-segmented ds-segmented--sm settings-seg" role="group" aria-label="실시간 스트리밍 출력">
+        <button type="button" class="ds-segmented__item" data-act="set-scene-streaming" data-id="on" aria-pressed="${streamingOn}">켜짐</button>
+        <button type="button" class="ds-segmented__item" data-act="set-scene-streaming" data-id="off" aria-pressed="${!streamingOn}">꺼짐</button>
       </div>
     </div>
-    <div class="settings-row">
-      <div class="settings-row-copy"><span class="display-setting-label">스트리밍 출력 단위</span></div>
-      <div class="stream-unit-grid settings-seg-bar" role="group" aria-label="스트리밍 출력 단위">${STREAM_UNITS.map(option => {
+    <div class="ds-setting-row">
+      <div class="ds-setting-row__copy"><span class="ds-setting-row__label">스트리밍 출력 단위</span></div>
+      <div class="ds-segmented ds-segmented--sm settings-seg" role="group" aria-label="스트리밍 출력 단위">${STREAM_UNITS.map(option => {
         const selected = option.id === (stream?.unit || 'token');
-        return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} ds-btn ds-btn--${selected ? 'primary' : 'secondary'} ds-btn--md ds-btn--multiline layout-width-btn stream-unit-btn" data-act="set-stream-unit" data-id="${h(option.id)}" aria-pressed="${selected}"${!streamingOn ? ' disabled' : ''}><strong>${h(option.label)}</strong><small>${h(option.caption)}</small></button>`;
+        return `<button type="button" class="ds-segmented__item" data-act="set-stream-unit" data-id="${h(option.id)}" aria-pressed="${selected}" title="${h(option.caption)}"${!streamingOn ? ' disabled' : ''}>${h(option.label)}</button>`;
       }).join('')}</div>
     </div>
   </section>`;
@@ -141,7 +141,7 @@ function audioSettingsSection(musicMode, audio) {
   const mode = musicMode === 'playlist' ? 'playlist' : 'town';
   const bgmButtons = MUSIC_MODES.map(option => {
     const selected = option.id === mode;
-    return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} ds-btn ds-btn--${selected ? 'primary' : 'secondary'} ds-btn--sm bgm-mode-btn visual-theme-btn" data-act="set-music-mode" data-id="${h(option.id)}" aria-pressed="${selected}">${h(option.label)}</button>`;
+    return `<button type="button" class="ds-segmented__item" data-act="set-music-mode" data-id="${h(option.id)}" aria-pressed="${selected}">${h(option.label)}</button>`;
   }).join('');
 
   const enabled = Boolean(audio?.enabled);
@@ -156,17 +156,17 @@ function audioSettingsSection(musicMode, audio) {
   const totalPreviews = sfxPreviews.length + combatSfxPreviews.length;
 
   return `<section class="settings-card settings-section audio-settings-section bgm-settings-section sfx-settings-section"><h3>소리 · 효과음</h3>
-    <div class="settings-row">
-      <div class="settings-row-copy">
-        <span class="display-setting-label">배경 음악</span>
-        <small class="display-setting-help">순서대로 들을지, 이동하는 마을과 탑 던전에 맞출지 골라.</small>
+    <div class="ds-setting-row">
+      <div class="ds-setting-row__copy">
+        <span class="ds-setting-row__label">배경 음악</span>
+        <small class="ds-hint">순서대로 들을지, 이동하는 마을과 탑 던전에 맞출지 골라.</small>
       </div>
-      <div class="visual-theme-grid settings-seg-bar" role="group" aria-label="배경 음악 재생 방식">${bgmButtons}</div>
+      <div class="ds-segmented ds-segmented--sm settings-seg" role="group" aria-label="배경 음악 재생 방식">${bgmButtons}</div>
     </div>
-    <div class="settings-row sfx-settings-controls">
-      <div class="settings-row-copy"><span class="display-setting-label">효과음</span></div>
+    <div class="ds-setting-row sfx-settings-controls">
+      <div class="ds-setting-row__copy"><span class="ds-setting-row__label">효과음</span></div>
       <div class="sfx-inline-controls">
-        <button type="button" class="tower-btn ${on ? '' : 'secondary'} ds-btn ds-btn--${on ? 'primary' : 'secondary'} ds-btn--sm sfx-power-btn" data-act="toggle-sfx" aria-pressed="${on}">${on ? '효과음 켜짐' : '효과음 꺼짐'}</button>
+        <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm sfx-power-btn" data-act="toggle-sfx" aria-pressed="${on}">${on ? '효과음 켜짐' : '효과음 꺼짐'}</button>
         <label class="sfx-volume-row">
           <span class="sfx-volume-label sr-only">볼륨</span>
           <input type="range" class="ds-range sfx-volume-slider" name="sfxVolume" min="0" max="100" step="5" value="${pct}" data-sfx-volume aria-label="효과음 볼륨">
@@ -205,9 +205,9 @@ function worldClockSettings(state, {busy, preview}) {
   const disabled = reason ? ' disabled' : '';
   return `<section class="settings-card settings-section"><h3 id="world-clock-heading">월드 날짜와 시간</h3>
     <form id="world-clock-form" class="settings-world-clock" data-slot="${h(state.id)}" data-clock-time="${h(time)}" aria-labelledby="world-clock-heading">
-      <label><span class="display-setting-label">날짜</span>
+      <label><span class="ds-setting-row__label">날짜</span>
         <input type="date" class="ds-input" name="worldDate" value="${h(date)}" min="0001-01-01" max="9999-12-31" required${disabled}></label>
-      <div class="settings-clock-time" role="group" aria-label="시간"><span class="display-setting-label" aria-hidden="true">시간</span>
+      <div class="settings-clock-time" role="group" aria-label="시간"><span class="ds-setting-row__label" aria-hidden="true">시간</span>
         <div class="settings-clock-time-parts">
           <select class="ds-select ds-select--sm" name="worldHour" aria-label="시" required${disabled}>${hours}</select>
           <select class="ds-select ds-select--sm" name="worldMinute" aria-label="분" required${disabled}>${minutes}</select>
@@ -234,13 +234,13 @@ function sharedWorldSettingsSection(state, {busy, preview}) {
       ? `연결된 다른 등반자 ${siblings.length}명 (현재 달력 시점 기준 길드·소문에 알려진 등반자 ${currentVisible.length}명: ${currentVisible.map(c => c.name).join(' · ') || '아직 탑 진입 전'})`
       : '같은 계정의 다른 등반자가 생기면 약혼·결혼·숙원 후원이 세계관에 정착되고, 길드 명부·회보·소문·NPC 인연으로 공유돼.';
   return `<section class="settings-card settings-section"><h3>계정 공유 세계선</h3>
-    <div class="settings-row">
-      <div class="settings-row-copy">
-        <span class="display-setting-label">공유 세계선 연동</span>
-        <small class="display-setting-help">절대 세계 달력을 기준으로 같은 계정 등반자의 행적이 소문·길드·인연에 반영돼.</small>
+    <div class="ds-setting-row">
+      <div class="ds-setting-row__copy">
+        <span class="ds-setting-row__label">공유 세계선 연동</span>
+        <small class="ds-hint">절대 세계 달력을 기준으로 같은 계정 등반자의 행적이 소문·길드·인연에 반영돼.</small>
       </div>
       <div class="settings-actions ds-btn-group" data-layout="hug">
-        <button type="button" class="tower-btn ${isolated ? 'secondary' : ''} ds-btn ds-btn--${isolated ? 'secondary' : 'primary'} ds-btn--sm" data-act="field-action" data-command="toggle-world-link" data-id="world-link" data-revision="${h(rev)}" aria-pressed="${!isolated}" aria-label="공유 세계선 연동 · ${isolated ? '꺼짐 (독립 세계선)' : '켜짐'}"${disabled}>${isolated ? '꺼짐 · 독립' : '켜짐 · 연동'}</button>
+        <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-act="field-action" data-command="toggle-world-link" data-id="world-link" data-revision="${h(rev)}" aria-pressed="${!isolated}" aria-label="공유 세계선 연동 · ${isolated ? '꺼짐 (독립 세계선)' : '켜짐'}"${disabled}>${isolated ? '꺼짐 · 독립' : '켜짐 · 연동'}</button>
       </div>
     </div>
     <div class="settings-status-box"><p>${h(summaryLine)}</p></div>
@@ -254,12 +254,12 @@ function porchSettingsSection(state, {busy, preview}) {
   const buttons = Object.entries(PORCH_FREQUENCIES).map(([key, spec]) => {
     const on = frequency === key;
     const limit = spec.dailyCap ? `하루 최대 ${spec.dailyCap}명` : '새 방문 없음';
-    return `<button type="button" class="tower-btn ${on ? '' : 'secondary'} ds-btn ds-btn--${on ? 'primary' : 'secondary'} ds-btn--md ds-btn--multiline" data-act="porch-setting-freq" data-id="${h(key)}" aria-pressed="${on}"${disabled}>${h(key)}<small>${h(limit)}</small></button>`;
+    return `<button type="button" class="ds-btn ds-btn--secondary ds-btn--md ds-btn--multiline" data-act="porch-setting-freq" data-id="${h(key)}" aria-pressed="${on}"${disabled}>${h(key)}<small>${h(limit)}</small></button>`;
   }).join('');
   return `<section class="settings-card settings-section porch-settings-section"><h3>평상 손님</h3>
     <div class="settings-block porch-frequency-setting">
       <div class="settings-block-head">
-        <span class="display-setting-label">손님 방문 빈도 <small>(게임 속 하루 기준)</small></span>
+        <span class="ds-setting-row__label">손님 방문 빈도 <small>(게임 속 하루 기준)</small></span>
       </div>
       <div class="porch-frequency-grid" role="group" aria-label="평상 손님 방문 빈도">${buttons}</div>
       <p class="settings-note">빈도가 높을수록 방문 확률이 올라가지만, 약속 손님과 특별 상인을 합쳐 같은 시간대에는 새 손님이 한 명만 와. 끔이어도 이미 온 손님과 약속된 방문은 이어져.</p>
@@ -276,7 +276,7 @@ function mailLifeSettingsSection(state, {busy, preview}) {
   const disabled = state.pendingReply || busy || preview ? ' disabled' : '';
   const freqButtons = Object.keys(MAIL_FREQUENCIES).map(key => {
     const on = settings.frequency === key;
-    return `<button type="button" class="tower-btn ${on ? '' : 'secondary'} ds-btn ds-btn--${on ? 'primary' : 'secondary'} ds-btn--sm visual-theme-btn" data-act="mail-setting-freq" data-id="${h(key)}" aria-pressed="${on}"${disabled}>${h(key)}</button>`;
+    return `<button type="button" class="ds-segmented__item" data-act="mail-setting-freq" data-id="${h(key)}" aria-pressed="${on}"${disabled}>${h(key)}</button>`;
   }).join('');
   const loverDays = settings.loverGreetingDays ?? null;
   const loverOptions = [
@@ -292,7 +292,7 @@ function mailLifeSettingsSection(state, {busy, preview}) {
   const randomOff = new Set(settings.randomOff || []);
   const randomButtons = Object.keys(RANDOM_MAIL_FREQUENCIES).map(key => {
     const on = randomFreq === key;
-    return `<button type="button" class="tower-btn ${on ? '' : 'secondary'} ds-btn ds-btn--${on ? 'primary' : 'secondary'} ds-btn--sm visual-theme-btn" data-act="mail-setting-random" data-id="${h(key)}" aria-pressed="${on}"${disabled}>${h(key)}</button>`;
+    return `<button type="button" class="ds-segmented__item" data-act="mail-setting-random" data-id="${h(key)}" aria-pressed="${on}"${disabled}>${h(key)}</button>`;
   }).join('');
   const catList = Object.values(RANDOM_MAIL_CATEGORIES);
   const enabledCount = catList.filter(cat => !randomOff.has(cat.id)).length;
@@ -301,32 +301,32 @@ function mailLifeSettingsSection(state, {busy, preview}) {
     return `<button type="button" class="tower-btn ${on ? '' : 'secondary'} ds-chip" data-act="mail-setting-random-cat" data-id="${h(cat.id)}" aria-pressed="${on}"${disabled}>${h(cat.label)}</button>`;
   }).join('');
   return `<section class="settings-card settings-section mail-life-settings-section"><h3>편지 · 우편함</h3>
-    <div class="settings-row">
-      <div class="settings-row-copy">
-        <span class="display-setting-label">편지 빈도</span>
-        <small class="display-setting-help">안 읽은 안부가 ${MAIL_LIMITS.maxUnopenedGreetings}통이면 잠시 멈춰. 답장·계기 편지는 계속 와.</small>
+    <div class="ds-setting-row">
+      <div class="ds-setting-row__copy">
+        <span class="ds-setting-row__label">편지 빈도</span>
+        <small class="ds-hint">안 읽은 안부가 ${MAIL_LIMITS.maxUnopenedGreetings}통이면 잠시 멈춰. 답장·계기 편지는 계속 와.</small>
       </div>
-      <div class="visual-theme-grid settings-seg-bar" role="group" aria-label="편지 빈도">${freqButtons}</div>
+      <div class="ds-segmented ds-segmented--sm settings-seg" role="group" aria-label="편지 빈도">${freqButtons}</div>
     </div>
-    <label class="settings-row display-font-row">
-      <div class="settings-row-copy">
-        <span class="display-setting-label">연인 안부 주기</span>
-        <small class="display-setting-help">${loverHelp}</small>
+    <label class="ds-setting-row display-font-row">
+      <div class="ds-setting-row__copy">
+        <span class="ds-setting-row__label">연인 안부 주기</span>
+        <small class="ds-hint">${loverHelp}</small>
       </div>
       <select class="ds-select ds-select--sm settings-font-select" data-mail-setting="loverGreetingDays" aria-label="연인 안부 주기"${disabled}>${loverOptions}</select>
     </label>
-    <div class="settings-row">
-      <div class="settings-row-copy"><span class="display-setting-label">기관 우편 받기</span></div>
+    <div class="ds-setting-row">
+      <div class="ds-setting-row__copy"><span class="ds-setting-row__label">기관 우편 받기</span></div>
       <div class="settings-actions ds-btn-group" data-layout="hug">
-        <button type="button" class="tower-btn ${settings.institutions ? '' : 'secondary'} ds-btn ds-btn--${settings.institutions ? 'primary' : 'secondary'} ds-btn--sm" data-act="mail-setting-toggle" data-id="institutions" aria-pressed="${settings.institutions}" aria-label="기관 우편 받기 · ${settings.institutions ? '켜짐' : '꺼짐'}"${disabled}>${settings.institutions ? '켜짐' : '꺼짐'}</button>
+        <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-act="mail-setting-toggle" data-id="institutions" aria-pressed="${settings.institutions}" aria-label="기관 우편 받기 · ${settings.institutions ? '켜짐' : '꺼짐'}"${disabled}>${settings.institutions ? '켜짐' : '꺼짐'}</button>
       </div>
     </div>
-    <div class="settings-row">
-      <div class="settings-row-copy">
-        <span class="display-setting-label">잡우편 빈도</span>
-        <small class="display-setting-help">전단·회람·장난편지 같은 모델 없는 편지야.</small>
+    <div class="ds-setting-row">
+      <div class="ds-setting-row__copy">
+        <span class="ds-setting-row__label">잡우편 빈도</span>
+        <small class="ds-hint">전단·회람·장난편지 같은 모델 없는 편지야.</small>
       </div>
-      <div class="visual-theme-grid settings-seg-bar" role="group" aria-label="잡우편 빈도">${randomButtons}</div>
+      <div class="ds-segmented ds-segmented--sm settings-seg" role="group" aria-label="잡우편 빈도">${randomButtons}</div>
     </div>
     <details class="ds-disclosure settings-disclosure mail-cats-disclosure" data-settings-detail="random-mail-cats">
       <summary class="ds-disclosure__summary settings-disclosure-summary"><span>받을 잡우편 갈래</span><span class="ds-badge ds-badge--count">${enabledCount}/${catList.length} 켜짐</span></summary>
@@ -399,20 +399,20 @@ function mailAiSettingsSection(state, {busy, preview, modelStatus}) {
     `<option value="fallback"${settings.letterModel === 'fallback' ? ' selected' : ''}>기본 서술 (모델 사용 안 함)</option>`,
   ].join('');
   return `<section class="settings-card settings-section mail-settings-section"><h3>편지 · 교환일기 모델</h3>
-    <label class="settings-row display-font-row">
-      <div class="settings-row-copy">
-        <span class="display-setting-label">서신 받을 모델</span>
-        <small class="display-setting-help">교환일기는 게임 시간으로 매일 오전 9시에 작성돼. 답장은 다음 날 오전 9시 전까지 쓰거나 고칠 수 있어. 모델을 쓰면 일기를 열지 않아도 API 비용이 들 수 있어.</small>
+    <label class="ds-setting-row display-font-row">
+      <div class="ds-setting-row__copy">
+        <span class="ds-setting-row__label">서신 받을 모델</span>
+        <small class="ds-hint">교환일기는 게임 시간으로 매일 오전 9시에 작성돼. 답장은 다음 날 오전 9시 전까지 쓰거나 고칠 수 있어. 모델을 쓰면 일기를 열지 않아도 API 비용이 들 수 있어.</small>
       </div>
       <select class="scene-font-select ds-select ds-select--sm settings-font-select" data-mail-setting="letterModel" aria-label="서신 받을 모델"${disabled}>${modelOptions}</select>
     </label>
-    <div class="settings-row">
-      <div class="settings-row-copy">
-        <span class="display-setting-label">개인 지침(RP 지침) 적용</span>
-        <small class="display-setting-help">켜면 편지 모델 요청 앞에 개인 지침이 붙고, 길이만큼 요청이 커져.</small>
+    <div class="ds-setting-row">
+      <div class="ds-setting-row__copy">
+        <span class="ds-setting-row__label">개인 지침(RP 지침) 적용</span>
+        <small class="ds-hint">켜면 편지 모델 요청 앞에 개인 지침이 붙고, 길이만큼 요청이 커져.</small>
       </div>
       <div class="settings-actions ds-btn-group" data-layout="hug">
-        <button type="button" class="tower-btn ${settings.useGuide ? '' : 'secondary'} ds-btn ds-btn--${settings.useGuide ? 'primary' : 'secondary'} ds-btn--sm" data-act="mail-setting-toggle" data-id="useGuide" aria-pressed="${settings.useGuide}" aria-label="개인 지침(RP 지침) 적용 · ${settings.useGuide ? '켜짐' : '꺼짐'}"${disabled}>${settings.useGuide ? '켜짐' : '꺼짐'}</button>
+        <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-act="mail-setting-toggle" data-id="useGuide" aria-pressed="${settings.useGuide}" aria-label="개인 지침(RP 지침) 적용 · ${settings.useGuide ? '켜짐' : '꺼짐'}"${disabled}>${settings.useGuide ? '켜짐' : '꺼짐'}</button>
       </div>
     </div>
   </section>`;
@@ -433,19 +433,19 @@ function chronicleSettingsSection(state, {busy, preview, modelStatus, summaryBus
   const canManual = Boolean(manualSpan && modelStatus?.phase === 'ready' && !summaryBusy && !state.pendingReply && !busy && !preview);
   const manualLabel = summaryBusy ? '장 요약 작성 중…' : manualSpan ? `지금 요약하기 (${manualSpan.fromTurn}~${manualSpan.toTurn}턴)` : '요약할 새 구간 없음';
   return `<section class="settings-card settings-section chronicle-settings-section"><h3>장기 기억 · 프롬프트 캐시</h3>
-    <div class="settings-row">
-      <div class="settings-row-copy">
-        <span class="display-setting-label">자동 장 요약</span>
-        <small class="display-setting-help">약 ${CHAPTER_TURN_INTERVAL}턴마다 또는 층 이동 시 장 요약(5~8줄)과 인물 기억 쪽지를 저장해.</small>
+    <div class="ds-setting-row">
+      <div class="ds-setting-row__copy">
+        <span class="ds-setting-row__label">자동 장 요약</span>
+        <small class="ds-hint">약 ${CHAPTER_TURN_INTERVAL}턴마다 또는 층 이동 시 장 요약(5~8줄)과 인물 기억 쪽지를 저장해.</small>
       </div>
       <div class="settings-actions ds-btn-group" data-layout="hug">
-        <button type="button" class="tower-btn ${enabled ? '' : 'secondary'} ds-btn ds-btn--${enabled ? 'primary' : 'secondary'} ds-btn--sm" data-act="chronicle-setting-toggle" data-id="enabled" aria-pressed="${enabled}" aria-label="자동 장 요약 · ${enabled ? '켜짐' : '꺼짐'}"${disabled}>자동 장 요약 · ${enabled ? '켜짐' : '꺼짐'}</button>
+        <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-act="chronicle-setting-toggle" data-id="enabled" aria-pressed="${enabled}" aria-label="자동 장 요약 · ${enabled ? '켜짐' : '꺼짐'}"${disabled}>자동 장 요약 · ${enabled ? '켜짐' : '꺼짐'}</button>
       </div>
     </div>
-    <div class="settings-row">
-      <div class="settings-row-copy">
-        <span class="display-setting-label">기억 보관 현황</span>
-        <small class="display-setting-help">장 요약 ${chapterCount}장 · 인물 쪽지 ${noteCount}명 · 프롬프트 캐시 자동 전송</small>
+    <div class="ds-setting-row">
+      <div class="ds-setting-row__copy">
+        <span class="ds-setting-row__label">기억 보관 현황</span>
+        <small class="ds-hint">장 요약 ${chapterCount}장 · 인물 쪽지 ${noteCount}명 · 프롬프트 캐시 자동 전송</small>
       </div>
       <div class="settings-actions ds-btn-group" data-layout="hug">
         <button type="button" class="tower-btn secondary ds-btn ds-btn--secondary ds-btn--sm" data-act="summarize-chapter"${canManual ? '' : ' disabled'}>${h(manualLabel)}</button>

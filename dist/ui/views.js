@@ -279,7 +279,7 @@ export function sceneWriter(state, pickerHTML='') {
   const options = getComposerChoices(state).map((text,index) => renderButton({
     action:'choose', className:'tower-btn secondary scene-choice choice-plate',
     attrs:`data-id="${index}" data-turn="${state.turn}"${pending}`,
-    contentHTML:`<span class="choice-marker">${index === 0 ? 'A.' : 'B.'}</span><span class="choice-sigil">${sigil(CHOICE_SIGILS[choiceCategory(text)] || 'role')}</span><span class="choice-body"><span class="choice-meta dossier-mono"><span class="choice-cat">${themeLabel(choiceCategory(text), choiceCategory(text).split(' · ')[0])}</span><span class="choice-key"><kbd class="ds-kbd">${index + 1}</kbd></span></span><span class="choice-text">${h(text)}</span></span>`,
+    contentHTML:`<span class="choice-marker">${index === 0 ? 'A.' : 'B.'}</span><span class="choice-sigil">${sigil(CHOICE_SIGILS[choiceCategory(text)] || 'role')}</span><span class="choice-body"><span class="choice-meta dossier-mono"><span class="choice-cat">${themeLabel(choiceCategory(text), choiceCategory(text).split(' · ')[0])}</span><span class="choice-key"><kbd class="ds-kbd ds-kbd--outline">${index + 1}</kbd></span></span><span class="choice-text">${h(text)}</span></span>`,
   })).join('');
   return `<form id="action-form" class="scene-writer" data-turn="${state.turn}" aria-label="장면 이어 쓰기">
     ${options ? `<div class="scene-choices" data-composer-choices role="group" aria-label="다음 행동 선택지">${options}</div>` : '<template data-composer-choices></template>'}
@@ -302,9 +302,10 @@ export function sceneWriter(state, pickerHTML='') {
 // 리뉴얼 입력줄의 「행동 / 대화」 갈피. 대화는 롤플레잉 집중 모드를 켠다.
 export function d3ModeTabs(state) {
   const talk = state.ui.rpFocus === true, off = state.pendingReply ? ' disabled' : '';
-  return `<div class="d3-mode-tabs d3-only" role="group" aria-label="쓰기 방식">
-    <button type="button" data-act="toggle-rp-focus" data-want="off" aria-pressed="${!talk}" title="행동 — 기본 탐사 규칙으로 진행"${off}>행동</button>
-    <button type="button" data-act="toggle-rp-focus" data-want="on" aria-pressed="${talk}" title="대화 — 롤플레잉 집중: 나레이션대로 흐르고 행동 선택지를 숨김"${off}>대화</button>
+  // v2.5 C13: 쓰기 방식은 하나 고르기라 DS 세그먼트(슬라이딩)로 그린다. 명령 · ooc는 옆의 칩.
+  return `<div class="ds-segmented ds-segmented--sm d3-mode-tabs d3-only" role="group" aria-label="쓰기 방식">
+    <button type="button" class="ds-segmented__item" data-act="toggle-rp-focus" data-want="off" aria-pressed="${!talk}" title="행동 — 기본 탐사 규칙으로 진행"${off}>행동</button>
+    <button type="button" class="ds-segmented__item" data-act="toggle-rp-focus" data-want="on" aria-pressed="${talk}" title="대화 — 롤플레잉 집중: 나레이션대로 흐르고 행동 선택지를 숨김"${off}>대화</button>
   </div>`;
 }
 
@@ -943,10 +944,10 @@ export function rpCommandTool(state) {
   const items = RP_COMMANDS.map(row => '<li role="none"><button type="button" role="menuitem" tabindex="-1" data-act="rp-command-insert" data-command="'+h(row.sample)+'"'+off+'>'+
     '<span class="rp-badge is-menu">'+h(row.token)+'</span>'+(row.arg ? '<span class="rp-command-arg">'+h(row.arg)+'</span>' : '')+
     '<span class="rp-command-note">'+h(row.note)+'</span></button></li>').join('');
-  return '<div class="rp-command-tool"><button type="button" class="rp-command-toggle" data-act="rp-command-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="rp-command-menu" title="명령어 넣기 — 서술 속에 넣으면 게임이 그대로 처리한다"'+off+'>'+
+  return '<div class="rp-command-tool"><button type="button" class="ds-chip ds-chip--sm rp-command-toggle" data-act="rp-command-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="rp-command-menu" title="명령어 넣기 — 서술 속에 넣으면 게임이 그대로 처리한다"'+off+'>'+
     '<span class="rp-command-slash" aria-hidden="true">/</span>명령</button>'+
     '<div class="rp-command-menu" id="rp-command-menu" hidden><p class="rp-command-menu-head" id="rp-command-menu-head">명령은 커서 자리에, ooc-는 맨 앞에 들어간다</p><ul role="menu" aria-label="명령어" aria-describedby="rp-command-menu-head">'+items+'</ul></div></div>'+
-    '<button type="button" class="rp-command-toggle" data-act="rp-ooc-open" aria-label="/ooc" aria-haspopup="dialog" title="장면 밖 대화 열기"'+off+'>'+
+    '<button type="button" class="ds-chip ds-chip--sm rp-command-toggle" data-act="rp-ooc-open" aria-label="/ooc" aria-haspopup="dialog" title="장면 밖 대화 열기"'+off+'>'+
       '<span class="rp-command-slash" aria-hidden="true">/</span>ooc</button>';
 }
 

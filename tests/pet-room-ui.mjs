@@ -336,22 +336,26 @@ test('modal top tab bars share full-bleed alignment and unified ds-badge--count 
   assert.doesNotMatch(d3Css, /\.kit-tab-num/u, 'legacy Roman numeral tab rules removed from supply modal');
 });
 
-test('pet room status strip renders 5, 10, and 30 direct snack buy buttons with per-bundle coin checks', () => {
+test('pet room status strip buys snacks with a DS quantity control (5-step, capped by coins and 30)', () => {
   const state = fixture();
   state.field.coins = 12;
 
   for (const [tab, id, label] of [['cats', 'tower0-cat-buy', '마른 멸치'], ['dogs', 'tower0-cat-buy-jerky', '말린 고기 조각']]) {
     const html = backyardWindowView(state, {tab});
     const strip = html.slice(html.indexOf('yard-pet-status'), html.indexOf('yard-pane is-pet-layout'));
-    assert.ok(strip.includes(`${label} 사기`), `${tab} label`);
-    assert.match(strip, new RegExp(`data-act="discover-city" data-id="${id}"[^>]*data-count="5"(?![^>]*disabled)[^>]*><span>5개 · 동 5<\\/span>`, 'u'));
-    assert.match(strip, new RegExp(`data-act="discover-city" data-id="${id}"[^>]*data-count="10"(?![^>]*disabled)[^>]*><span>10개 · 동 10<\\/span>`, 'u'));
-    assert.match(strip, new RegExp(`data-act="discover-city" data-id="${id}"[^>]*data-count="30"[^>]*disabled title="동화 30닢이 필요해\\."[^>]*><span>30개 · 동 30<\\/span>`, 'u'));
+    assert.ok(strip.includes(`${label} · 개당 동 1`), `${tab} label`);
+    assert.match(strip, /class="ds-qty-action ds-qty-action--xs yard-buy-pack__qty" data-ds-qty-action/u, `${tab} uses dsQtyAction`);
+    assert.match(strip, /data-ds-stepper[^>]*data-min="5"[^>]*data-max="10"[^>]*data-step="5"|data-min="5"[^>]*data-max="10"/u, `${tab} stepper 5..10 with 12 coins`);
+    assert.match(strip, new RegExp(`data-act="discover-city" data-id="${id}"[^>]*data-count="5"(?![^>]*disabled)`, 'u'));
+    assert.doesNotMatch(strip, /yard-buy-pack__btn|30개 · 동 30/u, 'fixed 5 · 10 · 30 bundle buttons are gone');
   }
 
   state.field.coins = 50;
   const richStrip = backyardWindowView(state, {tab: 'cats'});
-  assert.match(richStrip, /data-act="discover-city" data-id="tower0-cat-buy"[^>]*data-count="30"(?![^>]*disabled)[^>]*><span>30개 · 동 30<\/span>/u);
+  assert.match(richStrip, /data-min="5"[^>]*data-max="30"/u);
+  state.field.coins = 3;
+  const poorStrip = backyardWindowView(state, {tab: 'cats'});
+  assert.match(poorStrip, /data-act="discover-city" data-id="tower0-cat-buy"[^>]*disabled/u);
 });
 
 test('all backyard tabs unify top status strip height, borderless bar, chip sizing, and ds-btn--xs buttons to ranch baseline', () => {
@@ -367,7 +371,8 @@ test('all backyard tabs unify top status strip height, borderless bar, chip sizi
     assert.match(strip, /class="yard-chip yard-status-who"/u);
     assert.match(strip, /class="yard-chip yard-status-stock"/u);
     assert.doesNotMatch(strip, /yard-status-sep/u);
-    assert.equal((strip.match(/class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini/gu) || []).length, 5, `${tab} uses ds-btn--xs for all 5 status strip buttons`);
+    assert.equal((strip.match(/class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini/gu) || []).length, 2, `${tab} uses ds-btn--xs for feed-all and play`);
+    assert.match(strip, /class="ds-btn ds-btn--secondary ds-btn--xs"[^>]*data-act="discover-city"/u, `${tab} snack buy is an xs DS button inside the quantity control`);
   }
 
   const gardenHtml = backyardWindowView(state, {tab: 'garden'});

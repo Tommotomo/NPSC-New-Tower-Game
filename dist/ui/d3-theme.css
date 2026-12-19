@@ -413,10 +413,7 @@ html[data-skin="field"][data-visual-theme="d3"] .choice-sigil .sigil { width:30p
 html[data-skin="field"][data-visual-theme="d3"] .scene-choices .choice-body { display:flex; flex-direction:column; gap:4px; flex:1; min-width:0; }
 html[data-skin="field"][data-visual-theme="d3"] .scene-choices .choice-meta { display:flex; justify-content:space-between; align-items:center; }
 html[data-skin="field"][data-visual-theme="d3"] .scene-choices .choice-cat { background:none; border:0; padding:0; color:var(--d3-t3); font-size:12px; letter-spacing:.04em; }
-html[data-skin="field"][data-visual-theme="d3"] .scene-choices .choice-key kbd {
-  display:inline-grid; place-items:center; min-width:20px; height:20px; padding:0 4px;
-  border:1px solid currentColor; background:none; color:var(--d3-t3); font:500 11px var(--d3-ui); border-radius:0;
-}
+/* v2.5 C13: 선택지 번호는 DS .ds-kbd--outline(테두리만, 글자색을 물려받는다). */
 html[data-skin="field"][data-visual-theme="d3"] .scene-choices .choice-text { font-size:14px; font-weight:600; line-height:1.55; color:inherit; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-choices .choice-plate:is(:hover,:focus-visible) :is(.choice-cat,.choice-key kbd) { color:var(--ds-ink-on-parchment-muted); }
 
@@ -1165,12 +1162,8 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog .brand-slash { displ
 
   /* 입력줄 갈피 */
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-writer .vx-compose-box::before { content:none; }
-  html[data-skin="field"][data-visual-theme="d3"] .d3-mode-tabs { display:flex; gap:16px; flex:none; align-items:center; }
-  html[data-skin="field"][data-visual-theme="d3"] .d3-mode-tabs>button {
-    background:none; border:0; border-bottom:2px solid transparent; padding:0 1px 4px; color:var(--d3-t2); font:inherit; font-size:13px; cursor:pointer;
-  }
-  html[data-skin="field"][data-visual-theme="d3"] .d3-mode-tabs>button[aria-pressed="true"] { color:var(--d3-em); border-bottom-color:var(--d3-em); }
-  html[data-skin="field"][data-visual-theme="d3"] .d3-mode-tabs>button:hover:enabled { color:var(--d3-t1); }
+  /* v2.5 C13: 쓰기 방식 갈피(.d3-mode-tabs)는 DS .ds-segmented로 옮겼다. */
+  html[data-skin="field"][data-visual-theme="d3"] .d3-mode-tabs { flex:none; }
   html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-writer .vx-send>span[aria-hidden] { font-size:0; }
   html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-writer .vx-send>span[aria-hidden]::after { content:"→"; font-size:15px; margin-left:6px; }
 
@@ -1813,7 +1806,6 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-section > 
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-card>section,
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-card section { background:none; border:0; padding:0; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-card p { font-size:12px; color:var(--d3-t3); margin:0; }
-html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-row { border-bottom-color:var(--d3-ls); padding:10px 0; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-block { border-bottom-color:var(--d3-ls); padding:10px 0; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-entity-card { border:1px solid var(--d3-ls); background:transparent; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-current-card { border-inline-start:2px solid var(--d3-em); }
@@ -1822,14 +1814,7 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-disclosure
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-disclosure-body,
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-subactions,
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-kv-list { border-color:var(--d3-ls); }
-html[data-skin="field"][data-visual-theme="d3"] #map-dialog :is(.display-setting-label,.sfx-preview-row>small) { font-size:13px; color:var(--d3-t1); font-weight:500; }
-html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-seg-bar { display:inline-flex !important; flex-wrap:wrap; gap:0 !important; width:auto; flex:none; }
-html[data-skin="field"][data-visual-theme="d3"] #map-dialog :is(.visual-theme-btn,.layout-width-btn) {
-  width:auto !important; min-width:46px; height:32px !important; min-height:32px; padding:0 11px !important; margin:0 0 0 -1px !important;
-  background:transparent !important; border:1px solid var(--d3-ln) !important; color:var(--d3-t2) !important; font-size:12px; font-weight:500; box-shadow:none !important;
-  display:inline-flex; flex-direction:row; gap:4px; align-items:center; justify-content:center;
-}
-html[data-skin="field"][data-visual-theme="d3"] #map-dialog :is(.visual-theme-btn,.layout-width-btn):not(.secondary) { background:var(--ds-accent-solid, var(--d3-em)) !important; color:var(--ds-ink-on-accent, var(--d3-on-em)) !important; border-color:var(--ds-accent-solid, var(--d3-em)) !important; font-weight:700; z-index:1; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .sfx-preview-row>small { font-size:13px; color:var(--d3-t1); font-weight:500; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .accent-theme-grid { display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px !important; width:100%; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .accent-theme-btn {
   width:100% !important; min-width:0; height:34px !important; min-height:34px; padding:0 10px !important; margin:0 !important;
@@ -1845,12 +1830,10 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog .accent-theme-btn:no
 }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .tower-btn:not(.ds-btn):not(.secondary):not(.visual-theme-btn):not(.layout-width-btn):not(.accent-theme-btn):not(.sfx-power-btn) { background:var(--d3-em) !important; color:var(--d3-on-em) !important; border-color:var(--d3-em) !important; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .tower-btn.secondary:not(.ds-btn):not(.visual-theme-btn):not(.layout-width-btn):not(.accent-theme-btn):not(.sfx-preview-btn) { background:transparent !important; color:var(--d3-t1) !important; border:1px solid var(--d3-ln) !important; }
-html[data-skin="field"][data-visual-theme="d3"] #map-dialog .layout-width-btn small,
-html[data-skin="field"][data-visual-theme="d3"] #map-dialog .layout-width-btn>span+span { display:none; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-world-clock { display:flex; align-items:flex-end; gap:10px; padding:8px 0 10px; border-bottom:1px solid var(--d3-ls); }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-world-clock>label { flex:1; display:flex; flex-direction:column; gap:4px; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-world-clock :is(input, select) { border:0 !important; border-bottom:1px solid var(--d3-ln) !important; height:34px; color-scheme:dark; }
-html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-world-clock .display-setting-label { font-size:12px; color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-world-clock .ds-setting-row__label { font-size:12px; color:var(--d3-t3); }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-font-select:not(.ds-select) { background:transparent; border:0; border-bottom:1px solid var(--d3-ln); color:var(--d3-t1); height:32px; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .sfx-power-btn { height:30px !important; min-height:30px; padding:0 11px !important; font-size:12px; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .sfx-volume-slider { accent-color:var(--d3-em); }
@@ -2719,8 +2702,8 @@ html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.st
 html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.status-notebook,dialog,.scene-popover) .tower-btn.secondary:not(.ds-btn,[role="tab"],[aria-pressed]):enabled:hover { border-color:var(--d3-em); }
 html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.status-notebook,dialog,.scene-popover) .tower-btn:not(.ds-btn):disabled { opacity:.45; }
 /* 목록 줄·카드 안의 버튼은 작은 버튼 */
-html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,.status-notebook) :is(li,article,.kit-craft-card,.kit-card,.wev-card,.party-card,.sb-quest-card,.yard-card,.vx-partner-actions,.settings-row,.request-row,tr) .tower-btn:not(.ds-btn,[role="tab"],[aria-pressed],.dest-move-btn,.sb-stat-invest),
-html[data-skin="field"][data-visual-theme="d3"] #map-dialog[data-panel="settings"] :is(.settings-row,li,.request-row,.record-row,tr) .tower-btn:not(.ds-btn,[role="tab"],[aria-pressed]),
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,.status-notebook) :is(li,article,.kit-craft-card,.kit-card,.wev-card,.party-card,.sb-quest-card,.yard-card,.vx-partner-actions,.ds-setting-row,.request-row,tr) .tower-btn:not(.ds-btn,[role="tab"],[aria-pressed],.dest-move-btn,.sb-stat-invest),
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog[data-panel="settings"] :is(.ds-setting-row,li,.request-row,.record-row,tr) .tower-btn:not(.ds-btn,[role="tab"],[aria-pressed]),
 html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,.status-notebook) :is(.cat-btn,.sb-quest-action-btn,.sb-shortcut,.wev-role):not(.is-mini,.ds-btn) {
   height:var(--g-btn-sm) !important; min-height:0 !important; padding:0 12px !important; font-size:var(--g-fs-label) !important; font-family:var(--d3-ui) !important; letter-spacing:0 !important; border-radius:0 !important;
 }
@@ -3880,15 +3863,9 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"]
 }
 .field-kit .kit-inventory-categories { display:flex; flex-wrap:wrap; gap:5px; margin:0; flex:1 1 auto; }
 .field-kit .kit-inventory-categories b { margin-left:4px; font-variant-numeric:tabular-nums; }
-.field-kit .kit-inventory-search {
-  display:flex;
-  flex-wrap:wrap;
-  align-items:center;
-  gap:8px;
-  margin:0;
-}
-.field-kit .kit-inventory-search .kit-search-input { flex:1 1 180px; min-width:150px; }
-.field-kit .kit-inventory-tools { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; }
+/* v2.5 C9: 가방 검색 줄은 DS .ds-filter-bar · .ds-search가 맡는다. */
+.field-kit .kit-inventory-search { margin:0; }
+.field-kit .kit-inventory-tools { gap:6px; }
 .field-kit .kit-inventory-sort-group { display:inline-flex; align-items:stretch; }
 .field-kit .kit-inventory-sort-select { width:auto; }
 .field-kit .kit-inventory-sort-select option { background:var(--ds-bg-canvas, var(--d3-g0)); color:var(--ds-ink-primary, var(--d3-t1)); }

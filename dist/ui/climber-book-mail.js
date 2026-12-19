@@ -486,7 +486,7 @@ function renderEnvelope(state, mail, m, ui, {modelReady = false}) {
         <div class="cb-env-tel-left"><i class="cb-dia is-on" aria-hidden="true"></i><span>${who}</span></div>
         <div class="cb-env-tel-right">
           ${ui.busyStartedAt ? `<span class="cb-env-timer" data-mail-timer>${h(formatTelemetryElapsed(otherElapsedMs))}</span>` : ''}
-          ${otherMail ? `<button type="button" class="cb-link" data-act="mail-select" data-box="inbox" data-id="${h(otherMail.id)}">그 편지로 이동</button>` : ''}
+          ${otherMail ? `<button type="button" class="ds-btn ds-btn--link cb-link" data-act="mail-select" data-box="inbox" data-id="${h(otherMail.id)}">그 편지로 이동</button>` : ''}
         </div>
       </div>
     </div>`;
@@ -832,7 +832,7 @@ function renderCompose(state, mail, ctx, ui, fields) {
 
   if (!recip) {
     return `<section class="cb-sheet" data-surface="parchment" aria-label="새 편지 쓰기"><div class="cb-sheet-in">
-      <div class="cb-compose-head"><h3>새 편지 쓰기</h3><button type="button" class="cb-link" data-act="mail-compose-close">편지 보기로</button></div>
+      <div class="cb-compose-head"><h3>새 편지 쓰기</h3><button type="button" class="ds-btn ds-btn--link cb-link" data-act="mail-compose-close">편지 보기로</button></div>
       <p class="cb-empty" style="margin-top:20px;">만난 적 있는 고정 인물이나 탑 안 특별 인물에게 편지를 쓸 수 있다. 일행이나 같은 장면에 있는 인물에게는 손으로 전할 수 있다.</p>
     </div></section>`;
   }
@@ -850,7 +850,7 @@ function renderCompose(state, mail, ctx, ui, fields) {
       <div><h3>${replySrc ? `${h(replySrc.from)}에게 답장` : '새 편지 쓰기'}</h3></div>
       <div class="cb-compose-head-r">
         <span>오늘 보냄 <b>${sentToday}</b> / ${MAIL_LIMITS.maxDailySend}통</span>
-        <button type="button" class="cb-link" data-act="mail-compose-close">편지 보기로</button>
+        <button type="button" class="ds-btn ds-btn--link cb-link" data-act="mail-compose-close">편지 보기로</button>
       </div>
     </div>
 
@@ -1056,7 +1056,7 @@ function renderRightColumn(state, mail, ctx, exp) {
               ? `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cb-btn is-sm" data-act="mail-appt-reply" data-id="${h(a.id)}" data-decision="declined"${apptBlocked ? ' disabled' : ''}>어렵다</button>
                  <button type="button" class="ds-btn ds-btn--primary ds-btn--sm cb-btn is-sm is-primary" data-act="mail-appt-reply" data-id="${h(a.id)}" data-decision="confirmed"${apptBlocked ? ' disabled' : ''}>가겠다</button>`
               : ''}
-            ${a.mailId ? `<button type="button" class="cb-link" style="margin-left:auto;align-self:center;" data-act="mail-select" data-box="inbox" data-id="${h(a.mailId)}">편지 보기</button>` : ''}
+            ${a.mailId ? `<button type="button" class="ds-btn ds-btn--link cb-link" style="margin-left:auto;align-self:center;" data-act="mail-select" data-box="inbox" data-id="${h(a.mailId)}">편지 보기</button>` : ''}
           </div>
         </article>`;
       }).join('') : '<p class="cb-empty">진행 중인 약속이 없다.</p>'}

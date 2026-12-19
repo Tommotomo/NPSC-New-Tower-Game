@@ -279,6 +279,8 @@
     --ds-tile-media: 38px;
     --ds-list-row-media: 44px;
     --ds-inspector-media: 78px;
+    --ds-setting-copy-w: 130px;
+    --ds-search-w: 180px;
     --ds-btn-h-lg: 44px;
 
     --ds-btn-px-xs: 8px;

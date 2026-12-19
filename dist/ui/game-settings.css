@@ -83,28 +83,10 @@
 }
 
 /* 표준 행 패턴: 1줄 대칭형 (.settings-row) & 전체 폭 블록형 (.settings-block) */
-.settings-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 14px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--ds-border-subtle, var(--field-line));
-  min-width: 0;
-}
-
-.settings-card > .settings-row:last-child,
+/* v2.5: 설정 한 줄(.settings-row · -copy · .display-setting-label/-help)은 DS .ds-setting-row · .ds-hint로 옮겼다. */
 .settings-card > .settings-block:last-child {
   border-bottom: 0;
   padding-bottom: 2px;
-}
-
-.settings-row-copy {
-  display: grid;
-  gap: 2px;
-  flex: 1 1 130px;
-  min-width: 0;
 }
 
 .settings-block {
@@ -122,24 +104,6 @@
   justify-content: space-between;
   gap: 6px 12px;
   min-width: 0;
-}
-
-.display-setting-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ds-ink-primary, var(--field-ink));
-}
-
-.display-setting-label small {
-  font-size: 11.5px;
-  font-weight: 400;
-  color: var(--ds-ink-muted, var(--console-secondary));
-}
-
-.display-setting-help {
-  color: var(--ds-ink-muted, var(--console-secondary));
-  font-size: 11.5px;
-  line-height: 1.45;
 }
 
 /* Depth 2 개체 강조 카드 (.settings-entity-card) */
@@ -640,19 +604,14 @@ html[data-skin="field"] .top-actions .settings-toggle {
 .sfx-preview-btn { flex: none; }
 
 /* 선택 그리드 & 스와치 */
-.visual-theme-grid {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
+/* v2.5: 하나 고르기 묶음(레이아웃 너비 · 스트리밍 · 출력 단위 · 배경 음악 · 편지 빈도 · 잡우편)은 DS .ds-segmented로 옮겼다. */
 .porch-frequency-setting { display: grid; gap: 8px; min-width: 0; }
 .porch-frequency-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
 }
-.game-settings .porch-frequency-grid .tower-btn {
+.game-settings .porch-frequency-grid .ds-btn {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -665,7 +624,6 @@ html[data-skin="field"] .top-actions .settings-toggle {
 }
 .porch-frequency-grid small { font-size: 11px; font-weight: 400; opacity: .85; }
 
-.game-settings .visual-theme-btn { justify-content: center; min-height: 32px; }
 .accent-theme-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .game-settings .accent-theme-btn {
   display: inline-flex;
@@ -703,30 +661,6 @@ html[data-visual-theme="d3"] .accent-theme-swatch {
   box-shadow: inset 0 0 0 1px var(--accent-swatch, var(--point));
 }
 
-.layout-width-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.stream-unit-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.game-settings .layout-width-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-height: 44px;
-  padding: 5px 6px;
-  text-align: center;
-}
-.game-settings .layout-width-btn strong { font-size: 12.5px; line-height: 1.25; }
-.game-settings .layout-width-btn small { font-size: 11px; opacity: .78; line-height: 1.2; }
 
 .settings-font-select {
   min-width: 132px;
@@ -739,7 +673,7 @@ html[data-visual-theme="d3"] .accent-theme-swatch {
   cursor: pointer;
 }
 
-.reply-handwriting-settings .settings-row { display:grid; grid-template-columns:auto minmax(0,1fr); }
+.reply-handwriting-settings .ds-setting-row { display:grid; grid-template-columns:auto minmax(0,1fr); }
 .reply-handwriting-settings :is(.ds-dropdown, .settings-font-select:not(.ds-select-native)) {
   width:100%; min-width:0; max-width:210px; justify-self:end;
 }
@@ -787,5 +721,4 @@ html[data-visual-theme="d3"] .accent-theme-swatch {
   .settings-world-clock :is(input, select, button) { min-height: 40px; }
   .provider-key-row { grid-template-columns: minmax(0, 1fr); }
   .sfx-inline-controls { justify-content: flex-start; }
-  .layout-width-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

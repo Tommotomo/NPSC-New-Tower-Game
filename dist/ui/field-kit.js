@@ -1,4 +1,4 @@
-import {actionButton, dsIcon, dsQtyAction, escapeHTML as h, renderButton, renderDisclosure} from './shared.js';
+import {actionButton, dsIcon, dsQtyAction, dsSearch, escapeHTML as h, renderButton, renderDisclosure} from './shared.js';
 import {fieldView} from '../game/field-kit.js';
 import {bankPane} from './bank.js';
 import {MAX_GIFTS_PER_DAY} from '../game/gift-system.js';
@@ -353,9 +353,9 @@ function itemSearchToolbar({search = '', usableOnly = false, sort = 'default', i
     : '';
   const sortOptions = sortOrder.map(key => `<option value="${key}"${key === activeSort ? ' selected' : ''}>정렬 · ${h(SORT_LABELS[key] || key)}</option>`).join('');
   const sortToggle = `<select class="ds-select ds-select--sm kit-sort-select" data-kit-sort aria-label="정렬 기준">${sortOptions}</select>`;
-  return `<div class="ds-toolbar kit-search-bar" role="search" aria-label="${isShop ? '상점 물품 검색' : '가방 물품 검색'}">
-    <input type="search" class="ds-input ds-input--sm kit-search-input" data-kit-search placeholder="${isShop ? '상품명·설명 검색' : '아이템명·분류 검색'}" value="${h(search)}" aria-label="${isShop ? '상품 검색' : '가방 검색'}">
-    <div class="ds-toolbar__group kit-search-controls">${usableToggle}${sortToggle}</div>
+  return `<div class="ds-toolbar ds-filter-bar kit-search-bar" role="search" aria-label="${isShop ? '상점 물품 검색' : '가방 물품 검색'}">
+    ${dsSearch({value: search, placeholder: isShop ? '상품명·설명 검색' : '아이템명·분류 검색', label: isShop ? '상품 검색' : '가방 검색', inputClass: 'kit-search-input', attrs: 'data-kit-search'})}
+    <div class="ds-filter-bar__end kit-search-controls">${usableToggle}${sortToggle}</div>
   </div>`;
 }
 

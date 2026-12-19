@@ -11,6 +11,7 @@ import {dsOpenDialog} from './ds/primitives.js';
 import {
   dsAlert,
   dsBadge,
+  dsBindSearch,
   dsBindSteppers,
   dsButton,
   dsButtonGroup,
@@ -43,6 +44,7 @@ import {
   dsSectionHead,
   dsSelect,
   dsSetActiveTab,
+  dsSearch,
   dsSigil,
   dsSkeleton,
   dsStatusBar,
@@ -348,8 +350,8 @@ function renderOverviewSection() {
           </tr>
           <tr>
             <td><strong>v2.5 · 레이아웃 · 정보 표시</strong></td>
-            <td>창 해부 · 좌우 분할 · 기준점 허용 목록, 상태 띠 · 선택 타일 · 행 단추 · 인스펙터 · 보조 설명 · 머리줄 채택</td>
-            <td><code class="guide-code-inline">[data-ds-window]</code> · <code class="guide-code-inline">[data-ds-split]</code> · <code class="guide-code-inline">.ds-status-bar</code> · <code class="guide-code-inline">.ds-tile</code> · <code class="guide-code-inline">.ds-inspector</code> · <code class="guide-code-inline">.ds-list-row--interactive</code> · <code class="guide-code-inline">.ds-hint</code> · <code class="guide-code-inline">--ds-space-0-5/1-5</code></td>
+            <td>창 해부 · 좌우 분할 · 기준점 허용 목록, 상태 띠 · 선택 타일 · 행 단추 · 인스펙터 · 보조 설명 · 머리줄 채택, 설정 한 줄 · 검색 · 도구 줄 · 글자 링크 · 처리 중 · 작은 수량 결합 · 주 버튼 하나</td>
+            <td><code class="guide-code-inline">[data-ds-window]</code> · <code class="guide-code-inline">[data-ds-split]</code> · <code class="guide-code-inline">.ds-status-bar</code> · <code class="guide-code-inline">.ds-tile</code> · <code class="guide-code-inline">.ds-inspector</code> · <code class="guide-code-inline">.ds-list-row--interactive</code> · <code class="guide-code-inline">.ds-hint</code> · <code class="guide-code-inline">.ds-setting-row</code> · <code class="guide-code-inline">.ds-search</code> · <code class="guide-code-inline">.ds-btn--link</code> · <code class="guide-code-inline">--ds-space-0-5/1-5</code></td>
             <td>${dsBadge({variant: 'status', tone: 'accent', label: '최신 v2.5', icon: 'spark'})}</td>
           </tr>
         </tbody>
@@ -1579,6 +1581,34 @@ function renderOverlaysFormsSection() {
 
     ${stageWrap('폼 컨트롤 · 툴바 30px 정렬 · 오버레이 · 알림/토스트 · 메뉴 · 표 · 유틸리티 라이브 데모', '체크박스·라디오·스위치·슬라이더·드롭다운·메뉴·모달·페이지네이션 모두 직접 조작 가능', body)}
 
+    <div class="ds-card guide-input-demo" style="margin-top:var(--ds-space-4)">
+      ${dsSectionHead({kicker: 'v2.5 · 입력 · 제어', title: '도구 줄 · 검색 · 설정 한 줄 · 글자 링크 · 처리 중 · 작은 수량 결합'})}
+      <div class="ds-card__body guide-stack" style="gap:14px">
+        <div class="ds-toolbar ds-filter-bar" role="search" aria-label="예시 도구 줄">
+          ${dsChipGroup({label: '예시 갈래', chips: [{label: '전체', count: 24, pressed: true}, {label: '물약', count: 8}, {label: '도구', count: 5}]})}
+          ${dsSearch({placeholder: '이름 · 용도 검색', label: '예시 검색', attrs: 'data-guide-search'})}
+          <div class="ds-filter-bar__end">${dsSelect({ariaLabel: '정렬 기준', size: 'sm', options: [{value: 'default', label: '정렬 · 기본순'}, {value: 'name', label: '정렬 · 이름순'}]})}</div>
+        </div>
+        ${dsHint('도구 줄: 칩 묶음은 첫 줄 전체, 검색은 남는 폭, 정렬 · 토글은 끝 칸. 검색은 지우기 단추와 Esc로 비운다.')}
+        <div>
+          <div class="ds-setting-row">
+            <div class="ds-setting-row__copy"><span class="ds-setting-row__label">실시간 스트리밍 출력</span><small class="ds-hint">응답이 생성되는 대로 바로 표시해.</small></div>
+            <div class="ds-segmented ds-segmented--sm" role="group" aria-label="예시 스트리밍"><button type="button" class="ds-segmented__item" aria-pressed="true">켜짐</button><button type="button" class="ds-segmented__item" aria-pressed="false">꺼짐</button></div>
+          </div>
+          <div class="ds-setting-row">
+            <div class="ds-setting-row__copy"><span class="ds-setting-row__label">효과음</span><small class="ds-hint">켜고 끄는 단추는 보조 단추 + 눌림 상태(주 버튼으로 칠하지 않는다).</small></div>
+            ${dsButton({label: '효과음 켜짐', variant: 'secondary', size: 'sm', pressed: true})}
+          </div>
+        </div>
+        <div class="guide-row" style="gap:16px; align-items:center; flex-wrap:wrap">
+          ${dsButton({label: '모두 보기', variant: 'link'})}
+          ${dsButton({label: '응답 기다리는 중', variant: 'primary', size: 'sm', busy: true})}
+          ${dsQtyAction({size: 'xs', stepper: {value: 5, min: 5, max: 30, step: 5, label: '간식 살 개수'}, button: {label: '사기', variant: 'secondary'}})}
+          <span class="guide-row" style="gap:6px; align-items:center">선택지 ${dsKbd('1')} <kbd class="ds-kbd ds-kbd--outline">2</kbd></span>
+        </div>
+      </div>
+    </div>
+
     ${snippetBox('v2.4 공용 프리미티브 호출 스니펫 (JS)', `import {
   dsAlert, dsToast, dsDisclosure, dsRange, dsMenu, dsKbd, dsTable, dsSectionHead,
   dsCheckbox, dsRadioGroup, dsSwitch, dsSelect, dsDropdown, dsPagination,
@@ -1797,6 +1827,7 @@ renderAll();
 document.addEventListener('keydown', dsTabsKeydown);
 document.addEventListener('keydown', dsDropdownKeydown);
 dsBindSteppers(document);
+dsBindSearch(document); // v2.5: 검색 지우기 단추 · Esc
 
 document.addEventListener('ds:stepper-change', event => {
   const stepper = event.target?.closest?.('[data-ds-stepper]');

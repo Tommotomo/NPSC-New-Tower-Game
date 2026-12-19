@@ -119,8 +119,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-cnt { margin-left:auto; font-size:12px; color:var(--t3); white-space:nowrap; }
   & .cb-cnt b { font-family:var(--num); font-weight:500; font-size:17px; color:var(--t1); margin-left:3px; }
   & .cb-empty { font-size:12.5px; color:var(--t3); padding:14px 0; }
-  & .cb-link { font-size:12px; color:var(--t2); border-bottom:1px solid var(--ln); padding-bottom:1px; }
-  & .cb-link:hover { color:var(--em); border-color:var(--em); }
+  /* v2.5 C11: 글자 링크(.cb-link)는 DS .ds-btn--link가 맡는다. 양피지 위 색만 아래에서 덧입힌다. */
 
   & .cb-bar { position:relative; display:block; height:2px; background:var(--ls); }
   & .cb-bar>i { position:absolute; left:0; top:0; bottom:0; display:block; background:var(--em); }

@@ -613,9 +613,9 @@ test('layout width presets (full/1600/1400/1200) and scene font size dropdown pe
 
   const settingsHtml = gameSettingsView({state: null, displaySettings: {layoutWidth: 'normal', sceneFontSize: 17}});
   assert.match(settingsHtml, /data-act="set-layout-width" data-id="full"/);
-  assert.match(settingsHtml, /data-act="set-layout-width" data-id="wide"[^>]*><strong>넓음<\/strong><small[^>]*>1600px<\/small>/);
+  assert.match(settingsHtml, /class="ds-segmented__item" data-act="set-layout-width" data-id="wide" aria-pressed="false" title="1600px">넓음<\/button>/);
   assert.match(settingsHtml, /data-act="set-layout-width" data-id="normal" aria-pressed="true"/);
-  assert.match(settingsHtml, /data-act="set-layout-width" data-id="narrow"[^>]*><strong>좁게<\/strong><small[^>]*>1200px<\/small>/);
+  assert.match(settingsHtml, /class="ds-segmented__item" data-act="set-layout-width" data-id="narrow" aria-pressed="false" title="1200px">좁게<\/button>/);
   assert.match(settingsHtml, /data-scene-font-size/);
   assert.match(settingsHtml, /<option value="17" selected>17px<\/option>/);
 

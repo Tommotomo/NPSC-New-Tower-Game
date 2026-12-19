@@ -828,7 +828,7 @@ function bonds(state, model, {relationFilter, relationSort, person, loreTab}) {
     <div class="cb-meet">${partyPickerHTML(state)}${state.pendingReply ? '<p class="cb-empty">진행 중인 장면이 끝나면 만남과 동행을 바꿀 수 있다.</p>' : ''}</div>
     <p class="cb-kicker cb-sub"><span><i class="cb-star">✦</i>만난 사람</span><span class="ds-chip-group cb-chips">${chip('current', `지금 곁에 ${here}`)}${chip('all', `전체 ${entries.length}`)}${chip('past', `이전 ${entries.filter(entry => !entry.isCurrent).length}`)}<button type="button" class="ds-chip ds-chip--sm cb-chip" data-act="relation-sort" data-id="${sort === 'score' ? 'recent' : 'score'}" aria-label="정렬 기준 바꾸기">${sort === 'score' ? '신뢰순' : '최근순'} ↓</button></span></p>
     ${rows || (filter !== 'past' && strangers) ? `<div class="cb-rels">${rows}${filter !== 'past' ? strangers : ''}</div>` : `<p class="cb-empty">${filter === 'current' ? '지금 곁에 있는 사람이 없다.' : filter === 'past' ? '이전에 만난 사람이 없다.' : '아직 만난 사람이 없다.'}</p>`}
-    ${filter === 'current' && entries.length > here ? `<p class="cb-more"><button type="button" class="cb-link" data-act="relation-filter" data-id="all">원정에서 만난 사람 ${entries.length}명 모두 보기 ${ARROW}</button></p>` : ''}
+    ${filter === 'current' && entries.length > here ? `<p class="cb-more"><button type="button" class="ds-btn ds-btn--link cb-link" data-act="relation-filter" data-id="all">원정에서 만난 사람 ${entries.length}명 모두 보기 ${ARROW}</button></p>` : ''}
     ${notes ? `<div class="cb-relnotes"><p class="cb-kicker"><i class="cb-star">✦</i>등반자가 적어 둔 관계</p><ul>${notes}</ul></div>` : ''}
   </section>`;
 }
@@ -859,7 +859,7 @@ function questButtons(quest, revision) {
       ? `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cb-btn is-sm" data-act="open-job-tab">직업 수첩 열기</button>`
       : `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cb-btn is-sm" data-act="focus-job-rp">장면으로 돌아가기</button>`;
   }
-  const cancel = quest.canCancel ? `<button type="button" class="cb-link" ${base} data-command="cancel" aria-label="${h(quest.name + ' · 의뢰 중단')}"${quest.cancelBlocked ? ` disabled title="${h(quest.cancelBlocked)}"` : ''}>의뢰 중단</button>` : '';
+  const cancel = quest.canCancel ? `<button type="button" class="ds-btn ds-btn--link cb-link" ${base} data-command="cancel" aria-label="${h(quest.name + ' · 의뢰 중단')}"${quest.cancelBlocked ? ` disabled title="${h(quest.cancelBlocked)}"` : ''}>의뢰 중단</button>` : '';
   return {main, cancel};
 }
 
@@ -923,7 +923,7 @@ function quests(state, model) {
     <p class="cb-quest-kick"><span><i class="cb-star">✦</i>${mission.status === 'opening' ? '등반 경로' : '조사 목표'} · ${h(model.place.location)}</span><span class="ds-badge ds-badge--status cb-stamp" data-tone="${cleared ? 'success' : 'info'}">${cleared ? '완료' : '진행 중'}</span></p>
     <h4 class="is-lg">${h(mission.name)}</h4>
     <p class="cb-quest-desc">${h(mission.text)}</p>
-    <p class="cb-quest-foot"><span>${mission.reward ? '보상 · ' + h(rewardText(mission.reward)) : h(mission.statusLabel || '')}</span><span class="cb-quest-acts"><button type="button" class="cb-link" data-act="focus-objective">지도에서 보기</button></span></p>
+    <p class="cb-quest-foot"><span>${mission.reward ? '보상 · ' + h(rewardText(mission.reward)) : h(mission.statusLabel || '')}</span><span class="cb-quest-acts"><button type="button" class="ds-btn ds-btn--link cb-link" data-act="focus-objective">지도에서 보기</button></span></p>
   </article>`;
   const stage = {signs: '징후', sighted: '목격', responded: '대응 기록'};
   const threats = [mission.boss, mission.sideEncounter].map((encounter, index) => encounter ? `<details class="cb-threat" data-notebook-detail="${index === 1 ? 'forest-monster' : 'floor-threat'}"><summary><b>${h(index === 1 ? '선택 조우 · ' + (encounter.name || '샛길의 흔적') : (encounter.name || '현장의 징후'))}</b><small>${h(stage[encounter.stage] || '')}</small></summary><p>${h(encounter.evidence)}</p></details>` : '').join('');

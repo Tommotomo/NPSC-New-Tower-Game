@@ -377,6 +377,21 @@
     text-overflow: ellipsis;
   }
 
+  /* v2.5 D-2: 고정 폭 보조 탭은 라벨을 먼저 지킨다. 탭 줄이 480px보다 좁으면 고르지 않은 탭의 개수 배지를 숨긴다(알림 점은 남긴다). */
+  :is(.ds-tabs--panel, [data-ds-tabs="panel"])[data-layout="fixed"] {
+    container-type: inline-size;
+  }
+
+  :is(.ds-tabs--panel, [data-ds-tabs="panel"])[data-layout="fixed"] > [role="tab"] > :is(.ds-badge--count, [data-ds-badge="count"]) {
+    flex: none;
+  }
+
+  @container (max-width: 480px) {
+    :is(.ds-tabs--panel, [data-ds-tabs="panel"])[data-layout="fixed"] > [role="tab"]:not([aria-selected="true"]) > :is(.ds-badge--count, [data-ds-badge="count"]) {
+      display: none;
+    }
+  }
+
   .ds-tabs--panel > .ds-tab:hover:not(:disabled),
   [data-ds-tabs="panel"] > [role="tab"]:hover:not(:disabled) {
     color: var(--ds-ink-primary);
@@ -643,6 +658,53 @@
     opacity: 0.5;
     cursor: not-allowed;
     transform: none;
+  }
+
+  /* v2.5 C11: 처리 중 — 글자는 그대로, 아래에 흐르는 막대, 두 번 누르기를 막는다. aria-busy="true"를 단다. */
+  .ds-btn[aria-busy="true"] {
+    position: relative;
+    overflow: hidden;
+    cursor: progress;
+    pointer-events: none;
+  }
+
+  .ds-btn[aria-busy="true"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, currentColor, transparent);
+    background-size: 50% 100%;
+    background-repeat: no-repeat;
+    animation: ds-busy-sweep 1.1s linear infinite;
+  }
+
+  @keyframes ds-busy-sweep {
+    from { background-position: -50% 0; }
+    to { background-position: 150% 0; }
+  }
+
+  /* v2.5 C11: 글자 링크 단추 — 문장 속 · 칸 끝의 가벼운 이동 · 보조 행동(「모두 보기」 「지도에서 보기」). */
+  .ds-btn--link {
+    --ds-btn-h: auto;
+    --ds-btn-min-w: 0;
+    --ds-btn-px: 0;
+    min-height: 0;
+    padding-bottom: 1px;
+    border: 0;
+    border-bottom: 1px solid var(--ds-border-default);
+    background: transparent;
+    color: var(--ds-ink-secondary);
+    font-size: var(--ds-text-label);
+    font-weight: var(--ds-weight-medium);
+    letter-spacing: 0;
+  }
+
+  .ds-btn--link:hover:not(:disabled) {
+    border-bottom-color: var(--ds-accent-default);
+    background: transparent;
+    color: var(--ds-accent-ink);
   }
 
   .ds-btn__label {
@@ -1113,6 +1175,7 @@
     outline-offset: 2px;
   }
 
+  .ds-chip[aria-expanded="true"],
   .ds-chip[aria-pressed="true"] {
     border-color: var(--ds-accent-default);
     background: var(--ds-accent-soft);
@@ -2697,6 +2760,14 @@
     --ds-stepper-btn: 24px;
   }
 
+  /* v2.5: 상태 띠 · 도구 줄 안의 작은 수량 결합(높이 = ds-btn--xs) */
+  .ds-stepper--xs {
+    --ds-stepper-h: var(--ds-btn-h-xs);
+    --ds-stepper-w: 88px;
+    --ds-stepper-btn: 20px;
+    padding: 1px;
+  }
+
   .ds-stepper--lg {
     --ds-stepper-h: var(--ds-btn-h-lg);
     --ds-stepper-w: 136px;
@@ -2799,6 +2870,10 @@
     font-size: var(--ds-text-label);
   }
 
+  .ds-stepper--xs .ds-stepper__input {
+    font-size: var(--ds-text-meta);
+  }
+
   .ds-stepper--lg .ds-stepper__input {
     font-size: var(--ds-text-section);
   }
@@ -2867,6 +2942,12 @@
   .ds-qty-action > .ds-btn {
     width: 100%;
     min-width: 0;
+  }
+
+  .ds-qty-action--xs {
+    grid-template-columns: auto auto;
+    gap: var(--ds-space-1);
+    width: auto;
   }
 
   /* ---------------------------------------------------------------------------
@@ -3302,6 +3383,19 @@
     white-space: nowrap;
   }
 
+  /* v2.5 C13: 카드 안 번호표(선택지 1 · 2 …)처럼 표면 위에 얹는 테두리형. 글자색을 물려받는다. */
+  .ds-kbd--outline {
+    min-width: 20px;
+    height: 20px;
+    min-height: 20px;
+    padding: 0 var(--ds-space-1);
+    border-color: currentColor;
+    border-bottom-width: 1px;
+    background: transparent;
+    color: inherit;
+    font-weight: var(--ds-weight-medium);
+  }
+
   /* ---------------------------------------------------------------------------
      16. Data Table (.ds-table-wrap, .ds-table)
      --------------------------------------------------------------------------- */
@@ -3694,6 +3788,112 @@
     margin-top: auto;
   }
 
+  /* ---------------------------------------------------------------------------
+     v2.5 입력 · 제어: 설정 한 줄 · 검색 · 도구 줄 · 글자 링크 · 처리 중
+     --------------------------------------------------------------------------- */
+
+  /* C10: 설정 한 줄 — 왼쪽 제목 · 설명, 오른쪽 컨트롤(스위치 · 세그먼트 · 셀렉트). 좁으면 컨트롤이 아래로 내려간다. */
+  .ds-setting-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-2) var(--ds-space-3);
+    min-width: 0;
+    padding: var(--ds-space-3) 0;
+    border-bottom: 1px solid var(--ds-border-subtle);
+  }
+
+  .ds-setting-row:last-child {
+    border-bottom: 0;
+  }
+
+  .ds-setting-row__copy {
+    display: grid;
+    gap: var(--ds-space-0-5);
+    flex: 1 1 var(--ds-setting-copy-w);
+    min-width: 0;
+  }
+
+  .ds-setting-row__label {
+    color: var(--ds-ink-primary);
+    font-family: var(--ds-font-ui);
+    font-size: var(--ds-text-body);
+    font-weight: var(--ds-weight-semibold);
+    line-height: var(--ds-leading-title);
+  }
+
+  .ds-setting-row__label small {
+    color: var(--ds-ink-muted);
+    font-size: var(--ds-text-meta);
+    font-weight: var(--ds-weight-regular);
+  }
+
+  .ds-setting-row__control {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ds-space-2);
+    min-width: 0;
+    margin-inline-start: auto;
+  }
+
+  /* C9: 검색 — 돋보기 · 입력 · 지우기 단추. Esc로 지운다(dsBindSearch). 글자가 없으면 지우기 단추는 숨는다. */
+  .ds-search {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    flex: 1 1 var(--ds-search-w);
+    min-width: 0;
+  }
+
+  .ds-search > .ds-search__icon {
+    position: absolute;
+    inset-inline-start: var(--ds-space-2);
+    color: var(--ds-ink-muted);
+    pointer-events: none;
+  }
+
+  .ds-search > .ds-input {
+    width: 100%;
+    padding-inline: calc(var(--ds-space-2) + var(--ds-icon-sm) + var(--ds-space-1-5)) calc(var(--ds-btn-h-xs) + var(--ds-space-1));
+  }
+
+  .ds-search > .ds-input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
+  .ds-search > .ds-search__clear {
+    position: absolute;
+    inset-inline-end: var(--ds-space-0-5);
+  }
+
+  .ds-search:has(> .ds-input:placeholder-shown) > .ds-search__clear {
+    display: none;
+  }
+
+  /* C9: 도구 줄 — 칩 묶음(첫 줄 전체) · 검색(남는 폭) · 끝 칸(토글 · 정렬). */
+  .ds-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ds-space-2);
+    min-width: 0;
+  }
+
+  .ds-filter-bar > .ds-chip-group {
+    flex: 1 0 100%;
+  }
+
+  .ds-filter-bar__end {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ds-space-2);
+    min-width: 0;
+    margin-inline-start: auto;
+  }
+
   .ds-scroll {
     scrollbar-width: thin;
     scrollbar-color: var(--ds-border-strong) transparent;
@@ -3764,5 +3964,14 @@
     .ds-skeleton {
       animation: none;
       opacity: 0.65;
+    }
+
+    .ds-tile {
+      transition: none;
+    }
+
+    .ds-btn[aria-busy="true"]::after {
+      animation: none;
+      background-position: 50% 0;
     }
   }

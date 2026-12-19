@@ -116,12 +116,12 @@ test('streamPrefs and gameSettingsView persist and render streaming toggle and o
 
   const htmlOff = gameSettingsView({streamSettings: reloaded.get()});
   assert.match(htmlOff, /data-act="set-scene-streaming" data-id="off" aria-pressed="true"/);
-  assert.match(htmlOff, /data-act="set-stream-unit" data-id="sentence" aria-pressed="true" disabled/);
+  assert.match(htmlOff, /data-act="set-stream-unit" data-id="sentence" aria-pressed="true" title="[^"]*" disabled/);
 
   reloaded.setEnabled(true);
   const htmlOn = gameSettingsView({streamSettings: reloaded.get()});
   assert.match(htmlOn, /data-act="set-scene-streaming" data-id="on" aria-pressed="true"/);
-  assert.doesNotMatch(htmlOn, /data-act="set-stream-unit" data-id="sentence" aria-pressed="true" disabled/);
+  assert.doesNotMatch(htmlOn, /data-act="set-stream-unit" data-id="sentence" aria-pressed="true" title="[^"]*" disabled/);
 });
 
 for (const provider of ['openai', 'openrouter', 'anthropic', 'gemini']) {

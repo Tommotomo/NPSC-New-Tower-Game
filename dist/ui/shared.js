@@ -180,6 +180,7 @@ export function tabsKeydown(event) {
 export {
   dsAlert,
   dsBadge,
+  dsBindSearch,
   dsBindSteppers,
   dsButton,
   dsButtonGroup,
@@ -214,6 +215,7 @@ export {
   dsSectionHead,
   dsSelect,
   dsSetActiveTab,
+  dsSearch,
   dsSigil,
   dsSkeleton,
   dsStatusBar,

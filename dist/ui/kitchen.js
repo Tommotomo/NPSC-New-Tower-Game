@@ -325,7 +325,8 @@ function pantryRow(item,owned,coins,off) {
     size:'sm',
     className:'kx-pantry-qty',
     stepper:{value:1,min:1,max:Math.max(1,Math.min(99,affordable)),disabled:blocked,label:`${item.name} 살 수량`,inputLabel:`${item.name} 살 수량 입력`},
-    button:{label:'사기',variant:blocked ? 'secondary' : 'primary',action:'kitchen-buy',id:item.id,disabled:blocked,attrs:`data-count="1"${why ? ` title="${h(why)}"` : ''}`},
+    // v2.5 D4(A): 장보기 목록의 행마다 있는 「사기」는 보조 단추(주 버튼은 화면에 하나).
+    button:{label:'사기',variant:'secondary',action:'kitchen-buy',id:item.id,disabled:blocked,attrs:`data-count="1"${why ? ` title="${h(why)}"` : ''}`},
   });
   return `<li class="kx-pantry-row">
     <span class="kx-cardico">${px(item.icon,36)}</span>

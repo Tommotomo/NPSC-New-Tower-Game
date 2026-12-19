@@ -588,8 +588,11 @@ test('pet snacks can be purchased directly in 5, 10, and 30 unit bundles for bot
 
   // 보유 동화가 모자라면 해당 단위의 정확한 필요 금액으로 막는다.
   assert.throws(()=>catsApi.performInstantCatAction(state,'tower0-cat-buy',30),/동화 30닢이 필요해/u);
-  assert.throws(()=>catsApi.performInstantCatAction(state,'tower0-cat-buy',7),/5·10·30개 단위/u);
+  assert.throws(()=>catsApi.performInstantCatAction(state,'tower0-cat-buy',7),/5개 단위로 30개까지/u);
+  assert.throws(()=>catsApi.performInstantCatAction(state,'tower0-cat-buy',35),/5개 단위로 30개까지/u);
   assert.equal(instant(state,'tower0-cat-buy',10).state.field.coins,15);
+  // v2.5: 수량 결합 단계 버튼은 5개 단위라 15 · 20 · 25개도 산다(instant는 같은 기록을 이어 쓴다: 15 → 0).
+  assert.equal(instant(state,'tower0-cat-buy',15).state.field.coins,0);
 });
 
 test('a named cat or dog can wear its own coat sheet of the same kind, and a wrong sheet is rejected',()=>{

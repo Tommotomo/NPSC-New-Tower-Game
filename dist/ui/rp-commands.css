@@ -25,12 +25,7 @@
     html[data-visual-theme="d3"] #game #action-form .composer-model { grid-column:2; width:100%; }
   }
 }
-#game .rp-command-toggle {
-  display:inline-flex; align-items:center; gap:5px; padding:0 1px 4px; border:0; border-bottom:2px solid transparent; background:none;
-  color:var(--d3-t2, var(--ink-secondary)); font:inherit; font-size:13px; cursor:pointer; border-radius:0; box-shadow:none;
-}
-#game .rp-command-toggle:hover:enabled, #game .rp-command-toggle[aria-expanded="true"] { color:var(--d3-em, var(--sub)); }
-#game .rp-command-toggle[aria-expanded="true"] { border-bottom-color:var(--d3-em, var(--sub)); }
+/* v2.5 C13: 「/명령 · /ooc」 단추는 DS 칩(.ds-chip--sm)이 맡는다. 펼침(aria-expanded)은 눌림과 같은 모양. */
 .rp-command-slash {
   display:inline-grid; place-items:center; width:16px; height:16px; border-radius:var(--ds-control-radius); font-size:11px; font-weight:700; line-height:1;
   background:var(--ds-accent-soft); color:var(--ds-accent-default);

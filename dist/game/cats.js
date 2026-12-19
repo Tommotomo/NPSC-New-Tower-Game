@@ -1105,6 +1105,10 @@ function talentActions(state,cat) {
 // 동료 호감은 일지의 사건 줄(cityEvent · people)로 세므로 그 줄은 그대로 남긴다.
 export const SNACK_BUNDLE = 5;
 export const SNACK_BUNDLES = Object.freeze([5,10,30]);
+// v2.5: 간식은 5개 단위로 30개까지 수량 결합(단계 버튼)으로 산다. SNACK_BUNDLES는 자주 쓰는 값(프리셋)이다.
+export const SNACK_BUY_STEP = 5;
+export const SNACK_BUY_MAX = 30;
+export const isSnackBuyCount = qty=>Number.isInteger(qty) && qty>=SNACK_BUY_STEP && qty<=SNACK_BUY_MAX && qty%SNACK_BUY_STEP===0;
 const INSTANT_CAT_VERBS = new Set(['buy','buy-jerky','play','rest','soothe']);
 export const isInstantCatAction = id=>INSTANT_CAT_VERBS.has(/-cat-([a-z-]+)$/u.exec(String(id || ''))?.[1]);
 export function performInstantCatAction(state,id,count=null) {
@@ -1115,7 +1119,7 @@ export function performInstantCatAction(state,id,count=null) {
   if (entry.catAction==='buy' || entry.catAction==='buy-jerky') {
     if (combatEngaged(state)) throw Error(entry.blocked || '교전 중에는 동물을 돌볼 수 없어. 먼저 전투를 마치거나 철수해 줘.');
     const qty=count===null || count===undefined ? SNACK_BUNDLE : Number(count);
-    if (!SNACK_BUNDLES.includes(qty)) throw Error('간식은 5·10·30개 단위로 살 수 있어.');
+    if (!isSnackBuyCount(qty)) throw Error('간식은 '+SNACK_BUY_STEP+'개 단위로 '+SNACK_BUY_MAX+'개까지 살 수 있어.');
     const snack=entry.catAction==='buy-jerky' ? DRIED_JERKY : DRIED_ANCHOVY;
     const cost=snack.price*qty;
     if ((state.field?.coins ?? 0)<cost) throw Error('동화 '+cost+'닢이 필요해.');

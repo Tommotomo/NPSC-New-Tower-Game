@@ -361,7 +361,7 @@ test('ranch UI renders all 4 sub-tabs: live pasture, crew picker with synergy, p
   assert.ok(crewHtml.includes('강아지+고양이 건초 +2') && crewHtml.includes('길잡이 시간 -20%'));
 
   const processHtml=backyardWindowView(state,{tab:'ranch',ranchSub:'process'});
-  assert.ok(processHtml.includes('치킨 마요네즈') && processHtml.includes('건초 5개 사기'));
+  assert.ok(processHtml.includes('치킨 마요네즈') && processHtml.includes('건초 살 개수'));
   assert.match(processHtml, /<b>치킨 마요네즈<\/b><span class="ranch-recipe-price">개당 <span class="ds-currency tower-money">/);
   assert.equal(sheepWoolColor('Gute'), 'grey');
   assert.equal(sheepWoolColor('Dutch'), 'brown');
@@ -496,7 +496,7 @@ test('timed aging/pressing processes truffles, mushrooms (including ripe), and d
   assert.equal(validRanch(state.tower.yard.ranch),true);
 });
 
-test('ranch hay can be purchased directly in 5, 10, and 30 unit bundles with per-bundle UI states',()=>{
+test('ranch hay can be purchased in any amount up to 30 with a DS quantity control (5 · 10 · 30 stay as engine presets)',()=>{
   const state=at(RANCH_OPEN_FLOOR,{coins:100});
   for (const qty of [5,10,30]) {
     const coinsBefore=state.field.coins;
@@ -512,13 +512,14 @@ test('ranch hay can be purchased directly in 5, 10, and 30 unit bundles with per
 
   state.field.coins=12;
   const html=backyardWindowView(state,{tab:'ranch'});
-  assert.match(html,/data-act="ranch-buy-hay" data-count="5" aria-label="건초 5개 사기 · 동 5"(?![^>]*disabled)[^>]*><span>5개 · 동 5<\/span>/u);
-  assert.match(html,/data-act="ranch-buy-hay" data-count="10" aria-label="건초 10개 사기 · 동 10"(?![^>]*disabled)[^>]*><span>10개 · 동 10<\/span>/u);
-  assert.match(html,/data-act="ranch-buy-hay" data-count="30" aria-label="건초 30개 사기 · 동 30" disabled title="동화 30닢이 필요해\."[^>]*><span>30개 · 동 30<\/span>/u);
+  assert.match(html,/class="ds-qty-action ds-qty-action--xs yard-buy-pack__qty" data-ds-qty-action/u);
+  assert.match(html,/data-min="1" data-max="12"/u, 'hay stepper caps at what 12 coins can buy');
+  assert.match(html,/data-act="ranch-buy-hay" data-count="5"(?![^>]*disabled)/u);
+  assert.doesNotMatch(html,/yard-buy-pack__btn/u, 'fixed bundle buttons are gone');
   assert.equal(buyHay(state,30).ok,false);
   assert.match(buyHay(state,30).reason,/동화 30닢이 필요해/u);
 
   const app=fs.readFileSync(new URL('../dist/game-app.js',import.meta.url),'utf8');
-  assert.match(app,/'ranch-buy-hay':next=>\{const qty=Number\(button\.dataset\.count\) \|\| 5;/u);
+  assert.match(app,/'ranch-buy-hay':next=>\{const qty=qtyActionValue\(button\) \|\| Number\(button\.dataset\.count\) \|\| 5;/u);
   assert.match(app,/performInstantCatAction\(next,id,count\)/u);
 });

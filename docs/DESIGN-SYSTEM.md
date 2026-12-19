@@ -501,6 +501,17 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - **인스펙터 `.ds-inspector` · `dsInspector()`**: 고른 것의 상세. `__top`(그림 `__media` `--ds-inspector-media` 78px + `__head`) → 본문 → `__foot`(수량 결합 · 주 버튼 하나, 남은 높이 아래로). 이름 `__name`은 `--ds-text-panel`(18px) 굵게, 메타 `__meta`. 표면은 감싼 쪽이 정한다(뒤뜰 · 안채는 `.yard-bench[data-surface="parchment"]`). 비었을 때는 `--empty` + `.ds-empty`. 주방 · 연구실 · 의상실 집중 카드 19종이 쓴다.
 - **잠금**: 위 부품 규칙 · 채택 마크업, 옮긴 옛 클래스 0건(`yard-head` · `yard-sub-note` · `kx-hero-note` · `kit-hint` · `kit-tile-*` 틀), 화면별 클래스 수 래칫(늘리지 않는다): 머리줄 101 · 보조 설명 84 · 상태 띠 30 · 상세 칸 28 · 타일/카드 45종(v2.4 끝 103 · 88 · 30 · 28 · 45).
 
+### 4-8. 입력 · 제어 계약 (v2.5)
+- **단추 위계(결정 D4-A)**: 한 화면의 **주 버튼은 하나**(상세 칸 바닥 · 확인 행동). 목록 행 안의 단추는 보조(`--secondary`)나 고스트, 켜고 끄는 단추는 보조 + `aria-pressed`(눌림 모양), 하나 고르기는 `.ds-segmented`. 「데려간다」 · 「먹이 내밀기」(방문 동물 목록) · 장보기 「사기」 · 설정의 켜짐/꺼짐 단추를 주 버튼에서 내렸다.
+- **글자 링크 `.ds-btn--link` · `dsButton({variant: 'link'})`**: 문장 속 · 칸 끝의 가벼운 이동(「모두 보기」 「지도에서 보기」 「편지 보기로」). 높이 · 최소 폭 없음, 밑줄(`--ds-border-default`), 라벨 크기, 마우스를 올리면 포인트 색. 수첩의 옛 `.cb-link` 7곳을 옮겼다.
+- **처리 중 `.ds-btn[aria-busy="true"]` · `dsButton({busy: true})`**: 글자는 그대로, 단추 아래 2px 막대가 흐르고(줄인 모션이면 멈춤) 누르기를 막는다. 끝나면 속성을 뗀다.
+- **검색 `.ds-search` · `dsSearch()` · `dsBindSearch(root)`**: 돋보기 + `.ds-input` + 지우기 단추(글자가 없으면 숨김). 지우기 · **Esc**는 값을 비우고 `input` · `change` 이벤트를 다시 보내 화면의 검색 처리기가 그대로 반응한다(대화상자 안에서도 Esc가 먼저 검색을 비운다). 남는 폭을 쓰고 기본 폭은 `--ds-search-w`(180px).
+- **도구 줄 `.ds-filter-bar`**: 칩 묶음(`.ds-chip-group`)은 첫 줄 전체, 검색은 남는 폭, 끝 칸 `__end`에 토글 · 정렬. 보급 상점 · 가방 · 연구실 검색에 적용.
+- **설정 한 줄 `.ds-setting-row`**: `__copy`(`__label` + `.ds-hint` 설명, 기본 폭 `--ds-setting-copy-w` 130px) | 컨트롤(`__control` 또는 바로 자식). 좁으면 컨트롤이 아래로 내려간다. 게임 설정 52곳을 옮겼고, 하나 고르기 6묶음(레이아웃 너비 · 스트리밍 · 출력 단위 · 배경 음악 · 편지 빈도 · 잡우편)은 `.ds-segmented`(캡션은 `title`)로 바꿨다. 켜고 끄는 스위치는 기존 `dsSwitch`.
+- **작은 수량 결합 `.ds-qty-action--xs` · `.ds-stepper--xs`**: 상태 띠 · 도구 줄 안(높이 = `ds-btn--xs`). 둥지 간식 · 목장 건초의 5 · 10 · 30 고정 묶음 단추를 대신한다(간식은 5개 단위 · 30개까지, 건초는 1~30개, 살 수 있는 만큼으로 상한).
+- **입력줄**: 쓰기 방식 「행동 | 대화」는 `.ds-segmented`, 「/명령 · /ooc」는 `.ds-chip--sm`(펼침 `aria-expanded`는 눌림 모양), 선택지 번호는 `.ds-kbd--outline`(테두리만, 글자색을 물려받는다).
+- **보조 탭 잘림(D-2)**: 고정 폭 보조 탭(`[data-ds-tabs="panel"][data-layout="fixed"]`)은 탭 줄이 480px보다 좁으면 고르지 않은 탭의 개수 배지를 숨겨 라벨을 먼저 지킨다(알림 점은 남김).
+
 ### 4-5. 공용 UI 헬퍼 및 렌더러 계약 (Single Source of Truth)
 
 동일한 UI 포맷·렌더러·DOM 유틸리티를 파일마다 복사 선언하지 않고 아래 공용 진입점을 재사용한다.
@@ -606,4 +617,13 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - 채택: 상태 띠 7화면, 머리줄 17곳, 보조 설명 34곳, 상점 타일 3종(일반 · 합성대 · 마력석), 행 단추 6종(주방 요리 · 연구 · 합성 · 재봉 · 마네킹 칸 · 동료 장비 본문), 인스펙터 19종(주방 · 연구실 · 의상실).
 - 레거시 제거: `.yard-status` 상자 규칙(yard.css + d3 덮어쓰기), `.yard-head` 계열 9규칙, `.kit-shop-tile` 3겹(field-kit.css 기본 · d3 961px · d3 창 안 `!important` 블록), `.kx-row` 틀 · `.kx-hero` 틀(`padding !important` 포함).
 - 화면 차이(픽셀 비교): 상태 띠는 1000px 창에서 픽셀 동일, 좁은 창에서는 끝 칸이 다음 줄 오른쪽으로(계약). 머리줄 제목 14.5 → 14px, 타일 안쪽 여백 좌우 10 → 12px · 이름 12.5 → 13px · 「입고」 배지가 레거시 주황 덮어쓰기 대신 원래 지정한 정보 톤, 목록 행 높이 63 → 62px, 인스펙터 이름 16 → 18px, 보조 설명 11.5/12 → 11px.
+
+### 묶음 C · 입력 · 제어
+- 신설: `.ds-setting-row`(C10) · `.ds-search` + `dsSearch` · `dsBindSearch`, `.ds-filter-bar`(C9) · `.ds-btn--link` · `.ds-btn[aria-busy]`(C11) · `.ds-stepper--xs` · `.ds-qty-action--xs`(C12) · `.ds-kbd--outline` · `.ds-chip[aria-expanded]`(C13), 토큰 `--ds-setting-copy-w` · `--ds-search-w`.
+- C12: 둥지 간식 · 목장 건초 고정 묶음 단추 → 수량 결합. 엔진 규칙도 맞췄다(간식 `isSnackBuyCount`: 5개 단위 · 30개까지, `SNACK_BUNDLES`는 프리셋으로 남김). `game-app.js`가 수량 결합 값을 읽는다.
+- C10: 설정 줄 52곳, 하나 고르기 6묶음 → 세그먼트, 켜짐/꺼짐 5단추 · 평상 빈도 단추 → 보조 + 눌림. 레거시 `.settings-row` · `.display-setting-*` · `.layout-width-*` · `.visual-theme-*` 규칙과 d3 덮어쓰기(`!important` 포함) 제거.
+- C9: 보급 상점 · 가방 · 연구실 검색을 `.ds-search`로, 상점 · 가방 검색 줄을 `.ds-filter-bar`로. 나머지 검색 6곳(편지 · 도감 · 길드 · 지도 · 안내 · 지난 장면)은 래칫.
+- C11: 수첩 글자 링크 7곳 → `.ds-btn--link`. 처리 중 모양은 DS에 두었고, 지금 `aria-busy`를 쓰는 10곳은 폼 · 영역(단추가 아님)이라 바꿀 곳이 없었다.
+- C13: 「행동 | 대화」 세그먼트, 「/명령 · /ooc」 칩, 선택지 번호 `.ds-kbd--outline`. 레거시 밑줄 갈피 · 번호 상자 d3 규칙 제거.
+- D-1(결정 D4-A): 방문 동물 「데려간다」 · 「먹이 내밀기」, 장보기 「사기」를 보조 단추로. D-2: 보조 탭 개수 배지 숨김 규칙.
 

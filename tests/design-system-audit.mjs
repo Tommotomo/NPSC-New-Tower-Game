@@ -1044,3 +1044,56 @@ test('v2.5 info display: status bar, hint, tile, inspector, interactive list row
     assert.ok(names.size <= ceiling, `custom ${name} classes must not grow (now ${names.size}, ceiling ${ceiling})`);
   }
 });
+
+// v2.5 묶음 C — 입력 · 제어 잠금
+test('v2.5 input & control: setting row, search, filter bar, link/busy buttons, xs quantity, composer, button hierarchy', async () => {
+  const comp = stripCssComments(readFileSync(join(dsDir, 'components.css'), 'utf8'));
+  for (const re of [
+    /\.ds-setting-row \{[^}]*justify-content: space-between;/u,
+    /\.ds-setting-row__copy \{[^}]*flex: 1 1 var\(--ds-setting-copy-w\);/u,
+    /\.ds-search:has\(> \.ds-input:placeholder-shown\) > \.ds-search__clear \{[^}]*display: none;/u,
+    /\.ds-filter-bar > \.ds-chip-group \{[^}]*flex: 1 0 100%;/u,
+    /\.ds-btn\[aria-busy="true"\] \{[^}]*pointer-events: none;/u,
+    /\.ds-btn--link \{[^}]*border-bottom: 1px solid var\(--ds-border-default\);/u,
+    /\.ds-stepper--xs \{[^}]*--ds-stepper-h: var\(--ds-btn-h-xs\);/u,
+    /\.ds-qty-action--xs \{[^}]*width: auto;/u,
+    /\.ds-kbd--outline \{[^}]*border-color: currentColor;/u,
+    /@container \(max-width: 480px\) \{\s*:is\(\.ds-tabs--panel, \[data-ds-tabs="panel"\]\)\[data-layout="fixed"\] > \[role="tab"\]:not\(\[aria-selected="true"\]\) > :is\(\.ds-badge--count, \[data-ds-badge="count"\]\) \{\s*display: none;/u,
+  ]) assert.match(comp, re);
+  assert.match(shared.dsButton({label: '보기', variant: 'link'}), /class="ds-btn ds-btn--link ds-btn--md"/u);
+  assert.match(shared.dsButton({label: '보내는 중', busy: true}), /aria-busy="true"/u);
+  assert.match(shared.dsSearch({value: '', attrs: 'data-x'}), /<span class="ds-search">[\s\S]*class="ds-input ds-input--sm ds-search__input"[^>]*data-x>[\s\S]*data-ds-search-clear/u);
+  assert.equal(typeof shared.dsBindSearch, 'function');
+  const src = f => readFileSync(join(uiDir, f), 'utf8');
+  const app = readFileSync(join(root, 'dist', 'game-app.js'), 'utf8');
+  assert.match(app, /dsBindSearch\(document\);/u);
+  // 설정: DS 설정 줄 · 세그먼트, 옛 줄 클래스 0, 주 버튼으로 칠한 선택 0
+  const settings = src('game-settings.js');
+  assert.ok((settings.match(/class="ds-setting-row/gu) || []).length >= 40, 'settings rows use .ds-setting-row');
+  assert.ok((settings.match(/class="ds-segmented ds-segmented--sm settings-seg"/gu) || []).length >= 6, 'one-of-many settings use .ds-segmented');
+  assert.doesNotMatch(settings, /class="settings-row|display-setting-(?:label|help)|settings-seg-bar|layout-width-btn|visual-theme-btn/u);
+  assert.doesNotMatch(settings, /ds-btn--\$\{[^}]*\? 'primary' : 'secondary'\}/u, 'selected state is aria-pressed, not a primary fill');
+  // 간식 · 건초: 고정 묶음 단추 대신 수량 결합
+  for (const f of ['cats.js', 'ranch.js']) {
+    assert.match(src(f), /dsQtyAction\(\{\s*size:'xs'/u, f);
+    assert.doesNotMatch(src(f), /yard-buy-pack__btn/u, f);
+  }
+  assert.match(app, /const count = qtyActionValue\(button\) \|\|/u);
+  // 목록 행 단추는 보조(D4-A)
+  assert.doesNotMatch(src('cats.js'), /optButton\(state,option,'(?:데려간다|먹이 내밀기)','primary'\)/u);
+  assert.match(src('kitchen.js'), /button:\{label:'사기',variant:'secondary',action:'kitchen-buy'/u);
+  // 검색 · 도구 줄 · 글자 링크 · 입력줄
+  assert.match(src('field-kit.js'), /class="ds-toolbar ds-filter-bar kit-search-bar"[\s\S]*?dsSearch\(/u);
+  assert.match(src('inventory.js'), /dsSearch\(/u);
+  assert.match(src('laboratory.js'), /dsSearch\(/u);
+  let rawSearch = 0;
+  for (const f of readdirSync(uiDir).filter(x => x.endsWith('.js') && x !== 'design-guide.js')) rawSearch += (src(f).match(/type="search"/gu) || []).length;
+  assert.ok(rawSearch <= 6, `raw search inputs outside .ds-search must not grow (now ${rawSearch}, ceiling 6)`);
+  for (const f of ['climber-book-bonds.js', 'climber-book-mail.js']) assert.doesNotMatch(src(f), /class="cb-link"/u, f);
+  const views = src('views.js');
+  assert.match(views, /class="ds-segmented ds-segmented--sm d3-mode-tabs d3-only" role="group" aria-label="쓰기 방식"/u);
+  assert.match(views, /class="ds-chip ds-chip--sm rp-command-toggle"/u);
+  assert.match(views, /<kbd class="ds-kbd ds-kbd--outline">/u);
+  const legacy = readdirSync(uiDir).filter(f => f.endsWith('.css')).map(f => stripCssComments(readFileSync(join(uiDir, f), 'utf8'))).join('\n');
+  assert.doesNotMatch(legacy, /\.d3-mode-tabs>button|\.choice-key kbd \{|#game \.rp-command-toggle \{|\.settings-seg-bar|\.layout-width-btn \{|\.visual-theme-btn \{|\.settings-row \{|\.yard-buy-pack__btn/u);
+});

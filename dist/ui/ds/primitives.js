@@ -8,7 +8,7 @@ import {escapeHTML as h, sigil} from '../shared.js';
 const ICON_SIZES = new Set(['xs', 'sm', 'md', 'lg', 'xl']);
 const SIGIL_SIZES = new Set(['sm', 'md', 'lg']);
 const THUMB_SIZES = new Set(['xs', 'sm', 'md', 'lg', 'xl']);
-const BTN_VARIANTS = new Set(['primary', 'secondary', 'ghost', 'danger', 'icon']);
+const BTN_VARIANTS = new Set(['primary', 'secondary', 'ghost', 'danger', 'icon', 'link']);
 const BTN_SIZES = new Set(['xs', 'sm', 'md', 'lg']);
 const TAB_TIERS = new Set(['primary', 'panel', 'segmented']);
 const BADGE_VARIANTS = new Set(['dot', 'count', 'status', 'rarity']);
@@ -76,6 +76,7 @@ export function dsButton({
   type = 'button',
   disabled = false,
   pressed = null,
+  busy = false,
   ariaLabel = '',
   className = '',
   attrs = '',
@@ -93,6 +94,7 @@ export function dsButton({
     id ? `data-id="${h(id)}"` : '',
     disabled ? 'disabled' : '',
     pressed !== null && pressed !== undefined ? `aria-pressed="${Boolean(pressed)}"` : '',
+    busy ? 'aria-busy="true"' : '',
     ariaLabel ? `aria-label="${h(ariaLabel)}"` : '',
     attrs,
   ].filter(Boolean).join(' ');
@@ -814,7 +816,7 @@ export function dsDropdownKeydown(event) {
   }
 }
 
-const STEPPER_SIZES = new Set(['sm', 'md', 'lg']);
+const STEPPER_SIZES = new Set(['xs', 'sm', 'md', 'lg']);
 
 function clampStepperInt(value, min, max) {
   const safeMin = Number.isFinite(Number(min)) ? Math.floor(Number(min)) : 1;
@@ -1394,6 +1396,42 @@ export function dsHint(text = '', {tag = 'p', clamp = false, className = ''} = {
   const cls = joinClasses('ds-hint', className);
   const clampAttrs = clamp ? ` data-clamp="2" title="${h(text)}"` : '';
   return `<${safeTag} class="${h(cls)}"${clampAttrs}>${h(text)}</${safeTag}>`;
+}
+
+// v2.5 C9: 검색 입력. attrs는 입력에 붙는다(data-kit-search 등). 지우기 · Esc는 dsBindSearch가 맡는다.
+export function dsSearch({value = '', placeholder = '', label = '검색', size = 'sm', className = '', inputClass = '', attrs = ''} = {}) {
+  const safeSize = size === 'md' ? 'md' : 'sm';
+  const inputCls = joinClasses('ds-input', safeSize === 'sm' ? 'ds-input--sm' : '', 'ds-search__input', inputClass);
+  return `<span class="${h(joinClasses('ds-search', className))}">` +
+    dsIcon('search', {size: 'sm', className: 'ds-search__icon'}) +
+    `<input type="search" class="${h(inputCls)}" value="${h(value)}" placeholder="${h(placeholder || ' ')}" aria-label="${h(label)}"${attrs ? ' ' + attrs : ''}>` +
+    `<button type="button" class="ds-btn ds-btn--icon ds-btn--xs ds-search__clear" data-ds-search-clear aria-label="${h(label)} 지우기">${dsIcon('x', {size: 'xs'})}</button>` +
+    '</span>';
+}
+
+// 지우기 단추 · Esc: 값을 비우고 input 이벤트를 다시 보내 화면의 검색 처리기가 그대로 반응하게 한다.
+export function dsBindSearch(root = document) {
+  if (!root || root.__dsSearchBound) return;
+  root.__dsSearchBound = true;
+  const clear = input => {
+    if (!input || !input.value) return false;
+    input.value = '';
+    input.dispatchEvent(new Event('input', {bubbles: true}));
+    input.dispatchEvent(new Event('change', {bubbles: true}));
+    input.focus();
+    return true;
+  };
+  root.addEventListener('click', event => {
+    const btn = event.target?.closest?.('[data-ds-search-clear]');
+    if (!btn) return;
+    event.preventDefault();
+    clear(btn.closest('.ds-search')?.querySelector('.ds-search__input'));
+  });
+  root.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const input = event.target?.closest?.('.ds-search__input');
+    if (input && clear(input)) { event.preventDefault(); event.stopPropagation(); }
+  }, true);
 }
 
 // v2.5 C3: 선택 타일. mediaHTML · badgesHTML · valueHTML · countHTML은 이미 안전한 HTML, name · sub는 글자.

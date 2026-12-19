@@ -1,4 +1,4 @@
-import {dsIcon, escapeHTML as h} from './shared.js';
+import {dsIcon, dsSearch, escapeHTML as h} from './shared.js';
 import {itemPage} from './item-pages.js';
 import {gameNumber} from './play-motion.js';
 import {formatCompactMoney, renderMoney} from './money.js';
@@ -101,9 +101,9 @@ export function inventoryPane(state,model,{category='all',selectedItem=null,sear
   const sortSelect=`<select class="ds-select ds-select--sm kit-inventory-sort-select" data-inventory-control="sort" aria-label="정렬 기준">${INVENTORY_SORTS.map(([key,label])=>option(key,'정렬 · '+label,sort)).join('')}</select>`;
   const dirBtn=`<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm kit-inventory-dir-btn dossier-mono" data-act="kit-inventory-direction" data-inventory-control="direction" data-id="${direction==='asc' ? 'desc' : 'asc'}" aria-label="정렬 순서 전환 · 현재 ${direction==='asc' ? '오름차순' : '내림차순'}" title="${direction==='asc' ? '오름차순 (클릭해 내림차순으로 전환)' : '내림차순 (클릭해 오름차순으로 전환)'}">${dsIcon('arrows-sort',{size:'xs'})}<span>${direction==='asc' ? '오름' : '내림'}</span></button>`;
   const filterTrigger=`<button type="button" class="ds-chip kit-cat-chip kit-inventory-filter-btn" data-act="kit-inventory-filter-toggle" aria-expanded="${Boolean(opts.filterOpen)}" aria-pressed="${Boolean(opts.filterOpen || extraCount)}"><span>세부·용도 필터</span>${extraCount ? `<em class="ds-badge ds-badge--count kit-filter-badge dossier-mono" data-tone="accent">${extraCount}</em>` : ''}<span class="kit-filter-caret" aria-hidden="true">${dsIcon(opts.filterOpen ? 'chevron-up' : 'chevron-down', {size: 'xs'})}</span></button>`;
-  const searchBar=`<div class="ds-toolbar kit-search-bar kit-inventory-search" role="search" aria-label="가방 검색">
-    <input type="search" class="ds-input ds-input--sm kit-search-input" data-kit-search value="${h(search)}" placeholder="이름·용도 검색 · 예: 마나 회복" aria-label="가방 이름·용도 검색">
-    <div class="kit-inventory-tools">
+  const searchBar=`<div class="ds-toolbar ds-filter-bar kit-search-bar kit-inventory-search" role="search" aria-label="가방 검색">
+    ${dsSearch({value: search, placeholder: '이름·용도 검색 · 예: 마나 회복', label: '가방 이름·용도 검색', inputClass: 'kit-search-input', attrs: 'data-kit-search'})}
+    <div class="ds-filter-bar__end kit-inventory-tools">
       <button type="button" class="ds-chip kit-cat-chip kit-usable-toggle" data-act="kit-usable-only" aria-pressed="${Boolean(usableOnly)}"><span>사용 가능</span><b class="ds-chip__count dossier-mono">${usableCount}</b></button>
       <div class="ds-control-group kit-inventory-sort-group">${sortSelect}${dirBtn}</div>
       ${filterTrigger}
