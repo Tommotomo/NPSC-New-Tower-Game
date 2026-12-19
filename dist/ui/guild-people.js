@@ -321,6 +321,7 @@ export function patchGuildSurface(surface, html) {
   const focusField = focused && surface.contains(focused) ? focused.dataset?.guildField || focused.dataset?.guildInput || null : null;
   const scroll = surface.scrollTop;
   const listScroll = surface.querySelector('.guild-right-scroll')?.scrollTop ?? 0;
+  const boardListScroll = surface.querySelector('.guild-list')?.scrollTop ?? 0;
 
   // 정적 오버레이(액자 · 설비 배지 · 조명 클래스)만 새 것으로 갱신하고 걷는 인물(.guild-person, .guild-name-tag, .guild-say)은 유지한다.
   for (const attr of [...current.attributes]) {
@@ -346,6 +347,8 @@ export function patchGuildSurface(surface, html) {
 
   const nextScrollBox = surface.querySelector('.guild-right-scroll');
   if (nextScrollBox) nextScrollBox.scrollTop = listScroll;
+  const nextBoardList = surface.querySelector('.guild-list');
+  if (nextBoardList) nextBoardList.scrollTop = boardListScroll;
   surface.scrollTop = scroll;
   if (focusField) {
     const target = surface.querySelector(`[data-guild-field="${focusField}"], [data-guild-input="${focusField}"]`);

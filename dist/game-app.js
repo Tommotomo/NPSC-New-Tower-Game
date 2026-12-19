@@ -105,7 +105,7 @@ import {normalizeLook} from './game/wardrobe-state.js';
 import {onWardrobeBaked, withWardrobeSheet} from './ui/wardrobe-render.js';
 import {dressNpc, undressNpc} from './game/wardrobe-npc.js';
 import {npcOwnView, wardrobeLookFrom, wardrobeWho, wardrobeZone} from './ui/wardrobe.js';
-import {WARDROBE_LOOKBOOK_MAX, applyUniformLookbook, clearLookbook, clearNpcZone, clearPartyUniform, clearZone, dressNpcZone, recordLookbook, wearZoneFull, wearZoneLook} from './game/wardrobe-zones.js';
+import {WARDROBE_LOOKBOOK_MAX, applyUniformLookbook, clearLookbook, clearNpcZone, clearPartyUniform, clearZone, dressNpcZone, recordLookbook, renameLookbook, wearZoneFull, wearZoneLook} from './game/wardrobe-zones.js';
 import {buyPattern, cancelSewing, claimSewing, startSewing, wearWardrobeTitle} from './game/wardrobe-sew.js';
 import {applyMannequin, clearMannequin, clearMannequinLook, equipCompanionSlot, reclaimIdleCompanionGear, recordMannequin, renameMannequin} from './game/wardrobe-gear.js';
 import {backyardWindowView, houseNavBadge, houseWindowView, patchYardSurface, resetAnnexPetPreview, resetGardenDutyPreview, startGardenHelpers, yardNavBadge} from './ui/yard.js';
@@ -116,8 +116,9 @@ import {startPorchPeople} from './ui/porch-people.js';
 import {worldEventsView} from './game/world-events.js';
 import {worldEventRpDeclaration} from './game/world-event-rp.js';
 import {guildWindowTitle,guildWindowView,resolveSelectedBoardItem,setExpeditionActionsOpen,setRescueActionsOpen} from './ui/guild.js';
+import {renderMoney} from './ui/money.js';
 import {exportGuildSnapshotPng,patchGuildSurface,startGuildPeople,triggerGuildDummyDemo} from './ui/guild-people.js';
-import {activeGuildPropIds,guildLoungeCast,guildMeritView,recordPairBanterSeen} from './game/guild-hall.js';
+import {activeGuildPropIds,effectiveGuildContext,guildLoungeCast,guildMeritView,recordPairBanterSeen} from './game/guild-hall.js';
 import {simulateGuildDummyRound} from './game/guild-dummy-sim.js';
 import {addStove, buyCookbook, buyMissingPantry, buyPantry, cancelCook, cookDish, kitchenMaxServings, takeOutAll, takeOutDish} from './game/kitchen.js';
 import {cancelResearch, claimFetch, compostPlot, harvestAll, harvestPlot, plantSeed, setHousemate, setSoloWalk, startResearch, waterAll, waterPlot, yardCast, yardOpen} from './game/yard.js';
@@ -173,7 +174,20 @@ bindInventoryScroll(document);
 dsBindSteppers(document);
 document.addEventListener('ds:stepper-change', event => {
   const stepper = event.target?.closest?.('[data-ds-stepper]');
-  if (!stepper || !stepper.closest('[data-shop-buy-host]')) return;
+  if (!stepper) return;
+  const guildBuyHost = stepper.closest('[data-guild-buy-host]');
+  if (guildBuyHost) {
+    const qty = event.detail?.value ?? 1;
+    guildQuantity = qty;
+    const unitPrice = Number(guildBuyHost.dataset.unitPrice) || 0;
+    const sumEl = guildBuyHost.querySelector('[data-guild-buy-sum]');
+    if (sumEl) sumEl.innerHTML = renderMoney(unitPrice * qty);
+    const btnEl = guildBuyHost.querySelector('[data-command="guild-purchase"]');
+    if (btnEl) btnEl.dataset.choice = String(qty);
+    if (event.detail?.source === 'step' || event.detail?.source === 'key') sfx.play('click');
+    return;
+  }
+  if (!stepper.closest('[data-shop-buy-host]')) return;
   const qty = event.detail?.value ?? 1;
   fieldShopQty = qty;
   syncShopBuyControls(stepper, qty);
@@ -397,7 +411,7 @@ let wardrobeUi = {dir:0, anim:'idle', zoom:4, spin:false, bg:savedWardrobeBg, lo
 let catSelected = null, catTab = 'owned', yardTab = 'cats', houseTab = 'kitchen', yardPlot = 0, yardZone = null, catMore = null;
 // 길드 회관 창의 갈피(휴게실·게시판·훈련장·회보실), 세부 탭, 사진관 임시 배치.
 let guildTab = 'lounge', guildPick = null, guildQuantity = null;
-let guildUi = {loungeSub:'party', boardSub:'all', trainingSub:'sim', pressSub:'ledger', radarFilter:'all', selectedWho:'__player__', photo:null};
+let guildUi = {loungeSub:'party', boardSub:'all', trainingSub:'sim', pressSub:'ledger', radarFilter:'all', radarPage:0, radarQuery:'', codexPage:0, codexRole:'all', photoActorIdx:0, selectedWho:'__player__', photo:null};
 const guildWindowOptions = () => ({tab:guildTab, pick:guildPick, quantity:guildQuantity, ...guildUi});
 function ensureGuildPhotoState() {
   if (guildUi.photo && Array.isArray(guildUi.photo.actors) && guildUi.photo.actors.length) return guildUi.photo;
@@ -2335,6 +2349,17 @@ document.addEventListener('compositionend',event => {
     if (nextInput) { nextInput.focus({preventScroll:true}); try { nextInput.setSelectionRange(val.length, val.length); } catch {} }
     return;
   }
+  if (event.target.matches?.('[data-guild-radar-search]')) {
+    const val = event.target.value;
+    guildUi = {...guildUi, radarQuery: val, radarPage: 0};
+    const host = playWindows.get('guild');
+    if (host) {
+      renderInfoWindow('guild', host);
+      const nextInput = host.querySelector('[data-guild-radar-search]');
+      if (nextInput) { nextInput.focus({preventScroll:true}); try { nextInput.setSelectionRange(val.length, val.length); } catch {} }
+    }
+    return;
+  }
   if (!event.target.matches?.('[data-map-search]')) return;
   mapSearchComposing = false;
   mapSearch = event.target.value;
@@ -4030,6 +4055,36 @@ document.addEventListener('click',async event => {
   if (!event.target.closest?.('.rp-command-tool') && content.querySelector('#rp-command-menu:not([hidden])')) setRpCommandMenu(false);
   const button = event.target.closest('button[data-act]');
   if (!button) {
+    const photoCanvas = event.target.closest?.('[data-guild-photo-canvas]');
+    if (photoCanvas && !event.target.closest('button')) {
+      const rect = photoCanvas.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const rawX = Math.round(((event.clientX - rect.left) / rect.width) * 552);
+        const rawY = Math.round(((event.clientY - rect.top) / rect.height) * 336);
+        const x = Math.max(40, Math.min(512, Math.round(rawX / 2) * 2));
+        const y = Math.max(132, Math.min(308, Math.round(rawY / 2) * 2));
+        const photo = structuredClone(ensureGuildPhotoState());
+        const idx = Math.max(0, Math.min(photo.actors.length - 1, Number(photoCanvas.dataset.activeActor) || 0));
+        if (photo.actors[idx]) {
+          photo.actors[idx].x = x;
+          photo.actors[idx].y = y;
+          guildUi = {...guildUi, photo, photoActorIdx:idx};
+          const actorNode = photoCanvas.querySelector(`[data-photo-actor-node="${idx}"]`);
+          if (actorNode) {
+            actorNode.style.left = `${x - 48}px`;
+            actorNode.style.top = `${y - 80}px`;
+            actorNode.style.zIndex = String(y);
+          }
+          const studio = photoCanvas.closest('[data-guild-photo-studio]');
+          const xInput = studio?.querySelector(`input[data-guild-photo-actor="${idx}"][data-prop="x"]`);
+          const yInput = studio?.querySelector(`input[data-guild-photo-actor="${idx}"][data-prop="y"]`);
+          if (xInput) xInput.value = String(x);
+          if (yInput) yInput.value = String(y);
+          sfx.play('click');
+        }
+      }
+      return;
+    }
     const plainBtn = event.target.closest('button');
     if (plainBtn && !plainBtn.disabled && plainBtn.id !== 'scene-send') sfx.play('click');
     return;
@@ -5344,7 +5399,7 @@ document.addEventListener('click',async event => {
     else runPatron();
     return;
   }
-  if (['guild-tab','guild-pick','guild-qty','guild-lounge-sub','guild-sub','guild-board-filter','guild-training-sub','guild-training-spot','guild-press-sub','guild-radar-filter','guild-person-pick'].includes(action)) {
+  if (['guild-tab','guild-pick','guild-qty','guild-lounge-sub','guild-sub','guild-board-filter','guild-training-sub','guild-training-spot','guild-press-sub','guild-radar-filter','guild-radar-page','guild-codex-role','guild-codex-page','guild-person-pick','guild-person-jump','guild-photo-select'].includes(action)) {
     let runDummyNow = false;
     if (action === 'guild-tab') {
       const allowed = ['lounge','board','training','press','ledger','gazette','gazette-write'];
@@ -5372,9 +5427,26 @@ document.addEventListener('click',async event => {
       guildTab = 'press';
       guildUi = {...guildUi, pressSub:['ledger','gazette','gazette-write','chronicle'].includes(id) ? id : 'ledger'};
     } else if (action === 'guild-radar-filter') {
-      guildUi = {...guildUi, radarFilter:['all','here','train','invite'].includes(id) ? id : 'all'};
+      guildUi = {...guildUi, radarFilter:['all','here','train','invite'].includes(id) ? id : 'all', radarPage:0};
+    } else if (action === 'guild-radar-page') {
+      const nextPage = button.dataset.radarPageIndex != null
+        ? Number(button.dataset.radarPageIndex)
+        : (guildUi.radarPage || 0) + Number(button.dataset.radarPageStep || 0);
+      guildUi = {...guildUi, radarPage:Math.max(0, nextPage | 0)};
+    } else if (action === 'guild-codex-role') {
+      guildUi = {...guildUi, codexRole:id || 'all', codexPage:0};
+    } else if (action === 'guild-codex-page') {
+      const nextPage = button.dataset.codexPageIndex != null
+        ? Number(button.dataset.codexPageIndex)
+        : (guildUi.codexPage || 0) + Number(button.dataset.codexPageStep || 0);
+      guildUi = {...guildUi, codexPage:Math.max(0, nextPage | 0)};
     } else if (action === 'guild-person-pick') {
       guildUi = {...guildUi, selectedWho:id || '__player__'};
+    } else if (action === 'guild-person-jump') {
+      guildTab = 'lounge';
+      guildUi = {...guildUi, loungeSub:'party', selectedWho:id || '__player__'};
+    } else if (action === 'guild-photo-select') {
+      guildUi = {...guildUi, photoActorIdx:Math.max(0, Number(id) | 0)};
     }
     sfx.play('click');
     const host = playWindows.get('guild');
@@ -5438,23 +5510,26 @@ document.addEventListener('click',async event => {
   }
   if (['guild-photo-add','guild-photo-remove','guild-photo-export','guild-frame-commit'].includes(action)) {
     const photo = structuredClone(ensureGuildPhotoState());
+    const host = playWindows.get('guild');
+    const titleField = host?.querySelector('input[data-guild-photo-field="title"]');
+    if (titleField) photo.title = String(titleField.value || '');
     if (action === 'guild-photo-add') {
       if (photo.actors.length < 5) photo.actors.push({who:'', x:276, y:244, dir:0, anim:'idle', frame:0});
-      guildUi = {...guildUi, photo};
+      guildUi = {...guildUi, photo, photoActorIdx:Math.max(0, photo.actors.length - 1)};
       sfx.play('click');
-      const host = playWindows.get('guild');
       if (host) renderInfoWindow('guild', host);
       return;
     }
     if (action === 'guild-photo-remove') {
       const idx = Number(id) | 0;
       if (photo.actors.length > 1 && idx >= 0 && idx < photo.actors.length) photo.actors.splice(idx, 1);
-      guildUi = {...guildUi, photo};
+      const nextIdx = Math.max(0, Math.min(photo.actors.length - 1, guildUi.photoActorIdx || 0));
+      guildUi = {...guildUi, photo, photoActorIdx:nextIdx};
       sfx.play('click');
-      const host = playWindows.get('guild');
       if (host) renderInfoWindow('guild', host);
       return;
     }
+    guildUi = {...guildUi, photo};
     if (action === 'guild-photo-export') {
       sfx.play('click');
       try {
@@ -6372,6 +6447,43 @@ document.addEventListener('input',event => {
       if (nextInput) { nextInput.focus({preventScroll:true}); try { nextInput.setSelectionRange(pos, pos); } catch {} }
     }
   }
+  if (event.target.matches?.('[data-guild-radar-search]') && !event.isComposing) {
+    const val = event.target.value;
+    const pos = event.target.selectionStart ?? val.length;
+    guildUi = {...guildUi, radarQuery: val, radarPage: 0};
+    const host = playWindows.get('guild');
+    if (host) {
+      renderInfoWindow('guild', host);
+      const nextInput = host.querySelector('[data-guild-radar-search]');
+      if (nextInput) { nextInput.focus({preventScroll:true}); try { nextInput.setSelectionRange(pos, pos); } catch {} }
+    }
+  }
+  if (event.target.matches?.('input[data-guild-photo-field="title"]')) {
+    const photo = structuredClone(ensureGuildPhotoState());
+    photo.title = String(event.target.value || '');
+    guildUi = {...guildUi, photo};
+  }
+  if (event.target.matches?.('input[data-guild-photo-actor][data-prop="x"], input[data-guild-photo-actor][data-prop="y"]')) {
+    const field = event.target;
+    const idx = Number(field.dataset.guildPhotoActor) | 0;
+    const prop = field.dataset.prop;
+    const photo = structuredClone(ensureGuildPhotoState());
+    if (photo.actors[idx] && (prop === 'x' || prop === 'y')) {
+      const num = Number(field.value);
+      if (Number.isFinite(num)) {
+        const clamped = prop === 'x' ? Math.max(40, Math.min(512, Math.round(num))) : Math.max(132, Math.min(308, Math.round(num)));
+        photo.actors[idx][prop] = clamped;
+        guildUi = {...guildUi, photo};
+        const studio = field.closest('[data-guild-photo-studio]');
+        const actorNode = studio?.querySelector(`[data-photo-actor-node="${idx}"]`);
+        if (actorNode) {
+          actorNode.style.left = `${(photo.actors[idx].x || 276) - 48}px`;
+          actorNode.style.top = `${(photo.actors[idx].y || 224) - 80}px`;
+          actorNode.style.zIndex = String(photo.actors[idx].y || 224);
+        }
+      }
+    }
+  }
   if (event.target.matches?.('[data-sfx-volume]')) {
     sfx.setVolume(Number(event.target.value) / 100);
     syncSfxUI();
@@ -6384,6 +6496,19 @@ document.addEventListener('toggle', event => {
   if (event.target?.matches?.('[data-guild-expedition-fold]') && state) setExpeditionActionsOpen(event.target.open, state);
 }, true);
 document.addEventListener('change',async event => {
+  if (event.target.matches?.('[data-lookbook-rename]')) {
+    const field = event.target;
+    if (!state || effectiveGuildContext(state).readOnly) return;
+    const idx = Number(field.dataset.lookbookRename);
+    if (!Number.isInteger(idx) || idx < 0) return;
+    const maxSlots = activeGuildPropIds(state).has('mannequin-rack') ? WARDROBE_LOOKBOOK_MAX : guildMeritView(state).rank.lookbooks;
+    let line = '';
+    const ok = await update(next => {
+      line = renameLookbook(next, idx, field.value, maxSlots);
+    });
+    if (ok && line) showToast('길드 휴게실', line);
+    return;
+  }
   if (event.target.matches?.('[data-guild-photo-field],[data-guild-photo-actor]')) {
     const field = event.target;
     const photo = structuredClone(ensureGuildPhotoState());
@@ -6395,13 +6520,18 @@ document.addEventListener('change',async event => {
       const idx = Number(field.dataset.guildPhotoActor) | 0;
       const prop = field.dataset.prop;
       if (photo.actors[idx] && prop) {
-        if (prop === 'x' || prop === 'y' || prop === 'dir') photo.actors[idx][prop] = Number(field.value) | 0;
+        if (prop === 'x') photo.actors[idx].x = Math.max(40, Math.min(512, Number(field.value) | 0));
+        else if (prop === 'y') photo.actors[idx].y = Math.max(132, Math.min(308, Number(field.value) | 0));
+        else if (prop === 'dir') photo.actors[idx].dir = Number(field.value) | 0;
         else photo.actors[idx][prop] = String(field.value || '');
       }
     }
     guildUi = {...guildUi, photo};
-    const host = playWindows.get('guild');
-    if (host) renderInfoWindow('guild', host);
+    // 텍스트·좌표 input은 실시간 input 이벤트로 이미 반영되었으므로 blur(change) 시 전체 재렌더로 버튼 클릭을 삼키지 않는다.
+    if (field.tagName !== 'INPUT') {
+      const host = playWindows.get('guild');
+      if (host) renderInfoWindow('guild', host);
+    }
     return;
   }
   if (event.target.matches?.('[data-wd-who]')) {

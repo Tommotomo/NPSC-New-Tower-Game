@@ -14,6 +14,7 @@ const defaultSizes = {
   atlas: [560, 580],
   house: [580, 760],
   cat: [580, 760],
+  guild: [1180, 760],
 };
 
 // storageKey와 sizes는 함수로도 받는다. 화면 결(리뉴얼 등)마다 창 크기와 자리를 따로 기억하기 위해서다.

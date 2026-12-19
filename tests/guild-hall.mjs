@@ -282,9 +282,40 @@ test('맵 핫스팟(.kx-spot) · 디자인 시스템 하위 탭(L3) · 필터 �
 
   const loungeStudio = guildWindowView(s, {tab:'lounge', loungeSub:'studio'});
   assert.ok(loungeStudio.indexOf('이 액자 내리기') < loungeStudio.indexOf('1번 벽 액자에 걸기'), '사진관 하단 보조(내리기) 왼쪽, 주 행동(걸기) 오른쪽');
+  assert.match(loungeStudio, /data-guild-photo-canvas/u, '사진관 1:1 정배율 클릭 배치 화폭');
+  assert.match(loungeStudio, /class="guild-photo-inspector"/u, '선택 인물 전용 2줄 편집기');
 
+  // 동향판 검색·페이지네이션·선택 행 강조 검증
+  const loungeRadar = guildWindowView(s, {tab:'lounge', loungeSub:'radar', selectedWho:'단우주'});
+  assert.match(loungeRadar, /data-guild-radar-search/u);
+  assert.match(loungeRadar, /class="ds-pagination guild-pager"/u);
+  assert.match(loungeRadar, /class="guild-radar-card is-selected/u);
+
+  // 게시판: 상단 집중 양피지 -> 분류 칩 바 -> 독립 스크롤 목록 순으로 배치되고 단골 줄 중복이 없다
   const boardHtml = guildWindowView(s, {tab:'board'});
   assert.match(boardHtml, /class="ds-chip-group guild-filter-bar" role="group"/u);
+  assert.doesNotMatch(boardHtml, /class="guild-regulars"/u);
+  assert.ok(boardHtml.indexOf('class="guild-detail guild-parch"') < boardHtml.indexOf('class="ds-chip-group guild-filter-bar"'), '상단 인스펙터가 필터·목록 위에 고정');
+  assert.ok(boardHtml.indexOf('class="ds-chip-group guild-filter-bar"') < boardHtml.indexOf('class="guild-list"'), '필터 바가 목록 바로 위에 위치');
+
+  // 훈련장: 상단 모의전 카드 -> L3 하위 탭 통일 위계, 수련 .ds-kv, 비급 도감 정적 커서 + 페이지네이션
+  changeParty(s, 'join', '단우주');
+  const trainGrowth = guildWindowView(s, {tab:'training', trainingSub:'growth'});
+  assert.ok(trainGrowth.indexOf('aria-label="목인 1합 모의전 결과"') < trainGrowth.indexOf('aria-label="훈련장 세부 갈피"'), '훈련장도 상단 집중 카드가 L3 서브탭 위에 위치');
+  assert.match(trainGrowth, /class="ds-kv ds-kv--grid-3 guild-stat-kv"/u);
+  const trainCodex = guildWindowView(s, {tab:'training', trainingSub:'codex'});
+  assert.match(trainCodex, /class="guild-radar-who is-static"/u);
+  assert.match(trainCodex, /class="ds-pagination guild-pager"/u);
+
+  // 회보실: 장부에는 중복 명단(구한 사람)을 두지 않고 귀환록·승급으로 일원화, 회보는 단일 툴바 사용
+  const pressLedger = guildWindowView(s, {tab:'press', pressSub:'ledger'});
+  assert.doesNotMatch(pressLedger, /구한 사람/u);
+  const pressChronicle = guildWindowView(s, {tab:'press', pressSub:'chronicle'});
+  assert.match(pressChronicle, /돌아온 사람들/u);
+  advanceWorldClock(s, 11 * 1440);
+  const pressGazette = guildWindowView(s, {tab:'press', pressSub:'gazette'});
+  assert.match(pressGazette, /class="guild-gazette-toolbar"/u);
+  assert.doesNotMatch(pressGazette, /class="ds-segmented ds-segmented--sm guild-seg"/u);
 
   // 비연인 동거인은 romantic=false로 판정되어 뒤뜰·안채 맵에서 커플 상호작용을 하지 않는다.
   s.player.yardSprite = 'https://example.com/me.png';
