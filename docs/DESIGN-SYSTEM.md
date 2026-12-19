@@ -231,7 +231,7 @@ LINE의 LAICON 원칙에 따라 모든 그래픽 심볼을 **3개 계층으로 �
 - **맞춤 규칙**:
   - 초상화(`.ds-thumb--portrait`): `object-fit: cover; object-position: 50% 18%` (얼굴 상단 보존).
   - 아이템(`.ds-thumb--item`): `object-fit: contain; padding: 3px`.
-  - 픽셀아트 스프라이트(`.ds-thumb--pixel`): `image-rendering: pixelated; image-rendering: crisp-edges;` 및 **원본 `16px`의 정수배(`16 / 32 / 48 / 64px`) 강제** (`tests/typeface.mjs` 규칙 연동).
+  - 픽셀아트 스프라이트(`.ds-thumb--pixel`): `image-rendering: pixelated; image-rendering: crisp-edges;` 및 **원본 `16px`의 정수배(`16 / 32 / 48 / 64px`) 강제** (`tests/typeface.mjs` 규칙 연동). v2.4: 틀 테두리를 안쪽 윤곽선(`outline-offset: -1px`)으로 바꿔 내용 폭을 틀 크기 그대로 두고, 그림은 `width: round(down, 100%, 16px)`로 16px 단위로 내림한다(32px 틀에 16px 그림 = 정확히 2배, 44px 틀에 32px 그림 = 1배).
 
 ### 금지 규칙 (Hard Governance)
 - **인라인 `<svg>` 직접 작성 금지**: 기능 JS/HTML에서 UI 아이콘용 `<svg>`를 하드코딩하지 않는다. 필요한 아이콘은 반드시 `dist/ui/scene/icons.mjs`에 Tabler `24×24` 규격으로 등록한 뒤 `dsIcon(name, {size})`로만 렌더링한다.
@@ -302,6 +302,8 @@ LINE의 LAICON 원칙에 따라 모든 그래픽 심볼을 **3개 계층으로 �
 > **D-3 모따기 규칙**: 주 버튼의 우상단 모따기(`clip-path`)는 단독 대형 히어로 CTA가 아닌 **인접 버튼 그룹(`.ds-btn-group`) 내부에서는 금지**하여 좌우 버튼 외곽선과 시각적 무게가 완벽히 대칭을 이루도록 한다.
 
 #### Fixed Height Scale (4단계 — 텍스트/아이콘 유무 무관 고정)
+
+> v2.4: 고정 높이 프리미티브(버튼·칩·입력·셀렉트·드롭다운 트리거·스테퍼·세그먼트·L1/L2 탭·배지·kbd·페이지 버튼)는 `min-height`를 `height`와 같게 둔다. `min-height: 0`이면 세로 flex 스크롤 부모(예: `#map-dialog .tool-body`)의 직계 자식이 될 때 36px 버튼이 9px까지 찌그러졌다. 가로 줄임·말줄임은 그대로다.
 | Size | 고정 높이 (`height`) | 좌우 패딩 (`padding-inline`) | 글꼴 크기 | 매칭 아이콘 크기 | `icon` 정사각 크기 | 최소 폭 (`min-width`) |
 |---|---|---|---|---|---|---|
 | **`lg`** | **`44px`** | `20px` | `14px` (`700`) | `lg` (`20px`) | `44 × 44px` | `96px` |
@@ -364,7 +366,7 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - **높이**: 버튼과 1:1 정렬되도록 `sm: 30px`, `md: 36px`(기본), `lg: 44px` 고정 (`textarea`는 `min-height: 88px`).
 - **States**: `Default` (`--ds-border-default`), `Hover` (`--ds-border-strong`), `Focus-visible` (`--ds-border-accent` + `outline: 2px solid var(--ds-accent-default)`), `Error` (`aria-invalid="true"`, `--ds-status-danger`), `Disabled` (`opacity: 0.48`).
 - **Custom Select (`.ds-select` / `dsSelect()`)**: `appearance: none` + 시맨틱 토큰(`--ds-ink-secondary`) 기반 순수 CSS 기하 쉐브론(또는 `.ds-select-wrap` + LAICON `chevron-down`). 다크/양피지 양쪽 `<option>` 배경·글자색 자동 전환.
-- **Custom Accessible Dropdown (`.ds-dropdown` / `dsDropdown()` / `custom-select.js` 전역 자동 전환)**: 사이트 내 모든 `<select>`는 [custom-select.js](file:///D:/NPSC-Tower-Game/NPSC-New-Tower-Game/dist/ui/ds/custom-select.js)에 의해 자동으로 커스텀 `.ds-dropdown` 트리거 + Top-Layer(`popover="manual"`) 리스트박스 메뉴로 렌더링된다(네이티브 OS 팝업 메뉴 사용 안 함). 원본 `<select>`는 숨김 상태로 2-way 동기화되어 폼 제출·`change` 위임과 100% 호환되며, 키보드 `ArrowDown/Up`, `Home/End`, `Escape`, 글자 타이핑 점프 및 양피지 표면 자동 상속을 지원한다.
+- **Custom Accessible Dropdown (`.ds-dropdown` / `dsDropdown()` / `custom-select.js` 전역 자동 전환)**: (v2.4) 원본 `<select>`에 `aria-label`이 없고 `<label for>`만 있으면 트리거는 `aria-labelledby="라벨 값"`으로 필드 이름을 함께 읽힌다. 열린 목록에서 Tab을 누르면 포커스를 트리거로 돌려준 뒤 다음 칸으로 이동한다. 양피지 판정은 `tokens.css`가 선언하는 `color-scheme: light` 하나로 한다(별도 선택자 목록 없음). 사이트 내 모든 `<select>`는 [custom-select.js](file:///D:/NPSC-Tower-Game/NPSC-New-Tower-Game/dist/ui/ds/custom-select.js)에 의해 자동으로 커스텀 `.ds-dropdown` 트리거 + Top-Layer(`popover="manual"`) 리스트박스 메뉴로 렌더링된다(네이티브 OS 팝업 메뉴 사용 안 함). 원본 `<select>`는 숨김 상태로 2-way 동기화되어 폼 제출·`change` 위임과 100% 호환되며, 키보드 `ArrowDown/Up`, `Home/End`, `Escape`, 글자 타이핑 점프 및 양피지 표면 자동 상속을 지원한다.
 - **Custom Checkbox (`.ds-checkbox` / `dsCheckbox()` / `.ds-checkbox-native`)**: `md: 18px` / `sm: 16px` 직각(`0px`) 상자, `Default / Hover / Checked / Indeterminate / Focus-visible / Disabled` 6상태 지원. 체크 시 `--ds-accent-solid` 채움 + `--ds-ink-on-accent` 체크 마크.
 - **Custom Radio & Radio Group (`.ds-radio`, `.ds-radio-group`, `dsRadio()`, `dsRadioGroup()`, `.ds-radio-native`)**: `md: 18px` / `sm: 16px` 원형 링 + 중앙 도트. 그룹 레이아웃 3종(`stack` 기본 / `inline` 가로 / `cards` 선택 타일).
 - **Custom Toggle Switch (`.ds-switch` / `dsSwitch()`)**: `role="switch"`, `md: 36×20px` / `sm: 30×16px` 트랙 + 직각 노브. `OFF(--ds-bg-deep + --ds-border-strong)` vs `ON(--ds-accent-solid + --ds-ink-on-accent)`.
@@ -375,6 +377,10 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
   - `md` 툴바(`36px`): `.ds-input` (`36px`) + `.ds-select` (`36px`) + `.ds-btn--md` (`36px`).
 - **연결 컨트롤 그룹 (`.ds-control-group`)**: `[정렬 셀렉트][오름/내림 버튼]`처럼 맞물린 쌍은 `margin-inline-start: -1px`로 경계선을 `1px` 단일 선으로 정리하고 호버/포커스 요소를 `z-index: 1`로 올린다.
 - **비탭 세그먼트 토글 (`.ds-segmented`)**: `목록 | 격자`, `물건 구매 | 내 물건 되팔기`처럼 `role="group"` + `aria-pressed` 토글에 사용 (`sm: 30px` / `md: 32px`).
+- **슬라이딩 인디케이터 (`.ds-segmented`, `.ds-tabs--segmented` 공통 — `custom-select.js`)**: 선택 칸 뒤의 썸(`::before`)이 `--ds-seg-x/y/w/h`로 움직인다(`--ds-motion-base`, 동작 줄이기 시 즉시). 준비되면 `data-ds-seg-ready="true"`, 움직일 때만 `data-ds-seg-anim="true"`.
+  - 제자리 토글은 속성 변화를, `innerHTML` 재렌더는 직전 기하(600ms 안)를 이어받아 미끄러진다. **직전 요소가 아직 화면에 있으면 다른 컨트롤로 보고 이어받지 않는다.** 지문은 `data-ds-seg-key` › `id` › `aria-label` + 각 버튼의 `data-act:data-id`. 같은 화면에 비슷한 컨트롤이 둘 이상이면 `data-ds-seg-key`를 준다.
+  - 위치는 CSS 좌표로 잰다: 화면 사각형을 `offsetWidth` 배율로 되돌려 조상의 `transform: scale()`·`zoom`·열림 애니메이션 중에도 어긋나지 않는다(가로 스크롤 목록은 `scrollLeft` 보정).
+  - `display:none` → 표시, 글꼴 로딩, 크기 변화는 ResizeObserver·`document.fonts.ready`가 다시 맞춘다.
 - **패널 탭 배경 & 카운트 배지 통일 규칙**:
   - 비선택 L2 패널 탭(`.ds-tabs--panel`)은 **어두운 별도 배경색을 깔지 않고 `transparent`를 유지**해 본문 표면과 자연스럽게 이어지도록 한다(활성 탭만 포인트 언더라인 + 은은한 `--ds-accent-soft`).
   - 모든 탭 안의 숫자/건수 배지는 예외 없이 **`.ds-badge--count` (`18px` 높이, `1px` 테두리, `0 5px` 패딩, `tabular-nums`)** 단일 규격으로 통일한다(비활성 중립 = `--ds-bg-elevated` + `--ds-border-default`, 활성/할 일 강조 = `--ds-accent-soft` + `--ds-border-accent` + `--ds-accent-ink`).
@@ -388,6 +394,7 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
   2. `.ds-modal__body`: 독립 스크롤 영역 (`padding: var(--ds-space-4) var(--ds-space-5)`).
   3. `.ds-modal__footer`: 모달 본체와 **동일한 배경색(`background: transparent`)** + 상단 `1px solid var(--ds-border-subtle)` 구분선 + `.ds-btn-group` (좌: 취소/보조, 우: 확인/실행). 하단 버튼 영역만 별도 어두운 배경색을 칠하지 않는다.
 - **너비 규격**: `sm: 400px` (확인 다이얼로그), `md: 560px` (휴식·재생성·설정 폼), `lg: 840px` (수첩·도감·길드).
+- **닫힌 상태 (v2.4)**: `dialog.ds-modal:not([open]) { display: none; }` — `.ds-modal`의 `display: flex`가 UA 규칙을 이겨 닫힌 대화상자가 보이던 문제를 막는다.
 
 #### 3. Card & List Row (`.ds-card`, `.ds-list-row`)
 - **`.ds-card`**: 표면 `--ds-bg-surface` (양피지 확장 시 `data-surface="parchment"`), 테두리 `1px solid var(--ds-border-subtle)`, 패딩 `var(--ds-space-4)`. 선택/강조 상태는 `border-color: var(--ds-border-accent)` 또는 좌측 `3px solid var(--ds-accent-default)`.
@@ -424,7 +431,7 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
   - 높이 `30px` (`--ds-btn-h-sm`), 정사각 숫자 버튼(`min-width: 30px`), 직각 모서리(`--ds-control-radius`), `Paperlogy` + `tabular-nums`.
   - **활성 쪽 (`.is-current`, `aria-current="page"`)**: `--ds-accent-solid` 채움 + `--ds-ink-on-accent` 볼드(7종/커스텀 포인트 컬러 자동 추종).
   - **비활성 숫자 · 이전/다음**: 테두리 없는 투명 플랫 버튼(`--ds-ink-secondary`), 호버 시 `--ds-accent-soft` + `--ds-border-default`, `disabled` 시 `opacity: 0.42`.
-  - **모바일 (`≤480px`)**: `28px` 정사각 · `2px` 간격으로 축소해 `1 ⋯ 49 50 51 ⋯ 99` 최장 패턴도 한 줄 유지.
+  - **좁은 칸 (v2.4: 컨테이너 쿼리 `ds-pagination`, 자기 폭 `≤380px`)**: 숫자·이전/다음 모두 `28px` · `2px` 간격으로 축소해 `1 ⋯ 49 50 51 ⋯ 99` 최장 패턴도 한 줄 유지. 뷰포트가 넓어도 데스크톱 인스펙터처럼 좁은 칸이면 줄어든다.
 - **Do / Don't**:
   - **Do**: `‹ 이전  [1] 2 3 4 ⋯ 99  다음 ›`처럼 최대 5숫자 + `⋯` + 직접 쪽 이동 제공, D-3 다크/양피지 시맨틱 토큰 사용.
   - **Don't**: 6~10개 숫자를 길게 나열하거나 `이전 [41–60 / 60] 다음` 텍스트만 두어 중간 쪽 직접 점프를 막는 행위 금지. 외부 흰 배경·둥근 캡슐 스타일 복제 금지.
@@ -505,3 +512,12 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - `[data-surface="dark"]` 다크 복귀 블록 신설.
 - 직접 고르기: 어두운 바탕·틴트·채움 위 글자·양피지 하한을 계산 단계에서 보정.
 - 잠금: `tests/design-system-audit.mjs` 「v2.4 contrast matrix」 — 6종 + 직접 고르기 6색 × (다크 · 양피지 · 양피지 안 다크) × 핵심 쌍을 매 실행 계산한다.
+
+### 묶음 2 · 프리미티브 동작 결함
+- 고정 높이 프리미티브 `min-height = height`(세로 flex 부모에서 찌그러짐 방지).
+- `dialog.ds-modal:not([open])` 숨김, `.ds-thumb--pixel` 정수배 스케일, 체크·라디오·스위치 행간을 정의된 `--ds-leading-control`로.
+- 미정의 토큰 제거: `--ds-leading-ui`, `--ds-bg-hover`(안내 모아보기), `--ds-font-mono`(의상실 → 페이퍼로지 + `tabular-nums`).
+- 세그먼트 슬라이딩: 배율 보정 좌표(`segGeometry`), 충돌 없는 지문(`segFingerprint`, `data-ds-seg-key`).
+- 커스텀 셀렉트: `<label for>` 이름 연결, Tab 포커스 복귀, `color-scheme` 단일 양피지 판정.
+- 페이지네이션: 컨테이너 쿼리 + 이전/다음 28px 통일.
+- 잠금: 고정 높이 `min-height`, 닫힌 모달, 픽셀 정수배, 컨테이너 쿼리, **미정의 `--ds-*` 참조 0건**, 세그먼트 기하·지문 단위 테스트.

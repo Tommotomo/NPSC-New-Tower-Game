@@ -594,3 +594,67 @@ test('v2.4 contrast matrix: 7 accents x dark/parchment keep AA text and 3:1 stat
     assert.doesNotMatch(readFileSync(join(uiDir, file), 'utf8'), /#8e7f68/iu, `${file} must not hardcode #8E7F68`);
   }
 });
+
+test('v2.4 primitive behaviour locks: fixed heights survive flex parents, closed modals stay hidden, pixel art scales by integers', () => {
+  const comp = stripCssComments(readFileSync(join(dsDir, 'components.css'), 'utf8'));
+  // min-height = height so a column-flex scroll parent can never squash fixed-height controls
+  for (const [label, pattern] of [
+    ['.ds-btn', /\.ds-btn \{[^}]*min-height: var\(--ds-btn-h, var\(--ds-btn-h-md\)\);/u],
+    ['.ds-chip', /\.ds-chip \{[^}]*min-height: var\(--ds-chip-h-md\);/u],
+    ['.ds-chip--sm', /\.ds-chip--sm \{[^}]*min-height: var\(--ds-chip-h-sm\);/u],
+    ['.ds-input/.ds-select', /\.ds-input,\s*\.ds-select \{[^}]*min-height: var\(--ds-field-h-md\);/u],
+    ['.ds-dropdown__trigger', /\.ds-dropdown__trigger \{[^}]*min-height: var\(--ds-field-h-md\);/u],
+    ['.ds-stepper', /\.ds-stepper \{[^}]*min-height: var\(--ds-stepper-h, var\(--ds-btn-h-md\)\);/u],
+    ['segmented', /\.ds-segmented \{[^}]*min-height: var\(--ds-tab-h-segmented\);/u],
+    ['L2 tab', /\[data-ds-tabs="panel"\] > \[role="tab"\] \{[^}]*min-height: var\(--ds-tab-h-panel\);/u],
+    ['count badge', /\[data-ds-badge="count"\] \{[^}]*min-height: var\(--ds-badge-h-count\);/u],
+    ['page buttons', /\.ds-page-num \{[^}]*min-height: var\(--ds-btn-h-sm\);/u],
+  ]) {
+    assert.match(comp, pattern, `${label} must pin min-height to its fixed height`);
+  }
+  assert.match(comp, /dialog\.ds-modal:not\(\[open\]\) \{\s*display: none;/u, 'closed dialog.ds-modal must stay hidden');
+  assert.match(comp, /\.ds-thumb--pixel > img \{[^}]*width: round\(down, 100%, 16px\);/u, 'pixel sprites snap to 16px multiples');
+  assert.match(comp, /container: ds-pagination \/ inline-size;/u, 'pagination shrinks by its own width (container query)');
+  assert.match(comp, /@container ds-pagination \(max-width: 380px\) \{[\s\S]*?\.ds-page-nav \{[^}]*height: 28px;/u, 'compact pagination keeps prev/next at the 28px number height');
+});
+
+test('v2.4 token references: every var(--ds-*) used in dist/ui resolves to a declared token', () => {
+  const files = [];
+  const walk = dir => {
+    for (const entry of readdirSync(dir, {withFileTypes: true})) {
+      if (entry.isDirectory()) { if (entry.name !== 'vendor') walk(join(dir, entry.name)); }
+      else if (/\.(css|js|mjs)$/u.test(entry.name)) files.push(join(dir, entry.name));
+    }
+  };
+  walk(uiDir);
+  const declared = new Set();
+  const used = new Map();
+  for (const file of files) {
+    const raw = readFileSync(file, 'utf8');
+    const src = file.endsWith('.css') ? stripCssComments(raw) : raw;
+    for (const m of src.matchAll(/(--ds-[\w-]+)\s*:/gu)) declared.add(m[1]);
+    for (const m of src.matchAll(/setProperty\(\s*['"`](--ds-[\w-]+)/gu)) declared.add(m[1]);
+    for (const m of src.matchAll(/var\(\s*(--ds-[\w-]+)/gu)) {
+      if (!used.has(m[1])) used.set(m[1], file.slice(uiDir.length + 1));
+    }
+  }
+  const missing = [...used].filter(([name]) => !declared.has(name)).map(([name, file]) => `${name} (${file})`);
+  assert.deepEqual(missing, [], `Undefined --ds-* tokens referenced: ${missing.join(', ')}`);
+});
+
+test('v2.4 custom-select runtime: one parchment truth, scale-safe segmented geometry, collision-safe fingerprints', async () => {
+  const src = readFileSync(join(dsDir, 'custom-select.js'), 'utf8');
+  assert.doesNotMatch(src, /PARCHMENT_SELECTOR/u, 'parchment detection must come from tokens.css (color-scheme), not a second selector list');
+  assert.match(src, /colorScheme === 'light'/u);
+  assert.match(src, /aria-labelledby/u, 'triggers named only by <label for> must reference that label');
+  const {segGeometry, segFingerprint} = await import('../dist/ui/ds/custom-select.js');
+  // transform: scale(.8) → screen rects are 80% of layout; geometry must come back in CSS px
+  const g = segGeometry({left: 100, top: 50, width: 160, height: 25.6}, {left: 180, top: 51.6, width: 76.8, height: 22.4}, {offsetWidth: 200, clientLeft: 1, clientTop: 1});
+  assert.deepEqual(g, {x: 99, y: 1, w: 96, h: 28});
+  // scrollable tablists: thumb lives in scrolled content coordinates
+  assert.equal(segGeometry({left: 0, top: 0, width: 300, height: 40}, {left: 20, top: 0, width: 60, height: 40}, {offsetWidth: 300, scrollLeft: 120}).x, 140);
+  const mk = (label, acts) => ({dataset: {}, id: '', getAttribute: () => label, children: acts.map(([act, id, text]) => ({tagName: 'BUTTON', dataset: {act, id}, textContent: text}))});
+  assert.notEqual(segFingerprint(mk('보기', [['view', 'list'], ['view', 'grid']])), segFingerprint(mk('보기', [['view', 'map'], ['view', 'grid']])), 'buttons sharing data-act must still be told apart by data-id');
+  assert.equal(segFingerprint({...mk('x', []), dataset: {dsSegKey: 'shop-trade'}}), 'key:shop-trade');
+  assert.match(src, /!prev\.el \|\| prev\.el === seg \|\| !prev\.el\.isConnected/u, 'FLIP only from the same control that was re-rendered');
+});

@@ -211,7 +211,7 @@ html[data-skin="field"][data-visual-theme="d3"] .notice-center-popover .popup-he
   white-space: nowrap;
 }
 .notice-center-popover .nc-filter-opt:hover {
-  background: var(--ds-bg-hover, rgba(255, 255, 255, .04));
+  background: color-mix(in srgb, var(--ds-ink-primary) 4%, transparent);
   color: var(--ds-ink-primary, var(--ink-primary));
 }
 .notice-center-popover .nc-filter-opt.is-active {
@@ -381,7 +381,7 @@ html[data-skin="field"][data-visual-theme="d3"] .notice-center-popover .nc-searc
   border-bottom: 0;
 }
 .notice-center-popover .nc-card:hover {
-  background: var(--ds-bg-hover, rgba(255, 255, 255, .025));
+  background: color-mix(in srgb, var(--ds-ink-primary) 3%, transparent);
 }
 .notice-center-popover .nc-card[data-tone="error"] {
   box-shadow: inset 2px 0 0 var(--ds-status-danger, var(--point));

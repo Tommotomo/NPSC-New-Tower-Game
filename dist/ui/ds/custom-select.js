@@ -1,20 +1,5 @@
 import {dsIcon} from './primitives.js';
 
-const PARCHMENT_SELECTOR = [
-  '[data-surface="parchment"]',
-  '.cb-sheet',
-  '.cb-patron-body',
-  '.kit-bag-dock',
-  '.kit-shop-inspector',
-  '.kit-blacksmith-head',
-  '.kit-supply-summary',
-  '.yard-hero',
-  '.yard-bench',
-  '.guild-parch',
-  '.news-card[open]',
-  '.stroll-cue[open]',
-].join(',');
-
 const AUTO_WIDTH_SELECTOR = '.ds-control-group, .kx-selects, .yard-home-field, .supply-choice, .display-font-row';
 const AUTO_WIDTH_CLASSES = ['kit-inventory-sort-select', 'kit-sort-select', 'kx-select'];
 
@@ -52,8 +37,15 @@ function isAutoWidth(select, host) {
   return false;
 }
 
+// 양피지 판정은 tokens.css 한 곳만 믿는다: 양피지 재바인딩 블록이 color-scheme: light를,
+// [data-surface="dark"] 복귀 블록이 color-scheme: dark를 선언하고 이 값은 상속된다.
 function isParchmentContext(el) {
-  return Boolean(el?.closest?.(PARCHMENT_SELECTOR));
+  if (!el || typeof getComputedStyle !== 'function') return false;
+  try {
+    return getComputedStyle(el).colorScheme === 'light';
+  } catch {
+    return false;
+  }
 }
 
 function setMenuOpenState(entry, open) {
@@ -190,8 +182,19 @@ function syncTrigger(entry) {
   valueEl.classList.toggle('is-placeholder', Boolean(opt && opt.value === '' && opt.disabled));
   trigger.disabled = Boolean(select.disabled);
   const ariaLabel = select.getAttribute('aria-label');
-  if (ariaLabel) trigger.setAttribute('aria-label', `${ariaLabel}: ${label}`);
-  else if (select.title) trigger.title = select.title;
+  const fieldLabel = !ariaLabel ? [...(select.labels || [])].find(node => node.textContent.trim()) : null;
+  if (ariaLabel) {
+    trigger.setAttribute('aria-label', `${ariaLabel}: ${label}`);
+    trigger.removeAttribute('aria-labelledby');
+  } else if (fieldLabel) {
+    // <label for>로만 이름이 붙은 셀렉트: 트리거 이름 = 필드 라벨 + 현재 값
+    if (!fieldLabel.id) fieldLabel.id = `${entry.id}-label`;
+    trigger.removeAttribute('aria-label');
+    trigger.setAttribute('aria-labelledby', `${fieldLabel.id} ${valueEl.id}`);
+    entry.menu.setAttribute('aria-labelledby', fieldLabel.id);
+  } else if (select.title) {
+    trigger.title = select.title;
+  }
 
   wrapper.classList.toggle('ds-dropdown--sm', select.classList.contains('ds-select--sm'));
   wrapper.classList.toggle('ds-dropdown--lg', select.classList.contains('ds-select--lg'));
@@ -274,7 +277,8 @@ function bindGlobals(doc) {
       return;
     }
     if (event.key === 'Tab') {
-      closeActive();
+      // 숨겨지는 옵션에 포커스가 남지 않게 트리거로 먼저 돌려준 뒤 브라우저 기본 Tab 이동을 맡긴다.
+      closeActive({restoreFocus: true});
       return;
     }
     const opts = [...menu.querySelectorAll('.ds-dropdown__option:not(:disabled)')];
@@ -367,6 +371,7 @@ export function enhanceCustomSelect(select) {
 
   const valueEl = doc.createElement('span');
   valueEl.className = 'ds-dropdown__value';
+  valueEl.id = `${id}-value`;
   const caretEl = doc.createElement('span');
   caretEl.className = 'ds-dropdown__caret';
   caretEl.setAttribute('aria-hidden', 'true');
@@ -387,7 +392,7 @@ export function enhanceCustomSelect(select) {
   wrapper.appendChild(trigger);
   wrapper.appendChild(menu);
 
-  const entry = {select, wrapper, trigger, valueEl, menu};
+  const entry = {id, select, wrapper, trigger, valueEl, menu};
   entries.set(select, entry);
   syncTrigger(entry);
 
@@ -497,28 +502,44 @@ function segActiveButton(seg) {
   return null;
 }
 
-function segFingerprint(seg) {
+// 재렌더 전후의 같은 컨트롤을 알아보는 지문. data-ds-seg-key > id > 라벨 + 각 버튼의 act:id(:글자).
+export function segFingerprint(seg) {
+  if (!seg) return '';
+  if (seg.dataset?.dsSegKey) return `key:${seg.dataset.dsSegKey}`;
   if (seg.id) return `id:${seg.id}`;
-  const label = seg.getAttribute('aria-label') || '';
+  const label = seg.getAttribute?.('aria-label') || '';
   const parts = [];
-  for (const child of seg.children) {
+  for (const child of seg.children || []) {
     if (child.tagName !== 'BUTTON') continue;
-    parts.push(child.dataset.act || child.dataset.bankMode || child.dataset.schedView || child.textContent.trim());
+    const d = child.dataset || {};
+    parts.push([d.act || '', d.id || d.bankMode || d.schedView || '', d.act || d.id ? '' : child.textContent.trim()].join(':'));
   }
   return `sig:${label}::${parts.join('|')}`;
 }
 
+// 버튼 위치를 세그먼트의 CSS 좌표(패딩 박스 기준)로 잰다. 조상의 transform/zoom 배율은
+// getBoundingClientRect 폭 ÷ offsetWidth로 되돌리고, 가로 스크롤 목록은 scrollLeft를 더한다.
+export function segGeometry(segRect, btnRect, {offsetWidth = 0, clientLeft = 0, clientTop = 0, scrollLeft = 0} = {}) {
+  if (!segRect || !btnRect || segRect.width <= 0 || btnRect.width <= 0 || btnRect.height <= 0) return null;
+  const scale = offsetWidth > 0 ? segRect.width / offsetWidth : 1;
+  const k = scale > 0 && Number.isFinite(scale) ? scale : 1;
+  const round = v => Math.round(v * 100) / 100;
+  return {
+    x: round((btnRect.left - segRect.left) / k - clientLeft + scrollLeft),
+    y: round((btnRect.top - segRect.top) / k - clientTop),
+    w: round(btnRect.width / k),
+    h: round(btnRect.height / k),
+  };
+}
+
 function measureSegButton(seg, btn) {
   if (!seg || !btn || typeof seg.getBoundingClientRect !== 'function') return null;
-  const segRect = seg.getBoundingClientRect();
-  const btnRect = btn.getBoundingClientRect();
-  if (segRect.width <= 0 || btnRect.width <= 0 || btnRect.height <= 0) return null;
-  return {
-    x: Math.round((btnRect.left - segRect.left - (seg.clientLeft || 0)) * 100) / 100,
-    y: Math.round((btnRect.top - segRect.top - (seg.clientTop || 0)) * 100) / 100,
-    w: Math.round(btnRect.width * 100) / 100,
-    h: Math.round(btnRect.height * 100) / 100,
-  };
+  return segGeometry(seg.getBoundingClientRect(), btn.getBoundingClientRect(), {
+    offsetWidth: seg.offsetWidth || 0,
+    clientLeft: seg.clientLeft || 0,
+    clientTop: seg.clientTop || 0,
+    scrollLeft: seg.scrollLeft || 0,
+  });
 }
 
 function applySegGeom(seg, geom) {
@@ -546,7 +567,9 @@ export function syncSegmentedControl(seg, {animate = false} = {}) {
     const key = segFingerprint(seg);
     const prev = segRecent.get(key);
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    if (prev && now - prev.ts < 600 && (Math.abs(prev.x - target.x) > 0.5 || Math.abs(prev.w - target.w) > 0.5)) {
+    // 바로 전 기하는 같은 컨트롤이 다시 그려졌을 때만 쓴다(원래 요소가 아직 화면에 있으면 다른 컨트롤이다).
+    const replaced = prev && (!prev.el || prev.el === seg || !prev.el.isConnected);
+    if (replaced && now - prev.ts < 600 && (Math.abs(prev.x - target.x) > 0.5 || Math.abs(prev.w - target.w) > 0.5)) {
       segRecent.delete(key);
       delete seg.dataset.dsSegAnim;
       applySegGeom(seg, prev);
@@ -595,7 +618,7 @@ function captureSegBeforeChange(target) {
   const geom = measureSegButton(seg, active);
   if (!geom) return;
   const ts = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  segRecent.set(segFingerprint(seg), {...geom, ts});
+  segRecent.set(segFingerprint(seg), {...geom, ts, el: seg});
   if (segRecent.size > 24) {
     for (const [k, v] of segRecent) {
       if (ts - v.ts > 1000) segRecent.delete(k);

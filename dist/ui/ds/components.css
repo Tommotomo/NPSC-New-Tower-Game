@@ -145,7 +145,19 @@
     padding: 3px;
   }
 
+  /* v2.4: 픽셀아트는 원본 16px의 정수배로만 그린다. 틀 테두리를 안쪽 윤곽선으로 바꿔 내용 폭을 틀 크기 그대로 두고,
+     그림은 그 폭을 16px 단위로 내림한 크기(16/32/48/64…)에 맞춘다. */
+  .ds-thumb--pixel {
+    border-width: 0;
+    outline: 1px solid var(--ds-border-default);
+    outline-offset: -1px;
+  }
+
   .ds-thumb--pixel > img {
+    width: auto;
+    width: round(down, 100%, 16px);
+    height: auto;
+    aspect-ratio: 1 / 1;
     object-fit: contain;
     image-rendering: pixelated;
     image-rendering: crisp-edges;
@@ -245,6 +257,7 @@
   /* L1: Primary Tabs (48px fixed height, global/page-level navigation) */
   .ds-tabs--primary {
     gap: var(--ds-space-6);
+    min-height: var(--ds-tab-h-primary);
     border-bottom: 1px solid var(--ds-border-subtle);
   }
 
@@ -268,6 +281,7 @@
 
   .ds-tabs--primary > .ds-tab {
     height: var(--ds-tab-h-primary);
+    min-height: var(--ds-tab-h-primary);
     padding: 0 var(--ds-space-2);
     color: var(--ds-ink-muted);
     font-size: var(--ds-text-section);
@@ -295,6 +309,7 @@
     display: flex;
     align-items: stretch;
     min-width: 0;
+    min-height: var(--ds-tab-h-panel);
     margin: 0;
     padding: 0;
     border: 0;
@@ -333,7 +348,7 @@
     justify-content: center;
     gap: 6px;
     height: var(--ds-tab-h-panel);
-    min-height: 0;
+    min-height: var(--ds-tab-h-panel);
     margin: 0 0 -1px;
     padding: 0 var(--ds-space-4);
     flex: none;
@@ -400,6 +415,7 @@
     padding: 2px;
     box-sizing: border-box;
     height: var(--ds-tab-h-segmented);
+    min-height: var(--ds-tab-h-segmented);
     border: 1px solid var(--ds-border-default);
     border-radius: var(--ds-control-radius);
     background: transparent;
@@ -486,6 +502,7 @@
 
   .ds-segmented--sm {
     height: var(--ds-btn-h-sm);
+    min-height: var(--ds-btn-h-sm);
   }
 
   .ds-tabpanel[hidden] {
@@ -502,7 +519,8 @@
     gap: 6px;
     box-sizing: border-box;
     height: var(--ds-btn-h, var(--ds-btn-h-md));
-    min-height: 0;
+    /* v2.4: 세로 flex 부모 안에서도 고정 높이가 찌그러지지 않게 min-height = height (가로 줄임·말줄임은 그대로) */
+    min-height: var(--ds-btn-h, var(--ds-btn-h-md));
     min-width: var(--ds-btn-min-w, var(--ds-btn-min-w-md));
     padding: 0 var(--ds-btn-px, var(--ds-btn-px-md));
     margin: 0;
@@ -839,6 +857,7 @@
   [data-ds-badge="count"] {
     min-width: var(--ds-badge-h-count);
     height: var(--ds-badge-h-count);
+    min-height: var(--ds-badge-h-count);
     padding: 0 5px;
     border: 1px solid var(--ds-accent-solid);
     background: var(--ds-accent-solid);
@@ -900,6 +919,7 @@
   .ds-badge--status,
   [data-ds-badge="status"] {
     height: var(--ds-badge-h-status);
+    min-height: var(--ds-badge-h-status);
     padding: 0 6px;
     border: 1px solid var(--ds-border-default);
     background: var(--ds-bg-elevated);
@@ -943,6 +963,7 @@
 
   .ds-badge--rarity {
     height: var(--ds-badge-h-status);
+    min-height: var(--ds-badge-h-status);
     padding: 0 6px;
     border: 1px solid color-mix(in srgb, var(--ds-rarity-color, var(--ds-rarity-common)) 52%, transparent);
     background: color-mix(in srgb, var(--ds-rarity-color, var(--ds-rarity-common)) 14%, transparent);
@@ -970,7 +991,7 @@
     gap: 5px;
     box-sizing: border-box;
     height: var(--ds-chip-h-md);
-    min-height: 0;
+    min-height: var(--ds-chip-h-md);
     padding: 0 var(--ds-space-3);
     border: 1px solid var(--ds-border-default);
     border-radius: var(--ds-control-radius);
@@ -990,6 +1011,7 @@
 
   .ds-chip--sm {
     height: var(--ds-chip-h-sm);
+    min-height: var(--ds-chip-h-sm);
     padding: 0 var(--ds-space-2);
     font-size: var(--ds-text-meta);
   }
@@ -1282,7 +1304,7 @@
   .ds-input,
   .ds-select {
     height: var(--ds-field-h-md);
-    min-height: 0;
+    min-height: var(--ds-field-h-md);
     padding: 0 var(--ds-space-3);
   }
 
@@ -1348,6 +1370,7 @@
   .ds-input--sm,
   .ds-select--sm {
     height: var(--ds-field-h-sm);
+    min-height: var(--ds-field-h-sm);
     padding: 0 var(--ds-space-2);
     font-size: var(--ds-text-label);
   }
@@ -1362,6 +1385,7 @@
   .ds-input--lg,
   .ds-select--lg {
     height: var(--ds-field-h-lg);
+    min-height: var(--ds-field-h-lg);
     padding: 0 var(--ds-space-4);
     font-size: var(--ds-text-section);
   }
@@ -1440,7 +1464,7 @@
     color: var(--ds-ink-primary);
     font-family: var(--ds-font-ui);
     font-size: var(--ds-text-body);
-    line-height: var(--ds-leading-ui);
+    line-height: var(--ds-leading-control);
     cursor: pointer;
     user-select: none;
   }
@@ -1773,7 +1797,7 @@
     box-sizing: border-box;
     width: 100%;
     height: var(--ds-field-h-md);
-    min-height: 0;
+    min-height: var(--ds-field-h-md);
     padding: 0 var(--ds-space-3);
     border: 1px solid var(--ds-border-default);
     border-radius: var(--ds-control-radius);
@@ -1793,12 +1817,14 @@
 
   .ds-dropdown--sm .ds-dropdown__trigger {
     height: var(--ds-field-h-sm);
+    min-height: var(--ds-field-h-sm);
     padding: 0 var(--ds-space-2);
     font-size: var(--ds-text-label);
   }
 
   .ds-dropdown--lg .ds-dropdown__trigger {
     height: var(--ds-field-h-lg);
+    min-height: var(--ds-field-h-lg);
     padding: 0 var(--ds-space-4);
     font-size: var(--ds-text-section);
   }
@@ -2146,6 +2172,11 @@
     overflow: hidden;
   }
 
+  /* v2.4: .ds-modal의 display:flex가 UA의 dialog:not([open]){display:none}을 이기지 않게 한다. */
+  dialog.ds-modal:not([open]) {
+    display: none;
+  }
+
   dialog.ds-modal::backdrop {
     background: var(--ds-bg-scrim);
   }
@@ -2305,6 +2336,10 @@
      Pagination (.ds-pagination) — ‹ 이전  [1] 2 3 4 ⋯ N  다음 › (max 5 numbers)
      --------------------------------------------------------------------------- */
   .ds-pagination {
+    /* v2.4: 좁은 칸(데스크톱 인스펙터 등)에서도 줄어들도록 자기 폭 기준 컨테이너 쿼리를 건다. */
+    container: ds-pagination / inline-size;
+    box-sizing: border-box;
+    width: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2328,7 +2363,7 @@
     justify-content: center;
     box-sizing: border-box;
     height: var(--ds-btn-h-sm);
-    min-height: 0;
+    min-height: var(--ds-btn-h-sm);
     border: 1px solid transparent;
     border-radius: var(--ds-control-radius);
     background: transparent;
@@ -2400,12 +2435,16 @@
     .ds-pagination {
       gap: var(--ds-space-1);
     }
+  }
 
+  @container ds-pagination (max-width: 380px) {
     .ds-page-list {
       gap: 2px;
     }
 
     .ds-page-nav {
+      height: 28px;
+      min-height: 28px;
       padding: 0 6px;
       font-size: var(--ds-text-meta);
     }
@@ -2413,6 +2452,7 @@
     .ds-page-num {
       min-width: 28px;
       height: 28px;
+      min-height: 28px;
       padding: 0 4px;
       font-size: var(--ds-text-meta);
     }
@@ -2435,7 +2475,7 @@
     box-sizing: border-box;
     width: var(--ds-stepper-w, 114px);
     height: var(--ds-stepper-h, var(--ds-btn-h-md));
-    min-height: 0;
+    min-height: var(--ds-stepper-h, var(--ds-btn-h-md));
     padding: 2px;
     border: 1px solid var(--ds-border-default);
     border-radius: var(--ds-control-radius);
@@ -3007,6 +3047,7 @@
     box-sizing: border-box;
     min-width: 22px;
     height: 22px;
+    min-height: 22px;
     padding: 0 6px;
     border: 1px solid var(--ds-border-strong);
     border-bottom-width: 2px;

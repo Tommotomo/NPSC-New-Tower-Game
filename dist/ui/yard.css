@@ -1849,14 +1849,14 @@ html[data-theme="day"] .yard-window {
 .wd-frame { display: inline-flex; align-items: flex-start; box-sizing: border-box; height: 20px; padding: 1px 5px; background: rgba(18, 14, 11, .78); white-space: pre; }
 /* 테마가 카드 안 span의 글자색을 부모에게서 물려받게 하므로(.yard-bench span { color: inherit }) 밝은 색은 div인 .wd-hud에 둔다 */
 .wd-glass .wd-hud { color: #eadfc8; }
-.yard-wardrobe .wd-glass .wd-frame, .yard-wardrobe .wd-glass .wd-frame span { font: 600 10px/18px var(--ds-font-mono, ui-monospace, monospace); letter-spacing: .02em; }
+.yard-wardrobe .wd-glass .wd-frame, .yard-wardrobe .wd-glass .wd-frame span { font: 600 10px/18px var(--ds-font-ui); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 .wd-frame-no { display: block; height: 18px; overflow: hidden; }
 .wd-frame-no > span { display: block; animation: wd-count 0.9s steps(4) infinite; }
 .wd-frame-no[data-anim="walk"] > span { animation-duration: 0.6s; }
 .wd-frame-no[data-anim="act"] > span { animation-duration: 1.6s; }
 @keyframes wd-count { to { transform: translateY(-100%); } }
 .wd-tools { display: inline-flex; gap: 3px; pointer-events: auto; }
-.wd-tool { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 3px; border: 1px solid #6a5847; border-radius: 0; background: rgba(18, 14, 11, .82); color: #c9bba5; font: 700 10.5px/1 var(--ds-font-mono, ui-monospace, monospace); cursor: pointer; }
+.wd-tool { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 3px; border: 1px solid #6a5847; border-radius: 0; background: rgba(18, 14, 11, .82); color: #c9bba5; font: 700 10.5px/1 var(--ds-font-ui); font-variant-numeric: tabular-nums; cursor: pointer; }
 .wd-tool:hover:not(:disabled) { color: #fff8ee; border-color: #a08a70; }
 .wd-tool:focus-visible { outline: 2px solid #efe6d6; outline-offset: 1px; }
 .wd-tool:disabled { opacity: .4; cursor: default; }
@@ -1928,7 +1928,7 @@ html[data-theme="day"] .yard-window {
 .wd-swatch:focus-within { outline: 2px solid var(--ds-accent-default); outline-offset: 1px; }
 .wd-swatch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
 /* 입력 칸은 디자인 시스템의 .ds-input을 쓴다(테마가 일반 입력 칸을 밑줄 꼴로 바꾸므로). 여기서는 폭과 글꼴만 정한다. */
-.yard-wardrobe .wd-hex { width: 76px; min-width: 0; padding-inline: 7px; font-family: var(--ds-font-mono, ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace); font-size: 11.5px; text-transform: lowercase; letter-spacing: 0; }
+.yard-wardrobe .wd-hex { width: 76px; min-width: 0; padding-inline: 7px; font-family: var(--ds-font-ui); font-variant-numeric: tabular-nums; font-size: 11.5px; text-transform: lowercase; letter-spacing: 0; }
 .wd-palette { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .wd-dot { width: 18px; height: 18px; padding: 0; border: 1px solid rgba(0, 0, 0, .55); border-radius: 0; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); cursor: pointer; }
 .wd-dot:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), 0 0 0 1px var(--ds-border-strong); }
