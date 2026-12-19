@@ -474,7 +474,7 @@ export function createMusicPlayer({
     refresh();
   }
 
-  async function playAudioFallback(track, token, {fadeIn = false} = {}) {
+  async function playAudioFallback(track, token, {fadeIn = false, startAt = null} = {}) {
     clearWebTrack();
     audio.loop = isTownActive() ? true : st.repeatOne;
     const changed = audio.dataset?.track !== track.id || !audio.src;
@@ -486,6 +486,15 @@ export function createMusicPlayer({
       if (audio.dataset) audio.dataset.track = track.id;
       st.time = 0;
       st.duration = 0;
+    }
+    if (Number.isFinite(startAt) && startAt >= 0) {
+      const applyOffset = () => {
+        const maxT = Number.isFinite(audio.duration) && audio.duration > 0.25 ? audio.duration - 0.25 : startAt;
+        try { audio.currentTime = Math.max(0, Math.min(maxT, startAt)); } catch { /* 브라우저 정책 */ }
+      };
+      if (!('readyState' in audio) || audio.readyState >= 1 || !changed) applyOffset();
+      else audio.addEventListener('loadedmetadata', applyOffset, {once: true});
+      st.time = startAt;
     }
     if (fadeIn && fadeInMs > 0 && !st.muted && st.volume > 0) {
       audio.volume = 0;
@@ -499,7 +508,7 @@ export function createMusicPlayer({
     mediaSession();
   }
 
-  async function play({fadeIn = false} = {}) {
+  async function play({fadeIn = false, startAt = null, keepAudioUntilReady = false} = {}) {
     if (st.suspended) return;
     const track = activeTrack();
     if (!track) return;
@@ -509,19 +518,22 @@ export function createMusicPlayer({
     try {
       if (shouldUseWebAudio(track)) {
         try {
-          if (!audio.paused) audio.pause();
+          const keepPlaying = Boolean(keepAudioUntilReady && !audio.paused && audio.dataset?.track === track.id);
+          if (!keepPlaying && !audio.paused) audio.pause();
           const changed = webTrackId !== track.id || !webLoop;
           let prepared = webLoop;
           if (changed) {
             stopWebSource({rememberOffset: false});
-            setStatus('loading');
+            if (!keepPlaying) setStatus('loading');
             prepared = await bufferFor(track);
             if (token !== loadToken) return;
             webTrackId = track.id;
             webLoop = prepared;
             webPausedOffset = 0;
-            st.time = 0;
-            st.duration = prepared.loopEnd;
+            if (!keepPlaying) {
+              st.time = 0;
+              st.duration = prepared.loopEnd;
+            }
           }
           const ctx = ensureWebContext();
           if (ctx.state === 'suspended') {
@@ -536,7 +548,15 @@ export function createMusicPlayer({
               throw err;
             }
           }
-          startWebSource(prepared, changed ? 0 : webPausedOffset, {fadeIn});
+          let offset = Number.isFinite(startAt) && startAt >= 0
+            ? startAt
+            : keepPlaying ? audio.currentTime
+            : changed ? 0
+            : webPausedOffset;
+          if (offset >= prepared.loopEnd && prepared.loopEnd > prepared.loopStart) {
+            offset = loopPlaybackPosition(0, offset, prepared.loopStart, prepared.loopEnd);
+          }
+          startWebSource(prepared, offset, {fadeIn});
           setStatus('playing');
           mediaSession();
           return;
@@ -544,13 +564,13 @@ export function createMusicPlayer({
           if (token !== loadToken) return;
           if (webError?.name === 'DecodeError') {
             buffers.delete(track.id);
-            await playAudioFallback(track, token, {fadeIn});
+            await playAudioFallback(track, token, {fadeIn, startAt});
             return;
           }
           throw webError;
         }
       }
-      await playAudioFallback(track, token, {fadeIn});
+      await playAudioFallback(track, token, {fadeIn, startAt});
     } catch (error) {
       if (token !== loadToken) return;
       if (error?.name === 'NotAllowedError') {
@@ -712,8 +732,10 @@ export function createMusicPlayer({
       select(st.index);
       return;
     }
-    if (delta < 0 && audio.currentTime > 3) {
-      audio.currentTime = 0;
+    const currentPos = webTrackId && webLoop ? webAudioPosition() : audio.currentTime;
+    if (delta < 0 && currentPos > 3) {
+      if (webTrackId && webLoop) seekTo(0);
+      else audio.currentTime = 0;
       return;
     }
     select(nextTrackIndex(st.index, delta, tracks.length));
@@ -749,6 +771,22 @@ export function createMusicPlayer({
     st.repeatOne = !st.repeatOne;
     audio.loop = isTownActive() ? true : st.repeatOne;
     save();
+    const track = activeTrack();
+    if (!isTownActive() && track && hasValidLoop(track) && AudioContextCtor && fetchImpl && st.status === 'playing' && !st.suspended) {
+      if (st.repeatOne) {
+        unlockWebContextSync();
+        if (!(webTrackId === track.id && webSource)) {
+          refresh();
+          void play({fadeIn: false, keepAudioUntilReady: true});
+          return;
+        }
+      } else if (webTrackId === track.id && webLoop) {
+        const pos = webAudioPosition();
+        refresh();
+        void play({fadeIn: false, startAt: pos});
+        return;
+      }
+    }
     refresh();
   }
 
@@ -918,7 +956,7 @@ export function createMusicPlayer({
     }
     if (!st.repeatOne) select(nextTrackIndex(st.index, 1, tracks.length));
   });
-  audio.addEventListener('pause', () => { if (st.status === 'playing' && !audio.ended) setStatus('paused'); });
+  audio.addEventListener('pause', () => { if (st.status === 'playing' && !audio.ended && !webSource) setStatus('paused'); });
   audio.addEventListener('play', () => { if (st.status === 'paused') setStatus('playing'); });
 
   if (doc) {

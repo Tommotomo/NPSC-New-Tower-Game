@@ -1,19 +1,59 @@
 // 배경 음악 목록. 곡을 바꾸려면 dist/assets/music/에 파일을 넣고 이 목록만 고친다.
 // title은 플레이어에 보이는 이름, file은 index.html 기준 경로. 순서가 재생 순서다.
+// loop: {start, end, crossfade?} — 「한 곡 반복」 시 Web Audio API 무끊김 루프 구간(초). 인트로는 1회 재생 후 [start, end]를 반복.
 export const MUSIC_TRACKS = Object.freeze([
-  {id: 'time-flows', title: 'Time Flows', file: './assets/music/01-time-flows.mp3'},
-  {id: 'the-great-discovery', title: 'The Great Discovery', file: './assets/music/02-the-great-discovery.mp3'},
-  {id: 'the-perfect-formula', title: 'The Perfect Formula', file: './assets/music/03-the-perfect-formula.mp3'},
-  {id: 'whispers-in-crescarium', title: 'Whispers in Crescarium', file: './assets/music/04-whispers-in-crescarium.mp3'},
-  {id: 'an-empty-flask', title: 'An Empty Flask', file: './assets/music/05-an-empty-flask.mp3'},
-  {id: 'the-moonlit-edge-of-the-abyss', title: 'The Moonlit Edge of the Abyss', file: './assets/music/06-the-moonlit-edge-of-the-abyss.mp3'},
-  {id: 'an-old-grimoire', title: 'An Old Grimoire', file: './assets/music/07-an-old-grimoire.mp3'},
-  {id: 'the-summer-you-were-here', title: 'The Summer You Were Here', file: './assets/music/08-the-summer-you-were-here.mp3'},
-  {id: 'snowy-day-3', title: 'Snowy Day 3', file: './assets/music/09-snowy-day-3.mp3'},
-  {id: 'seaside-after-school', title: 'Seaside After School', file: './assets/music/10-seaside-after-school.mp3'},
-  {id: 'piano-melancholy-3', title: 'Piano Melancholy 3', file: './assets/music/11-piano-melancholy-3.mp3'},
-  {id: 'memories-6', title: 'Memories 6', file: './assets/music/12-memories-6.mp3'},
-  {id: 'starry', title: 'Starry', file: './assets/music/13-starry.mp3'},
+  Object.freeze({
+    id: 'time-flows', title: 'Time Flows', file: './assets/music/01-time-flows.mp3',
+    loop: Object.freeze({start: 8.75, end: 86.12, crossfade: 0.04}),
+  }),
+  Object.freeze({
+    id: 'the-great-discovery', title: 'The Great Discovery', file: './assets/music/02-the-great-discovery.mp3',
+    loop: Object.freeze({start: 7.25, end: 69.25, crossfade: 0.04}),
+  }),
+  Object.freeze({
+    id: 'the-perfect-formula', title: 'The Perfect Formula', file: './assets/music/03-the-perfect-formula.mp3',
+    loop: Object.freeze({start: 8.66, end: 96.8239, crossfade: 0.08}),
+  }),
+  Object.freeze({
+    id: 'whispers-in-crescarium', title: 'Whispers in Crescarium', file: './assets/music/04-whispers-in-crescarium.mp3',
+    loop: Object.freeze({start: 28.72, end: 118.7597, crossfade: 0.05}),
+  }),
+  Object.freeze({
+    id: 'an-empty-flask', title: 'An Empty Flask', file: './assets/music/05-an-empty-flask.mp3',
+    loop: Object.freeze({start: 24.0, end: 187.2, crossfade: 0.015}),
+  }),
+  Object.freeze({
+    id: 'the-moonlit-edge-of-the-abyss', title: 'The Moonlit Edge of the Abyss', file: './assets/music/06-the-moonlit-edge-of-the-abyss.mp3',
+    loop: Object.freeze({start: 2.2, end: 95.8, crossfade: 2.0}),
+  }),
+  Object.freeze({
+    id: 'an-old-grimoire', title: 'An Old Grimoire', file: './assets/music/07-an-old-grimoire.mp3',
+    loop: Object.freeze({start: 59.98, end: 299.98, crossfade: 0.08}),
+  }),
+  Object.freeze({
+    id: 'the-summer-you-were-here', title: 'The Summer You Were Here', file: './assets/music/08-the-summer-you-were-here.mp3',
+    loop: Object.freeze({start: 52.3, end: 244.3, crossfade: 0.03}),
+  }),
+  Object.freeze({
+    id: 'snowy-day-3', title: 'Snowy Day 3', file: './assets/music/09-snowy-day-3.mp3',
+    loop: Object.freeze({start: 32.7943, end: 151.9667, crossfade: 0.015}),
+  }),
+  Object.freeze({
+    id: 'seaside-after-school', title: 'Seaside After School', file: './assets/music/10-seaside-after-school.mp3',
+    loop: Object.freeze({start: 29.75, end: 149.75, crossfade: 0.015}),
+  }),
+  Object.freeze({
+    id: 'piano-melancholy-3', title: 'Piano Melancholy 3', file: './assets/music/11-piano-melancholy-3.mp3',
+    loop: Object.freeze({start: 10.4856, end: 106.1499, crossfade: 0.015}),
+  }),
+  Object.freeze({
+    id: 'memories-6', title: 'Memories 6', file: './assets/music/12-memories-6.mp3',
+    loop: Object.freeze({start: 40.7044, end: 157.3711, crossfade: 0.015}),
+  }),
+  Object.freeze({
+    id: 'starry', title: 'Starry', file: './assets/music/13-starry.mp3',
+    loop: Object.freeze({start: 7.5338, end: 122.8585, crossfade: 0.015}),
+  }),
 ]);
 
 // 마을 · 던전별 배경 음악 (옵션에서 「마을에 따라 틀기」 선택 시 장소 이동에 맞춰 페이드인 재생).
