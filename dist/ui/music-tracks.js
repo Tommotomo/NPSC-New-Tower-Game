@@ -41,7 +41,10 @@ export const TOWN_BGM_TRACKS = Object.freeze({
     id: 'town-sailport', place: 'sailport', title: '돛나루 · Memories', file: './assets/music/town-sailport.mp3', credit: 'PeriTune (CC BY 4.0)',
     loop: Object.freeze({start: 18.603764, end: 136.050567, crossfade: 0.015}),
   }),
-  floodgarden: Object.freeze({id: 'town-floodgarden', place: 'floodgarden', title: '물버들뜰 · Sakuya 2', file: './assets/music/town-floodgarden.mp3', credit: 'PeriTune (CC BY 4.0)'}),
+  floodgarden: Object.freeze({
+    id: 'town-floodgarden', place: 'floodgarden', title: '물버들뜰 · Sakuya 2', file: './assets/music/town-floodgarden.mp3', credit: 'PeriTune (CC BY 4.0)',
+    loop: Object.freeze({start: 15.430952, end: 115.896077, crossfade: 0.015}),
+  }),
   tower: Object.freeze({
     id: 'town-tower', place: 'tower0', title: '문턱도시 · Dungeon Tower', file: './assets/music/town-tower.mp3', credit: 'PeriTune (CC BY 4.0)',
     loop: Object.freeze({start: 3.544014, end: 88.294014, crossfade: 0.015}),

@@ -55,6 +55,43 @@ export function formatMusicTime(seconds) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+export function loopPlaybackPosition(startOffset, elapsed, loopStart, loopEnd) {
+  const raw = Math.max(0, (Number.isFinite(startOffset) ? startOffset : 0) + Math.max(0, Number.isFinite(elapsed) ? elapsed : 0));
+  if (!(loopEnd > loopStart) || raw < loopEnd) return raw;
+  return loopStart + ((raw - loopStart) % (loopEnd - loopStart));
+}
+
+export function prepareLoopBuffer(audioBuffer, loop) {
+  if (!audioBuffer || !loop) return null;
+  const sr = Number(audioBuffer.sampleRate);
+  const len = Number(audioBuffer.length);
+  const start = Number(loop.start);
+  const end = Number(loop.end);
+  if (!(sr > 0) || !(len > 2) || !Number.isFinite(start) || !Number.isFinite(end) || start < 0 || !(end > start)) return null;
+  const periodSamples = Math.round((end - start) * sr);
+  if (periodSamples <= 0) return null;
+  const startIdx = Math.max(0, Math.min(len - 2, Math.round(start * sr)));
+  const endIdx = Math.min(len, startIdx + periodSamples);
+  if (endIdx <= startIdx) return null;
+  const crossfadeSec = Number.isFinite(loop.crossfade) && loop.crossfade >= 0 ? loop.crossfade : 0.015;
+  const fadeN = Math.min(Math.round(crossfadeSec * sr), startIdx, Math.floor((endIdx - startIdx) / 4));
+  if (fadeN > 0 && typeof audioBuffer.getChannelData === 'function') {
+    const chCount = Math.max(1, Number(audioBuffer.numberOfChannels) || 1);
+    for (let ch = 0; ch < chCount; ch++) {
+      const data = audioBuffer.getChannelData(ch);
+      if (!data || data.length < endIdx) continue;
+      for (let k = 0; k < fadeN; k++) {
+        const t = (k + 1) / (fadeN + 1);
+        const w = 0.5 - 0.5 * Math.cos(Math.PI * t);
+        const ePos = endIdx - fadeN + k;
+        const sPos = startIdx - fadeN + k;
+        data[ePos] = (1 - w) * data[ePos] + w * data[sPos];
+      }
+    }
+  }
+  return {buffer: audioBuffer, loopStart: startIdx / sr, loopEnd: endIdx / sr};
+}
+
 // ------------------------------------------------------------------ 아이콘 (LAICON 24x24 통일)
 
 const ICON = {
@@ -128,6 +165,7 @@ export function createMusicPlayer({
   tracks = MUSIC_TRACKS,
   fetchImpl = globalThis.fetch?.bind(globalThis),
   AudioCtor = globalThis.Audio,
+  AudioContextCtor = globalThis.AudioContext || globalThis.webkitAudioContext || null,
   autoplay = true,
   suspended = false,
   placeResolver = townTrackForPlace,
@@ -151,6 +189,7 @@ export function createMusicPlayer({
   audio.muted = st.muted;
   audio.loop = st.repeatOne;
   const blobs = new Map();
+  const buffers = new Map();
   let loadToken = 0;
   let unlockArmed = false;
   let panel = null;
@@ -158,11 +197,27 @@ export function createMusicPlayer({
   let fadeTimer = null;
   let fadeResolve = null;
   let resumeFrame = null;
+  let webCtx = null;
+  let webGain = null;
+  let webSource = null;
+  let webTrackId = null;
+  let webLoop = null;
+  let webStartCtxTime = 0;
+  let webStartOffset = 0;
+  let webPausedOffset = 0;
+  let webTimeTimer = null;
+  let webFading = false;
 
   const currentTownTrack = () => (st.mode === 'town' ? placeResolver(st.place) : null);
   const activeTrack = () => currentTownTrack() || tracks[st.index] || null;
   const isTownActive = () => Boolean(currentTownTrack());
   const targetVolume = () => st.volume / 100;
+  const effectiveGain = () => (st.muted ? 0 : targetVolume());
+  const hasValidLoop = track => Boolean(
+    track?.loop && Number.isFinite(track.loop.start) && Number.isFinite(track.loop.end)
+    && track.loop.start >= 0 && track.loop.end > track.loop.start,
+  );
+  const shouldUseWebAudio = track => Boolean(AudioContextCtor && fetchImpl && hasValidLoop(track) && (isTownActive() || st.repeatOne));
 
   const save = () => writeMusicPrefs(storage, {
     track: tracks[st.index]?.id || null,
@@ -173,9 +228,64 @@ export function createMusicPlayer({
     mode: st.mode,
   });
 
+  function ensureWebContext() {
+    if (!webCtx && AudioContextCtor) {
+      webCtx = new AudioContextCtor();
+      webGain = webCtx.createGain();
+      applyWebGain(effectiveGain());
+      webGain.connect(webCtx.destination);
+    }
+    return webCtx;
+  }
+
+  function unlockWebContextSync() {
+    if (!webCtx && shouldUseWebAudio(activeTrack())) ensureWebContext();
+    if (webCtx?.state === 'suspended') {
+      try { void Promise.resolve(webCtx.resume?.()).catch(() => {}); } catch { /* 브라우저 정책 */ }
+    }
+  }
+
+  function applyWebGain(value) {
+    if (!webGain || !webCtx) return;
+    const clamped = Math.max(0, Math.min(1, value));
+    const now = webCtx.currentTime || 0;
+    if (typeof webGain.gain?.cancelScheduledValues === 'function') webGain.gain.cancelScheduledValues(now);
+    if (typeof webGain.gain?.setValueAtTime === 'function') webGain.gain.setValueAtTime(clamped, now);
+    else if (webGain.gain) webGain.gain.value = clamped;
+  }
+
+  function webAudioPosition() {
+    if (!webLoop) return 0;
+    if (!webSource || !webCtx) return webPausedOffset;
+    return loopPlaybackPosition(webStartOffset, (webCtx.currentTime || 0) - webStartCtxTime, webLoop.loopStart, webLoop.loopEnd);
+  }
+
+  function stopWebSource({rememberOffset = false} = {}) {
+    if (webTimeTimer !== null) {
+      clearInterval(webTimeTimer);
+      webTimeTimer = null;
+    }
+    if (webSource) {
+      if (rememberOffset && webLoop) webPausedOffset = webAudioPosition();
+      const src = webSource;
+      webSource = null;
+      try { src.stop?.(); } catch { /* 이미 정지된 노드 */ }
+      try { src.disconnect?.(); } catch { /* 이미 연결 해제 */ }
+    }
+  }
+
+  function clearWebTrack() {
+    stopWebSource({rememberOffset: false});
+    webTrackId = null;
+    webLoop = null;
+    webPausedOffset = 0;
+  }
+
   function cancelFade() {
+    webFading = false;
     if (fadeTimer !== null) {
       clearInterval(fadeTimer);
+      clearTimeout(fadeTimer);
       fadeTimer = null;
     }
     if (fadeResolve) {
@@ -203,8 +313,55 @@ export function createMusicPlayer({
     }, 30);
   }
 
+  function startWebFadeIn() {
+    cancelFade();
+    const goal = effectiveGain();
+    if (!webGain || !webCtx || fadeInMs <= 0 || goal <= 0) {
+      applyWebGain(goal);
+      return;
+    }
+    const now = webCtx.currentTime || 0;
+    webFading = true;
+    webGain.gain.cancelScheduledValues?.(now);
+    webGain.gain.setValueAtTime?.(0, now);
+    if (typeof webGain.gain?.linearRampToValueAtTime === 'function') {
+      webGain.gain.linearRampToValueAtTime(goal, now + fadeInMs / 1000);
+      fadeTimer = setTimeout(() => {
+        fadeTimer = null;
+        webFading = false;
+      }, fadeInMs);
+    } else {
+      webFading = false;
+      applyWebGain(goal);
+    }
+  }
+
   function fadeOut() {
     cancelFade();
+    if (webSource && webCtx && webGain) {
+      const from = effectiveGain();
+      if (fadeOutMs <= 0 || from <= 0.005) return Promise.resolve();
+      const now = webCtx.currentTime || 0;
+      const current = Number.isFinite(webGain.gain?.value) ? Math.min(from, Math.max(0, webGain.gain.value)) : from;
+      if (current <= 0.005) return Promise.resolve();
+      webFading = true;
+      webGain.gain.cancelScheduledValues?.(now);
+      webGain.gain.setValueAtTime?.(current, now);
+      if (typeof webGain.gain?.linearRampToValueAtTime === 'function') {
+        webGain.gain.linearRampToValueAtTime(0, now + fadeOutMs / 1000);
+      } else if (webGain.gain) {
+        webGain.gain.value = 0;
+      }
+      return new Promise(resolve => {
+        fadeResolve = resolve;
+        fadeTimer = setTimeout(() => {
+          fadeTimer = null;
+          fadeResolve = null;
+          webFading = false;
+          resolve();
+        }, fadeOutMs);
+      });
+    }
     const from = Number.isFinite(audio.volume) ? audio.volume : targetVolume();
     if (fadeOutMs <= 0 || st.muted || from <= 0.005 || audio.paused) {
       return Promise.resolve();
@@ -223,6 +380,72 @@ export function createMusicPlayer({
         }
       }, 25);
     });
+  }
+
+  async function bufferFor(track) {
+    if (buffers.has(track.id)) return buffers.get(track.id);
+    const response = await fetchImpl(track.file);
+    if (!response.ok) throw new Error(`음원을 받지 못했다: ${response.status}`);
+    const raw = typeof response.arrayBuffer === 'function'
+      ? await response.arrayBuffer()
+      : await (await response.blob()).arrayBuffer();
+    const ctx = ensureWebContext();
+    let decoded;
+    try {
+      decoded = await ctx.decodeAudioData(typeof raw.slice === 'function' ? raw.slice(0) : raw);
+    } catch (cause) {
+      const err = new Error('음원을 해독하지 못했다');
+      err.name = 'DecodeError';
+      err.cause = cause;
+      throw err;
+    }
+    const prepared = prepareLoopBuffer(decoded, track.loop);
+    if (!prepared) {
+      const err = new Error('루프 구간이 올바르지 않다');
+      err.name = 'DecodeError';
+      throw err;
+    }
+    buffers.set(track.id, prepared);
+    while (buffers.size > KEEP_BLOBS) {
+      const [oldId] = buffers.entries().next().value;
+      if (oldId === track.id) break;
+      buffers.delete(oldId);
+    }
+    return prepared;
+  }
+
+  function startWebSource(prepared, offset, {fadeIn = false} = {}) {
+    stopWebSource({rememberOffset: false});
+    if (!audio.paused) audio.pause();
+    const src = webCtx.createBufferSource();
+    src.buffer = prepared.buffer;
+    src.loop = true;
+    src.loopStart = prepared.loopStart;
+    src.loopEnd = prepared.loopEnd;
+    src.connect(webGain);
+    const maxOffset = Math.max(0, prepared.loopEnd - 0.05);
+    const safeOffset = Math.max(0, Math.min(maxOffset, Number.isFinite(offset) ? offset : 0));
+    if (fadeIn && fadeInMs > 0 && effectiveGain() > 0) {
+      startWebFadeIn();
+    } else {
+      cancelFade();
+      applyWebGain(effectiveGain());
+    }
+    src.start(0, safeOffset);
+    webSource = src;
+    webLoop = prepared;
+    webStartCtxTime = webCtx.currentTime || 0;
+    webStartOffset = safeOffset;
+    webPausedOffset = safeOffset;
+    st.time = safeOffset;
+    st.duration = prepared.loopEnd;
+    updateTime();
+    webTimeTimer = setInterval(() => {
+      if (!seeking && webSource) {
+        st.time = webAudioPosition();
+        updateTime();
+      }
+    }, 250);
   }
 
   async function sourceFor(track) {
@@ -249,6 +472,31 @@ export function createMusicPlayer({
     refresh();
   }
 
+  async function playAudioFallback(track, token, {fadeIn = false} = {}) {
+    clearWebTrack();
+    audio.loop = isTownActive() ? true : st.repeatOne;
+    const changed = audio.dataset?.track !== track.id || !audio.src;
+    if (changed) {
+      setStatus('loading');
+      const src = await sourceFor(track);
+      if (token !== loadToken) return;
+      audio.src = src;
+      if (audio.dataset) audio.dataset.track = track.id;
+      st.time = 0;
+      st.duration = 0;
+    }
+    if (fadeIn && fadeInMs > 0 && !st.muted && st.volume > 0) {
+      audio.volume = 0;
+    } else {
+      audio.volume = targetVolume();
+    }
+    await audio.play();
+    if (token !== loadToken) return;
+    if (fadeIn) startFadeIn();
+    setStatus('playing');
+    mediaSession();
+  }
+
   async function play({fadeIn = false} = {}) {
     if (st.suspended) return;
     const track = activeTrack();
@@ -257,37 +505,65 @@ export function createMusicPlayer({
     cancelFade();
     audio.loop = isTownActive() ? true : st.repeatOne;
     try {
-      const changed = audio.dataset?.track !== track.id || !audio.src;
-      if (changed) {
-        setStatus('loading');
-        const src = await sourceFor(track);
-        if (token !== loadToken) return;
-        audio.src = src;
-        if (audio.dataset) audio.dataset.track = track.id;
-        st.time = 0;
-        st.duration = 0;
+      if (shouldUseWebAudio(track)) {
+        try {
+          if (!audio.paused) audio.pause();
+          const changed = webTrackId !== track.id || !webLoop;
+          let prepared = webLoop;
+          if (changed) {
+            stopWebSource({rememberOffset: false});
+            setStatus('loading');
+            prepared = await bufferFor(track);
+            if (token !== loadToken) return;
+            webTrackId = track.id;
+            webLoop = prepared;
+            webPausedOffset = 0;
+            st.time = 0;
+            st.duration = prepared.loopEnd;
+          }
+          const ctx = ensureWebContext();
+          if (ctx.state === 'suspended') {
+            await Promise.race([
+              Promise.resolve(ctx.resume?.()).catch(() => {}),
+              new Promise(resolve => setTimeout(resolve, 60)),
+            ]);
+            if (token !== loadToken) return;
+            if (ctx.state !== 'running') {
+              const err = new Error('AudioContext suspended');
+              err.name = 'NotAllowedError';
+              throw err;
+            }
+          }
+          startWebSource(prepared, changed ? 0 : webPausedOffset, {fadeIn});
+          setStatus('playing');
+          mediaSession();
+          return;
+        } catch (webError) {
+          if (token !== loadToken) return;
+          if (webError?.name === 'DecodeError') {
+            buffers.delete(track.id);
+            await playAudioFallback(track, token, {fadeIn});
+            return;
+          }
+          throw webError;
+        }
       }
-      if (fadeIn && fadeInMs > 0 && !st.muted && st.volume > 0) {
-        audio.volume = 0;
-      } else {
-        audio.volume = targetVolume();
-      }
-      await audio.play();
-      if (token !== loadToken) return;
-      if (fadeIn) startFadeIn();
-      setStatus('playing');
-      mediaSession();
+      await playAudioFallback(track, token, {fadeIn});
     } catch (error) {
       if (token !== loadToken) return;
       if (error?.name === 'NotAllowedError') {
         audio.volume = targetVolume();
+        applyWebGain(effectiveGain());
         setStatus('blocked');
         armUnlock();
       } else if (error?.name === 'AbortError') {
         // 곡을 빨리 넘기면 앞의 재생 약속이 끊긴다. 다음 재생이 상태를 정한다.
       } else {
         audio.volume = targetVolume();
+        applyWebGain(effectiveGain());
         blobs.delete(track.id);
+        buffers.delete(track.id);
+        clearWebTrack();
         if (audio.dataset) delete audio.dataset.track;
         setStatus('error');
       }
@@ -297,8 +573,10 @@ export function createMusicPlayer({
   function pause() {
     loadToken++;
     cancelFade();
+    stopWebSource({rememberOffset: true});
     audio.pause();
     audio.volume = targetVolume();
+    applyWebGain(effectiveGain());
     setStatus('paused');
   }
 
@@ -334,6 +612,7 @@ export function createMusicPlayer({
       save();
       pause();
     } else {
+      unlockWebContextSync();
       st.paused = false;
       save();
       void play({fadeIn: isTownActive()});
@@ -347,6 +626,7 @@ export function createMusicPlayer({
       await fadeOut();
       if (token !== loadToken) return;
     }
+    clearWebTrack();
     audio.pause();
     if (audio.dataset) delete audio.dataset.track;
     st.time = 0;
@@ -368,6 +648,7 @@ export function createMusicPlayer({
     if (st.mode !== 'town') return;
     if (prevTrack?.id === nextTrack?.id) return;
     if (st.paused || st.status === 'blocked') {
+      clearWebTrack();
       if (audio.dataset) delete audio.dataset.track;
       st.time = 0;
       st.duration = 0;
@@ -380,6 +661,7 @@ export function createMusicPlayer({
   function setMode(mode) {
     const nextMode = mode === 'playlist' ? 'playlist' : 'town';
     if (st.mode === nextMode) return;
+    unlockWebContextSync();
     const prevTrack = activeTrack();
     st.mode = nextMode;
     save();
@@ -387,6 +669,7 @@ export function createMusicPlayer({
     const nextTrack = activeTrack();
     if (prevTrack?.id !== nextTrack?.id) {
       if (st.paused || st.status === 'blocked') {
+        clearWebTrack();
         if (audio.dataset) delete audio.dataset.track;
         st.time = 0;
         st.duration = 0;
@@ -400,6 +683,7 @@ export function createMusicPlayer({
   }
 
   function select(index, {start = true} = {}) {
+    unlockWebContextSync();
     if (st.mode === 'town' && isTownActive()) {
       st.mode = 'playlist';
     }
@@ -407,6 +691,7 @@ export function createMusicPlayer({
     st.time = 0;
     st.duration = 0;
     cancelFade();
+    clearWebTrack();
     audio.pause();
     audio.volume = targetVolume();
     if (audio.dataset) delete audio.dataset.track;
@@ -439,6 +724,10 @@ export function createMusicPlayer({
       st.muted = false;
       audio.muted = false;
     }
+    if (webGain && !fadeResolve) {
+      if (webFading) cancelFade();
+      applyWebGain(effectiveGain());
+    }
     save();
     refresh({keepVolume: true});
   }
@@ -446,6 +735,10 @@ export function createMusicPlayer({
   function toggleMute() {
     st.muted = !st.muted;
     audio.muted = st.muted;
+    if (webGain && !fadeResolve) {
+      if (webFading) cancelFade();
+      applyWebGain(effectiveGain());
+    }
     save();
     refresh();
   }
@@ -464,6 +757,7 @@ export function createMusicPlayer({
       if (st.suspended) return;
       // 플레이어 단추를 누른 경우는 그 단추가 처리한다(바로 다시 멈추지 않도록).
       if (event.target?.closest?.('[data-music]')) return;
+      unlockWebContextSync();
       doc.removeEventListener('pointerdown', unlock, true);
       doc.removeEventListener('keydown', unlock, true);
       unlockArmed = false;
@@ -586,6 +880,7 @@ export function createMusicPlayer({
       mode: st.mode,
       place: st.place,
       townTrack: townTrack?.id || null,
+      gaplessLoop: Boolean(webTrackId && webLoop && active?.id === webTrackId),
       volume: st.volume,
       muted: st.muted,
       repeatOne: st.repeatOne,
@@ -595,6 +890,14 @@ export function createMusicPlayer({
 
   function seekTo(ratio) {
     if (!st.duration) return;
+    if (webTrackId && webLoop) {
+      const nextPos = Math.min(webLoop.loopEnd - 0.25, Math.max(0, ratio * webLoop.loopEnd));
+      webPausedOffset = nextPos;
+      st.time = nextPos;
+      updateTime();
+      if (webSource) startWebSource(webLoop, nextPos, {fadeIn: false});
+      return;
+    }
     audio.currentTime = Math.min(st.duration - 0.25, Math.max(0, ratio * st.duration));
     st.time = audio.currentTime;
     updateTime();

@@ -6,8 +6,10 @@ import {
   MUSIC_PREFS_KEY,
   createMusicPlayer,
   formatMusicTime,
+  loopPlaybackPosition,
   musicBoxHTML,
   nextTrackIndex,
+  prepareLoopBuffer,
   readMusicPrefs,
   writeMusicPrefs,
 } from '../dist/ui/music-player.js';
@@ -365,4 +367,211 @@ test('디자인 미리보기의 자동재생 비활성화는 로딩 완료 후�
     fetchImpl: async file => { requested.push(file); return fetchOk(); }});
   p.setPlace('bellgate'); p.setSuspended(false); win.frame(); win.frame(); await tick();
   assert.deepEqual(requested, []); assert.equal(p.audio.paused, true);
+});
+
+class FakeAudioContext {
+  constructor() {
+    this.state = FakeAudioContext.startSuspended ? 'suspended' : 'running';
+    this.currentTime = 0;
+    this.destination = {kind: 'dest'};
+    this.sources = [];
+    this.gains = [];
+    FakeAudioContext.last = this;
+  }
+  createGain() {
+    const g = {
+      gain: {
+        value: 1,
+        ops: [],
+        cancelScheduledValues(t) { this.ops.push(['cancel', t]); },
+        setValueAtTime(v, t) { this.value = v; this.ops.push(['set', v, t]); },
+        linearRampToValueAtTime(v, t) { this.value = v; this.ops.push(['ramp', v, t]); },
+      },
+      connect() {},
+    };
+    this.gains.push(g);
+    return g;
+  }
+  createBufferSource() {
+    const s = {
+      buffer: null,
+      loop: false,
+      loopStart: 0,
+      loopEnd: 0,
+      started: null,
+      stopped: false,
+      disconnected: false,
+      connect() {},
+      start(when, offset) { this.started = {when, offset}; },
+      stop() { this.stopped = true; },
+      disconnect() { this.disconnected = true; },
+    };
+    this.sources.push(s);
+    return s;
+  }
+  async decodeAudioData() {
+    if (FakeAudioContext.failDecode) throw new Error('bad codec');
+    const sr = 100;
+    const len = 200 * sr;
+    const ch0 = new Float32Array(len).fill(0.5);
+    const ch1 = new Float32Array(len).fill(-0.5);
+    return {
+      sampleRate: sr,
+      length: len,
+      duration: len / sr,
+      numberOfChannels: 2,
+      getChannelData: ch => (ch === 0 ? ch0 : ch1),
+    };
+  }
+  async resume() {
+    if (!FakeAudioContext.blockResume) this.state = 'running';
+  }
+}
+
+const fetchWithArrayBuffer = async () => ({
+  ok: true,
+  status: 200,
+  arrayBuffer: async () => new ArrayBuffer(16),
+  blob: async () => new Blob(['x']),
+});
+
+test('내륙 중심지 5곡(물버들뜰 포함)에 루프 구간이 설정되어 있다', () => {
+  for (const id of ['bellgate', 'redforge', 'sailport', 'floodgarden', 'tower']) {
+    const loop = TOWN_BGM_TRACKS[id].loop;
+    assert.ok(loop, `${id}에 loop 설정이 있어야 한다`);
+    assert.ok(loop.start >= 0 && loop.end > loop.start + 60, `${id} loop 범위 오류`);
+  }
+  assert.equal(TOWN_BGM_TRACKS.floodgarden.title, '물버들뜰 · Sakuya 2');
+});
+
+test('prepareLoopBuffer와 loopPlaybackPosition이 경계와 반복 시각을 정확히 계산한다', () => {
+  const sr = 1000;
+  const ch = new Float32Array(10000);
+  for (let i = 0; i < ch.length; i++) ch[i] = i < 5000 ? 0.2 : 0.8;
+  const buf = {sampleRate: sr, length: ch.length, duration: 10, numberOfChannels: 1, getChannelData: () => ch};
+  const prep = prepareLoopBuffer(buf, {start: 2.0, end: 8.0, crossfade: 0.02});
+  assert.equal(prep.loopStart, 2.0);
+  assert.equal(prep.loopEnd, 8.0);
+  // 크로스페이드 끝부분은 start 직전 값(0.2)에 수렴한다
+  assert.ok(ch[7999] < 0.25 && ch[7999] >= 0.2, `끝 샘플이 시작 직전 값에 수렴해야 한다: ${ch[7999]}`);
+  assert.equal(prepareLoopBuffer(buf, {start: 5, end: 3}), null);
+
+  assert.equal(loopPlaybackPosition(0, 10, 15, 115), 10);
+  assert.equal(loopPlaybackPosition(0, 115, 15, 115), 15);
+  assert.equal(loopPlaybackPosition(0, 125, 15, 115), 25);
+  assert.equal(loopPlaybackPosition(100, 30, 15, 115), 30);
+});
+
+test('Web Audio 무끊김 루프: 인트로 유지, 일시정지 복원, 보류 마을(<audio>) 전환, 자동재생 해제 및 폴백', async () => {
+  FakeAudio.block = false;
+  FakeAudioContext.startSuspended = false;
+  FakeAudioContext.blockResume = false;
+  FakeAudioContext.failDecode = false;
+
+  const doc = fakeDoc();
+  const p = createMusicPlayer({
+    doc,
+    win: null,
+    storage: memoryStorage(),
+    fetchImpl: fetchWithArrayBuffer,
+    AudioCtor: FakeAudio,
+    AudioContextCtor: FakeAudioContext,
+    fadeInMs: 20,
+    fadeOutMs: 10,
+  });
+  await tick(); await tick();
+
+  // 종문성 이동 -> Web Audio로 인트로(0초)부터 시작하고 loopStart/loopEnd 설정
+  p.setPlace('bellgate');
+  await new Promise(r => setTimeout(r, 40));
+  assert.equal(p.view().trackId, 'town-bellgate');
+  assert.equal(p.view().status, 'playing');
+  assert.equal(p.view().gaplessLoop, true);
+  assert.equal(p.audio.paused, true);
+  const ctx = FakeAudioContext.last;
+  const src1 = ctx.sources.at(-1);
+  assert.equal(src1.loop, true);
+  assert.equal(src1.started.offset, 0);
+  assert.ok(Math.abs(src1.loopStart - TOWN_BGM_TRACKS.bellgate.loop.start) < 0.02);
+  assert.ok(Math.abs(src1.loopEnd - TOWN_BGM_TRACKS.bellgate.loop.end) < 0.02);
+
+  // 일시정지 후 재개 시 진행 위치를 이어서 재생한다
+  ctx.currentTime = 25;
+  p.toggle();
+  assert.equal(src1.stopped, true);
+  assert.equal(p.view().status, 'paused');
+  p.toggle();
+  await tick(); await tick();
+  const src2 = ctx.sources.at(-1);
+  assert.equal(src2.started.offset, 25);
+  assert.equal(p.view().status, 'playing');
+
+  // 음소거/볼륨 조절이 Web Audio gain에 반영된다
+  p.setVolume(40);
+  assert.equal(ctx.gains[0].gain.value, 0.4);
+  p.toggleMute();
+  assert.equal(ctx.gains[0].gain.value, 0);
+  p.toggleMute();
+  assert.equal(ctx.gains[0].gain.value, 0.4);
+
+  // 루프 미설정 마을(사과울) 이동 -> Web Audio 정지하고 <audio>로 전환
+  p.setPlace('orchardfold');
+  await new Promise(r => setTimeout(r, 40));
+  assert.equal(src2.stopped, true);
+  assert.equal(p.view().trackId, 'town-orchardfold');
+  assert.equal(p.view().gaplessLoop, false);
+  assert.equal(p.audio.paused, false);
+
+  // 물버들뜰(Sakuya 2) 이동 -> <audio> 멈추고 Web Audio로 전환
+  p.setPlace('floodgarden');
+  await new Promise(r => setTimeout(r, 40));
+  assert.equal(p.view().trackId, 'town-floodgarden');
+  assert.equal(p.view().gaplessLoop, true);
+  assert.equal(p.audio.paused, true);
+  p.pause();
+
+  // AudioContext가 suspended로 막혀 있으면 blocked 상태 후 사용자 입력으로 해제
+  FakeAudioContext.startSuspended = true;
+  FakeAudioContext.blockResume = true;
+  const doc2 = fakeDoc();
+  const p2 = createMusicPlayer({
+    doc: doc2,
+    win: null,
+    storage: memoryStorage(),
+    fetchImpl: fetchWithArrayBuffer,
+    AudioCtor: FakeAudio,
+    AudioContextCtor: FakeAudioContext,
+    fadeInMs: 0,
+    fadeOutMs: 0,
+  });
+  p2.setPlace('tower0');
+  await new Promise(r => setTimeout(r, 90));
+  assert.equal(p2.view().status, 'blocked');
+  FakeAudioContext.blockResume = false;
+  doc2.fire('pointerdown', {target: {closest: () => null}});
+  await new Promise(r => setTimeout(r, 30));
+  assert.equal(p2.view().status, 'playing');
+  assert.equal(p2.view().gaplessLoop, true);
+  p2.pause();
+
+  // 해독 실패 시 <audio>로 안전하게 폴백
+  FakeAudioContext.startSuspended = false;
+  FakeAudioContext.failDecode = true;
+  const p3 = createMusicPlayer({
+    doc: fakeDoc(),
+    win: null,
+    storage: memoryStorage(),
+    fetchImpl: fetchWithArrayBuffer,
+    AudioCtor: FakeAudio,
+    AudioContextCtor: FakeAudioContext,
+    fadeInMs: 0,
+    fadeOutMs: 0,
+  });
+  p3.setPlace('sailport');
+  await new Promise(r => setTimeout(r, 40));
+  assert.equal(p3.view().trackId, 'town-sailport');
+  assert.equal(p3.view().status, 'playing');
+  assert.equal(p3.view().gaplessLoop, false);
+  assert.equal(p3.audio.paused, false);
+  p3.pause();
 });
