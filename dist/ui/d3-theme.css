@@ -588,7 +588,7 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window :is(input[type="sea
   background:transparent; border:0; border-bottom:1px solid var(--d3-ln); border-radius:0; color:var(--d3-t1);
 }
 /* (포커스 테두리 제거) */
-html[data-skin="field"][data-visual-theme="d3"] .play-window :is(h3,h4):not(:is(.kit-shop-inspector,.kit-bag-inspector,.kit-item-inspector) *) { color:var(--d3-t1); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window :is(h3,h4):not([data-surface="parchment"] *):not(:is(.kit-shop-inspector,.kit-bag-inspector,.kit-item-inspector) *) { color:var(--d3-t1); }
 html[data-skin="field"][data-visual-theme="d3"] :is(.kit-shop-inspector,.kit-bag-inspector,.kit-item-inspector) :is(h3,h4,strong,b) { color:var(--ds-ink-on-parchment); }
 html[data-skin="field"][data-visual-theme="d3"] #game :is(.kit-shop-inspector,.kit-bag-inspector,.kit-item-inspector) .tower-btn.secondary:not(.ds-btn) { color:var(--ds-ink-on-parchment); border-color:var(--ds-border-parchment-strong); }
 html[data-skin="field"][data-visual-theme="d3"] #game :is(.kit-shop-inspector,.kit-bag-inspector,.kit-item-inspector) .tower-btn.secondary:not(.ds-btn):enabled:hover { color:var(--d3-em-ink); border-color:var(--d3-em-ink); }

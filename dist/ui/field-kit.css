@@ -1113,6 +1113,7 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
 .kit-bank .bank-statement {
   position: relative;
   padding: 16px 18px;
+  color: var(--ds-ink-primary);
   background:
     repeating-linear-gradient(180deg, transparent 0 27px, color-mix(in srgb, var(--ds-border-subtle) 45%, transparent) 27px 28px),
     var(--ds-bg-surface);
@@ -1141,14 +1142,21 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
   opacity: .84;
   transform: rotate(-4deg);
 }
-.kit-bank h4 { font: 700 14px/1.5 var(--ds-font-ui); color: var(--ds-ink-primary); }
-.bank-statement .bank-savings { margin: 6px 0 6px; }
+.kit-bank h4,
+.kit-bank .bank-statement h4,
+html[data-skin="field"][data-visual-theme="d3"] .play-window .bank-statement[data-surface="parchment"] h4 {
+  font: 700 14px/1.5 var(--ds-font-ui);
+  color: var(--ds-ink-primary);
+}
+.bank-statement .bank-savings { margin: 6px 0 6px; color: var(--ds-ink-primary); }
 .bank-statement .bank-yield {
   display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
   gap: 4px 6px; margin-bottom: 12px; padding: 8px 10px;
+  color: var(--ds-ink-primary);
   background: var(--ds-accent-soft); border: 1px solid var(--ds-border-subtle); font-size: 13px;
 }
 .bank-yield strong { color: var(--ds-accent-ink); }
+.bank-yield > span { color: var(--ds-ink-secondary); font-weight: 600; }
 .bank-stamp-track {
   flex-basis: 100%;
   display: grid;
@@ -1179,7 +1187,8 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
   display: flex; justify-content: space-between; align-items: baseline; gap: 4px 10px; flex-wrap: wrap;
 }
 .bank-statement dl > div:not(.bank-breakdown) { border-top: 1px solid var(--ds-border-default); padding-top: 10px; }
-.bank-statement dd { margin: 0; font-weight: 700; }
+.bank-statement dt { color: var(--ds-ink-secondary); font-weight: 500; }
+.bank-statement dd { margin: 0; font-weight: 700; color: var(--ds-ink-primary); }
 .bank-statement .bank-breakdown { justify-content: flex-start; margin: 2px 0 10px; }
 .bank-breakdown, .bank-amount-label span, .kit-bank .bank-statement p,
 .bank-estimate, .kit-bank .bank-history p, .bank-history small {
