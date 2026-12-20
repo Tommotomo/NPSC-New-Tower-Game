@@ -72,91 +72,17 @@
 <body>
 <div id="game" class="app tower-app">
 <a class="skip-link" href="#content">본문으로</a>
-<header class="topbar" id="topbar">
-  <div class="boot-sk-bar" data-boot-skeleton aria-hidden="true">
-    <div class="boot-sk-bar-left">
-      <span class="sk-block boot-sk-emblem"></span>
-      <span class="sk-block boot-sk-pill"></span>
-      <span class="sk-block boot-sk-pill is-wide"></span>
-    </div>
-    <div class="boot-sk-bar-right">
-      <span class="sk-block boot-sk-pill"></span>
-      <span class="sk-block boot-sk-btn"></span>
-      <span class="sk-block boot-sk-btn"></span>
-      <span class="sk-block boot-sk-btn"></span>
-    </div>
-  </div>
-</header>
+<header class="topbar" id="topbar"></header>
 <main id="content" tabindex="-1">
-  <div class="boot-sk-desk" data-boot-skeleton role="status" aria-busy="true" aria-label="화면을 불러오는 중">
-    <span class="sr-only">화면을 불러오는 중…</span>
-    <aside class="boot-sk-col boot-sk-left" aria-hidden="true">
-      <span class="sk-block boot-sk-kicker"></span>
-      <span class="sk-block boot-sk-title"></span>
-      <div class="boot-sk-desc">
-        <span class="sk-block boot-sk-line"></span>
-        <span class="sk-block boot-sk-line w-84"></span>
-      </div>
-      <div class="boot-sk-menu">
-        <div class="boot-sk-menu-row"><span class="sk-block boot-sk-dia"></span><div class="boot-sk-menu-copy"><span class="sk-block boot-sk-line w-64"></span><span class="sk-block boot-sk-line w-92"></span></div></div>
-        <div class="boot-sk-menu-row"><span class="sk-block boot-sk-dia"></span><div class="boot-sk-menu-copy"><span class="sk-block boot-sk-line w-48"></span><span class="sk-block boot-sk-line w-76"></span></div></div>
-        <div class="boot-sk-menu-row"><span class="sk-block boot-sk-dia"></span><div class="boot-sk-menu-copy"><span class="sk-block boot-sk-line w-48"></span><span class="sk-block boot-sk-line w-84"></span></div></div>
-      </div>
-      <div class="boot-sk-hero">
-        <span class="sk-block boot-sk-avatar"></span>
-        <div class="boot-sk-hero-body">
-          <span class="sk-block boot-sk-line w-76"></span>
-          <span class="sk-block boot-sk-line w-48"></span>
-          <span class="sk-block boot-sk-meter"></span>
-          <span class="sk-block boot-sk-meter"></span>
-        </div>
-      </div>
-    </aside>
-    <section class="boot-sk-col boot-sk-center" aria-hidden="true">
-      <div class="boot-sk-sheet sk-paper">
-        <div class="boot-sk-exits">
-          <span class="sk-block boot-sk-chip"></span>
-          <span class="sk-block boot-sk-chip"></span>
-          <span class="sk-block boot-sk-chip"></span>
-        </div>
-        <div class="boot-sk-para">
-          <span class="sk-block boot-sk-line w-92"></span>
-          <span class="sk-block boot-sk-line"></span>
-          <span class="sk-block boot-sk-line w-84"></span>
-          <span class="sk-block boot-sk-line w-64"></span>
-        </div>
-        <div class="boot-sk-para">
-          <span class="sk-block boot-sk-line"></span>
-          <span class="sk-block boot-sk-line w-92"></span>
-          <span class="sk-block boot-sk-line w-76"></span>
-        </div>
-        <div class="boot-sk-para">
-          <span class="sk-block boot-sk-line w-84"></span>
-          <span class="sk-block boot-sk-line w-48"></span>
-        </div>
-      </div>
-      <div class="boot-sk-composer">
-        <span class="sk-block boot-sk-line w-64"></span>
-        <div class="boot-sk-composer-foot">
-          <span class="sk-block boot-sk-pill"></span>
-          <span class="sk-block boot-sk-send"></span>
-        </div>
-      </div>
-    </section>
-    <aside class="boot-sk-col boot-sk-right" aria-hidden="true">
-      <div class="boot-sk-map">
-        <span class="sk-block boot-sk-line w-48"></span>
-        <div class="boot-sk-map-grid"><span class="sk-block boot-sk-map-node"></span></div>
-        <span class="sk-block boot-sk-line w-76"></span>
-      </div>
-      <div class="boot-sk-party">
-        <span class="sk-block boot-sk-line w-48"></span>
-        <div class="boot-sk-mate"><span class="sk-block boot-sk-mate-face"></span><div class="boot-sk-mate-body"><span class="sk-block boot-sk-line w-64"></span><span class="sk-block boot-sk-meter"></span></div></div>
-        <div class="boot-sk-mate"><span class="sk-block boot-sk-mate-face"></span><div class="boot-sk-mate-body"><span class="sk-block boot-sk-line w-48"></span><span class="sk-block boot-sk-meter"></span></div></div>
-      </div>
-    </aside>
+  <section class="d3-chapter is-town account-loading" data-boot-skeleton role="status" aria-labelledby="account-title" aria-describedby="account-title-description" aria-busy="true">
+    <span class="d3-chapter-ring" aria-hidden="true"></span><span class="d3-chapter-orbit" aria-hidden="true"></span>
+    <div class="d3-chapter-body">
+      <span class="d3-chapter-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <h2 id="account-title"><span aria-hidden="true">·</span> 모험의 기록 <span aria-hidden="true">·</span></h2>
+      <p class="d3-chapter-desc" id="account-title-description">마지막으로 머물렀던 장면과 기록을 불러오고 있어요.</p>
+    </div>
     <span class="build-version-stamp" data-build-version aria-hidden="true"></span>
-  </div>
+  </section>
 </main>
 <div id="play-windows" hidden></div>
 <dialog id="map-dialog" class="atlas-drawer" aria-labelledby="panel-title">

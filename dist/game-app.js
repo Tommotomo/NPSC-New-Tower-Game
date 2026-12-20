@@ -2207,7 +2207,10 @@ function renderGame() {
   header();
   if (!playing()) motion.sync();
   if (accounts?.screen) {
-    content.innerHTML=accounts.markup;
+    const markup=accounts.markup;
+    if (!(content.firstElementChild?.matches('.d3-chapter.account-loading') && markup.startsWith('<section class="d3-chapter is-town account-loading"'))) {
+      content.innerHTML=markup;
+    }
     syncPageCat(null);syncMusicPlace(null);
     return;
   }

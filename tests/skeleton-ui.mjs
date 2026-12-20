@@ -80,9 +80,15 @@ test('HTML entrypoints wire skeleton stylesheet, script, and boot skeletons', ()
   }
   for (const file of ['index.html']) {
     const html = readFileSync(new URL('./dist/' + file, root), 'utf8');
-    assert.match(html, /data-boot-skeleton/, `${file} should render a boot skeleton before JS finishes`);
+    assert.match(html, /data-boot-skeleton/, `${file} should render a boot loading screen before JS finishes`);
     assert.match(html, /aria-busy="true"/, `${file} should announce busy state while booting`);
+    assert.match(html, /class="d3-chapter is-town account-loading" data-boot-skeleton/, `${file} should start directly on the loading splash without flashing the main page`);
+    assert.doesNotMatch(html, /boot-sk-desk|boot-sk-bar/, `${file} must not flash the 3-column main-page skeleton before account loading`);
   }
+  const accountCss = readFileSync(new URL('./dist/ui/account.css', root), 'utf8');
+  assert.match(accountCss, /\.d3-chapter\.account-loading\{[^}]*animation:none/, 'initial loading splash stays opaque without fade-in flash');
+  const app = readFileSync(new URL('./dist/game-app.js', root), 'utf8');
+  assert.match(app, /content\.firstElementChild\?\.matches\('\.d3-chapter\.account-loading'\)/, 'renderGame preserves the already-mounted loading screen to avoid animation restart flicker');
 });
 
 test('skeleton.css has balanced braces, theme tokens, and reduced-motion fallback', () => {
