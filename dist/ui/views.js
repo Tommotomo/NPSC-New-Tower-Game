@@ -993,8 +993,8 @@ export function sceneView({state, companion, yard = false, statusTab = 'status',
         ${guildSceneBanners(state,{actions:!renewalLayout()})}
         ${newsBellBanner(state)}
         ${sceneEncounterBars(state)}
-        ${dungeon ? outerDungeonStrip(state)+(renewalLayout() ? '' : outerDungeonDock(state)) : ''}
-        <div id="scene-reading-scroll" class="stage-prose" data-logscroll tabindex="0" aria-label="장면 서술과 대화">${sceneStoryBody(state,companion,'discover-city',{editingLogId,confirmingRewind,toolbarHTML:sceneReadingTools(),padOutside:renewalLayout()})}</div>
+        ${dungeon && !renewalLayout() ? outerDungeonDock(state) : ''}
+        <div id="scene-reading-scroll" class="stage-prose" data-logscroll tabindex="0" aria-label="장면 서술과 대화">${dungeon ? outerDungeonStrip(state) : ''}${sceneStoryBody(state,companion,'discover-city',{editingLogId,confirmingRewind,toolbarHTML:sceneReadingTools(),padOutside:renewalLayout()})}</div>
       </article>
       <div class="d3-actions" data-d3-actions>${renewalLayout() ? (dungeon ? outerDungeonDock(state) : sceneActionCards(state)) : ''}</div>
       <div id="reply-telemetry" class="reply-telemetry" aria-live="polite" hidden></div>

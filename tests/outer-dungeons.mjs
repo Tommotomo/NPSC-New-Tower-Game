@@ -1136,6 +1136,9 @@ test('screens: a gate button in the paper menu, then the rule strip, room cut, d
   act(s,'od-d1-enter'); act(s,'od-d1-go-1'); act(s,'od-d1-go-2'); act(s,'od-d1-borrow');
   html=sceneView({state:s,companion:null});
   assert.match(html,/class="play-desk is-reading-layout is-outer-dungeon"/);
+  // 유적·던전의 규칙 띠와 방 단면 약도(.od-strip)는 본문 스크롤 영역(#scene-reading-scroll.stage-prose) 안에 놓여 롤플레잉 글과 함께 스크롤된다.
+  assert.match(html,/<div id="scene-reading-scroll" class="stage-prose"[^>]*><section class="od-strip"/);
+  assert.doesNotMatch(readFileSync(new URL('../dist/ui/outer-dungeon.css',import.meta.url),'utf8'),/\.od-strip\s*\{[^}]*grid-row\s*:/);
   // 던전 안에는 여관 · 상점 · 모닥불 · 이어진 길 · 입구 단추가 없고, 마을 거리의 권유도 뜨지 않는다.
   assert.doesNotMatch(html,/od-gate-open|data-act="inn-open"|data-act="campfire-open"|data-town-shops|vx-scene-exits/);
   assert.deepEqual(getComposerChoices(s),[]);

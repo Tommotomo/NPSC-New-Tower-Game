@@ -281,8 +281,9 @@ html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.is-
     linear-gradient(0deg, rgba(var(--d3-g0-rgb), .88), transparent 40%);
 }
 
-/* 리뉴얼 종이 안 자리: 1 메뉴 줄 / 2 규칙 띠와 방 단면 / 3 본문. 종이 아래 6 던전 행동 띠. */
-html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout.is-outer-dungeon .scene-refined .od-strip { grid-row: 2; grid-column: 1; margin: 0 56px 12px; }
+/* 리뉴얼 종이 안 자리: 1 메뉴 줄 / 3 본문(규칙 띠 · 방 단면 약도도 본문 스크롤 안에서 함께 움직인다). 종이 아래 6 던전 행동 띠. */
+html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout.is-outer-dungeon .scene-refined .stage-prose > .od-strip { margin: 0 0 14px; }
+#game .stage-prose .od-strip p { white-space: normal; overflow-wrap: normal; }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout.is-outer-dungeon .scene-refined .scene-banner-navigation > .linked-actions { grid-row: 1; }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-outer-dungeon .scene-refined > .d3-actions:has(.od-dock) {
   display: block; margin-top: 10px; max-height: min(310px, 37dvh); overflow: auto; overscroll-behavior: contain;
