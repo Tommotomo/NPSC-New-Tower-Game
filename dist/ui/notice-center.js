@@ -717,7 +717,7 @@ function renderNoticeListHTML(items, {category = 'all', query = '', highlightId 
 
   if (!filtered.length) {
     const msg = q ? `「${query.trim()}」와 일치하는 안내가 없습니다.` : '이 카테고리에 기록된 안내가 아직 없습니다.';
-    return {count: 0, html: `<p class="ds-empty ds-empty--compact nc-empty">${h(msg)}</p>`};
+    return {count: 0, html: `<p class="ds-empty ds-empty--compact nc-empty" data-empty-art="bell">${h(msg)}</p>`};
   }
 
   const html = `<ul class="nc-list">${filtered.map(item => {

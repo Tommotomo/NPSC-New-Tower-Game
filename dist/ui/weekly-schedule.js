@@ -195,7 +195,7 @@ export function weeklyScheduleTabContents(state, action = 'discover-city', view 
 
   const details = model.items.length
     ? '<div class="wsched-details" data-sched-details>' + model.items.map(item => detailCardHTML(state, item, model.allDays, action, item.id !== firstId)).join('') + '</div>'
-    : '<p class="ds-empty ds-empty--compact wsched-empty">앞으로 한 달 동안 잡힌 일정이 없다. 「+ 일정」으로 직접 적거나, 마을을 둘러보고 편지 약속을 잡으면 이곳에 오른다.</p>';
+    : '<p class="ds-empty ds-empty--compact wsched-empty" data-empty-art="calendar">앞으로 한 달 동안 잡힌 일정이 없다. 「+ 일정」으로 직접 적거나, 마을을 둘러보고 편지 약속을 잡으면 이곳에 오른다.</p>';
 
   // 기존 정기 일정 상세 목록 + 동료 수련·독립 활동 접힘 보존
   const source = state.pendingReply ? {...state, pendingReply: undefined} : state;

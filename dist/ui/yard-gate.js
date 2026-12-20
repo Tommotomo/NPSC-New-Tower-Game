@@ -360,7 +360,7 @@ function teaPanel(state, view) {
           : dsButton(button);
         return itemRow(`<span class="gate-dish-box">${dishIcon(it.id)}</span>`,h(trayName(it.name,it.quality)),`${h(it.tagLabel)} · 보유 ${it.count}개`,action);
       }).join('')}</ul>`
-    : '<p class="ds-empty ds-empty--compact yard-empty">가방에 차나 다과가 없어. 주방에서 차를 끓이거나 요리해 올려 둬.</p>';
+    : '<p class="ds-empty ds-empty--compact yard-empty" data-empty-art="plate">가방에 차나 다과가 없어. 주방에서 차를 끓이거나 요리해 올려 둬.</p>';
 
   const decoItems=PORCH_PROPS.map(p=>{
     const slot=PORCH_DECO_SLOTS.find(s=>s.id===p.slot),current=view.tea.deco?.[p.slot],on=current===p.id;
@@ -592,7 +592,7 @@ function requestPanel(view, note) {
     action=`<ul class="gate-offers">${row(preferred,true)}</ul>${others.length
       ? disclosure(`request-${note.id}`,'다른 물건',`<ul class="gate-offers">${others.map(it=>row(it)).join('')}</ul>`,{hint:`${others.length}종`}) : ''}`;
   } else {
-    action=`${label('가방에서 넣기')}<p class="ds-empty ds-empty--compact yard-empty">지금 가방에 맞는 ${h(note.catLabel)}이(가) 없어. 텃밭 · 목장 · 주방 · 연구실에서 마련해 넣어 줘.</p>`;
+    action=`${label('가방에서 넣기')}<p class="ds-empty ds-empty--compact yard-empty" data-empty-art="shelf">지금 가방에 맞는 ${h(note.catLabel)}이(가) 없어. 텃밭 · 목장 · 주방 · 연구실에서 마련해 넣어 줘.</p>`;
   }
 
   return `<section class="gate-panel gate-letter" aria-label="펼친 쪽지">
@@ -632,7 +632,7 @@ function letterPanel(view, sel, state) {
   }
   return `<section class="gate-panel gate-letter" aria-label="펼친 쪽지">
     ${panelHead('손님 · 펼친 쪽지', '평상 손님이나 코르크판 쪽지를 누르면 여기에 펼쳐져')}
-    <div class="ds-empty ds-empty--compact gate-empty-card">
+    <div class="ds-empty ds-empty--compact gate-empty-card" data-empty-art="mailbox">
       <strong>지금 펼쳐 볼 쪽지나 손님이 없어</strong>
       <p>왼쪽 찻상에 다과와 장식을 차려 두면 시간대가 바뀔 때 이웃이 들러. 아침 6시에는 부탁 쪽지도 꽂혀.</p>
     </div>
@@ -662,10 +662,10 @@ function bondsPanel(view, sel) {
         ${p.rel ? `<span>인연 · ${h(p.rel.with)}</span>` : ''}
       </div>` : ''}
     </li>`).join('')}</ul>`
-    : '<p class="ds-empty ds-empty--compact yard-empty">아직 쪽지를 주고받은 이웃이 없어.</p>';
+    : '<p class="ds-empty ds-empty--compact yard-empty" data-empty-art="mailbox">아직 쪽지를 주고받은 이웃이 없어.</p>';
   const logs=view.log.length
     ? `<ul class="gate-log-list">${view.log.slice(0,8).map(l=>`<li>${h(l)}</li>`).join('')}</ul>`
-    : '<p class="ds-empty ds-empty--compact yard-empty">평상 기록이 아직 없어.</p>';
+    : '<p class="ds-empty ds-empty--compact yard-empty" data-empty-art="ledger">평상 기록이 아직 없어.</p>';
   const greetings=(view.missedGreetings || []).map(({person,dialogue})=>disclosure(
     `greeting-${dialogue.visitKey}`,`${person}의 인사`,
     porchDialogue(dialogue,{person,action:'gate-reply-greeting',blocked:view.block}),

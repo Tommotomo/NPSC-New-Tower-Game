@@ -974,7 +974,7 @@ export function startCatNest(doc=globalThis.document) {
 export function catWindowView(state,{selected=null,tab='owned',species='cat',more=null,sub='family'}={}) {
   const nest=catNestState(state);
   if (!nest.open) {
-    return `<div class="cat-window is-locked"><p class="ds-empty ds-empty--compact cat-empty">녹종의 숲(1~10층) 원정을 마치면 0층 길드 뒤편에 뒤뜰이 열린다. 고양이 방에서는 숲에서 따라온 고양이 셋, 강아지 방에서는 개집의 강아지 셋 가운데 하나씩을 데려갈 수 있다.</p></div>`;
+    return `<div class="cat-window is-locked"><p class="ds-empty ds-empty--compact cat-empty" data-empty-art="basket">녹종의 숲(1~10층) 원정을 마치면 0층 길드 뒤편에 뒤뜰이 열린다. 고양이 방에서는 숲에서 따라온 고양이 셋, 강아지 방에서는 개집의 강아지 셋 가운데 하나씩을 데려갈 수 있다.</p></div>`;
   }
   const family=animalFamilyView(state,{species});
   const rows=[...new Map([...catRoster(state),...(family.homes || [])].filter(row=>row.species===species).map(row=>[row.id,row])).values()];

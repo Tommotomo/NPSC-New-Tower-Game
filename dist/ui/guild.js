@@ -465,23 +465,23 @@ function renderBoardPane(state, view, ui, ctx) {
 
   const pinCards = allItems.filter(item => item.group === 'pin').map(item => rescueCard(item, selected));
   const pinEmpty = !rescue.enrolled
-    ? `<p class="ds-empty ds-empty--compact guild-empty">구조 명부에 이름이 없어 붉은 핀이 오지 않는다. ${rescue.canEnroll ? '회보실 > 장부 갈피에서 이름을 올릴 수 있다.' : '10층 이상 공략하면 이름을 올릴 수 있다.'}</p>`
-    : `<p class="ds-empty ds-empty--compact guild-empty">지금 꽂힌 붉은 핀이 없다.${rescue.nextDay ? ' 다음 핀은 등반 ' + h(rescue.nextDay) + '일차 무렵.' : ''}</p>`;
+    ? `<p class="ds-empty ds-empty--compact guild-empty" data-empty-art="board">구조 명부에 이름이 없어 붉은 핀이 오지 않는다. ${rescue.canEnroll ? '회보실 > 장부 갈피에서 이름을 올릴 수 있다.' : '10층 이상 공략하면 이름을 올릴 수 있다.'}</p>`
+    : `<p class="ds-empty ds-empty--compact guild-empty" data-empty-art="board">지금 꽂힌 붉은 핀이 없다.${rescue.nextDay ? ' 다음 핀은 등반 ' + h(rescue.nextDay) + '일차 무렵.' : ''}</p>`;
   const daily = allItems.filter(item => item.group === 'daily');
   const expeditions = allItems.filter(item => item.group === 'expedition');
 
-  const detailHTML = `<aside class="guild-detail guild-parch" data-surface="parchment" aria-label="${selected?.offer ? '고른 수매 품목' : '고른 의뢰'}">${selected ? (selected.offer ? purchaseDetail(state, selected.offer, view, ui.quantity, ctx) : selected.rescue ? rescueDetail(state, selected.rescue, view, ctx) : selected.expedition ? expeditionDetail(state, selected.expedition, view, ctx) : questDetail(state, selected, view)) : '<div class="guild-parch-in"><p class="ds-empty ds-empty--compact guild-empty">고를 의뢰가 없다.</p></div>'}</aside>`;
+  const detailHTML = `<aside class="guild-detail guild-parch" data-surface="parchment" aria-label="${selected?.offer ? '고른 수매 품목' : '고른 의뢰'}">${selected ? (selected.offer ? purchaseDetail(state, selected.offer, view, ui.quantity, ctx) : selected.rescue ? rescueDetail(state, selected.rescue, view, ctx) : selected.expedition ? expeditionDetail(state, selected.expedition, view, ctx) : questDetail(state, selected, view)) : '<div class="guild-parch-in"><p class="ds-empty ds-empty--compact guild-empty" data-empty-art="board">고를 의뢰가 없다.</p></div>'}</aside>`;
 
   const html = `<div class="guild-board">
     <div class="guild-list">
       ${showPurchase ? `<div class="guild-gh"><b>전리품 수매</b><span>길드 수매</span><em>${purchase.offers.length ? '세 품목 · ' + h(purchase.changes) + ' 바뀜' : '첫 층 공략 뒤'}</em></div>
-      ${allItems.filter(item => item.group === 'purchase').map(item => purchaseCard(item, selected)).join('') || '<p class="ds-empty ds-empty--compact guild-empty">아직 길드가 사들일 전리품이 없다. 탑의 층을 하나라도 공략하면 수매 품목이 붙는다.</p>'}` : ''}
+      ${allItems.filter(item => item.group === 'purchase').map(item => purchaseCard(item, selected)).join('') || '<p class="ds-empty ds-empty--compact guild-empty" data-empty-art="crate">아직 길드가 사들일 전리품이 없다. 탑의 층을 하나라도 공략하면 수매 품목이 붙는다.</p>'}` : ''}
       ${showExpedition ? `<div class="guild-gh"><b>붉은 핀</b><span>구조 의뢰</span><em>${rescue.enrolled ? '구조 명부 등록' : '명부 미등록'}</em></div>
       ${pinCards.join('') || pinEmpty}
       <div class="guild-gh"><b>원정 공고</b><span>합동 원정</span><em>${expeditions.length}건</em></div>
-      ${expeditions.map(item => expeditionCard(item, selected)).join('') || '<p class="ds-empty ds-empty--compact guild-empty">지금 붙은 원정 공고가 없다.</p>'}` : ''}
+      ${expeditions.map(item => expeditionCard(item, selected)).join('') || '<p class="ds-empty ds-empty--compact guild-empty" data-empty-art="board">지금 붙은 원정 공고가 없다.</p>'}` : ''}
       ${showDaily ? `<div class="guild-gh"><b>일일 의뢰</b><span>${h(placeById[state.place]?.name || '')} 게시판</span><em>${daily.length}건</em></div>
-      ${daily.map(item => questCard(item, selected)).join('') || '<p class="ds-empty ds-empty--compact guild-empty">오늘 이 게시판에 붙은 일일 의뢰가 없다.</p>'}` : ''}
+      ${daily.map(item => questCard(item, selected)).join('') || '<p class="ds-empty ds-empty--compact guild-empty" data-empty-art="board">오늘 이 게시판에 붙은 일일 의뢰가 없다.</p>'}` : ''}
     </div>
   </div>`;
   const counts = {
@@ -874,7 +874,7 @@ function deskCard(state, desk, assignment) {
   const people = assignment.people.length ? assignment.people.map(person => `<div class="guild-desk-person">
       ${person.generated ? '' : face(person.name, 'guild-mini')}<span><b>${h(person.name)}</b><small>${h(TIER_LABEL[person.tier])} · ${person.ok ? '지금 취재할 수 있다' : h(person.where) + '에서'}</small></span>
       ${act('guild-interview', assignment.id, revision, '취재하기', {size:'sm', choice:person.name, disabled:!person.ok || person.tier === 'refuse' || Boolean(state.pendingReply)})}
-    </div>`).join('') : '<p class="ds-empty ds-empty--compact guild-empty">말해 줄 사람이 아직 없다.</p>';
+    </div>`).join('') : '<p class="ds-empty ds-empty--compact guild-empty" data-empty-art="frame">말해 줄 사람이 아직 없다.</p>';
   return `<section class="guild-desk-card"><span class="ds-badge ds-badge--status guild-kind">${assignment.review ? '사고·구조 기사 · 검토' : '취재 과제'}</span><h4>${h(assignment.name)}</h4>${people}</section>`;
 }
 

@@ -481,7 +481,7 @@ function seedPanel(state,plots,plot,block) {
   const hint=target ? (target.index+1)+'번 칸에 심는다' : '빈 칸이 없다';
   const list=bag.length ? `<div class="yard-seeds">${bag.map(({crop,count})=>`<button type="button" class="yard-seed" data-act="yard-plant" data-id="${target ? target.index : (plot?.index ?? 0)}" data-seed="${h(crop.seedId)}"${canPlant ? '' : ` disabled title="${h(block || hint)}"`}>
       ${cropSprite(crop,'item','is-small')}<span><b>${h(crop.name)} ×${count}</b><small>${h(span(crop.grow)+' · '+crop.use)}</small></span></button>`).join('')}</div>`
-    : '<p class="ds-empty ds-empty--compact yard-empty">씨앗이 없다 · 탑의 층 첫 공략과 채집에서 줍는다.</p>';
+    : '<p class="ds-empty ds-empty--compact yard-empty" data-empty-art="pot">씨앗이 없다 · 탑의 층 첫 공략과 채집에서 줍는다.</p>';
   return {count:bag.length,html:`<p class="ds-hint">${h(hint)}</p>${list}`};
 }
 

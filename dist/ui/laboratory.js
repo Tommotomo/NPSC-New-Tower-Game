@@ -509,7 +509,7 @@ export function laboratoryView(state,ui={},scene='') {
     : '조건에 맞는 항목이 없다. 검색어나 필터를 바꿔 본다.';
   const listHtml=visible.length
     ? `<ul class="ds-list ds-list--boxed kx-list lab-list" data-list-key="${h([sel.bench,sel.mode,sel.search,sel.kind,filterId,sel.zone,page].join('|'))}" aria-label="${modes[sel.mode]} 목록">${visible.map(row=>sel.mode==='fuse' ? fuseListRow(row,fuseView) : listRow(row,row===selected)).join('')}</ul>`
-    : `<p class="ds-empty ds-empty--compact yard-empty lab-empty">${h(emptyMessage)}</p>`;
+    : `<p class="ds-empty ds-empty--compact yard-empty lab-empty" data-empty-art="flask">${h(emptyMessage)}</p>`;
 
   const pager=pages>1
     ? `<div class="lab-pager"><span>${entries.length}종</span><span class="yard-status-gap"></span><button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn is-mini" data-act="lab-page" data-id="${page-1}"${disabled(page===0 ? '첫 페이지' : '')}><span>이전</span></button><span class="dossier-mono">${page+1} / ${pages}</span><button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn is-mini" data-act="lab-page" data-id="${page+1}"${disabled(page===pages-1 ? '마지막 페이지' : '')}><span>다음</span></button></div>` : '';

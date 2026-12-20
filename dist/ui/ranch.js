@@ -572,7 +572,7 @@ function herdSection(state,view,facility,pickUid,list,mounts) {
 
   return `<section class="yard-block ranch-herd" aria-label="가축 목록">
     <div class="ds-section-head ranch-facility-bar"><span class="yard-seg" role="group" aria-label="목장 시설 이동">${filterButtons}</span><div class="ds-section-head__trail">${side}</div></div>
-    ${tiles ? `<div class="ranch-tiles">${tiles}</div>` : `<p class="ds-empty ds-empty--compact yard-empty">${empty}</p>`}
+    ${tiles ? `<div class="ranch-tiles">${tiles}</div>` : `<p class="ds-empty ds-empty--compact yard-empty" data-empty-art="basket">${empty}</p>`}
     ${nursery}
     ${incubator}
   </section>`;
@@ -796,7 +796,7 @@ function crewSection(state,view,pickedPets=[]) {
 
   return `<div class="ranch-group" aria-label="여유 강아지·고양이 선택">
     <div class="ds-section-head"><h4 class="ds-section-head__title">여유 강아지·고양이</h4>${chip(selected.length+' / 4 고름')}<span class="ds-section-head__meta">· 당번 · 파견에 보낼 동물</span></div>
-    ${pickerCards ? `<div class="ranch-picks">${pickerCards}</div>` : '<p class="ds-empty ds-empty--compact yard-empty">지금 여유 있는 강아지·고양이가 없다.</p>'}
+    ${pickerCards ? `<div class="ranch-picks">${pickerCards}</div>` : '<p class="ds-empty ds-empty--compact yard-empty" data-empty-art="basket">지금 여유 있는 강아지·고양이가 없다.</p>'}
     ${synergies.length ? `<p class="ranch-synergy">${synergies.map(s=>chip(s,'ok')).join('')}</p>` : ''}
   </div>
   <div class="ranch-group" aria-label="목장 당번 배치">
@@ -806,7 +806,7 @@ function crewSection(state,view,pickedPets=[]) {
   <div class="ranch-group" aria-label="동물 심부름 파견대">
     <div class="ds-section-head"><h4 class="ds-section-head__title">심부름 파견대</h4>${chip(view.expeditions.length+' / '+view.maxTeams+'팀')}<span class="ds-section-head__meta">· 2~4마리를 도시 · 탑 저층으로</span></div>
     ${expList ? `<ul class="ranch-rows">${expList}</ul>` : ''}
-    ${targetBtns ? `<div class="ranch-sends">${targetBtns}</div>` : `<p class="ds-empty ds-empty--compact yard-empty">${sendNote}</p>`}
+    ${targetBtns ? `<div class="ranch-sends">${targetBtns}</div>` : `<p class="ds-empty ds-empty--compact yard-empty" data-empty-art="basket">${sendNote}</p>`}
     ${view.recentExpeditionRewards.length ? `<div class="ds-section-head"><h5 class="ds-section-head__title">최근 받은 꾸러미</h5></div>
       <ul class="ranch-rows" aria-label="최근 받은 파견 꾸러미">${view.recentExpeditionRewards.map(line=>
         `<li class="ranch-row"><span class="ranch-reward-text">${h(line)}</span></li>`
@@ -880,7 +880,7 @@ function marketAndProcessSection(state,view) {
   </div>`;
   const market=`<div class="ranch-group" aria-label="가축 분양">
     <div class="ds-section-head"><h4 class="ds-section-head__title">오늘의 가축 분양</h4><span class="ds-section-head__meta">· 날마다 품종이 바뀐다</span></div>
-    ${marketItems ? `<ul class="ranch-rows">${marketItems}</ul>` : '<p class="ds-empty ds-empty--compact yard-empty">시설을 지으면 오늘의 분양 품종이 나타난다.</p>'}
+    ${marketItems ? `<ul class="ranch-rows">${marketItems}</ul>` : '<p class="ds-empty ds-empty--compact yard-empty" data-empty-art="basket">시설을 지으면 오늘의 분양 품종이 나타난다.</p>'}
   </div>`;
   const upgs=yardUpgradeCards(state,'ranch');
   const upgradeGroup=`<div class="ranch-group" aria-label="목장 편의 증축">
@@ -932,7 +932,7 @@ function shipSection(view) {
     </div>
     <button type="button" class="ds-btn ds-btn--primary ds-btn--sm cat-btn is-primary ranch-ship-all" data-act="ranch-ship-all"${shipAllOff ? (blocked ? off : ' disabled title="상자에 넣을 목장 물건이 없어."') : ''}><span>목장 물건 모두 넣기${ship.allCoins ? ' · '+h(formatCompactMoney(ship.allCoins)) : ''}</span></button>
     <div class="ds-section-head"><h4 class="ds-section-head__title">가방의 목장 물건</h4><span class="ds-section-head__meta">· 건초는 넣지 않는다. 부화용 알 · 굴레 · 안장은 하나씩만</span></div>
-    ${bagRows ? `<ul class="ranch-rows">${bagRows}</ul>` : '<p class="ds-empty ds-empty--compact yard-empty">가방에 목장 물건이 없다. 가축의 생산품을 거두거나 가공해 보자.</p>'}
+    ${bagRows ? `<ul class="ranch-rows">${bagRows}</ul>` : '<p class="ds-empty ds-empty--compact yard-empty" data-empty-art="crate">가방에 목장 물건이 없다. 가축의 생산품을 거두거나 가공해 보자.</p>'}
     ${ship.last ? `<p class="ds-empty ds-empty--inline yard-empty ranch-ship-last">지난 수거 · ${ship.last.count}개 · ${renderMoney(ship.last.coins)}</p>` : ''}
   </div>`;
 }

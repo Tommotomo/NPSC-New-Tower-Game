@@ -33,7 +33,7 @@ function recentBankTransactions(state) {
   }
   return `<section class="bank-history"><h4>최근 거래</h4>${rows.length
     ? `<div class="ds-table-wrap"><table class="ds-table" aria-label="최근 은행 거래"><thead><tr><th scope="col">날짜</th><th scope="col">거래</th><th scope="col" class="is-num">보유금 변동</th><th scope="col" class="is-num">거래 후 보유금</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`
-    : '<p class="ds-empty ds-empty--compact">첫 거래를 마치면 이곳에 내역이 남아.</p>'}</section>`;
+    : '<p class="ds-empty ds-empty--compact" data-empty-art="ledger">첫 거래를 마치면 이곳에 내역이 남아.</p>'}</section>`;
 }
 
 function bankEntry(view, mode, revision) {

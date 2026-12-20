@@ -310,7 +310,7 @@ function recipeRow(state,row,selected) {
 }
 
 function tableGrid(table,sel) {
-  if (!table.length) return `<p class="ds-empty ds-empty--compact yard-empty">아직 만든 요리가 없다. 화덕에서 다 된 요리를 꺼내면 여기 모인다.</p>`;
+  if (!table.length) return `<p class="ds-empty ds-empty--compact yard-empty" data-empty-art="plate">아직 만든 요리가 없다. 화덕에서 다 된 요리를 꺼내면 여기 모인다.</p>`;
   const tiles=table.map(row=>`<button type="button" class="kx-tile" data-act="kitchen-table" data-id="${h(row.itemId)}" aria-pressed="${row===sel}" title="${h(row.dish.name+' '+stars(row.quality))}">
     ${row.quality>1 ? `<span class="kx-star">${stars(row.quality)}</span>` : ''}<span class="kx-count">${row.owned}</span>${px(row.dish.icon,72)}<small>${h(row.dish.name)}</small>
   </button>`).join('');
@@ -419,7 +419,7 @@ export function kitchenView(state,{sub='cook',kind='all',filter='known',pick=nul
     </div>
     ${list.length
       ? `<ul class="ds-list ds-list--boxed kx-list">${list.map(row=>recipeRow(state,row,Boolean(pickedBase && row.dish.id===pickedBase.dish.id))).join('')}</ul>`
-      : `<p class="ds-empty ds-empty--compact yard-empty">${filterId==='ready' ? '지금 재료로 만들 수 있는 요리가 없다. 보유 수첩에서 부족한 기본 식재를 바로 사거나 텃밭 · 목장에서 재료를 모은다.' : filterId==='learn' ? '이 조건에는 더 배울 요리가 없다.' : '조건에 맞는 요리가 없다.'}</p>`}`;
+      : `<p class="ds-empty ds-empty--compact yard-empty" data-empty-art="plate">${filterId==='ready' ? '지금 재료로 만들 수 있는 요리가 없다. 보유 수첩에서 부족한 기본 식재를 바로 사거나 텃밭 · 목장에서 재료를 모은다.' : filterId==='learn' ? '이 조건에는 더 배울 요리가 없다.' : '조건에 맞는 요리가 없다.'}</p>`}`;
 
   return `<div class="yard-room yard-kitchen kx-root">
     ${dsStatusBar({className:'yard-status',start:`${chip('요리 수첩 '+knownAll.length+' / '+all.length)}${chip('요리책 '+kitchenBooks(state).length)}${chip('화덕 '+used+' / '+stoves.length)}${mealChip}`,end:`<span class="yard-status-muted">${local ? h(local.name)+' · ' : ''}${renderMoney(state.field?.coins ?? 0,{all:true})}</span>`})}

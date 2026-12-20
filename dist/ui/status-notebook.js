@@ -591,7 +591,7 @@ function questSheet(state, model) {
         ${hint ? `<p class="sb-quest-hint" ${helper}>${h(hint)}</p>` : ''}
       </article>`;
     }).join('')
-    : (!completedQuests.length ? `<div class="ds-empty ds-empty--compact sb-empty-box">현재 구역에 수락할 현장 의뢰가 없습니다.</div>` : '');
+    : (!completedQuests.length ? `<div class="ds-empty ds-empty--compact sb-empty-box" data-empty-art="board">현재 구역에 수락할 현장 의뢰가 없습니다.</div>` : '');
 
   const completedSection = completedQuests.length
     ? `<div class="sb-block-label dossier-mono">COMPLETED · ${completedQuests.length}</div>
@@ -712,7 +712,7 @@ function bagSheet(state, model, bagCategory = 'all', bagItem = null) {
 
   const hasInjured = Boolean(kit.injuredCompanions?.length);
   const itemsHTML = !model.inventory.length
-    ? `<div class="ds-empty ds-empty--compact sb-empty-box">가방이 비어 있습니다. 보급 상점에서 현장 도구를 구매할 수 있습니다.</div>`
+    ? `<div class="ds-empty ds-empty--compact sb-empty-box" data-empty-art="shelf">가방이 비어 있습니다. 보급 상점에서 현장 도구를 구매할 수 있습니다.</div>`
     : `<div class="sb-bag-grid-scroll${activeItem ? ' has-selection' : ''}">
         <div class="sb-bag-grid" role="group" aria-label="가방 슬롯">${page.items.map(item => bagSlot(item, bagById, activeItemId, equippedIds, hasInjured)).join('')}</div>
         ${page.controls}

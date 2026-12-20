@@ -632,7 +632,7 @@ function mannequinBody(state,ui,block,p,pick) {
         ${button('비우기','wd-mq-clear',{id:pick,off})}
       </div>
     </section>`;
-  return `${p.empty ? '<p class="ds-empty ds-empty--compact yard-empty">걸어 둔 장비가 없다. 지금 장비를 걸면 칸마다 무엇이 바뀌는지 여기서 미리 볼 수 있다.</p>' : `<ul class="ds-list ds-list--boxed kx-list wd-slots">${rows}</ul>`}
+  return `${p.empty ? '<p class="ds-empty ds-empty--compact yard-empty" data-empty-art="hanger">걸어 둔 장비가 없다. 지금 장비를 걸면 칸마다 무엇이 바뀌는지 여기서 미리 볼 수 있다.</p>' : `<ul class="ds-list ds-list--boxed kx-list wd-slots">${rows}</ul>`}
     ${tools}
     <section class="wd-block" aria-label="단상 증설">
       <div class="wd-block-head"><b>단상 증설</b><small>${count} / ${WARDROBE_MANNEQUIN_MAX}기</small></div>
@@ -679,7 +679,7 @@ function crewHero(state,block,table,row) {
 }
 
 function crewBody(table,picked) {
-  if (!table.rows.length) return '<p class="ds-empty ds-empty--compact yard-empty">장비를 맡긴 동료도, 지금 함께 다니는 동료도 없다.</p>';
+  if (!table.rows.length) return '<p class="ds-empty ds-empty--compact yard-empty" data-empty-art="frame">장비를 맡긴 동료도, 지금 함께 다니는 동료도 없다.</p>';
   const rows=table.rows.map(row=>{
     const gears=row.slots.filter(slot=>['weapon','armor','accessory'].includes(slot.id)).map(slot=>slot.item
       ? `<span class="wd-gear">${itemIcon(slot.item.id,18)}<span>${h(slot.item.name)}</span></span>`
@@ -794,7 +794,7 @@ function sewBody(state,ui,block,codex,picked) {
       <span class="yard-seg" role="group" aria-label="도감 걸러 보기">${[['all','전체'],['owned','보유'],['todo','미보유']].map(([id,label])=>`<button type="button" class="ds-chip" data-act="wd-sew-filter" data-id="${id}" aria-pressed="${id===filter}">${label} ${counts[id]}</button>`).join('')}</span>
       <small class="wd-hint">한 번 지은 옷은 옷장에 영구히 남는다</small>
     </div>
-    ${rows ? `<ul class="ds-list ds-list--boxed kx-list">${rows}</ul>` : '<p class="ds-empty ds-empty--compact yard-empty">이 조건에 맞는 옷이 없다.</p>'}
+    ${rows ? `<ul class="ds-list ds-list--boxed kx-list">${rows}</ul>` : '<p class="ds-empty ds-empty--compact yard-empty" data-empty-art="hanger">이 조건에 맞는 옷이 없다.</p>'}
     <section class="wd-block" aria-label="재봉틀 개량">
       <div class="wd-block-head"><b>재봉틀 개량</b></div>
       ${upgradeRows(state,[WARDROBE_STEAM_PRESS])}
