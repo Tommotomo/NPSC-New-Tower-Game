@@ -8,6 +8,7 @@ import {bindScenePopovers} from './ui/scene-popovers.js';
 import {initPlannerNote, plannerStripHTML} from './ui/planner-note.js';
 import {bindNoticeCenter, collectNewSystemLogNotices, setNoticeStoreContext} from './ui/notice-center.js';
 import {confirmSceneTravel} from './ui/scene-travel.js';
+import {findVoyageRoute} from './game/voyage-routes.js';
 import {cityActions} from './game/city-exploration.js';
 import {inSpecialRoom,mapSideRooms,roomTripTarget} from './game/special-rooms.js';
 import {inNpcRoom,mapNpcRooms,npcRoomTripTarget} from './game/tower-npc.js';
@@ -6457,6 +6458,16 @@ document.addEventListener('click',async event => {
     const voiceOf = animalId => animalEntry(state,animalId)?.species === 'dog' ? 'bark' : 'meow';
     if (animalAct) sfx.play(voiceOf(animalAct));
     else if (/-cat-(?:leave|feed)$/u.test(id || '')) sfx.play(voiceOf(state?.tower?.cats?.active?.id));
+    if (typeof id === 'string' && id.startsWith('voyage:')) {
+      const turn = Number(button.dataset.turn), slot = state?.id, from = state?.place;
+      if (!playing() || state.turn !== turn) return;
+      const parts = id.split(':');
+      const quote = findVoyageRoute(state, parts[2] || parts[1]);
+      if (quote && !quote.blocked) {
+        const confirmed = await confirmSceneTravel(button, quote.toName, {state, voyage: quote});
+        if (!confirmed || state?.id !== slot || state.place !== from || state.turn !== turn) return;
+      }
+    }
     return chooseScene('discover',id,Number(button.dataset.turn));
   }
   if (action === 'move') {
@@ -6465,7 +6476,12 @@ document.addEventListener('click',async event => {
     const room=button.dataset.room==='1' ? roomTripTarget(state,places[id]?.towerFloor) : null;
     const npcRoom=button.dataset.npcRoom==='1' ? npcRoomTripTarget(state,places[id]?.towerFloor) : null;
     const district=button.dataset.district ? districtTripTarget(state,button.dataset.district) : null;
-    const confirmed=await confirmSceneTravel(button,room ? placeName(id)+' 곁방 · '+room.name : npcRoom ? placeName(id)+' · '+npcRoom.title : district ? placeName(id)+' · '+district.name : placeName(id));
+    const voyage=(!room && !npcRoom && !district) ? findVoyageRoute(state,id) : null;
+    const confirmed=await confirmSceneTravel(
+      button,
+      room ? placeName(id)+' 곁방 · '+room.name : npcRoom ? placeName(id)+' · '+npcRoom.title : district ? placeName(id)+' · '+district.name : placeName(id),
+      voyage ? {state, voyage} : undefined,
+    );
     if (confirmed && state?.id===slot && state.place===from) {
       mapRoomPick=null;
       mapNpcRoomPick=null;

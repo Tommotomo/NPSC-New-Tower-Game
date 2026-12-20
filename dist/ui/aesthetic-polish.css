@@ -1376,7 +1376,7 @@ html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .rest-time-arc.
 .rest-arc-span-label {
   fill: var(--d3-t2, #C9BBA5);
   font-family: var(--ds-font-numeric);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .rest-arc-dur-label {
   fill: var(--d3-t1, #EFE6D6);
@@ -1420,7 +1420,7 @@ html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .rest-time-arc.
 }
 .campfire-dialog .rest-vital-grid .home-vital-delta {
   font-style: normal;
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--d3-t3, #A69782);
 }
 .campfire-dialog .rest-vital-grid .home-vital-delta.is-ok { color: var(--ds-vital-hp, #8CC08A); }
@@ -1473,13 +1473,13 @@ html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-car
   flex-direction: column;
   gap: 10px;
 }
-html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-head {
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-top {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   padding-bottom: 10px;
-  border-bottom: 1px solid var(--ds-p-parchment-400, #B5A78E);
+  border-bottom: 1px solid var(--ds-p-parchment-400);
 }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-meta {
   display: flex;
@@ -1488,22 +1488,22 @@ html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-met
   min-width: 0;
 }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-kicker {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
-  color: var(--ds-p-copper-paper, #8A4519);
+  color: var(--ds-p-copper-paper);
   letter-spacing: .03em;
 }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .inn-flavor {
   font-family: var(--ds-font-display);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.65;
-  color: var(--ds-p-ink-700, #4C4032) !important;
+  color: var(--ds-p-ink-700) !important;
 }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-stamp {
   flex: none;
   padding: 3px;
-  background: var(--ds-p-parchment-50, #F3ECDC);
-  border: 1px dashed var(--ds-p-parchment-500, #8E7F68);
+  background: var(--ds-p-parchment-50);
+  border: 1px dashed var(--ds-p-parchment-500);
   box-shadow: 0 2px 6px rgba(36, 28, 23, .22);
   transform: rotate(-2deg);
 }
@@ -1568,30 +1568,30 @@ html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-car
   font-weight: 700;
 }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .rest-vital-grid.is-parchment .home-gauge-track {
-  background: var(--ds-p-parchment-300, #CBBFA6);
-  border-color: var(--ds-p-parchment-500, #8E7F68);
+  background: var(--ds-p-parchment-300);
+  border-color: var(--ds-p-parchment-500);
 }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .rest-vital-grid.is-parchment .home-gauge-cur.is-hp {
-  background: var(--ds-p-hp-paper, #2B6A37);
+  background: var(--ds-p-hp-paper);
 }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .rest-vital-grid.is-parchment .home-gauge-gain.is-hp {
   background: rgba(43, 106, 55, .36);
 }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .rest-vital-grid.is-parchment .home-mana-pip {
-  border-color: var(--ds-p-parchment-500, #8E7F68);
+  border-color: var(--ds-p-parchment-500);
 }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .rest-vital-grid.is-parchment .home-mana-pip.is-current {
-  background: var(--ds-p-mp-paper, #1B5E82);
-  border-color: var(--ds-p-mp-paper, #1B5E82);
+  background: var(--ds-p-mp-paper);
+  border-color: var(--ds-p-mp-paper);
 }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .rest-vital-grid.is-parchment .home-mana-pip.is-gain {
-  background: var(--ds-p-accent-ember-ink, #96400A);
-  border-color: var(--ds-p-accent-ember-ink, #96400A);
+  background: var(--ds-p-accent-ember-ink);
+  border-color: var(--ds-p-accent-ember-ink);
 }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .inn-recovery-list > li {
-  border-bottom-color: var(--ds-p-parchment-300, #CBBFA6);
+  border-bottom-color: var(--ds-p-parchment-300);
   padding: 5px 0;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .inn-recovery-list > li:last-child {
   border-bottom: 0;
@@ -1605,6 +1605,341 @@ html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-car
 }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .inn-recovery-list > li > strong.is-gain {
   color: var(--ds-p-success-paper, #2A5F33) !important;
+}
+
+/* =============================================================================
+   A-1. 원양 · 하늘 출항 확인 창: 양피지 승선권 티켓 (일반 도보·보스 층 제외)
+   ============================================================================= */
+html[data-skin="field"][data-visual-theme="d3"] dialog.scene-travel-dialog.is-voyage-ticket[open] {
+  width: min(650px, calc(100vw - 40px)) !important;
+  max-height: min(740px, calc(100dvh - 36px)) !important;
+  overflow-y: auto;
+}
+html[data-skin="field"][data-visual-theme="d3"] .scene-travel-dialog.is-voyage-ticket .voyage-ticket-wrap {
+  padding: 18px 22px 4px;
+}
+html[data-skin="field"][data-visual-theme="d3"] .scene-travel-dialog.is-voyage-ticket .scene-travel-actions.ds-btn-group {
+  margin: 0;
+  padding: 14px 22px 18px;
+  border-top: 1px solid var(--d3-ls);
+}
+html[data-skin="field"][data-visual-theme="d3"] .voyage-ticket[data-surface="parchment"] {
+  position: relative;
+  overflow: hidden;
+  padding: 12px;
+  background-color: var(--ds-p-parchment-100, #E9DFC8);
+  background-image:
+    linear-gradient(180deg, rgba(255, 250, 238, .42), rgba(214, 199, 170, .25)),
+    repeating-linear-gradient(0deg, transparent 0 23px, rgba(142, 127, 104, .12) 23px 24px);
+  color: var(--ds-p-ink-900, #241C17);
+  border: 1px solid var(--ds-p-parchment-400, #B5A78E);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, .35);
+}
+.voyage-ticket-compass {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: .55;
+  pointer-events: none;
+  user-select: none;
+}
+.voyage-ticket-frame {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(175px, 1fr);
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--ds-p-parchment-500);
+  background: rgba(233, 223, 200, .74);
+}
+.voyage-ticket-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.voyage-ticket-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--ds-p-parchment-400, #B5A78E);
+}
+.voyage-ticket-id {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.voyage-ticket-serial {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  color: var(--ds-p-info-paper, #1C5A7C);
+}
+.voyage-ticket.is-air .voyage-ticket-serial,
+.voyage-ticket.is-air .voyage-ticket-dur,
+.voyage-ticket.is-air .voyage-ticket-lane-line i,
+.voyage-ticket.is-air .voyage-ticket-sched-arr {
+  color: var(--ds-p-rarity-epic-paper, #5B359E);
+}
+.voyage-ticket.is-air .voyage-ticket-dur {
+  border-color: var(--ds-p-rarity-epic-paper, #5B359E);
+  background: rgba(91, 53, 158, .09);
+}
+.voyage-ticket-route {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ds-p-ink-900, #241C17) !important;
+}
+.voyage-ticket-route small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ds-p-ink-700, #4C4032);
+}
+.voyage-ticket-dur {
+  flex: none;
+  padding: 2px 7px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ds-p-info-paper);
+  border: 1px solid var(--ds-p-info-paper);
+  background: rgba(28, 90, 124, .09);
+}
+.voyage-ticket-ports {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 82px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.voyage-ticket-port {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.voyage-ticket-port.is-dest {
+  text-align: right;
+}
+.voyage-ticket-port-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ds-p-ink-500, #615443);
+}
+.voyage-ticket-port-name {
+  font-family: var(--ds-font-display);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ds-p-ink-900, #241C17) !important;
+}
+.voyage-ticket-port-sub {
+  font-size: 12px;
+  color: var(--ds-p-ink-700);
+  overflow-wrap: anywhere;
+}
+.voyage-ticket-lane {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.voyage-ticket-lane-line {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 4px;
+}
+.voyage-ticket-lane-line::before,
+.voyage-ticket-lane-line::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--ds-p-parchment-500);
+}
+.voyage-ticket-lane-line i {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--ds-p-info-paper, #1C5A7C);
+}
+.voyage-ticket-lane-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ds-p-ink-700, #4C4032);
+  white-space: nowrap;
+}
+.voyage-ticket-sched {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 10px;
+  background: var(--ds-p-parchment-200, #E2D7BE);
+  border: 1px solid var(--ds-p-parchment-400, #B5A78E);
+  font-size: 12px;
+  color: var(--ds-p-ink-900, #241C17);
+}
+.voyage-ticket-sched-arrow {
+  color: var(--ds-p-ink-500, #615443);
+}
+.voyage-ticket-sched-arr {
+  color: var(--ds-p-info-paper, #1C5A7C);
+  font-weight: 700;
+}
+.voyage-ticket-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.voyage-ticket-note {
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ds-p-warning-paper, #754C0D);
+  background: rgba(117, 76, 13, .1);
+  border: 1px solid rgba(117, 76, 13, .36);
+}
+.voyage-ticket-prose {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--ds-p-ink-700, #4C4032);
+}
+
+/* 우측 절취권 Stub */
+.voyage-ticket-stub {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding-left: 16px;
+  border-left: 2px dashed var(--ds-p-parchment-500);
+}
+.voyage-ticket-stub::before,
+.voyage-ticket-stub::after {
+  content: "";
+  position: absolute;
+  left: -9px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--d3-gp, #1B1512);
+  border: 1px solid var(--ds-p-parchment-400, #B5A78E);
+}
+.voyage-ticket-stub::before { top: -22px; }
+.voyage-ticket-stub::after { bottom: -22px; }
+.voyage-ticket-stub-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.voyage-ticket-stub-kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ds-p-ink-500, #615443);
+}
+.voyage-ticket-stub-office {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ds-p-ink-900, #241C17) !important;
+}
+.voyage-ticket-postmark {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  flex: none;
+}
+.voyage-ticket-stamp {
+  padding: 3px;
+  background: var(--ds-p-parchment-50);
+  border: 1px dashed var(--ds-p-parchment-500);
+  box-shadow: 0 2px 5px rgba(36, 28, 23, .22);
+  transform: rotate(2deg);
+}
+.voyage-ticket-stamp img {
+  display: block;
+  width: 44px;
+  height: 50px;
+  object-fit: cover;
+}
+.voyage-ticket-port-seal {
+  width: 46px;
+  height: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--ds-p-info-paper, #1C5A7C);
+  color: var(--ds-p-info-paper, #1C5A7C);
+  background: rgba(28, 90, 124, .08);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.voyage-ticket-wax {
+  width: 34px;
+  height: 34px;
+  margin-left: -14px;
+  margin-top: 22px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(36, 28, 23, .32));
+}
+.voyage-ticket-fare {
+  margin: 0;
+  padding: 9px 0;
+  border-top: 1px solid var(--ds-p-parchment-400, #B5A78E);
+  border-bottom: 1px solid var(--ds-p-parchment-400, #B5A78E);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+.voyage-ticket-fare > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.voyage-ticket-fare dt {
+  color: var(--ds-p-ink-700, #4C4032);
+  font-weight: 600;
+}
+.voyage-ticket-fare dd {
+  margin: 0;
+  color: var(--ds-p-ink-900, #241C17) !important;
+  font-weight: 700;
+}
+.voyage-ticket-perk {
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--ds-p-success-paper);
+  background: rgba(42, 95, 51, .1);
+  border: 1px solid rgba(42, 95, 51, .35);
+}
+@media (max-width: 620px) {
+  .voyage-ticket-frame { grid-template-columns: 1fr; }
+  .voyage-ticket-stub {
+    padding-left: 0;
+    padding-top: 12px;
+    border-left: 0;
+    border-top: 2px dashed var(--ds-p-parchment-500);
+  }
+  .voyage-ticket-stub::before,
+  .voyage-ticket-stub::after { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

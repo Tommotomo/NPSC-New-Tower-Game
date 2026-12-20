@@ -88,7 +88,7 @@ export function restTimeArcHTML(state, minutes, {mode = 'camp', isOvernight = fa
   const spanText = `${nowTime} → ${nextDay ? '익일 ' : ''}${endTime}`;
   const durText = `${formatRestDuration(safeMins)} ${isOvernight ? '숙면' : '경과'}`;
 
-  return `<svg class="rest-arc-svg" viewBox="0 0 380 124" aria-hidden="true" focusable="false">
+  return `<svg class="rest-arc-svg" data-ds-svg="chart" viewBox="0 0 380 124" aria-hidden="true" focusable="false">
     <defs>
       <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="0%">
         <stop offset="0%" stop-color="var(--ds-status-info, #7FC2DE)" />
@@ -465,7 +465,7 @@ export function chooseInnStay(button, state) {
       <div class="campfire-body">
       <div class="rest-time-arc" data-rest-arc data-rest-mode="inn"></div>
       <section class="inn-ledger-card" data-surface="parchment" aria-label="여관 숙박부">
-        <div class="inn-ledger-head">
+        <div class="inn-ledger-top">
           <div class="inn-ledger-meta">
             <span class="inn-ledger-kicker dossier-mono">${h(cityName)} 숙박원장${h(dayLabel)}</span>
             <p class="inn-flavor">${h(info.inn.flavor)}</p>
