@@ -9,6 +9,7 @@ import {placeById} from '../game/data.js';
 import {gameNumber} from './play-motion.js';
 import {itemPage, setItemPageScope} from './item-pages.js';
 import {inventoryPane} from './inventory.js';
+import {enhancePips, gearFrameAttr} from './gear-frame.js';
 import {matchesInventorySearch} from '../game/inventory.js';
 import {formatCompactMoney, renderMoney} from './money.js';
 import {stoneFuseView} from '../game/mana-stone-fuse.js';
@@ -398,8 +399,8 @@ function shopTile(item, selectedId, {selling = false, mago = false, stocked = fa
     : `<span class="ds-tile__count"><span class="sr-only">보유 </span>×<b>${gameNumber('item:' + item.id, item.owned)}</b></span>`;
   const sub = itemSubcategoryLabel(item, item.subcategory || item.category || item.usageLabel || '');
   const tileTitle = weaponTypeLabel(item) ? `${item.name} (${sub})` : item.name;
-  return `<button type="button" class="ds-tile kit-shop-tile" data-act="kit-shop-item" data-id="${h(item.id)}" data-cat-id="${h(item.categoryId || '')}" data-cat-tone="${h(item.categoryTone || '')}" aria-pressed="${isSelected}" title="${h(tileTitle)}">
-    <span class="ds-tile__head"><span class="ds-tile__media">${pixel(item.icon, 'kit-tile-art', 32)}</span>${badgeHTML}</span>
+  return `<button type="button" class="ds-tile kit-shop-tile"${gearFrameAttr(item.gearTier)} data-act="kit-shop-item" data-id="${h(item.id)}" data-cat-id="${h(item.categoryId || '')}" data-cat-tone="${h(item.categoryTone || '')}" aria-pressed="${isSelected}" title="${h(tileTitle)}">
+    <span class="ds-tile__head"><span class="ds-tile__media">${pixel(item.icon, 'kit-tile-art', 32)}</span>${enhancePips(item.enhancement?.level)}${badgeHTML}</span>
     <span class="ds-tile__body"><span class="ds-tile__title">${tierPrefix}<span class="ds-tile__name">${h(item.name)}</span>${enhSuffix}</span><span class="ds-tile__sub">${h(sub)}</span></span>
     <span class="ds-tile__foot">${priceHTML}${ownHTML}</span>
   </button>`;

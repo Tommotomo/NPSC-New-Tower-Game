@@ -1,5 +1,6 @@
 import {dsIcon, dsSearch, escapeHTML as h} from './shared.js';
 import {itemPage} from './item-pages.js';
+import {enhancePips, gearFrameAttr} from './gear-frame.js';
 import {gameNumber} from './play-motion.js';
 import {formatCompactMoney, renderMoney} from './money.js';
 import {INVENTORY_CATEGORIES,INVENTORY_PURPOSES,INVENTORY_SORTS,inventoryEntries,filterInventory,defaultInventoryDirection} from '../game/inventory.js';
@@ -62,9 +63,9 @@ function inventoryRow(item,selectedId,layout) {
     : b.available ? '<span class="ds-badge ds-badge--status kit-inv-badge is-ready" data-tone="success">사용</span>' : '';
   const tierPrefix=item.gearTier ? `<span class="kit-name-tier">${h(item.gearTier)}</span>` : '';
   const enhSuffix=enh ? `<span class="kit-name-enh dossier-mono">${h(enh)}</span>` : '';
-  return `<button type="button" class="kit-inventory-row" data-act="kit-item" data-id="${h(item.id)}" data-cat-id="${h(item.categoryId)}" aria-pressed="${item.id===selectedId}" aria-label="${h(label)}" title="${h(label)}">
+  return `<button type="button" class="kit-inventory-row"${gearFrameAttr(item.gearTier)} data-act="kit-item" data-id="${h(item.id)}" data-cat-id="${h(item.categoryId)}" aria-pressed="${item.id===selectedId}" aria-label="${h(label)}" title="${h(label)}">
     <span class="kit-inventory-head">
-      <span class="kit-inventory-ico"><img class="kit-inventory-art" src="${h(item.icon)}" width="32" height="32" alt="" draggable="false"></span>
+      <span class="kit-inventory-ico"><img class="kit-inventory-art" src="${h(item.icon)}" width="32" height="32" alt="" draggable="false"></span>${enhancePips(item.enhancement?.level)}
       ${statusBadge ? `<span class="kit-inventory-badges">${statusBadge}</span>` : ''}
     </span>
     <span class="kit-inventory-copy"><span class="kit-inventory-title">${tierPrefix}<strong>${h(item.name)}</strong>${enhSuffix}${statusBadge ? `<span class="kit-inventory-inline-badges">${statusBadge}</span>` : ''}</span><small>${h(detail)}</small></span>
