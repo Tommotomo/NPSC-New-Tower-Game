@@ -1094,8 +1094,8 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog .tool-body { backgro
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .game-settings :is(section,fieldset,.settings-section) { background:transparent; border-color:var(--d3-ls); border-radius:0; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .game-settings :is(h3,h4,legend) { font-family:var(--d3-ui); font-weight:600; color:var(--d3-t1); letter-spacing:0; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog :is(input,select,textarea,wa-select):not(.ds-input):not(.ds-select):not(.ds-textarea):not(.ds-stepper__input) { background:transparent; border-color:var(--d3-ln); color:var(--d3-t1); border-radius:0; }
-html[data-skin="field"][data-visual-theme="d3"] #map-dialog button[aria-pressed="true"]:not([role="tab"]):not(.ds-btn):not(.ds-chip) { background:transparent; border-color:var(--d3-em); color:var(--d3-em); box-shadow:none; }
-html[data-skin="field"][data-visual-theme="d3"] #map-dialog button[aria-pressed="false"]:not([role="tab"]):not(.ds-btn):not(.ds-chip) { background:transparent; border-color:var(--d3-ln); color:var(--d3-t2); }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog button[aria-pressed="true"]:not([role="tab"]):not(.ds-btn):not(.ds-chip):not(.ds-segmented__item) { background:transparent; border-color:var(--d3-em); color:var(--d3-em); box-shadow:none; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog button[aria-pressed="false"]:not([role="tab"]):not(.ds-btn):not(.ds-chip):not(.ds-segmented__item) { background:transparent; border-color:var(--d3-ln); color:var(--d3-t2); }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top h2 { display:flex; flex-direction:column; gap:1px; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top h2 .window-code { font-family:var(--d3-ui); font-size:12px; font-weight:400; color:var(--d3-t3); }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .brand-slash { display:none; }

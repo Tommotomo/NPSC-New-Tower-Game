@@ -668,26 +668,14 @@ function syncDisplayPrefsUI() {
     btnNode.classList.toggle('secondary', !selected);
   }
   for (const btnNode of document.querySelectorAll('[data-act="set-layout-width"]')) {
-    const selected = btnNode.dataset.id === layoutWidth;
-    btnNode.setAttribute('aria-pressed', String(selected));
-    btnNode.classList.toggle('secondary', !selected);
-    btnNode.classList.toggle('ds-btn--primary', selected);
-    btnNode.classList.toggle('ds-btn--secondary', !selected);
+    btnNode.setAttribute('aria-pressed', String(btnNode.dataset.id === layoutWidth));
   }
   for (const btnNode of document.querySelectorAll('[data-act="set-scene-streaming"]')) {
-    const selected = (btnNode.dataset.id === 'on') === Boolean(sceneStreaming);
-    btnNode.setAttribute('aria-pressed', String(selected));
-    btnNode.classList.toggle('secondary', !selected);
-    btnNode.classList.toggle('ds-btn--primary', selected);
-    btnNode.classList.toggle('ds-btn--secondary', !selected);
+    btnNode.setAttribute('aria-pressed', String((btnNode.dataset.id === 'on') === Boolean(sceneStreaming)));
   }
   for (const btnNode of document.querySelectorAll('[data-act="set-stream-unit"]')) {
-    const selected = btnNode.dataset.id === streamUnit;
-    btnNode.setAttribute('aria-pressed', String(selected));
+    btnNode.setAttribute('aria-pressed', String(btnNode.dataset.id === streamUnit));
     btnNode.disabled = !sceneStreaming;
-    btnNode.classList.toggle('secondary', !selected);
-    btnNode.classList.toggle('ds-btn--primary', selected);
-    btnNode.classList.toggle('ds-btn--secondary', !selected);
   }
   for (const selectNode of document.querySelectorAll('[data-scene-font-size]')) {
     if (String(selectNode.value) !== String(sceneFontSize)) selectNode.value = String(sceneFontSize);

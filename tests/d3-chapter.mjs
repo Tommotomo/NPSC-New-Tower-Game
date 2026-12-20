@@ -220,4 +220,9 @@ test('chapter splash mode option supports off, first-visit only (default), and a
   const app = readFileSync(new URL('../dist/game-app.js', import.meta.url), 'utf8');
   assert.match(app, /showChapter\(\$\('game'\), \{\.\.\.info, art: chapterArt\(state\)\}\);/);
   assert.match(app, /if \(action === 'set-chapter-mode'\)/);
+
+  // 설정 모달(#map-dialog)의 레거시 pressed 규칙이 .ds-segmented__item 글자색(--ds-ink-on-accent)을 포인트색으로 덮어쓰지 않아야 한다.
+  const themeCss = readFileSync(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8');
+  assert.match(themeCss, /#map-dialog button\[aria-pressed="true"\]:not\(\[role="tab"\]\):not\(\.ds-btn\):not\(\.ds-chip\):not\(\.ds-segmented__item\)/);
+  assert.match(themeCss, /#map-dialog button\[aria-pressed="false"\]:not\(\[role="tab"\]\):not\(\.ds-btn\):not\(\.ds-chip\):not\(\.ds-segmented__item\)/);
 }));
