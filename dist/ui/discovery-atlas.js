@@ -11,6 +11,7 @@ import {townInn} from '../game/town-inns.js';
 import {settingRecords} from '../game/city-lore-data.js';
 import {homeCityId} from '../game/home-city.js';
 import {OUTER_DUNGEONS} from '../game/outer-dungeon-data.js';
+import {endReached, outerDungeonDecision, outerDungeonKeepsakeGiven} from '../game/outer-dungeon-state.js';
 import {TOWER_ZONES} from '../game/tower-db.js';
 import {travellingParty} from '../game/party.js';
 
@@ -125,7 +126,7 @@ let owner = '', view;
 function current(state) {
   if (state.id !== owner || !view) {
     owner = state.id;
-    view = {open:false,docTab:'atlas',tab:'zones',query:'',page:0,worldContinent:continentOf(state.place)};
+    view = {open:false,docTab:'atlas',tab:'zones',query:'',page:0,worldContinent:continentOf(state.place),ruinContinent:'all',ruinPick:null};
   }
   return view;
 }
@@ -187,8 +188,19 @@ export function worldMapView(state, selectedContinent = null) {
   }).join('');
 
   const ruins = ruinsByContinent.get(picked);
-  const ruinItems = ruins.map(dungeon => `<li data-worldmap-ruin="${h(dungeon.id)}" data-town="${h(dungeon.town)}" data-gate="${h(dungeon.gate)}">` +
-    `<strong>${h(dungeon.name)}</strong><span>${h(placeById[dungeon.town].name)} · 입구 ${h(dungeon.gateName)}</span></li>`).join('');
+  const ruinItems = ruins.map(dungeon => {
+    const cleared = endReached(state, dungeon.id);
+    const thumb = cleared && dungeon.end?.image
+      ? `<span class="atlas-wm-ruin-thumb"><img src="${h(dungeon.end.image)}" alt="" loading="lazy"></span>`
+      : `<span class="atlas-wm-ruin-thumb is-unexplored" aria-hidden="true">❖</span>`;
+    const badge = cleared
+      ? `<span class="ds-badge ds-badge--status dossier-mono" data-tone="success">답사 완료</span>`
+      : `<span class="ds-badge ds-badge--status dossier-mono" data-tone="neutral">미답사</span>`;
+    return `<li class="${cleared ? 'is-cleared' : 'is-unexplored'}" data-worldmap-ruin="${h(dungeon.id)}" data-town="${h(dungeon.town)}" data-gate="${h(dungeon.gate)}">` +
+      `<button type="button" class="atlas-wm-ruin-btn" data-atlas-open-ruin="${h(dungeon.id)}">` +
+      `${thumb}<span class="atlas-wm-ruin-copy"><strong>${h(dungeon.name)}</strong><span>${h(placeById[dungeon.town].name)} · 입구 ${h(dungeon.gateName)}</span></span>${badge}` +
+      `</button></li>`;
+  }).join('');
 
   const routes = routesForContinent(picked);
   const routeItems = routes.map(r => {
@@ -339,6 +351,94 @@ export function towerElevationView(state) {
   </figure>`;
 }
 
+export function ruinsSketchbookView(state, {continent = 'all', selectedId = null} = {}) {
+  const endLines = new Map();
+  for (const row of state?.log || []) {
+    if (row?.role === 'system' && row.odEnd?.d && !endLines.has(row.odEnd.d)) endLines.set(row.odEnd.d, row.odEnd);
+  }
+  const entries = OUTER_DUNGEONS.map(dungeon => {
+    const cid = continentOf(dungeon.town);
+    const cont = CONTINENTS[cid] || {name: '탑 본대륙'};
+    const cleared = endLines.has(dungeon.id) || endReached(state, dungeon.id);
+    const endReceipt = endLines.get(dungeon.id);
+    const dayLabel = Number.isInteger(endReceipt?.day) ? `${endReceipt.day + 1}일차 답사` : '답사 완료';
+    const decision = cleared ? outerDungeonDecision(state, dungeon) : null;
+    const chronicle = cleared ? [dungeon.end?.chronicle, decision?.chronicle].filter(Boolean).join(' ') : '';
+    const keepsakeName = dungeon.end?.keepsake?.name || '';
+    const hasKeepsake = Boolean(keepsakeName && outerDungeonKeepsakeGiven(state, dungeon.id));
+    const townName = placeById[dungeon.town]?.name || dungeon.town;
+    return {dungeon, cid, contName: cont.name, townName, cleared, dayLabel, chronicle, keepsakeName, hasKeepsake};
+  });
+
+  const totalCleared = entries.filter(e => e.cleared).length;
+  const pct = Math.round((totalCleared / Math.max(1, entries.length)) * 100);
+  const activeCont = continent === 'all' || CONTINENTS[continent] ? continent : 'all';
+  const filtered = activeCont === 'all' ? entries : entries.filter(e => e.cid === activeCont);
+  const picked = filtered.find(e => e.dungeon.id === selectedId)
+    || filtered.find(e => e.cleared)
+    || filtered[0]
+    || null;
+
+  const filterBtns = [
+    ['all', `전체 (${entries.length})`],
+    ...CONTINENT_IDS.filter(cid => (ruinsByContinent.get(cid)?.length || 0) > 0)
+      .map(cid => [cid, `${CONTINENTS[cid].name} (${ruinsByContinent.get(cid).length})`]),
+  ].map(([cid, label]) =>
+    `<button type="button" class="ds-chip ds-chip--sm atlas-ruins-filter" data-ruin-continent="${h(cid)}" aria-pressed="${cid === activeCont}">${h(label)}</button>`
+  ).join('');
+
+  const cards = filtered.map(item => {
+    const {dungeon, contName, townName, cleared, dayLabel, keepsakeName, hasKeepsake} = item;
+    const isSel = picked?.dungeon.id === dungeon.id;
+    if (cleared) {
+      return `<button type="button" class="atlas-ruin-card is-cleared${isSel ? ' is-selected' : ''}" data-ruin-select="${h(dungeon.id)}" data-surface="parchment" aria-pressed="${isSel}">`
+        + `<div class="atlas-ruin-card-top"><span class="atlas-ruin-code dossier-mono">${h(dungeon.code)} · ${h(contName)}</span><span class="atlas-ruin-stamp dossier-mono">답사 완료</span></div>`
+        + `<div class="atlas-ruin-plate"><i class="atlas-ruin-corner is-tl" aria-hidden="true"></i><i class="atlas-ruin-corner is-tr" aria-hidden="true"></i><i class="atlas-ruin-corner is-bl" aria-hidden="true"></i><i class="atlas-ruin-corner is-br" aria-hidden="true"></i><div class="atlas-ruin-img-box"><img src="${h(dungeon.end.image)}" alt="${h(dungeon.end.imageAlt || dungeon.fullName)}" loading="lazy"></div></div>`
+        + `<div class="atlas-ruin-title-block"><strong>${h(dungeon.fullName)}</strong><span>${h(townName)} · 입구 ${h(dungeon.gateName)}</span></div>`
+        + `<div class="atlas-ruin-foot"><span>${h(hasKeepsake ? `기념품 · ${keepsakeName}` : dungeon.rule?.name ? `규칙 · ${dungeon.rule.name}` : '끝방 기록됨')}</span><em class="dossier-mono">${h(dayLabel)}</em></div>`
+        + `</button>`;
+    }
+    return `<button type="button" class="atlas-ruin-card is-unexplored${isSel ? ' is-selected' : ''}" data-ruin-select="${h(dungeon.id)}" aria-pressed="${isSel}">`
+      + `<div class="atlas-ruin-card-top"><span class="atlas-ruin-code dossier-mono">${h(dungeon.code)} · ${h(contName)}</span><span class="atlas-ruin-stamp is-pending dossier-mono">미답사</span></div>`
+      + `<div class="atlas-ruin-hatch" aria-hidden="true"><strong>❖ 미답 유적 ❖</strong><span>끝방 도달 시 풍경 화첩 기록</span></div>`
+      + `<div class="atlas-ruin-title-block"><strong>${h(dungeon.fullName)}</strong><span>${h(townName)} · 입구 ${h(dungeon.gateName)}</span></div>`
+      + `<div class="atlas-ruin-foot"><span>입구 단서 확인</span><em class="dossier-mono">기록 대기</em></div>`
+      + `</button>`;
+  }).join('');
+
+  let detailHTML = '';
+  if (picked) {
+    const {dungeon, contName, townName, cleared, dayLabel, chronicle, keepsakeName, hasKeepsake} = picked;
+    if (cleared) {
+      detailHTML = `<article class="atlas-ruin-detail is-cleared" data-surface="parchment" aria-label="${h(dungeon.fullName)} 답사 기록">`
+        + `<div class="atlas-ruin-detail-art"><img src="${h(dungeon.end.image)}" alt="${h(dungeon.end.imageAlt || dungeon.fullName)}"></div>`
+        + `<div class="atlas-ruin-detail-copy">`
+        + `<div class="atlas-ruin-detail-top"><div><span class="atlas-ruin-detail-kicker dossier-mono">${h(dungeon.code)} · ${h(contName)} · ${h(dayLabel)}</span><h3>${h(dungeon.fullName)}</h3></div><span class="atlas-ruin-seal dossier-mono">✦ 끝방 답사 필 ✦</span></div>`
+        + `<p class="atlas-ruin-chronicle">“${h(chronicle || dungeon.end.scene || '')}”</p>`
+        + `<div class="atlas-ruin-detail-meta"><span>${h(townName)} · 입구 ${h(dungeon.gateName)}</span>${keepsakeName ? `<span class="atlas-ruin-keepsake">${h(hasKeepsake ? `보유 기념품 · ${keepsakeName}` : `기념품 · ${keepsakeName}`)}</span>` : ''}</div>`
+        + `</div></article>`;
+    } else {
+      detailHTML = `<article class="atlas-ruin-detail is-unexplored" aria-label="${h(dungeon.fullName)} 미답사 안내">`
+        + `<div class="atlas-ruin-detail-copy">`
+        + `<span class="atlas-ruin-detail-kicker dossier-mono">${h(dungeon.code)} · ${h(contName)} · 미답사 유적</span>`
+        + `<h3>${h(dungeon.fullName)}</h3>`
+        + `<p class="atlas-ruin-chronicle">${h(townName)}의 「${h(dungeon.gateName)}」에서 진입하는 바깥 유적입니다. 심층 끝방에 도달하면 전용 풍경 일러스트와 답사 연대기가 화첩에 영구 기록됩니다.</p>`
+        + `</div></article>`;
+    }
+  }
+
+  return `<figure class="atlas-doc-figure atlas-ruins-book">`
+    + `<figcaption class="atlas-ruins-top">`
+    + `<div><span class="atlas-ruins-kicker dossier-mono">RUINS FIELD SKETCHBOOK · 바깥 유적 18곳</span><strong>유적 답사 화첩</strong></div>`
+    + `<div class="atlas-ruins-summary"><span class="ds-badge ds-badge--status dossier-mono" data-tone="${totalCleared === entries.length ? 'success' : 'info'}">화첩 수집 ${totalCleared} / ${entries.length}</span></div>`
+    + `</figcaption>`
+    + `<div class="atlas-elev__bar" aria-hidden="true"><i style="width:${pct}%"></i></div>`
+    + `<div class="ds-chip-group atlas-ruins-filters" role="group" aria-label="대륙별 유적 분류">${filterBtns}</div>`
+    + `${detailHTML}`
+    + `<div class="atlas-ruins-grid">${cards}</div>`
+    + `</figure>`;
+}
+
 export function atlasWindowView(state) {
   if (!state) return '';
   const v = current(state);
@@ -346,6 +446,7 @@ export function atlasWindowView(state) {
     ['atlas', '발견 도감'],
     ['worldmap', '세계지도'],
     ['elevation', '탑 단면도'],
+    ['ruins', '유적 화첩'],
   ];
   const validTab = docs.some(([id]) => id === v.docTab) ? v.docTab : 'atlas';
   v.docTab = validTab;
@@ -356,7 +457,9 @@ export function atlasWindowView(state) {
     ? worldMapView(state, v.worldContinent)
     : validTab === 'elevation'
       ? towerElevationView(state)
-      : contents(state, v);
+      : validTab === 'ruins'
+        ? ruinsSketchbookView(state, {continent: v.ruinContinent, selectedId: v.ruinPick})
+        : contents(state, v);
   const fan = validTab === 'atlas' ? posterFan(state) : '';
   return `<section class="discovery-atlas discovery-atlas-window${fan ? ' has-posters' : ''}" data-atlas-panel="window">${tabBar}<div class="atlas-window-body" role="tabpanel" id="atlas-doc-panel" aria-labelledby="atlas-doc-tab-${validTab}" data-atlas-body>${body}</div>${fan}</section>`;
 }
@@ -385,6 +488,48 @@ export function bindAtlas(stateNow) {
     }
   },true);
   document.addEventListener('click',event=>{
+    const openRuin=event.target.closest('[data-atlas-open-ruin]');
+    if (openRuin) {
+      const state=stateNow();
+      if (!state) return;
+      const v=current(state), panel=openRuin.closest('[data-atlas-panel]');
+      v.docTab='ruins';
+      v.ruinContinent='all';
+      v.ruinPick=openRuin.dataset.atlasOpenRuin;
+      if (panel?.parentElement) {
+        const host=panel.parentElement;
+        host.innerHTML=atlasWindowView(state);
+        host.querySelector(`[data-ruin-select="${CSS.escape(v.ruinPick)}"]`)?.focus({preventScroll:true});
+      }
+      return;
+    }
+    const ruinFilter=event.target.closest('[data-ruin-continent]');
+    if (ruinFilter) {
+      const state=stateNow();
+      if (!state) return;
+      const v=current(state), panel=ruinFilter.closest('[data-atlas-panel]');
+      v.ruinContinent=ruinFilter.dataset.ruinContinent;
+      v.ruinPick=null;
+      if (panel?.parentElement) {
+        const host=panel.parentElement;
+        host.innerHTML=atlasWindowView(state);
+        host.querySelector(`[data-ruin-continent="${CSS.escape(v.ruinContinent)}"]`)?.focus({preventScroll:true});
+      }
+      return;
+    }
+    const ruinCard=event.target.closest('[data-ruin-select]');
+    if (ruinCard) {
+      const state=stateNow();
+      if (!state) return;
+      const v=current(state), panel=ruinCard.closest('[data-atlas-panel]');
+      v.ruinPick=ruinCard.dataset.ruinSelect;
+      if (panel?.parentElement) {
+        const host=panel.parentElement;
+        host.innerHTML=atlasWindowView(state);
+        host.querySelector(`[data-ruin-select="${CSS.escape(v.ruinPick)}"]`)?.focus({preventScroll:true});
+      }
+      return;
+    }
     const worldPin=event.target.closest('[data-worldmap-continent]');
     if (worldPin) {
       const state=stateNow();
