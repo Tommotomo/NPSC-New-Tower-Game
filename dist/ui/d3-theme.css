@@ -1355,10 +1355,27 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog .brand-slash { displ
 .d3-chapter.has-art .d3-chapter-body>h2 { color:rgba(255,255,255,.98); text-shadow:0 2px 12px rgba(0,0,0,.85); }
 .d3-chapter.has-art .d3-chapter-sub { color:rgba(255,255,255,.86); text-shadow:0 1px 6px rgba(0,0,0,.85); }
 .d3-chapter.has-art .d3-chapter-desc { color:rgba(255,255,255,.86); text-shadow:0 1px 6px rgba(0,0,0,.9); }
+/* 표제의 날씨 한 줄 · 「새 날」 일력: 상자 없이 표제의 글자 · 가는 줄과 같은 결로 놓는다. */
+.d3-chapter-weather { margin:2px 0 0; padding-left:.22em; display:flex; align-items:center; justify-content:center; gap:12px; font:500 13px/1.5 var(--d3-ui); letter-spacing:.22em; color:var(--d3-t2); }
+.d3-chapter-weather::before, .d3-chapter-weather::after { content:""; flex:none; width:56px; height:1px; background:linear-gradient(90deg, transparent, rgba(var(--d3-t1-rgb),.5)); }
+.d3-chapter-weather::after { transform:scaleX(-1); }
+.d3-chapter-weather>i { flex:none; width:4px; height:4px; background:currentColor; opacity:.7; transform:rotate(45deg); }
+.d3-chapter-weather-ico { flex:none; }
+.d3-chapter-kicker { margin:0; padding-left:.3em; font:500 13px/1.5 var(--d3-ui); letter-spacing:.3em; color:var(--d3-t2); }
+.d3-chapter-body>h2.d3-chapter-date { margin:2px 0 0; gap:30px; align-items:baseline; font:italic 500 104px/1 var(--d3-num); letter-spacing:0; }
+.d3-chapter-body>h2.d3-chapter-date>span { font-size:inherit; }
+.d3-chapter-body>h2.d3-chapter-date>i { font-style:normal; font-size:44px; color:var(--d3-em-hi); }
+.d3-chapter.has-art :is(.d3-chapter-weather,.d3-chapter-kicker) { color:rgba(255,255,255,.9); text-shadow:0 1px 6px rgba(0,0,0,.9); }
+.d3-chapter.has-art .d3-chapter-weather::before, .d3-chapter.has-art .d3-chapter-weather::after { background:linear-gradient(90deg, transparent, rgba(255,255,255,.5)); }
+.d3-chapter.has-art .d3-chapter-weather-ico { filter:drop-shadow(0 1px 3px rgba(0,0,0,.8)); }
 @media (prefers-reduced-motion:reduce) { .d3-chapter, .d3-chapter-art, .d3-chapter-rule, .d3-chapter-orbit, .d3-chapter-body { animation:none; } }
 @media (max-width:720px) {
   .d3-chapter-body>h2 { font-size:34px; gap:14px; }
   .d3-chapter-sub.is-region { font-size:15px; }
+  .d3-chapter-body>h2.d3-chapter-date { font-size:68px; gap:18px; }
+  .d3-chapter-body>h2.d3-chapter-date>i { font-size:28px; }
+  .d3-chapter-weather { gap:8px; letter-spacing:.14em; }
+  .d3-chapter-weather::before, .d3-chapter-weather::after { width:28px; }
   .d3-chapter-ring { width:320px; height:320px; margin:-160px 0 0 -160px; }
   .d3-chapter-orbit { width:420px; height:180px; margin:-90px 0 0 -210px; }
   .d3-chapter-rule.is-top { top:22%; }

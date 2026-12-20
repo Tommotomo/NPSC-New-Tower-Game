@@ -1,14 +1,15 @@
 // 리뉴얼(D-3) 「장소 들어서기」 표제 화면. 새 층이나 마을에 처음 들어설 때 잠깐 구역·마을 이름을 보여 준다.
 // 화면 연출만 맡는다. 게임 상태는 읽기만 하고, 본 장소 목록과 자동 넘김 여부만 이 브라우저에 적어 둔다.
-import {escapeHTML as esc} from './shared.js';
+import {dsIcon, escapeHTML as esc} from './shared.js';
 
 const SEEN_KEY = 'npsc:tower:d3-chapter-seen:';
+const DAY_KEY = 'npsc:tower:d3-chapter-day:';
 const AUTO_KEY = 'npsc:tower:d3-chapter-auto';
 export const CHAPTER_MODE_KEY = 'npsc:tower:d3-chapter-mode';
 export const CHAPTER_MODES = Object.freeze([
-  {id: 'off', label: '끄기', caption: '장소 이동 표제 화면을 띄우지 않아.'},
-  {id: 'first', label: '처음 가는 곳만', caption: '저장 기록마다 새 장소에 처음 들어설 때 한 번만 띄워.'},
-  {id: 'always', label: '모두 켜기', caption: '마을이나 층을 이동할 때마다 표제 화면을 띄워.'},
+  {id: 'off', label: '끄기', caption: '장소 이동 · 새 날 표제 화면을 띄우지 않아.'},
+  {id: 'first', label: '처음 가는 곳만', caption: '저장 기록마다 새 장소에 처음 들어설 때 한 번만 띄워. 새 날 표제는 날이 바뀔 때마다 띄워.'},
+  {id: 'always', label: '모두 켜기', caption: '마을이나 층을 이동할 때마다, 그리고 날이 바뀔 때마다 표제 화면을 띄워.'},
 ]);
 const CHAPTER_MODE_SET = new Set(CHAPTER_MODES.map(option => option.id));
 const HOLD_MS = 2800;
@@ -59,8 +60,43 @@ function voyageEmblem(zone, sub) {
   </div>`;
 }
 
+/** 표제 아래 한 줄: 계절 ◆ 날씨 ◆ 시간대. 상자 없이 표제의 가는 가로줄과 같은 결로 놓는다. 날씨가 없는 곳(탑 층 · 실내)은 계절과 시간대만. */
+export function chapterWeatherLine(weather) {
+  if (!weather) return '';
+  const parts = [weather.season, weather.label, weather.period].map(part => String(part || '').trim()).filter(Boolean);
+  if (!parts.length) return '';
+  const mark = weather.label && weather.icon ? dsIcon(weather.icon, {size: 'xs', className: 'd3-chapter-weather-ico'}) : '';
+  return `<p class="d3-chapter-weather" aria-label="${esc(parts.join(', '))}">${mark}${parts.map(part => `<span>${esc(part)}</span>`).join('<i aria-hidden="true"></i>')}</p>`;
+}
+
+const MONTH_WORDS = ['일월', '이월', '삼월', '사월', '오월', '유월', '칠월', '팔월', '구월', '시월', '십일월', '십이월'];
+const DAY_UNITS = ['', '하루', '이틀', '사흘', '나흘', '닷새', '엿새', '이레', '여드레', '아흐레'];
+
+/** 일력 표제의 한글 날짜: 12월 21일 → 「십이월 스무하루」. */
+export function koreanDateWords(month, dayOfMonth) {
+  const m = Number(month), d = Number(dayOfMonth);
+  if (!Number.isInteger(m) || m < 1 || m > 12 || !Number.isInteger(d) || d < 1 || d > 31) return '';
+  const day = d === 1 ? '초하루' : d < 10 ? DAY_UNITS[d] : d === 10 ? '열흘' : d < 20 ? '열' + DAY_UNITS[d - 10]
+    : d === 20 ? '스무날' : d < 30 ? '스무' + DAY_UNITS[d - 20] : d === 30 ? '서른날' : '서른하루';
+  return MONTH_WORDS[m - 1] + ' ' + day;
+}
+
+/** 「새 날」 일력 표제 본문. 장소 표제와 같은 틀(마름모 · 큰 제목 · 버금 줄 · 날씨 한 줄)을 쓴다. */
+export function dayChapterContent({month, dayOfMonth, dayCount = 0, zone = '', weather = null}) {
+  const words = koreanDateWords(month, dayOfMonth);
+  const sub = [words, zone].filter(Boolean).join(' · ');
+  return `<span class="d3-chapter-ring" aria-hidden="true"></span><span class="d3-chapter-orbit" aria-hidden="true"></span>
+    <div class="d3-chapter-body is-day">
+      <span class="d3-chapter-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <p class="d3-chapter-kicker">새 날${dayCount ? ` · ${esc(dayCount)}일차` : ''}</p>
+      <h2 class="d3-chapter-date" aria-label="${esc(month)}월 ${esc(dayOfMonth)}일"><span aria-hidden="true">${esc(month)}</span><i aria-hidden="true">·</i><span aria-hidden="true">${esc(dayOfMonth)}</span></h2>
+      ${sub ? `<p class="d3-chapter-sub is-region">${esc(sub)}</p>` : ''}
+      ${chapterWeatherLine(weather)}
+    </div>`;
+}
+
 // The same artwork frames map arrivals and account loading; only copy changes.
-export function chapterContent({zone,sub='',description='',isFloor=false,titleId=''}) {
+export function chapterContent({zone,sub='',description='',isFloor=false,titleId='',weather=null}) {
   const formatted = formatChapterDescription(description);
   const voyage = !isFloor ? voyageEmblem(zone, sub) : '';
   return `<span class="d3-chapter-ring" aria-hidden="true"></span><span class="d3-chapter-orbit" aria-hidden="true"></span>
@@ -69,6 +105,7 @@ export function chapterContent({zone,sub='',description='',isFloor=false,titleId
       <span class="d3-chapter-dots" aria-hidden="true"><i></i><i></i><i></i></span>
       <h2${titleId ? ` id="${esc(titleId)}"` : ''}><span aria-hidden="true">·</span> ${esc(zone)} <span aria-hidden="true">·</span></h2>
       ${sub ? `<p class="d3-chapter-sub${isFloor ? '' : ' is-region'}">${esc(sub)}</p>` : ''}
+      ${chapterWeatherLine(weather)}
       ${formatted ? `<p class="d3-chapter-desc"${titleId ? ` id="${esc(titleId)}-description"` : ''}>${esc(formatted)}</p>` : ''}
     </div>`;
 }
@@ -92,6 +129,20 @@ export function chapterDue(slotId, placeId, mode = chapterModePrefs.get()) {
   return !already;
 }
 
+/** 날이 바뀐 뒤 처음 맞는 낮 장면(04시~21시 전)에서 「새 날」 표제를 띄울지 정한다.
+ *  sync=true(기록을 막 불러온 첫 화면)이면 지금 날만 적어 두고 띄우지 않는다. 한밤(21시~04시)에 넘긴 날은 날이 밝을 때까지 미룬다. */
+export function newDayDue(slotId, dayCount, hour, {mode = chapterModePrefs.get(), sync = false} = {}) {
+  const day = Number(dayCount), h = Number(hour);
+  if (!Number.isInteger(day) || day < 1) return false;
+  const key = DAY_KEY + slotId;
+  const seen = Number(read(key, 0));
+  if (sync || !Number.isInteger(seen) || seen < 1 || day < seen) { if (seen !== day) write(key, day); return false; }
+  if (day === seen) return false;
+  if (!(h >= 4 && h < 21)) return false;
+  write(key, day);
+  return normalizeChapterMode(mode) !== 'off';
+}
+
 let open = null;
 
 export function closeChapter() {
@@ -105,15 +156,16 @@ export function closeChapter() {
   focusBack?.focus?.({preventScroll: true});
 }
 
-export function showChapter(host, {kind = 'floor', zone, floor = null, subtitle = '', boss = false, description = '', art = ''}) {
+export function showChapter(host, {kind = 'floor', zone, floor = null, subtitle = '', boss = false, description = '', art = '', weather = null, month = 0, dayOfMonth = 0, dayCount = 0}) {
   closeChapter();
   const auto = read(AUTO_KEY, true) !== false;
-  const isFloor = kind === 'floor' && floor !== null && floor !== undefined;
+  const isDay = kind === 'day';
+  const isFloor = !isDay && kind === 'floor' && floor !== null && floor !== undefined;
   const sub = isFloor ? `Floor ${floor}${boss ? ' · Zone Boss' : ''}` : subtitle;
-  const ariaLabel = isFloor ? `${floor}층 ${zone}에 들어선다` : `${zone}에 들어선다`;
+  const ariaLabel = isDay ? `${month}월 ${dayOfMonth}일, 새 날이 밝았다` : isFloor ? `${floor}층 ${zone}에 들어선다` : `${zone}에 들어선다`;
   const artUrl = safeBgUrl(art);
   const el = document.createElement('div');
-  el.className = 'd3-chapter' + (isFloor ? '' : ' is-town') + (artUrl ? ' has-art' : '');
+  el.className = 'd3-chapter' + (isDay ? ' is-day' : isFloor ? '' : ' is-town') + (artUrl ? ' has-art' : '');
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-label', ariaLabel);
   const backdrop = artUrl
@@ -123,7 +175,7 @@ export function showChapter(host, {kind = 'floor', zone, floor = null, subtitle 
       <button type="button" data-chapter="auto" aria-pressed="${auto}" title="잠시 뒤 저절로 넘어가기">자동 →</button>
       <button type="button" data-chapter="skip">넘기기</button>
     </div>
-    ${chapterContent({zone,sub,description,isFloor})}`;
+    ${isDay ? dayChapterContent({month,dayOfMonth,dayCount,zone,weather}) : chapterContent({zone,sub,description,isFloor,weather})}`;
   const state = {el, timer: 0, focusBack: document.activeElement};
   const arm = on => { clearTimeout(state.timer); state.timer = on ? setTimeout(closeChapter, HOLD_MS) : 0; };
   state.onKey = event => {

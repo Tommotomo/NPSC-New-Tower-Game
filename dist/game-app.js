@@ -57,7 +57,7 @@ import {storyQuestionFor} from './game/personal-stories.js';
 import {startPatronageScene} from './game/companion-patronage.js';
 import {playerEdits} from './game/player-profile.js';
 import {applyStartPartyPick, campaignStartView, focusPartyMember, readPartyStart, readPartyAction, selectedCompanionName, syncPartyPicker} from './ui/party-controls.js';
-import {exitLabel, objective, sceneView, setActionsOpen, createView, characterView, journalView, companionView, chapterArt, chapterInfo, d3SheetKicker, topPurse, d3PartyPanel, insertRpItemTemplate, rpCommandBadgesHTML, mailDraftSuggestion, composerSendContent} from './ui/views.js';
+import {exitLabel, objective, sceneView, setActionsOpen, createView, characterView, journalView, companionView, chapterArt, chapterInfo, chapterWeather, newDayInfo, d3SheetKicker, topPurse, d3PartyPanel, insertRpItemTemplate, rpCommandBadgesHTML, mailDraftSuggestion, composerSendContent} from './ui/views.js';
 import {bindPresencePopover, focusPresenceCard, objectiveTargetRoom, openPresencePopover, renderPresenceIntelPanel, selectPresencePickerPerson, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
 import {bindPlayerEditor, readPlayerForm, onPlayerResourceInput, validatePlayerForm} from './ui/player-editor.js';
 import {selectStatusTab} from './ui/status-notebook.js';
@@ -81,7 +81,7 @@ import {updateStreamPreview} from './ui/stream-preview.js';
 import {accentThemeInfo, accentThemePrefs, ACCENT_THEME_EVENT} from './ui/visual-theme.js';
 import {applyCustomAccent, customAccentPalette, savedCustomAccent} from './ui/accent-custom.js';
 import {bindQuestPick} from './ui/d3-quest-pick.js';
-import {chapterDue, chapterModeInfo, chapterModePrefs, closeChapter, showChapter} from './ui/d3-chapter.js';
+import {chapterDue, chapterModeInfo, chapterModePrefs, closeChapter, newDayDue, showChapter} from './ui/d3-chapter.js';
 import {bindBankControls,confirmBankLoan} from './ui/bank.js';
 import {bindItemIconFallback,fieldCommand,fieldKitPanel,syncShopBuyControls} from './ui/field-kit.js';
 import {freshInventoryOptions,inventoryControl,bindInventoryScroll,restoreInventoryScroll} from './ui/inventory.js';
@@ -345,11 +345,20 @@ const infoPanels = {
 const RENEWAL_WINDOW_SIZES = Object.freeze({field:[1060,720], journal:[1060,720], character:[1060,720], companion:[1060,720], atlas:[1060,720], house:[1180,760], cat:[1180,760], guild:[1180,760]});
 bindQuestPick(windowLayer,{onPick:() => sfx.play('click')});
 // 리뉴얼: 탑의 층이나 마을에 들어서면 설정(끄기 · 처음 가는 곳만 · 모두 켜기)에 따라 일러스트 표제를 잠깐 띄운다.
+// 날이 바뀐 뒤 처음 맞는 낮 장면에는 같은 틀의 「새 날」 일력 표제를 띄운다(장소 표제가 뜨는 차례면 그쪽이 먼저).
 function announceChapter(previousPlace) {
-  if (!renewalWindows() || !state || previousPlace === null || previousPlace === state.place) return;
-  const info = chapterInfo(state);
-  if (!info || !chapterDue(state.id, state.place)) return;
-  showChapter($('game'), {...info, art: chapterArt(state)});
+  if (!renewalWindows() || !state) return;
+  const day = newDayInfo(state);
+  const dayDue = Boolean(day) && newDayDue(state.id, day.dayCount, day.hour, {sync: previousPlace === null});
+  if (previousPlace === null) return;
+  if (previousPlace !== state.place) {
+    const info = chapterInfo(state);
+    if (info && chapterDue(state.id, state.place)) {
+      showChapter($('game'), {...info, art: chapterArt(state), weather: chapterWeather(state)});
+      return;
+    }
+  }
+  if (dayDue) showChapter($('game'), {...day, art: chapterArt(state), weather: chapterWeather(state)});
 }
 function renewalWindows() { return document.documentElement.dataset.visualTheme === 'd3'; }
 // 새 수첩의 「만난 사람」은 지금 곁에 있는 사람부터 보여 준다. (예전 수첩은 전체)

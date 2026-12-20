@@ -14,7 +14,7 @@ import {travelExits} from '../game/travel-exits.js';
 import { sceneAction } from '../game/reply-turn.js';
 import { getComposerChoices } from '../game/choices.js';
 import { formatMoney, moneyParts } from '../game/currency.js';
-import { formatWorldClock, worldTime, worldWeather, worldWeekday } from '../game/world-clock.js';
+import { formatWorldClock, seasonOfMonth, worldTime, worldWeather, worldWeekday } from '../game/world-clock.js';
 import {formatCompactMoney, renderMoney} from './money.js';
 import { fieldView, fieldQuestView, fieldBagCount } from '../game/field-kit.js';
 import { gardenReadyCount, labBenches, labReadyCount } from '../game/yard.js';
@@ -691,6 +691,25 @@ export function chapterInfo(state) {
   if (!region || here.id === 'forestEntrance') return null;
   const title = here.towerFloor === 0 ? String(here.name).replace(/^0층\s*/u,'') : here.name;
   return {kind:'town', zone:title, subtitle:region, description:here.description || ''};
+}
+
+/** 표제 화면의 날씨 한 줄: 계절 · 날씨 · 시간대. 탑 층(1층 이상)과 실내는 하늘이 없으니 날씨를 뺀다(메인 화면 햇빛과 같은 기준). */
+export function chapterWeather(state) {
+  if (!state?.clock) return null;
+  let time, weather;
+  try { time = worldTime(state); weather = worldWeather(state); } catch { return null; }
+  const sky = !weather.indoor && !(Number(placeById[state.place]?.towerFloor) > 0);
+  return {season: seasonOfMonth(time.month), period: time.period, label: sky ? weather.label : '', icon: sky ? weather.icon : ''};
+}
+
+/** 「새 날」 일력 표제에 쓸 오늘 날짜 · 등반 일차 · 지금 있는 곳. */
+export function newDayInfo(state) {
+  if (!state?.clock) return null;
+  let time;
+  try { time = worldTime(state); } catch { return null; }
+  const here = chartedPlace(state, placeById[state.place]);
+  const name = here ? (here.towerFloor === 0 ? String(here.name).replace(/^0층\s*/u,'') : here.name) : '';
+  return {kind:'day', month:time.month, dayOfMonth:time.dayOfMonth, dayCount:time.day, hour:time.hour, zone:name || ''};
 }
 
 /** 지역 이동 표제 화면 배경에 쓸 현재 장소 일러스트 주소. */
