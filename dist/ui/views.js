@@ -168,7 +168,7 @@ function displayLine(entry, state, {editingLogId = null, confirmingRewind = null
     const speaker = sceneSpeaker(entry, state);
     const editable = isEditableLogEntry(entry);
     const editing = editable && editingLogId === entry.id;
-    const face = `<span class="stage-companion-avatar" aria-hidden="true">${npcPortrait(speaker, state, {size: 's'})}</span>`;
+    const face = `<span class="stage-companion-avatar" aria-hidden="true">${npcPortrait(speaker, null, {size: 's'})}</span>`;
     if (editing) {
       return `<div class="stage-companion-entry is-editable is-editing" data-log-id="${h(entry.id)}">${face}<blockquote><span>${h(speaker)}</span>${logEditForm(entry, {label: speaker, surface: 'scene', busy, deletable: isDeletableLogEntry(entry, state)})}</blockquote></div>`;
     }
@@ -652,15 +652,10 @@ export function scenePoster(state) {
   const placeName = floor !== null ? String(here.name).replace(/^\d+층\s*/u,'') : here.name;
   const clock = formatWorldClock(state);
   const weather = worldWeather(state).label;
-  const posterArt = sceneArtFor(state, here);
-  const vignette = posterArt
-    ? `<span class="scene-poster-vignette" aria-hidden="true"><img src="${h(posterArt)}" alt="" loading="lazy" decoding="async"></span>`
-    : '';
   if (floor !== null) {
     const ctx = floorSceneContext(state);
     const tag = ctx?.boss && !state.tower?.clearedFloors?.includes(floor) ? '<span class="scene-poster-tag">구역 보스</span>' : '';
-    return `<section class="scene-poster is-floor${posterArt ? ' has-art' : ''}" aria-label="지금 있는 곳">
-      ${vignette}
+    return `<section class="scene-poster is-floor" aria-label="지금 있는 곳">
       <div class="scene-poster-num"><span class="scene-poster-floor">${h(String(floor))}</span><span class="scene-poster-side"><span class="scene-poster-unit" role="img" aria-label="층">F</span>${tag}</span></div>
       <div class="scene-poster-rule" aria-hidden="true"></div>
       <h2 class="scene-poster-title">${h(zone || here.name)}${zone && placeName ? ` <span class="scene-poster-place">${h(placeName)}</span>` : ''}</h2>
@@ -670,13 +665,12 @@ export function scenePoster(state) {
   }
   // 마을에서는 지금까지 오른 가장 높은 층을 보여 준다(예전의 「0 층 아래」는 뜻이 전해지지 않았다).
   const best = Math.max(0, Number(state.tower?.highestFloor) || 0, ...(state.tower?.clearedFloors || []));
-  return `<section class="scene-poster is-place${posterArt ? ' has-art' : ''}" aria-label="지금 있는 곳">
-    ${vignette}
+  return `<section class="scene-poster is-place" aria-label="지금 있는 곳">
     <span class="scene-poster-kicker">${h(region || '탑 바깥')}</span>
     <h2 class="scene-poster-title">${h(here.name)}</h2>
     ${here.description ? `<p class="scene-poster-desc">${h(here.description)}</p>` : ''}
     <div class="scene-poster-rule" aria-hidden="true"></div>
-    <div class="scene-poster-row"><p class="scene-poster-meta">${h(clock.replace(' · ',' ('+worldWeekday(state)+') · '))} · ${h(weather)}</p>${best > 0 ? `<button type="button" class="scene-poster-depth is-btn" data-act="open-panel" data-id="journal" data-journal-open="atlas" data-atlas-open-doc="elevation" aria-haspopup="dialog" title="지금까지 오른 가장 높은 층 · 눌러서 탑 단면도 보기"><span class="scene-poster-depth-k">최고</span> <b>${h(String(best))}</b> 층</button>` : ''}</div>
+    <div class="scene-poster-row"><p class="scene-poster-meta">${h(clock.replace(' · ',' ('+worldWeekday(state)+') · '))} · ${h(weather)}</p>${best > 0 ? `<span class="scene-poster-depth" title="지금까지 오른 가장 높은 층"><span class="scene-poster-depth-k">최고</span> <b>${h(String(best))}</b> 층</span>` : ''}</div>
   </section>`;
 }
 

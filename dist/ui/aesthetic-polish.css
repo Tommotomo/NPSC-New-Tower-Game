@@ -1009,62 +1009,21 @@ button.cb-folio-plate.is-romantic .cb-folio-meta small {
 }
 
 /* -----------------------------------------------------------------------------
-   P1-2. PC 메인 서사 무대: 43종 구역·보스 헤더 포스터 비네트, 시간·날씨 앰비언트 광원,
-         에디토리얼 플뢰롱 구분선 & 동료 대화 화자 초상
+   P1-2. PC 메인 서사 무대: 시간·날씨 앰비언트 광원, 에디토리얼 플뢰롱 구분선 & 동료 대화 화자 초상
    ----------------------------------------------------------------------------- */
-.scene-poster-vignette,
 .stage-companion-avatar {
   display: none;
+  position: relative;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  overflow: hidden;
+}
+.stage-companion-avatar .sb-lv-badge {
+  display: none !important;
 }
 
 @media (min-width: 961px) {
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .scene-poster.has-art {
-    position: relative;
-    isolation: isolate;
-  }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .scene-poster-vignette {
-    display: block;
-    position: absolute;
-    inset: -14px -16px -18px -12px;
-    z-index: -1;
-    overflow: hidden;
-    pointer-events: none;
-    opacity: .24;
-    -webkit-mask-image:
-      radial-gradient(ellipse 92% 86% at 62% 38%, #000 18%, rgba(0,0,0,.55) 56%, transparent 94%),
-      linear-gradient(180deg, #000 0%, #000 68%, transparent 100%);
-    -webkit-mask-composite: source-in;
-    mask-image:
-      radial-gradient(ellipse 92% 86% at 62% 38%, #000 18%, rgba(0,0,0,.55) 56%, transparent 94%),
-      linear-gradient(180deg, #000 0%, #000 68%, transparent 100%);
-    mask-composite: intersect;
-  }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .scene-poster-vignette img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 34%;
-    filter: saturate(.55) contrast(1.08) brightness(.88);
-    display: block;
-  }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .scene-poster-depth.is-btn {
-    appearance: none;
-    margin: 0;
-    padding: 2px 7px;
-    border: 1px solid rgba(var(--d3-ln-rgb, 106,88,71), .55);
-    background: rgba(var(--d3-g0-rgb, 27,21,18), .52);
-    color: var(--d3-t2);
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
-    transition: border-color .18s ease, color .18s ease, background-color .18s ease;
-  }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .scene-poster-depth.is-btn:hover {
-    border-color: var(--d3-em);
-    color: var(--d3-em);
-    background: rgba(var(--d3-g0-rgb, 27,21,18), .82);
-  }
-
   /* 시간대 · 날씨 앰비언트 환경 광원 (#topbar 상단 엣지 & 좌측 공간) */
   html[data-skin="field"][data-visual-theme="d3"] #game:has(.play-desk[data-time-band]) #topbar::after {
     content: "";
@@ -1127,8 +1086,10 @@ button.cb-folio-plate.is-romantic .cb-folio-meta small {
   }
   html[data-skin="field"][data-visual-theme="d3"] #game .stage-prose .stage-companion-avatar {
     display: block;
+    position: relative;
     width: 30px;
     height: 30px;
+    flex: none;
     margin-top: 3px;
     overflow: hidden;
     border: 1px solid rgba(var(--d3-em-pp-rgb, 150,64,10), .42);
@@ -1136,6 +1097,8 @@ button.cb-folio-plate.is-romantic .cb-folio-meta small {
     box-shadow: 0 1px 3px rgba(36, 28, 23, .14);
   }
   html[data-skin="field"][data-visual-theme="d3"] #game .stage-prose .stage-companion-avatar :is(img, svg) {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
