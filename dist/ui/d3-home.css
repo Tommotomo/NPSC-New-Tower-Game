@@ -33,6 +33,7 @@
   html[data-skin="field"][data-visual-theme="d3"] #game .topbar .topinner[data-in-play="1"] .top-util-group .topbutton { width:32px; height:32px; min-width:0; min-height:0; }
 
 /* 세 칸 격자: 바깥 여백 40, 본문 y96부터 아래 여백 40까지. 모든 칸의 위·아래 끝이 같은 선에 온다 */
+  html[data-skin="field"][data-visual-theme="d3"] #game.app.tower-app:has(.play-desk) #content { overflow:visible; }
   html[data-skin="field"][data-visual-theme="d3"] #game .topbar:has(>.topinner[data-in-play="1"]) { height:72px !important; min-height:72px !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout { width:calc(100% - 80px) !important; max-width:var(--layout-max-width,none) !important; margin-inline:auto !important; grid-template-columns:300px minmax(0,1fr) 320px !important; column-gap:32px !important; padding:24px 0 40px !important; height:calc(100dvh - 72px) !important; min-height:0 !important; }
   html[data-skin="field"][data-visual-theme="d3"][data-layout-width="wide"] #game .topbar>.topinner[data-in-play="1"],

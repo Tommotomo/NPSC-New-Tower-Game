@@ -201,6 +201,9 @@ test('when the sun is strong, prism fragments drift and a lens flare passes now 
   assert.match(css, /> \.d3-sky-lens \{\s*display:block; position:fixed; inset:0; z-index:1; width:100%; height:100%; pointer-events:none;/);
   assert.match(css, /\.play-desk\.notebook-open > \.d3-sky-lens \{ display:none; \}/);
   assert.match(js, /if \(still\) \{ prisms = \[\]; flare = null;/);
+  // 프리즘은 무작위 각도·회전 없이 늘 해 → 프리즘을 잇는 직선 방사 방향을 따른다.
+  assert.match(js, /p\.ang = Math\.atan2\(p\.y - sun\.y, p\.x - sun\.x\)/);
+  assert.doesNotMatch(js, /p\.ang \+= p\.spin/);
 });
 
 test('rain and snow: what falls for each weather, and bad weather veils the sun', () => {
@@ -218,6 +221,9 @@ test('rain and snow: what falls for each weather, and bad weather veils the sun'
   assert.match(js, /paperEdge = \{x0:box\.x, step, ys\}/);
   // 함박눈이 그친 뒤 남은 눈송이는 그 모양대로 잦아든다(소나기로 바뀌어도 솜뭉치가 비로 둔갑하지 않게)
   assert.match(js, /if \(precip\.kind === 'snow'\) snowHeavy = precip\.amount > \.75;/);
+  // 눈 오퍼시티 추천 감량(기본 눈송이 65% · 앞눈 보케 60% · 하늘 눈 장막 65%)
+  assert.match(js, /cPt\.globalAlpha = \(near \? \.60 : \.51\) \* \(night > \.5 \? \.85 : 1\)/);
+  assert.match(js, /cLens\.globalAlpha = \.42 \* snowLevel/);
 });
 
 test('the moon waxes and wanes with the game date: phase, lit area, name, clip shape, halo and star dimming', () => {

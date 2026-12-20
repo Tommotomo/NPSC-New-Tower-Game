@@ -387,4 +387,6 @@ test('main page topbar uses pure white opacity tiers and contrast shadow for bri
   assert.match(topStrip, /\.top-planner-bar\[data-phase="later"\] \.top-plan-k \{ color:var\(--d3-top-ink-sub/);
   assert.match(topStrip, /\.top-planner-bar \.top-plan-rem \{[^}]*color:var\(--d3-top-ink-sub/);
   assert.match(topStrip, /\.top-planner-bar \.top-plan-caret \{[^}]*color:var\(--d3-top-ink-muted/);
+  // #content가 양피지 위쪽 drop-shadow를 y=72px 경계에서 수평으로 자르지 않도록 overflow:visible을 유지한다.
+  assert.match(homeCss, /#game\.app\.tower-app:has\(\.play-desk\) #content \{ overflow:visible; \}/);
 });

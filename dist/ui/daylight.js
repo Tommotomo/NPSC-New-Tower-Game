@@ -618,7 +618,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     st.setProperty('--sky-base-r', lerp(.74, .80, nightness).toFixed(3));
     st.setProperty('--sky-base-b', lerp(.72, .80, nightness).toFixed(3));
     st.setProperty('--sky-rainveil', (precip.kind === 'rain' ? precip.amount * (.65 - .25 * nightness) : 0).toFixed(3));
-    st.setProperty('--sky-snowveil', (precip.kind === 'snow' ? precip.amount * (.7 - .35 * nightness) : 0).toFixed(3));
+    st.setProperty('--sky-snowveil', (precip.kind === 'snow' ? precip.amount * (.455 - .228 * nightness) : 0).toFixed(3));
     st.setProperty('--sky-dawn', l.dawn.toFixed(3));
     st.setProperty('--sky-dusk', l.dusk.toFixed(3));
     st.setProperty('--sky-clouds', (l.clouds * .75).toFixed(3));
@@ -847,7 +847,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
         const x = f.x * W, y = f.y * H, r = .6 + 1.6 * f.z;
         cPt.moveTo(x + r, y); cPt.arc(x, y, r, 0, 6.283);
       }
-      cPt.fillStyle = 'rgba(' + col + ',.55)'; cPt.globalAlpha = 1; cPt.fill();
+      cPt.fillStyle = 'rgba(' + col + ',.36)'; cPt.globalAlpha = 1; cPt.fill();
       // 가까울수록 결정 모양이 보인다(함박눈은 솜뭉치가 섞인다)
       for (let i = 0; i < n; i++) {
         const f = flakes[i];
@@ -855,7 +855,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
         const near = f.z >= .78, clump = f.c < (heavy ? .6 : .1) && f.z > .6;
         const size = clump ? (8 + 14 * f.z) * (heavy ? 1.2 : 1) : near ? 9 + 9 * f.z : 4.5 + 6 * f.z;
         const img = clump ? clumpSprites[f.v % clumpSprites.length] : crystalSprites[f.v];
-        cPt.globalAlpha = (near ? .92 : .78) * (night > .5 ? .85 : 1);
+        cPt.globalAlpha = (near ? .60 : .51) * (night > .5 ? .85 : 1);
         stamp(cPt, img, f.x * W, f.y * H, size, f.rot, clump ? 1 : .55 + .45 * Math.abs(Math.cos(tt * f.tumble + f.p)), k);
       }
       cPt.setTransform(k, 0, 0, k, 0, 0);
@@ -933,7 +933,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
           if (f.x > 1.05) f.x = -.05;
         }
         const clump = heavy ? f.c < .7 : f.c < .15, img = clump ? clumpSoft[f.v % clumpSoft.length] : crystalSoft[f.v];
-        cLens.globalAlpha = .7 * snowLevel;
+        cLens.globalAlpha = .42 * snowLevel;
         stamp(cLens, img, f.x * W, f.y * H, f.r * (clump ? 2.6 : 2.2) * (heavy ? 1.15 : 1), f.rot, 1, k);
       }
       cLens.setTransform(k, 0, 0, k, 0, 0);
@@ -1101,25 +1101,31 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
   }
   function drawSunLens(tt, dt, strength) {
     cLens.globalCompositeOperation = 'lighter';
-    const tx = W / 2, ty = H * .6, dir = Math.atan2(ty - sun.y, tx - sun.x), reach = Math.hypot(tx - sun.x, ty - sun.y);
-    // 프리즘: 해에서 화면 가운데 쪽으로 흩어지는 무지개 조각. 7–13초 살다 사라진다.
+    const tx = W / 2, ty = H * .6, dir = Math.atan2(ty - sun.y, tx - sun.x);
+    const spread = lerp(.80, .40, clamp(sun.y / H, 0, 1)), maxDist = Math.hypot(W, H) * .82;
+    // 프리즘: 해에서 곧게 뻗어 나오는 직선 방사 방향을 따라 생기고 미끄러진다. 7–13초 살다 사라진다.
     const want = strength > 0 ? Math.round(3 + 4 * strength) : 0;
     let spot = null;
     if (dt && prisms.length < want && Math.random() < dt * (prisms.length < 2 ? 2 : .7)) {
-      // 해 가까이일수록 잘 생기고, 종이 위는 비켜 간다(종이 옆 칸 · 윗줄 · 아래 틈).
-      for (let tries = 0; tries < 16 && !spot; tries++) {
-        const px = Math.random() * W, py = Math.random() * H, near = 1 - Math.hypot(px - sun.x, py - sun.y) / Math.hypot(W, H);
-        if (offPaper(px, py) && Math.random() < .25 + near * .9) spot = [px, py];
+      // 햇살 줄기(beamNow) 또는 해 부채꼴 안의 직선 위에만 놓고, 종이 위는 비켜 간다.
+      for (let tries = 0; tries < 18 && !spot; tries++) {
+        const rayAng = beamNow.length
+          ? beamNow[Math.floor(Math.random() * beamNow.length)][0] + (Math.random() - .5) * .03
+          : dir + (Math.random() - .5) * spread * 1.6;
+        const dist = 60 + Math.pow(Math.random(), 1.35) * (maxDist - 60);
+        const px = sun.x + Math.cos(rayAng) * dist, py = sun.y + Math.sin(rayAng) * dist;
+        if (px >= 12 && px <= W - 12 && py >= 12 && py <= H - 12 && offPaper(px, py)) spot = [px, py, rayAng];
       }
     }
     if (spot) {
       prisms.push({x:spot[0], y:spot[1],
-        ang:dir + (Math.random() - .5) * 1.1, len:110 + Math.random() * 190, wid:30 + Math.random() * 46, age:0, life:7 + Math.random() * 6,
-        v:4 + Math.random() * 6, spin:(Math.random() - .5) * .05, kind:Math.random() < .5 ? 0 : 1});
+        ang:spot[2], len:110 + Math.random() * 190, wid:26 + Math.random() * 38, age:0, life:7 + Math.random() * 6,
+        v:4 + Math.random() * 6, kind:0});
     }
     for (const p of prisms) {
       p.age += dt;
-      p.x += Math.cos(dir) * p.v * dt; p.y += Math.sin(dir) * p.v * dt; p.ang += p.spin * dt;
+      p.ang = Math.atan2(p.y - sun.y, p.x - sun.x);
+      p.x += Math.cos(p.ang) * p.v * dt; p.y += Math.sin(p.ang) * p.v * dt;
       const env = Math.pow(Math.sin(Math.PI * clamp(p.age / p.life, 0, 1)), 1.4), a = env * Math.max(strength, .15) * .8 * (.85 + .15 * Math.sin(tt * 1.7 + p.len));
       if (a < .01) continue;
       cLens.save(); cLens.translate(p.x, p.y); cLens.rotate(p.ang);
