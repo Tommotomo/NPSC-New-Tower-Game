@@ -97,6 +97,18 @@ import {captureWindowView, createPlayWindows, restoreWindowView} from './ui/play
 import './ui/d3-modal.js';
 import './ui/d3-motion.js';
 import './ui/d3-home.js';
+import {
+  applyMailLengthMood,
+  flashShortcutTarget,
+  flashSlotSheen,
+  flushMailUnfold,
+  flushPlayerEntrySettle,
+  markMailUnfolded,
+  markPlayerEntrySettle,
+  playMailUnsealBeat,
+  pulseMailKeepStar,
+  pulseSendButton,
+} from './ui/ux-polish.js';
 import {createDaylight, daylightHour, daylightPrefs, sunOrbitPrefs, topClockMarkHTML} from './ui/daylight.js';
 import {openingSkeletonMarkup} from './ui/skeleton.js';
 import {catNavBadge, catNavVisible, flashNestPetHeart, patchPetRoomSurface, resetPetRoomPreview, startCatNest, syncPageCat} from './ui/cats.js';
@@ -1094,7 +1106,7 @@ function syncMailCharCountUI(textarea) {
   const counter = rail.querySelector('[data-mail-char-count]');
   if (counter) {
     counter.textContent = `${len} / ${MAIL_LIMITS.maxBody}자 (최소 ${MAIL_LIMITS.minBody}자)`;
-    counter.classList.toggle('is-warn', tooShort || tooLong);
+    applyMailLengthMood(counter, len, MAIL_LIMITS);
   }
   const submit = rail.querySelector('[data-act="mail-compose-submit"]');
   if (submit) {
@@ -1191,7 +1203,10 @@ async function handleMailUnseal(id, mode) {
     const ok = await update(next => { openMailEntry(next, id, cached); });
     if (ok) {
       sfx.play('letterOpen');
+      await playMailUnsealBeat($('play-status-rail'));
+      markMailUnfolded(id);
       show();
+      flushMailUnfold($('play-status-rail'));
       announce(`${entry.from}의 편지를 뜯어 읽었어.`);
     }
     return;
@@ -1209,7 +1224,10 @@ async function handleMailUnseal(id, mode) {
     if (ok && opened) {
       if (mailUI.mailError?.id === id) mailUI = {...mailUI, mailError: null};
       sfx.play('letterOpen');
+      await playMailUnsealBeat($('play-status-rail'));
+      markMailUnfolded(id);
       show();
+      flushMailUnfold($('play-status-rail'));
       if (entry.enclosed) showToast('동봉품 수령', `${entry.from}의 편지에서 동봉품을 꺼내 가방에 넣었습니다.`);
       else if (entry.appointment?.status === 'confirmed') showToast('약속 확정', `${entry.from}과(와)의 약속이 「알아둔 일정」에 올랐습니다.`);
       announce(`${entry.from}의 편지를 뜯어 읽었어.`);
@@ -1300,6 +1318,7 @@ async function handleMailUnseal(id, mode) {
     });
     if (ok) {
       sfx.play('letterOpen');
+      markMailUnfolded(id);
       if (entry.enclosed) showToast('동봉품 수령', `${entry.from}의 편지에서 동봉품을 꺼내 가방에 넣었습니다.`);
       else if (entry.appointment?.status === 'confirmed') showToast('약속 확정', `${entry.from}과(와)의 약속이 「알아둔 일정」에 올랐습니다.`);
       announce(`${entry.from}의 편지를 뜯어 읽었어.`);
@@ -1316,7 +1335,10 @@ async function handleMailUnseal(id, mode) {
   } finally {
     if (mailAbortController === controller) {
       resetMailRequestState();
-      if (playing() && state.id === slot) show();
+      if (playing() && state.id === slot) {
+        show();
+        flushMailUnfold($('play-status-rail'));
+      }
     }
   }
 }
@@ -2859,6 +2881,26 @@ async function transactFieldNow(button) {
     motion.sync();
   });
   else show();
+  // 장비 장착·해제·강화·수리·아이템 사용·제작 시 해당 슬롯/카드에 1회성 광택 스윕.
+  if (['equip','unequip','use','enhance','craft','repair-gear','repair-all-gear','stone-fuse','set-item-stats'].includes(type)) {
+    const scope = host && host.isConnected ? host : $('play-status-rail') || document;
+    const escId = id && globalThis.CSS?.escape ? CSS.escape(String(id)) : String(id || '');
+    const slotKey = command.slot || button?.dataset?.slot || '';
+    const escSlot = slotKey && globalThis.CSS?.escape ? CSS.escape(String(slotKey)) : String(slotKey);
+    const sheenTargets = [];
+    if (escSlot) sheenTargets.push(...scope.querySelectorAll(`.equip-slot-card[data-equipment-slot="${escSlot}"]`));
+    if (escId) {
+      sheenTargets.push(
+        ...scope.querySelectorAll(`[data-act="kit-item"][data-id="${escId}"], [data-act="kit-shop-item"][data-id="${escId}"]`),
+      );
+    }
+    if (type === 'repair-all-gear') sheenTargets.push(...scope.querySelectorAll('.equip-slot-card.is-equipped'));
+    if (!sheenTargets.length && (type === 'enhance' || type === 'craft' || type === 'stone-fuse')) {
+      const card = scope.querySelector('.smith-target, .lab-detail-card, .kit-fuse-result');
+      if (card) sheenTargets.push(card);
+    }
+    flashSlotSheen(sheenTargets);
+  }
   const actionLabel = type === 'bank' ? '종루은행' : (type === 'equip' || type === 'unequip') && command.person
     ? `${command.person} · 장비 ${type === 'equip' ? '장착' : '해제'}`
     : {equip:'장비 장착',unequip:'장비 해제','repair-gear':'장비 수리','repair-all-gear':'장비 일괄 수리','home-settle':'주거 도시 정착 · 이사','home-leave':'거처 정리','patron-keepsake':'동료 생활 애장품','patron-project':'동료 숙원 후원','patron-engrave':'맞춤 각인 증표','patron-album':'여정 화첩 제본','patron-reset':'동료 후원 초기화','rain-zone':'첫비의 물뿌리개','town-buy':'물품 구매','town-sell':'물품 되팔기',sell:'물품 되팔기',craft:'연구실 제작',enhance:'장비 강화','mine-ore':'광맥 채굴','claim-supply':'길드 일일 보급',gift:'선물','heal-companion':'동료 치료','deliver-quest':'의뢰 납품 · 완료','work-quest':'의뢰 수행 · 완료','bond-task':'인연 의뢰 · 완료','job-step':'직업 이야기','wev-accept':'종루 소식 · 사건 수락','wev-abandon':'종루 소식 · 손 떼기','wev-watch':'종루 소식','wev-hide':'종루 소식','wev-unhide':'종루 소식','wev-setting':'소식 설정','wev-step':'종루 소식','wev-late':'종루 소식 · 늦은 결말','wev-heard':'종루 소식','guild-register':'길드 · 등반패 도장','guild-enroll':'길드 · 구조 명부','guild-route':'길드 · 행선지 적기','guild-route-close':'길드 · 귀환 장부','guild-rescue-accept':'길드 · 붉은 핀','guild-rescue-step':'길드 · 구조 의뢰','guild-rescue-drop':'길드 · 구조 의뢰','guild-pin-seen':'길드 · 붉은 핀','guild-greet':'길드 · 구한 사람','guild-expedition-join':'길드 · 원정 합류','guild-expedition-act':'길드 · 합동 원정','guild-expedition-drop':'길드 · 합동 원정','guild-interview':'길드 회보 · 취재','guild-article-submit':'길드 회보 · 원고','guild-article-drop':'길드 회보','stroll-sweep':'둘러보기 · 한 바퀴','stroll-deep':'둘러보기 · 더 깊이'}[type];
@@ -3419,6 +3461,7 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
   // One derived scope covers the render and the quest notice that follows it.
   const refresh = () => withDerivedCache(() => {
     show();
+    flushPlayerEntrySettle();
     if (innStay || napRest) content.querySelector('[data-act="inn-open"]')?.focus({preventScroll:true});
     else if (camping) content.querySelector('[data-act="campfire-open"]')?.focus({preventScroll:true});
     else if (kind !== 'act' && !document.querySelector('.d3-chapter:not(.is-leaving)')) content.focus({preventScroll:true});
@@ -5133,6 +5176,7 @@ document.addEventListener('click',async event => {
     if (ok && result) {
       sfx.play('click');
       show();
+      pulseMailKeepStar($('play-status-rail'), id);
       const msg = result.kept ? `${result.from}의 편지를 간직함에 넣었습니다.` : `${result.from}의 편지를 간직함에서 뺐습니다.`;
       showToast('편지함', msg);
       announce(msg);
@@ -6837,6 +6881,7 @@ document.addEventListener('keydown',event => {
   if (event.key === '?' && !dialog.open) {
     // 단축키 안내는 게임 설정 「단축키」 탭에 있다.
     event.preventDefault();
+    flashShortcutTarget($('game-settings-button'));
     settingsTab = 'keys';
     openPanel('settings', $('game-settings-button'));
     return;
@@ -6847,6 +6892,7 @@ document.addEventListener('keydown',event => {
     if (draft) {
       event.preventDefault();
       draft.focus({preventScroll:true});
+      flashShortcutTarget(draft.closest('.composer-box, .scene-writer') || draft);
     }
     return;
   }
@@ -6855,40 +6901,52 @@ document.addEventListener('keydown',event => {
     const button = $('action-form')?.querySelector(`[data-act="choose"][data-id="${idx}"]:enabled`);
     if (button) {
       event.preventDefault();
+      flashShortcutTarget(button);
       button.click();
     }
     return;
   }
   const lower = event.key.toLowerCase();
+  const hitShortcut = sel => flashShortcutTarget(document.querySelector(sel));
   if (lower === 'q') {
     event.preventDefault();
+    hitShortcut('[data-act="d3-sheet"][data-id="quest"], [data-act="open-panel"][data-panel="field"][data-field-tab="quests"]');
     fieldTab = 'quests';
     openPanel('field');
   } else if (lower === 'b') {
     event.preventDefault();
+    hitShortcut('[data-act="open-panel"][data-panel="field"][data-field-tab="bag"], .top-purse');
     fieldTab = 'bag';
     openPanel('field');
   } else if (lower === 'm') {
     event.preventDefault();
+    hitShortcut('[data-act="open-panel"][data-panel="map"]');
     openPanel('map');
   } else if (lower === 'j') {
     event.preventDefault();
+    hitShortcut('[data-act="open-panel"][data-panel="journal"]');
     openPanel('journal');
   } else if (lower === 'c') {
     event.preventDefault();
+    hitShortcut('[data-act="d3-sheet"][data-id="status"], [data-act="open-panel"][data-panel="character"]');
     openPanel('character');
   } else if (lower === 'p') {
     event.preventDefault();
+    hitShortcut('[data-act="d3-sheet"][data-id="quest"], [data-act="open-panel"][data-panel="companion"]');
     openPanel('companion');
   } else if (lower === 'h') {
     event.preventDefault();
+    hitShortcut('[data-act="open-panel"][data-panel="house"]');
     openPanel('house');
   } else if (lower === 'y') {
     event.preventDefault();
+    hitShortcut('[data-act="open-panel"][data-panel="cat"]');
     openPanel('cat');
   } else if (lower === 'n') {
     event.preventDefault();
-    document.querySelector('[data-act="d3-sheet"][data-id="status"], [data-act="toggle-notebook"]')?.click();
+    const trigger = document.querySelector('[data-act="d3-sheet"][data-id="status"], [data-act="toggle-notebook"]');
+    flashShortcutTarget(trigger);
+    trigger?.click();
   }
 });
 document.addEventListener('submit',async event => {
@@ -6927,6 +6985,8 @@ document.addEventListener('submit',async event => {
     if (canAct() && insertRpItemTemplate(field)) return;
     const submitted = field.value.trim();
     if (!submitted) return;
+    pulseSendButton(event.target);
+    markPlayerEntrySettle();
     chooseScene('act', submitted, Number(event.target.dataset.turn));
     field.focus({preventScroll:true});
     return;

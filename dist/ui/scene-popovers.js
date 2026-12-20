@@ -1,4 +1,5 @@
 import {dsIcon, escapeHTML as h, icon, popupHead, renderButton} from './shared.js';
+import {animateClosingGhost} from './ux-polish.js';
 import {scheduleOpenCount} from './event-schedules.js';
 import {strollPopupContents} from './stroll.js';
 import {newsPopupContents, newsTriggerBadge} from './world-events.js';
@@ -288,6 +289,7 @@ export function bindScenePopovers(root) {
     drag = null;
     resize = null;
     panel.classList.remove('is-dragging', 'is-resizing');
+    animateClosingGhost(panel);
     if (panel.hidePopover && panel.matches(':popover-open')) panel.hidePopover();
     panel.classList.remove('is-open', 'is-kept');
     if (!panel.showPopover) panel.hidden = true;

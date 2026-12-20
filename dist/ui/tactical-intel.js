@@ -107,7 +107,7 @@ export function showToast(badge, text, options = {}) {
     : (tone === 'error' ? 9000 : isLong ? 7000 : 4500);
 
   if (id && activeToasts.has(id)) {
-    activeToasts.get(id).dismiss({silent: true});
+    activeToasts.get(id).dismiss({silent: true, immediate: true});
   }
 
   const actionable = Boolean(actionLabel && typeof onAction === 'function');
@@ -143,13 +143,20 @@ export function showToast(badge, text, options = {}) {
   let paused = false;
   const progress = item.querySelector('.dossier-toast-progress');
 
-  function cleanup({silent = false, expired = false} = {}) {
+  function cleanup({silent = false, expired = false, immediate = false} = {}) {
     if (closed) return;
     closed = true;
     window.clearTimeout(expireTimer);
     window.clearInterval(tickTimer);
     if (id && activeToasts.get(id)?.item === item) activeToasts.delete(id);
-    item.remove();
+    const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    const rect = item.getBoundingClientRect?.();
+    if (immediate || reduced || !rect || rect.height <= 0) {
+      item.remove();
+    } else {
+      item.classList.add('is-leaving');
+      window.setTimeout(() => item.remove(), 170);
+    }
     if (expired && !silent && typeof onExpire === 'function') {
       try { onExpire(); } catch {}
     }
@@ -161,6 +168,7 @@ export function showToast(badge, text, options = {}) {
     paused = false;
     startedAt = Date.now();
     expireTimer = window.setTimeout(() => cleanup({expired: true}), Math.max(0, remaining));
+    item.classList.remove('is-paused');
     if (progress) progress.style.animationPlayState = 'running';
   }
   function hold() {
@@ -168,6 +176,7 @@ export function showToast(badge, text, options = {}) {
     window.clearTimeout(expireTimer);
     remaining = left();
     paused = true;
+    item.classList.add('is-paused');
     if (progress) progress.style.animationPlayState = 'paused';
   }
   item.addEventListener('pointerenter', hold);

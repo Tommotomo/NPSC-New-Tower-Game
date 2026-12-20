@@ -1006,6 +1006,7 @@ export function sceneView({state, companion, yard = false, statusTab = 'status',
         ${sceneEncounterBars(state)}
         ${dungeon && !renewalLayout() ? outerDungeonDock(state) : ''}
         <div id="scene-reading-scroll" class="stage-prose" data-logscroll tabindex="0" aria-label="장면 서술과 대화">${dungeon ? outerDungeonStrip(state) : ''}${sceneStoryBody(state,companion,'discover-city',{editingLogId,confirmingRewind,toolbarHTML:sceneReadingTools(),padOutside:renewalLayout()})}</div>
+        <button type="button" class="scene-jump-bottom" data-scene-jump-bottom hidden aria-label="최신 장면으로 이동"><span class="sjb-dot" aria-hidden="true"></span><span class="sjb-icon" aria-hidden="true">${dsIcon('chevron-down',{size:'xs'})}</span><span data-scene-jump-label>최신 장면으로</span></button>
       </article>
       <div class="d3-actions" data-d3-actions>${renewalLayout() ? (dungeon ? outerDungeonDock(state) : sceneActionCards(state)) : ''}</div>
       <div id="reply-telemetry" class="reply-telemetry" aria-live="polite" hidden></div>

@@ -1,4 +1,5 @@
 import {escapeHTML as h, icon, sigil} from './shared.js';
+import {animateClosingGhost} from './ux-polish.js';
 
 // 리뉴얼 결의 창 머리줄 문양. 다른 화면 결에서는 숨긴다.
 const WINDOW_SIGILS = {field:'clue', journal:'quest', character:'stat', companion:'ally', atlas:'search', house:'home', cat:'gather', guild:'guild'};
@@ -203,6 +204,7 @@ export function createPlayWindows(root, {panels, render, onSound, onClose, stora
     const hadFocus = win.el.contains(doc.activeElement);
     saveLayout(win);
     resizeObserver.unobserve(win.el);
+    if (restoreFocus && !win.body.hidden) animateClosingGhost(win.el);
     win.el.remove();
     windows.delete(id);
     onClose?.(id);

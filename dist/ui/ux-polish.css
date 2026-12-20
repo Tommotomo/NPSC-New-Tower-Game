@@ -1,0 +1,348 @@
+/* =============================================================================
+   사소한 UX · 미세 인터랙션 모음 (ux-polish.css)
+   D-3 디자인 결(먹갈색 · 포인트색 변수 --d3-em / --d3-em-rgb · 양피지 · 마름모)을 따른다.
+   모든 강조색은 테마 CSS 변수만 사용하며 prefers-reduced-motion을 존중한다.
+   ============================================================================= */
+
+/* ── 1. 장면 읽기 영역 「↓ 최신 장면으로」 플로팅 버튼 ── */
+.stage-reading {
+  position: relative;
+}
+.scene-jump-bottom {
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+  z-index: 9;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 13px 0 11px;
+  border: 1px solid var(--border-strong, rgba(255, 255, 255, .28));
+  background: var(--bg-elevated, rgba(27, 21, 18, .92));
+  color: var(--ds-ink-primary, var(--ink-primary));
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .34);
+  opacity: 0;
+  translate: 0 8px;
+  pointer-events: none;
+  transition: opacity 160ms ease-out, translate 180ms cubic-bezier(.22, 1, .36, 1), border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+.scene-jump-bottom[hidden] {
+  display: none;
+}
+.scene-jump-bottom.is-visible {
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+}
+.scene-jump-bottom .sjb-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  color: var(--point, var(--d3-em, currentColor));
+  transition: transform 160ms ease;
+}
+.scene-jump-bottom:hover .sjb-icon {
+  transform: translateY(2px);
+}
+.scene-jump-bottom .sjb-dot {
+  display: none;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: var(--point, var(--d3-em, currentColor));
+  flex: none;
+}
+.scene-jump-bottom.has-unread .sjb-dot {
+  display: inline-block;
+}
+html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-stage > .stage-reading > .scene-jump-bottom {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  grid-row: 3;
+  grid-column: 1;
+  align-self: end;
+  justify-self: end;
+  margin: 0 22px 14px 0;
+  z-index: 9;
+  border: 1px solid rgba(var(--d3-em-rgb), .65);
+  background: rgba(var(--d3-g0-rgb), .92);
+  color: var(--d3-t1);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .42);
+}
+html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-stage > .stage-reading > .scene-jump-bottom:is(:hover, :focus-visible) {
+  border-color: var(--d3-em);
+  color: var(--d3-em);
+  background: rgba(var(--d3-g0-rgb), .98);
+}
+html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-stage > .stage-reading > .scene-jump-bottom.has-unread {
+  border-color: var(--d3-em);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .46), 0 0 0 1px rgba(var(--d3-em-rgb), .32);
+}
+html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-stage > .stage-reading > .scene-jump-bottom .sjb-icon,
+html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-stage > .stage-reading > .scene-jump-bottom .sjb-dot {
+  color: var(--d3-em);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene-jump-bottom.has-unread .sjb-dot {
+    animation: ux-diamond-pulse 1.5s ease-in-out infinite;
+  }
+}
+@keyframes ux-diamond-pulse {
+  0%, 100% { transform: rotate(45deg) scale(1); opacity: .75; }
+  50% { transform: rotate(45deg) scale(1.28); opacity: 1; }
+}
+
+/* ── 2. 편지 봉인 개봉 & 간직하기 별표 팝 ── */
+@media (prefers-reduced-motion: no-preference) {
+  .climber-book .cb-env-stage.is-unsealing .cb-env-card {
+    animation: ux-env-unseal-card 230ms cubic-bezier(.22, 1, .36, 1) forwards;
+  }
+  .climber-book .cb-env-stage.is-unsealing .cb-env-wax {
+    animation: ux-env-wax-crack 230ms cubic-bezier(.22, 1, .36, 1) forwards;
+  }
+  .climber-book .cb-mail-stage > .cb-sheet.is-letter-unfold {
+    animation: ux-letter-unfold 280ms cubic-bezier(.16, 1, .3, 1) both;
+  }
+  .climber-book [data-act="mail-keep"].is-star-pop {
+    animation: ux-star-pop 280ms cubic-bezier(.22, 1.4, .36, 1);
+  }
+  .climber-book [data-act="mail-keep"].is-star-pop.is-on::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border: 1px solid var(--em, var(--d3-em));
+    pointer-events: none;
+    animation: ux-star-ring 340ms ease-out forwards;
+  }
+}
+.climber-book [data-act="mail-keep"] {
+  position: relative;
+}
+@keyframes ux-env-unseal-card {
+  0% { transform: translateY(-4px) scale(1); opacity: 1; }
+  45% { transform: translateY(-2px) scale(.985); opacity: .96; }
+  100% { transform: translateY(-10px) scale(1.015); opacity: 0; }
+}
+@keyframes ux-env-wax-crack {
+  0% { transform: translate(-50%, -50%) scale(1.06); opacity: 1; }
+  35% { transform: translate(-50%, -50%) scale(.92) rotate(-5deg); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.32) rotate(8deg); opacity: 0; }
+}
+@keyframes ux-letter-unfold {
+  0% { opacity: 0; transform: translateY(10px) scaleY(.975); transform-origin: top center; }
+  100% { opacity: 1; transform: translateY(0) scaleY(1); transform-origin: top center; }
+}
+@keyframes ux-star-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.32) rotate(-8deg); }
+  75% { transform: scale(.92) rotate(3deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+@keyframes ux-star-ring {
+  0% { opacity: .85; transform: scale(.85); }
+  100% { opacity: 0; transform: scale(1.42); }
+}
+
+/* ── 3. 등반자 수첩 탭 슬라이딩 인디케이터 & 창 닫힘 고스트 ── */
+.climber-book .cb-tabs.ds-tabs {
+  position: relative;
+}
+.climber-book .cb-tabs.ds-tabs.has-slider > .ds-tab[aria-selected="true"] {
+  border-bottom-color: transparent;
+}
+.climber-book .cb-tab-slider {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 0;
+  background: var(--em, var(--d3-em));
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(0);
+  will-change: transform, width;
+}
+.climber-book .cb-tab-slider.is-ready {
+  opacity: 1;
+}
+.climber-book .cb-tab-slider.is-animating {
+  transition: transform 240ms cubic-bezier(.22, 1, .36, 1), width 240ms cubic-bezier(.22, 1, .36, 1), opacity 140ms ease;
+}
+.climber-book .cb-tab-slider::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  background: var(--em, var(--d3-em));
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.ux-modal-closing-ghost {
+  position: fixed;
+  margin: 0 !important;
+  pointer-events: none !important;
+  z-index: var(--ds-z-popover);
+  animation: ux-modal-exit 150ms cubic-bezier(.4, 0, 1, 1) forwards;
+}
+@keyframes ux-modal-exit {
+  from { opacity: 1; translate: 0 0; }
+  to { opacity: 0; translate: 0 10px; }
+}
+
+/* ── 4. 토스트(알림) 호버 일시정지 시각 표시 & 부드러운 등장/퇴장 ── */
+.dossier-toast {
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.dossier-toast.is-paused {
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .48), 0 0 0 1px rgba(var(--d3-em-rgb), .36);
+}
+.dossier-toast.is-paused .dossier-toast-progress {
+  filter: brightness(1.25);
+  box-shadow: 0 0 8px rgba(var(--d3-em-rgb), .7);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dossier-toast {
+    animation: ux-toast-in 200ms cubic-bezier(.22, 1, .36, 1) both;
+  }
+  .dossier-toast.is-leaving {
+    pointer-events: none;
+    animation: ux-toast-out 160ms ease-in forwards;
+  }
+}
+@keyframes ux-toast-in {
+  from { opacity: 0; translate: 10px 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes ux-toast-out {
+  from { opacity: 1; translate: 0 0; }
+  to { opacity: 0; translate: 12px 0; }
+}
+
+/* ── 5. 단축키 입력 눌림 피드백 & 장비/아이템 슬롯 광택(Sheen) ── */
+@media (prefers-reduced-motion: no-preference) {
+  .is-kbd-hit {
+    animation: ux-kbd-hit 190ms cubic-bezier(.22, 1, .36, 1);
+  }
+  .is-slot-sheen {
+    position: relative;
+    overflow: hidden;
+    animation: ux-slot-pulse 420ms ease-out;
+  }
+  .is-slot-sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 6;
+    background: linear-gradient(108deg, transparent 22%, rgba(var(--d3-em-rgb), .26) 46%, rgba(255, 248, 236, .34) 50%, rgba(var(--d3-em-rgb), .18) 56%, transparent 78%);
+    transform: translateX(-120%);
+    animation: ux-slot-sheen-sweep 420ms cubic-bezier(.22, 1, .36, 1) forwards;
+  }
+}
+@keyframes ux-kbd-hit {
+  0% { transform: scale(1); }
+  38% { transform: scale(.97); box-shadow: 0 0 0 1px var(--d3-em, var(--point)), inset 0 0 0 1px rgba(var(--d3-em-rgb), .32); }
+  100% { transform: scale(1); }
+}
+@keyframes ux-slot-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(var(--d3-em-rgb), 0); }
+  35% { box-shadow: 0 0 0 1px rgba(var(--d3-em-rgb), .75), 0 0 14px rgba(var(--d3-em-rgb), .22); }
+  100% { box-shadow: 0 0 0 0 rgba(var(--d3-em-rgb), 0); }
+}
+@keyframes ux-slot-sheen-sweep {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(120%); }
+}
+
+/* ── 6. 편지 글자 수 임계점 호흡 & 행동 전송 안착 모션 ── */
+.climber-book [data-mail-char-count] {
+  transition: color 180ms ease;
+}
+.climber-book [data-mail-char-count].is-near {
+  color: var(--d3-em-ink, var(--rust));
+  font-weight: 600;
+}
+.climber-book [data-mail-char-count].is-critical {
+  color: var(--rust, var(--d3-em-ink));
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .climber-book [data-mail-char-count].is-shake {
+    display: inline-block;
+    animation: ux-char-shake 180ms ease-in-out;
+  }
+  .is-send-pulse {
+    animation: ux-send-pulse 190ms cubic-bezier(.22, 1, .36, 1);
+  }
+  .stage-prose .is-entry-settle {
+    animation: ux-entry-settle 220ms cubic-bezier(.16, 1, .3, 1) both;
+  }
+}
+@keyframes ux-char-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  60% { transform: translateX(3px); }
+  85% { transform: translateX(-1.5px); }
+}
+@keyframes ux-send-pulse {
+  0% { transform: scale(1); }
+  40% { transform: scale(.95); }
+  100% { transform: scale(1); }
+}
+@keyframes ux-entry-settle {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── 7. 극미세 공기감(Ambient) — 탑·실내 잔광 숨결 & 모닥불·여관 온기 ── */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout:not(.has-daylight)::after {
+    animation: ux-hearth-breathe 7.6s ease-in-out infinite alternate;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] :is(.campfire-dialog, .inn-dialog)[open]::backdrop {
+    background: radial-gradient(ellipse 65% 55% at 50% 62%, rgba(var(--d3-em-rgb), .18), rgba(10, 7, 5, .74) 72%);
+    animation: d3-window-fade .28s ease-out backwards, ux-campfire-glow 5.2s ease-in-out .28s infinite alternate;
+  }
+}
+@keyframes ux-hearth-breathe {
+  from { opacity: .88; }
+  to { opacity: 1; }
+}
+@keyframes ux-campfire-glow {
+  from { filter: brightness(.95); }
+  to { filter: brightness(1.08); }
+}
+
+/* ── 움직임 줄이기(Reduced Motion) ── */
+@media (prefers-reduced-motion: reduce) {
+  .scene-jump-bottom,
+  .climber-book .cb-tab-slider,
+  .dossier-toast,
+  .ux-modal-closing-ghost,
+  .is-kbd-hit,
+  .is-slot-sheen,
+  .is-slot-sheen::after,
+  .is-send-pulse,
+  .stage-prose .is-entry-settle,
+  .climber-book .cb-env-stage.is-unsealing .cb-env-card,
+  .climber-book .cb-env-stage.is-unsealing .cb-env-wax,
+  .climber-book .cb-mail-stage > .cb-sheet.is-letter-unfold,
+  .climber-book [data-act="mail-keep"].is-star-pop,
+  .climber-book [data-act="mail-keep"].is-star-pop.is-on::after,
+  .climber-book [data-mail-char-count].is-shake {
+    animation: none !important;
+    transition: none !important;
+  }
+}
