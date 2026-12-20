@@ -50,22 +50,22 @@ export const sunOrbitPrefs = {
 const FIELDS = ['r','g','b','glow','washL','washR','dark','artBright','artSat','beams','stars','mist','dawn','dusk','dust','clouds','lantern'];
 export const LIGHT_KEYS = Object.freeze([
   [0,    150,170,255, 0,  0,  0,  .56,.42,.55, 0,  1,  .10,0,  0,  0,  0,  1],
-  [3.0,  150,170,255, 0,  0,  0,  .56,.42,.55, 0,  1,  .14,0,  0,  0,  0,  1],
-  [3.5,  150,165,250, 0,  .04,0,  .52,.44,.56, 0,  .95,.26,.14,0,  0,  0,  .95],
-  [4.2,  160,172,245, .10,.14,0,  .42,.50,.60, 0,  .6, .44,.42,0,  .05,0,  .85],
-  [4.7,  178,182,240, .24,.26,0,  .33,.56,.64, .08,.22,.56,.68,0,  .12,0,  .6],
-  [5.0,  175,195,255, .42,.40,0,  .27,.60,.68, .18,.08,.56,.72,0,  .2, 0,  .45],
-  [6.0,  160,195,255, .50,.48,0,  .15,.66,.72, .40,0,  .42,.38,0,  .38,.1, .1],
-  [7.5,  200,222,255, .45,.36,0,  .06,.74,.80, .40,0,  .22,.10,0,  .48,.3, 0],
-  [9.0,  240,240,250, .40,.16,0,  .02,.82,.86, .30,0,  .06,0,  0,  .5, .5, 0],
-  [12,   255,244,214, .44,.03,.03,0,  .90,.95, .52,0,  0,  0,  0,  .7, .6, 0],
-  [14,   255,236,195, .40,0,  .10,.01,.88,.94, .40,0,  0,  0,  0,  .6, .55,0],
-  [16,   255,214,150, .42,0,  .24,.05,.80,.95, .36,0,  0,  0,  .05,.55,.35,0],
-  [17.5, 255,165,90,  .52,0,  .42,.14,.70,.95, .46,0,  .04,0,  .30,.55,.15,.1],
-  [18.5, 255,112,62,  .56,0,  .50,.28,.60,.88, .30,.05,.08,0,  .62,.35,0,  .5],
-  [19,   240,105,80,  .40,0,  .40,.34,.55,.82, .10,.15,.10,0,  .68,.15,0,  .7],
-  [19.7, 190,120,170, .10,0,  .14,.46,.48,.66, 0,  .55,.10,0,  .32,0,  0,  .9],
-  [20.5, 150,170,255, 0,  0,  0,  .55,.43,.56, 0,  .92,.10,0,  .04,0,  0,  1],
+  [3.0,  150,170,255, 0,  0,  0,  .56,.42,.55, 0,  1,  .12,0,  0,  0,  0,  1],
+  [3.5,  150,165,250, 0,  .04,0,  .52,.44,.56, 0,  .95,.18,.14,0,  0,  0,  .95],
+  [4.2,  160,172,245, .10,.14,0,  .42,.50,.60, 0,  .6, .26,.42,0,  .05,0,  .85],
+  [4.7,  178,182,240, .22,.26,0,  .33,.56,.64, .08,.22,.32,.68,0,  .12,0,  .6],
+  [5.0,  175,195,255, .32,.36,0,  .27,.60,.68, .18,.08,.34,.72,0,  .2, 0,  .45],
+  [6.0,  160,195,255, .36,.42,0,  .15,.66,.72, .40,0,  .22,.38,0,  .38,.08,.1],
+  [7.5,  200,222,255, .25,.16,0,  .06,.74,.80, .40,0,  .09,.10,0,  .48,.14,0],
+  [9.0,  240,240,250, .16,.03,0,  .02,.82,.86, .30,0,  .02,0,  0,  .5, .16,0],
+  [12,   255,244,214, .16,0,  0,  0,  .90,.95, .52,0,  0,  0,  0,  .7, .16,0],
+  [14,   255,236,195, .17,0,  .03,.01,.88,.94, .40,0,  0,  0,  0,  .6, .16,0],
+  [16,   255,214,150, .22,0,  .10,.05,.80,.95, .36,0,  0,  0,  .05,.55,.14,0],
+  [17.5, 255,165,90,  .34,0,  .22,.14,.70,.95, .46,0,  .02,0,  .30,.55,.10,.1],
+  [18.5, 255,112,62,  .42,0,  .34,.28,.60,.88, .30,.05,.06,0,  .62,.35,0,  .5],
+  [19,   240,105,80,  .32,0,  .28,.34,.55,.82, .10,.15,.08,0,  .68,.15,0,  .7],
+  [19.7, 190,120,170, .10,0,  .14,.46,.48,.66, 0,  .55,.08,0,  .32,0,  0,  .9],
+  [20.5, 150,170,255, 0,  0,  0,  .55,.43,.56, 0,  .92,.08,0,  .04,0,  0,  1],
   [24,   150,170,255, 0,  0,  0,  .56,.42,.55, 0,  1,  .10,0,  0,  0,  0,  1],
 ]);
 
@@ -93,8 +93,8 @@ const WEATHER_MOD = Object.freeze({
   'partly-cloudy': {clouds:1.5},
   windy: {clouds:1.3},
   overcast: {glow:.6, beams:.25, dust:.4, stars:.25, clouds:.4, washL:.7, washR:.7, dawn:.6, dusk:.6},
-  mist: {beams:.6, stars:.5, mistAdd:.3},
-  rain: {glow:.5, beams:0, dust:0, stars:.1, clouds:0, washL:.6, washR:.6, dawn:.5, dusk:.5, mistAdd:.12, darkAdd:.06, artSat:.8, artBright:.88},
+  mist: {beams:.6, stars:.5, mistAdd:.12},
+  rain: {glow:.5, beams:0, dust:0, stars:.1, clouds:0, washL:.6, washR:.6, dawn:.5, dusk:.5, mistAdd:.10, darkAdd:.06, artSat:.8, artBright:.88},
   // 소나기 · 눈 · 함박눈: 계절 날씨(world-clock.js weatherTableFor)에서 나온다.
   shower: {glow:.32, beams:0, dust:0, stars:0, clouds:0, washL:.45, washR:.45, dawn:.4, dusk:.4, mistAdd:.2, darkAdd:.12, artSat:.68, artBright:.76},
   snow: {glow:.6, beams:.15, dust:0, stars:.25, clouds:0, washL:.75, washR:.75, dawn:.7, dusk:.7, mistAdd:.14, darkAdd:-.03, artSat:.6},
@@ -231,10 +231,11 @@ export function sunDialHTML(hour) {
 
 /* ---------- 화면 ---------- */
 const TICK_HOURS = [5, 9, 12, 17, SUNSET];
-const SKY_MARKUP = '<i class="d3-sky-base"></i><i class="d3-sky-dark"></i><i class="d3-sky-veil is-rain"></i><i class="d3-sky-veil is-snow"></i><i class="d3-sky-hzl"></i><i class="d3-sky-hzr"></i>'
+const SKY_MARKUP = '<i class="d3-sky-hzl"></i><i class="d3-sky-hzr"></i>'
   + '<i class="d3-sky-wash is-l"></i><i class="d3-sky-wash is-r"></i><i class="d3-sky-glow"></i><i class="d3-sky-mglow"></i>'
   + '<i class="d3-sky-clouds"></i><i class="d3-sky-mist is-a"></i><i class="d3-sky-mist is-b"></i>'
-  + '<canvas class="d3-sky-ray"></canvas><canvas class="d3-sky-pt"></canvas><i class="d3-sky-lantern"></i><i class="d3-sky-shade"></i>'
+  + '<canvas class="d3-sky-ray"></canvas><i class="d3-sky-dark"></i><i class="d3-sky-veil is-rain"></i><i class="d3-sky-veil is-snow"></i>'
+  + '<i class="d3-sky-base"></i><canvas class="d3-sky-pt"></canvas><i class="d3-sky-lantern"></i>'
   + '<div class="d3-sky-orb"><canvas class="d3-sky-line"></canvas>'
   + '<i class="d3-sky-ghost"></i><i class="d3-sky-ghost"></i><i class="d3-sky-ghost"></i>'
   + '<div class="d3-sky-sun"><i class="is-co"></i><i class="is-co2"></i><i class="is-disc"></i></div>'
@@ -590,15 +591,17 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
   }
 
   // 책상 변수는 시각이 바뀔 때 한 번만(책상 아래 전체가 다시 계산되므로 매 프레임 바꾸지 않는다).
-  function setDeskVars(l, hour) {
+  function setDeskVars(l) {
     if (!desk) return;
-    const glare = sideShade(l, sunPosition(hour)[0]);
-    const key = l.artBright.toFixed(2) + '|' + l.artSat.toFixed(2) + '|' + glare.left.toFixed(2);
+    const nightness = clamp(l.dark / .56, 0, 1);
+    const gk = lerp(.11, .28, nightness), gw = lerp(.03, .07, nightness);
+    const key = l.artBright.toFixed(2) + '|' + l.artSat.toFixed(2) + '|' + gk.toFixed(2);
     if (key === deskVarsKey) return;
     deskVarsKey = key;
     desk.style.setProperty('--d3-sky-ab', l.artBright.toFixed(3));
     desk.style.setProperty('--d3-sky-as', l.artSat.toFixed(3));
-    desk.style.setProperty('--d3-sky-glare-l', glare.left.toFixed(2));
+    desk.style.setProperty('--d3-sky-gk', gk.toFixed(3));
+    desk.style.setProperty('--d3-sky-gw', gw.toFixed(3));
   }
 
   function applyHour(hour) {
@@ -612,6 +615,10 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     st.setProperty('--sky-wr', l.washR.toFixed(3));
     st.setProperty('--sky-dark', l.dark.toFixed(3));
     const nightness = clamp(l.dark / .56, 0, 1);
+    st.setProperty('--sky-base-l', lerp(.70, .76, nightness).toFixed(3));
+    st.setProperty('--sky-base-c', lerp(.18, .28, nightness).toFixed(3));
+    st.setProperty('--sky-base-r', lerp(.74, .80, nightness).toFixed(3));
+    st.setProperty('--sky-base-b', lerp(.72, .80, nightness).toFixed(3));
     st.setProperty('--sky-rainveil', (precip.kind === 'rain' ? precip.amount * (.65 - .25 * nightness) : 0).toFixed(3));
     st.setProperty('--sky-snowveil', (precip.kind === 'snow' ? precip.amount * (.7 - .35 * nightness) : 0).toFixed(3));
     st.setProperty('--sky-dawn', l.dawn.toFixed(3));
@@ -626,9 +633,6 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     // 흐림 · 비 · 눈에는 해 원반도 구름에 가린 만큼 흐리게
     const veiled = Math.pow(clamp(WEATHER_MOD[weatherId]?.glow ?? 1, 0, 1), 1.5);
     st.setProperty('--sky-so', (edge * (1 - .45 * behind) * veiled).toFixed(2));
-    const shade = sideShade(l, sx);
-    st.setProperty('--sky-shade-l', shade.left.toFixed(3));
-    st.setProperty('--sky-shade-r', shade.right.toFixed(3));
     sun = {x:sx * W / 100, y:sy * H / 100, up:t !== null, behind};
     const m = moonT(hourNow);
     if (m !== null) {
@@ -1266,6 +1270,8 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     desk?.classList.remove('has-daylight');
     desk?.style.removeProperty('--d3-sky-ab');
     desk?.style.removeProperty('--d3-sky-as');
+    desk?.style.removeProperty('--d3-sky-gk');
+    desk?.style.removeProperty('--d3-sky-gw');
     desk?.style.removeProperty('--d3-sky-glare-l');
     deskVarsKey = '';
     sky?.remove();

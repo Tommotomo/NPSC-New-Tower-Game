@@ -12,11 +12,11 @@ export const CHAPTER_MODES = Object.freeze([
   {id: 'always', label: '모두 켜기', caption: '마을이나 층을 이동할 때마다, 그리고 날이 바뀔 때마다 표제 화면을 띄워.'},
 ]);
 const CHAPTER_MODE_SET = new Set(CHAPTER_MODES.map(option => option.id));
-const HOLD_MIN_MS = 5500;
-const HOLD_BASE_MS = 5000;
+const HOLD_MIN_MS = 3500;
+const HOLD_BASE_MS = 3000;
 const HOLD_WEATHER_MS = 500;
 const HOLD_CHAR_MS = 55;
-const HOLD_MAX_MS = 9000;
+const HOLD_MAX_MS = 7000;
 
 /** 표제 화면이 저절로 넘어가기 전 머무는 시간(ms). 글자 길이와 날씨·시간대 줄을 읽을 여유를 두고 계산한다. */
 export function chapterHoldMs({description = '', weather = null} = {}) {

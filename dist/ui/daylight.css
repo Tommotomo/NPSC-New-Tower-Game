@@ -7,10 +7,12 @@
 html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.has-daylight::after { content:none; }
 /* 장소 그림의 밝기 · 채도도 시각을 따른다. 값은 시각이 바뀔 때 한 번만 바꾸고 전환으로 잇는다. */
 html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.has-daylight:not([data-bg-state="loading"])::before {
-  filter:blur(1.5px) saturate(var(--d3-sky-as,.8)) brightness(var(--d3-sky-ab,.72));
+  filter:blur(.3px) saturate(var(--d3-sky-as,.8)) brightness(var(--d3-sky-ab,.72));
   transition:filter 2.2s ease;
   animation:d3-sky-drift 110s ease-in-out infinite alternate;
 }
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.has-daylight > .d3-grain::before { opacity:var(--d3-sky-gw,.03); transition:opacity 2.2s ease; }
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.has-daylight > .d3-grain::after { opacity:var(--d3-sky-gk,.12); transition:opacity 2.2s ease; }
 html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.has-daylight[data-bg-state="loaded"][data-bg-fade="1"]::before {
   animation:npsc-sk-reveal 320ms ease-out both, d3-sky-drift 110s ease-in-out 320ms infinite alternate;
 }
@@ -18,16 +20,17 @@ html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.has
 
 html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout > .d3-sky {
   display:block; position:fixed; inset:0; z-index:-2; pointer-events:none; overflow:hidden;
-  --sky-c:255,244,214; --sky-shade-l:0; --sky-shade-r:0; --sky-rainveil:0; --sky-snowveil:0; --sky-glow:0; --sky-wl:0; --sky-wr:0; --sky-dark:0; --sky-dawn:0; --sky-dusk:0; --sky-clouds:0; --sky-mist:0;
+  --sky-c:255,244,214; --sky-base-l:.70; --sky-base-c:.18; --sky-base-r:.74; --sky-base-b:.72; --sky-rainveil:0; --sky-snowveil:0; --sky-glow:0; --sky-wl:0; --sky-wr:0; --sky-dark:0; --sky-dawn:0; --sky-dusk:0; --sky-clouds:0; --sky-mist:0;
   --sky-sx:50%; --sky-sy:6%; --sky-mx:50%; --sky-my:6%; --sky-so:0; --sky-mo:0;
 }
 .d3-sky { display:none; }
 .d3-sky > i, .d3-sky > canvas, .d3-sky > .d3-sky-orb { position:absolute; inset:0; display:block; pointer-events:none; }
 .d3-sky > canvas { width:100%; height:100%; mix-blend-mode:screen; }
+/* 단일 먹색 가독성 딤: screen 빛·안개 층 위에 놓아 딤 자체가 회색 우유막으로 들뜨지 않게 하고, 글자는 그림자 없이 딤으로 읽히게 받친다. */
 .d3-sky-base {
   background:
-    linear-gradient(90deg,rgba(var(--d3-g0-rgb),.78),rgba(var(--d3-g0-rgb),.35) 30%,rgba(var(--d3-g0-rgb),.35) 70%,rgba(var(--d3-g0-rgb),.82)),
-    linear-gradient(0deg,rgba(var(--d3-g0-rgb),.85),transparent 40%);
+    linear-gradient(90deg,rgba(var(--d3-g0-rgb),var(--sky-base-l,.70)),rgba(var(--d3-g0-rgb),var(--sky-base-c,.18)) 30%,rgba(var(--d3-g0-rgb),var(--sky-base-c,.18)) 70%,rgba(var(--d3-g0-rgb),var(--sky-base-r,.74))),
+    linear-gradient(0deg,rgba(var(--d3-g0-rgb),var(--sky-base-b,.72)),transparent 40%);
 }
 /* 밤 어둠은 위가 푸른 남색 */
 .d3-sky-dark { opacity:var(--sky-dark); background:linear-gradient(180deg,rgb(16,28,66) 0,rgb(11,18,44) 38%,rgb(8,11,26) 70%,rgb(7,9,20)); }
@@ -51,16 +54,10 @@ html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout > .
     radial-gradient(ellipse 26% 22% at 82% 70%,rgba(6,8,18,.40),transparent 70%);
 }
 .d3-sky-mist { mix-blend-mode:screen; opacity:var(--sky-mist); }
-.d3-sky-mist.is-a { animation:d3-sky-flow 95s linear infinite; background-image:radial-gradient(ellipse 29% 10% at 20% 78%,rgba(205,220,255,.30),transparent 70%),radial-gradient(ellipse 36% 12% at 66% 86%,rgba(205,220,255,.26),transparent 70%); }
-.d3-sky-mist.is-b { animation:d3-sky-flow 150s linear infinite reverse; background-image:radial-gradient(ellipse 42% 11% at 40% 70%,rgba(215,225,255,.20),transparent 70%),radial-gradient(ellipse 26% 8% at 90% 64%,rgba(215,225,255,.18),transparent 70%); }
+.d3-sky-mist.is-a { animation:d3-sky-flow 95s linear infinite; background-image:radial-gradient(ellipse 32% 10% at 20% 88%,rgba(205,220,255,.32),transparent 72%),radial-gradient(ellipse 38% 11% at 66% 92%,rgba(205,220,255,.28),transparent 72%); }
+.d3-sky-mist.is-b { animation:d3-sky-flow 150s linear infinite reverse; background-image:radial-gradient(ellipse 44% 10% at 40% 84%,rgba(215,225,255,.22),transparent 72%),radial-gradient(ellipse 28% 8% at 90% 80%,rgba(215,225,255,.18),transparent 72%); }
 @keyframes d3-sky-flow { from { transform:translateX(0); } to { transform:translateX(-50%); } }
 .d3-sky-lantern { mix-blend-mode:screen; opacity:0; background:radial-gradient(ellipse 30% 40% at 2% 100%,rgba(255,196,112,.40),rgba(255,176,90,.10) 50%,transparent 76%); }
-/* 읽기 그늘: 빛이 센 쪽 칸 뒤에만, 그 빛 세기만큼 옅게. 경계가 보이지 않게 넓게 풀어 준다. 해 · 궤도는 이 위에 그린다. */
-.d3-sky-shade {
-  background:
-    linear-gradient(90deg,rgba(var(--d3-g0-rgb),calc(var(--sky-shade-l)*.48)) 0,rgba(var(--d3-g0-rgb),calc(var(--sky-shade-l)*.40)) 16%,rgba(var(--d3-g0-rgb),calc(var(--sky-shade-l)*.24)) 24%,rgba(var(--d3-g0-rgb),calc(var(--sky-shade-l)*.08)) 32%,transparent 40%),
-    linear-gradient(270deg,rgba(var(--d3-g0-rgb),calc(var(--sky-shade-r)*.42)) 0,rgba(var(--d3-g0-rgb),calc(var(--sky-shade-r)*.34)) 18%,rgba(var(--d3-g0-rgb),calc(var(--sky-shade-r)*.20)) 26%,rgba(var(--d3-g0-rgb),calc(var(--sky-shade-r)*.06)) 34%,transparent 42%);
-}
 
 /* 빛 번짐 층(프리즘 · 플레어): 화면 요소 위에 아주 옅게 얹는다. screen 합성은 밝은 종이 위에서 보이지 않아 보통 합성으로 옅게 덮는다. 누르기를 막지 않고, 왼쪽 칸 글자 위에서는 65% 세기로만. 장면 종이 위는 daylight.js가 비운다.
    수첩을 펼쳤을 때는 숨긴다(창 · 대화 상자는 이 층보다 위에 뜬다). */
@@ -90,17 +87,6 @@ html[data-skin="field"][data-visual-theme="d3"] .play-desk.notebook-open > .d3-s
 .d3-sky-moon > .is-disc { left:-8px; top:-8px; width:16px; height:16px; background:rgba(150,160,200,.2); box-shadow:0 0 10px 2px rgba(170,192,255,calc(.12 + .58 * var(--sky-ml,.5))); }
 .d3-sky-moon > .is-lit { left:-8px; top:-8px; width:16px; height:16px; border-radius:0; background:rgb(228,233,255); clip-path:circle(50%); }
 @keyframes d3-sky-breathe { from { transform:scale(.9); opacity:.8; } to { transform:scale(1.12); opacity:1; } }
-
-/* 왼쪽 칸 글자: 빛이 센 만큼만 한 단계 쪽으로 조금 밝히고 얇은 그림자(밤에는 그대로) */
-html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.has-daylight .d3-left :is(.scene-poster-desc,.d3-menu-page:not(:hover):not(:focus-visible):not(.is-locked)) {
-  color:color-mix(in srgb,var(--d3-t1) calc(var(--d3-sky-glare-l,0)*55%),var(--d3-t2));
-}
-html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.has-daylight .d3-left :is(.scene-poster-kicker,.d3-menu-name em,.d3-menu-note,.d3-hero-job,.d3-menu-page:not(:hover):not(:focus-visible)>i) {
-  color:color-mix(in srgb,var(--d3-t2) calc(var(--d3-sky-glare-l,0)*65%),var(--d3-t3));
-}
-html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.has-daylight .d3-left :is(.scene-poster-title,.scene-poster-kicker,.scene-poster-desc,.d3-menu-name,.d3-menu-page) {
-  text-shadow:0 1px 3px rgba(0,0,0,calc(var(--d3-sky-glare-l,0)*.42));
-}
 
 /* 풍경 넓게 보기에서는 그림이 주인공이라 빛을 옅게 */
 html.d3-scenery[data-visual-theme="d3"] #game .play-desk > .d3-sky { opacity:.55; }

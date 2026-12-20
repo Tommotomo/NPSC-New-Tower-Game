@@ -325,8 +325,8 @@ test('chapterHoldMs gives enough time to read title, weather/period line, and mu
     description: '물 위의 집들이 버드나무 밧줄을 당기며 흔들린다. 배를 댈 말뚝 건너로 잠긴 돌담과 담장 끝의 마른 뜰이 보인다. 저녁 바람이 수면을 스칠 때마다 등불이 길게 번진다.',
     weather: {season: '겨울', label: '눈', period: '저녁'},
   });
-  assert.equal(bare, 5500);
-  assert.equal(dayWithWeather, 5500);
+  assert.equal(bare, 3500);
+  assert.equal(dayWithWeather, 3500);
   assert.ok(shortPlace > dayWithWeather && shortPlace < longPlace, `expected reading duration to scale (${dayWithWeather} < ${shortPlace} < ${longPlace})`);
-  assert.equal(longPlace, 9000);
+  assert.equal(longPlace, 7000);
 });
