@@ -1298,7 +1298,9 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog .brand-slash { displ
 .d3-chapter.is-leaving { opacity:0; transition:opacity .3s ease; pointer-events:none; }
 @keyframes d3-chapter-in { from { opacity:0; } to { opacity:1; } }
 .d3-chapter-tools { position:absolute; top:28px; right:40px; display:flex; gap:22px; }
-.d3-chapter-tools>button { background:none; border:0; border-bottom:1px solid var(--d3-ln); padding:0 2px 6px; color:var(--d3-t2); font:13px "Paperlogy",sans-serif; cursor:pointer; }
+.d3-chapter-tools>button { position:relative; background:none; border:0; border-bottom:1px solid var(--d3-ln); padding:0 2px 6px; color:var(--d3-t2); font:13px "Paperlogy",sans-serif; cursor:pointer; }
+.d3-chapter-tools>button[data-chapter="auto"][aria-pressed="true"]::after { content:""; position:absolute; left:0; right:0; bottom:-1px; height:1px; background:var(--d3-em); transform-origin:left center; animation:d3-chapter-progress var(--d3-chapter-hold, 6500ms) linear both; }
+@keyframes d3-chapter-progress { from { transform:scaleX(1); } to { transform:scaleX(0); } }
 .d3-chapter-tools>button:hover, .d3-chapter-tools>button:focus-visible { color:var(--d3-em); border-bottom-color:var(--d3-em); outline:none; }
 .d3-chapter-tools>button[data-chapter="auto"][aria-pressed="false"] { color:#6A5847; text-decoration:line-through; }
 .d3-chapter-ring { position:absolute; left:50%; top:50%; width:520px; height:520px; margin:-260px 0 0 -260px; border:1px solid rgba(var(--d3-t1-rgb),.16); border-radius:50%; }
@@ -1320,7 +1322,7 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog .brand-slash { displ
   background-position:center; background-size:cover; background-repeat:no-repeat;
   filter:blur(.8px) saturate(.96) brightness(.84);
   transform:scale(1.02);
-  animation:d3-chapter-zoom 3.6s cubic-bezier(.16,1,.3,1) both;
+  animation:d3-chapter-zoom var(--d3-chapter-hold, 6500ms) cubic-bezier(.16,1,.3,1) both;
 }
 @keyframes d3-chapter-zoom { from { transform:scale(1.09); } to { transform:scale(1.02); } }
 .d3-chapter-scrim {
@@ -1368,7 +1370,7 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog .brand-slash { displ
 .d3-chapter.has-art :is(.d3-chapter-weather,.d3-chapter-kicker) { color:rgba(255,255,255,.9); text-shadow:0 1px 6px rgba(0,0,0,.9); }
 .d3-chapter.has-art .d3-chapter-weather::before, .d3-chapter.has-art .d3-chapter-weather::after { background:linear-gradient(90deg, transparent, rgba(255,255,255,.5)); }
 .d3-chapter.has-art .d3-chapter-weather-ico { filter:drop-shadow(0 1px 3px rgba(0,0,0,.8)); }
-@media (prefers-reduced-motion:reduce) { .d3-chapter, .d3-chapter-art, .d3-chapter-rule, .d3-chapter-orbit, .d3-chapter-body { animation:none; } }
+@media (prefers-reduced-motion:reduce) { .d3-chapter, .d3-chapter-art, .d3-chapter-rule, .d3-chapter-orbit, .d3-chapter-body, .d3-chapter-tools>button[data-chapter="auto"]::after { animation:none; } }
 @media (max-width:720px) {
   .d3-chapter-body>h2 { font-size:34px; gap:14px; }
   .d3-chapter-sub.is-region { font-size:15px; }

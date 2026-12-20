@@ -9,6 +9,7 @@ import {
   CHAPTER_MODE_KEY,
   CHAPTER_MODES,
   chapterDue,
+  chapterHoldMs,
   chapterModePrefs,
   chapterWeatherLine,
   closeChapter,
@@ -315,3 +316,17 @@ test('new-day chapter: Korean date words, the day card markup, and when it is du
   const css = readFileSync(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8');
   assert.match(css, /\.d3-chapter-body>h2\.d3-chapter-date>span \{ font-size:inherit; \}/);
 }));
+
+test('chapterHoldMs gives enough time to read title, weather/period line, and multi-line descriptions', () => {
+  const bare = chapterHoldMs({});
+  const dayWithWeather = chapterHoldMs({weather: {season: '겨울', label: '맑음', icon: 'sun', period: '아침'}});
+  const shortPlace = chapterHoldMs({description: '낮은 돌담 너머로 사과나무가 줄지어 섰다.', weather: {season: '가을', label: '맑음', period: '낮'}});
+  const longPlace = chapterHoldMs({
+    description: '물 위의 집들이 버드나무 밧줄을 당기며 흔들린다. 배를 댈 말뚝 건너로 잠긴 돌담과 담장 끝의 마른 뜰이 보인다. 저녁 바람이 수면을 스칠 때마다 등불이 길게 번진다.',
+    weather: {season: '겨울', label: '눈', period: '저녁'},
+  });
+  assert.equal(bare, 5500);
+  assert.equal(dayWithWeather, 5500);
+  assert.ok(shortPlace > dayWithWeather && shortPlace < longPlace, `expected reading duration to scale (${dayWithWeather} < ${shortPlace} < ${longPlace})`);
+  assert.equal(longPlace, 9000);
+});
