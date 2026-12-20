@@ -3448,6 +3448,26 @@ html[data-visual-theme="d3"] #game .d3-levelup>b { font-family:var(--d3-ui); fon
 html[data-visual-theme="d3"] #game .d3-levelup>i { font-family:var(--d3-num); font-style:italic; font-size:17px; line-height:24px; }
 @keyframes d3-lv-ribbon { 0% { opacity:0; transform:translateX(-18px); } 12% { opacity:1; transform:translateX(0); } 85% { opacity:1; transform:translateX(0); } 100% { opacity:0; transform:translateX(8px); } }
 @keyframes d3-lv-glow { 0% { box-shadow:0 0 0 0 rgba(var(--d3-em-rgb),0); border-color:var(--d3-ln); } 15% { box-shadow:0 0 26px 6px rgba(var(--d3-em-rgb),.85); border-color:var(--d3-em); } 60% { box-shadow:0 0 14px 2px rgba(var(--d3-em-rgb),.45); border-color:var(--d3-em); } 100% { box-shadow:0 0 0 0 rgba(var(--d3-em-rgb),0); border-color:var(--d3-ln); } }
+/* 전직 · 각성 의식: 초상 모서리에 직업 문장 인장 → 금박 테두리 한 바퀴 → 리본(2.6초, 레벨 업과 같은 자리 · 같은 크기). */
+html[data-visual-theme="d3"] #game .d3-jobrite { position:absolute; z-index:5; pointer-events:none; animation:d3-jr-life 2.6s linear var(--d3-jr-skip,0ms) both; }
+html[data-visual-theme="d3"] #game .d3-jobrite-line { position:absolute; background:var(--d3-sub); }
+html[data-visual-theme="d3"] #game .d3-jobrite-line.is-t { left:0; right:0; top:0; height:2px; transform-origin:left; animation:d3-jr-x .28s ease-out calc(var(--d3-jr-skip,0ms) + .4s) both; }
+html[data-visual-theme="d3"] #game .d3-jobrite-line.is-r { top:0; bottom:0; right:0; width:2px; transform-origin:top; animation:d3-jr-y .28s ease-out calc(var(--d3-jr-skip,0ms) + .68s) both; }
+html[data-visual-theme="d3"] #game .d3-jobrite-line.is-b { left:0; right:0; bottom:0; height:2px; transform-origin:right; animation:d3-jr-x .28s ease-out calc(var(--d3-jr-skip,0ms) + .96s) both; }
+html[data-visual-theme="d3"] #game .d3-jobrite-line.is-l { top:0; bottom:0; left:0; width:2px; transform-origin:bottom; animation:d3-jr-y .28s ease-out calc(var(--d3-jr-skip,0ms) + 1.24s) both; }
+html[data-visual-theme="d3"] #game .d3-jobrite-seal { position:absolute; right:6px; top:6px; width:46px; height:46px; box-sizing:border-box; padding:5px; display:grid; place-items:center; border:1px solid var(--d3-sub); background:rgba(var(--d3-deep-rgb),.78); color:var(--d3-t1); --point:var(--d3-em); --sub:var(--d3-sub); --bg-input:var(--d3-deep); animation:d3-jr-seal .5s cubic-bezier(.2,.8,.2,1) var(--d3-jr-skip,0ms) both; }
+html[data-visual-theme="d3"] #game .d3-jobrite-seal .job-emblem-svg { display:block; }
+html[data-visual-theme="d3"] #game .d3-jobrite-ribbon { position:absolute; left:0; bottom:0; display:flex; align-items:baseline; gap:6px; height:24px; padding:0 9px; max-width:calc(100% + 120px); background:var(--d3-em); color:var(--d3-on-em); white-space:nowrap; animation:d3-jr-ribbon .45s cubic-bezier(.2,.8,.2,1) calc(var(--d3-jr-skip,0ms) + 1.45s) both; }
+html[data-visual-theme="d3"] #game .d3-jobrite-ribbon>b { font-family:var(--d3-ui); font-weight:700; font-size:12px; letter-spacing:.04em; line-height:24px; }
+html[data-visual-theme="d3"] #game .d3-jobrite-ribbon>i { font-family:var(--d3-disp); font-style:normal; font-weight:600; font-size:14px; line-height:24px; }
+html[data-visual-theme="d3"] #game .cb-emblem.is-rite { animation:d3-jr-emblem .9s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes d3-jr-life { 0%,88% { opacity:1; } 100% { opacity:0; } }
+@keyframes d3-jr-seal { from { opacity:0; transform:scale(1.8); } 55% { opacity:1; transform:scale(.92); } to { opacity:1; transform:none; } }
+@keyframes d3-jr-x { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+@keyframes d3-jr-y { from { transform:scaleY(0); } to { transform:scaleY(1); } }
+@keyframes d3-jr-ribbon { from { opacity:0; transform:translateX(-18px); } to { opacity:1; transform:none; } }
+@keyframes d3-jr-emblem { 0% { transform:scale(1.5); box-shadow:0 0 0 0 rgba(var(--d3-sub-rgb),0); } 45% { transform:scale(.94); box-shadow:0 0 0 2px rgba(var(--d3-sub-rgb),.9); } 100% { transform:none; box-shadow:0 0 0 0 rgba(var(--d3-sub-rgb),0); } }
+@media (prefers-reduced-motion:reduce) { html[data-visual-theme="d3"] #game :is(.d3-jobrite,.d3-jobrite-line,.d3-jobrite-seal,.d3-jobrite-ribbon,.cb-emblem.is-rite) { animation:none; } }
 /* 상단 숫자: 위로 구르며 바뀐다 */
 html[data-visual-theme="d3"] #game .topbar .top-sup-badge { position:relative; display:inline-block; overflow:hidden; vertical-align:bottom; line-height:1.3; }
 html[data-visual-theme="d3"] #game .topbar .top-sup-badge.is-rolling>[data-number-visual] { visibility:hidden; }

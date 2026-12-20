@@ -755,6 +755,14 @@ function heroConditions(state, model) {
   return {rows, count, bad: rows.filter(row => row.tone === 'bad').length};
 }
 
+/** 전직 · 각성 의식(d3-motion)이 지켜보는 값: 지금 직업 · 단계 · 배운 직업 수, 그리고 찍을 문장과 리본 글자. */
+export function heroJobTrack(career) {
+  if (!career) return '';
+  const emblem = career.branch?.id || career.job?.id || '';
+  const rite = Number(career.pioneer) > 0 ? '개척' : Number(career.jobStage) >= 3 ? '각성' : '전직';
+  return ` data-d3-job="${h(career.job?.id || '')}" data-d3-job-stage="${Number(career.stage) || 0}" data-d3-job-count="${career.roster?.learned?.length || 0}" data-d3-job-emblem="${h(emblem)}" data-d3-job-title="${h(career.title || '')}" data-d3-job-rite="${rite}"`;
+}
+
 function heroBadges(state, model) {
   const {rows, count, bad} = heroConditions(state, model);
   const points = statGrowthView(state).available;
@@ -914,7 +922,7 @@ export function d3Left(state, {yard = false, activeBookTab = null} = {}) {
         <span class="d3-hero-face">${operatorPortrait(state.player)}</span>
         <span class="d3-hero-body">
           <span class="d3-hero-top"><strong class="d3-hero-name">${h(model.identity.name)}</strong><span class="d3-hero-lv" aria-label="${h(model.career.level)}레벨"><i aria-hidden="true">Lv</i><b data-d3-track="level" data-d3-kind="level" data-d3-value="${h(model.career.level)}">${h(model.career.level)}</b></span></span>
-          <span class="d3-hero-job">${h(model.career.title || '견습')}</span>
+          <span class="d3-hero-job"${heroJobTrack(model.career)}>${h(model.career.title || '견습')}</span>
           ${d3Meter('체력', res.hp, res.maxHp, 'hp')}${manaSlotMeter(state,{className:'d3-meter'}) || d3Meter('마나', res.mp, res.maxMp, 'mp')}${model.progress?.max ? d3Meter('경험치', model.progress.current, model.progress.max, 'xp') : ''}
         </span>
       </button></div>
