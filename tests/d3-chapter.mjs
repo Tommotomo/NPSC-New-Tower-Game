@@ -1,9 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createGame} from '../dist/game/engine.js';
 import {PLACES} from '../dist/game/data.js';
-import {chapterInfo} from '../dist/ui/views.js';
-import {chapterDue, closeChapter, showChapter} from '../dist/ui/d3-chapter.js';
+import {chapterArt, chapterInfo} from '../dist/ui/views.js';
+import {
+  CHAPTER_MODE_KEY,
+  CHAPTER_MODES,
+  chapterDue,
+  chapterModePrefs,
+  closeChapter,
+  formatChapterDescription,
+  showChapter,
+} from '../dist/ui/d3-chapter.js';
+import {gameSettingsView} from '../dist/ui/game-settings.js';
 
 function withBrowserMocks(run) {
   const store = new Map();
@@ -138,4 +148,76 @@ test('showChapter renders region subtitle for towns and Floor subtitle for tower
   assert.equal(chapterDue('slot-1', 'orchardfold'), true);
   assert.equal(chapterDue('slot-1', 'orchardfold'), false);
   assert.equal(chapterDue('slot-1', 'fourways'), true);
+}));
+
+test('showChapter renders region illustration backdrop (Proposal C), breaks sentences on periods, and preserves loading splash without art', () => withBrowserMocks(({host, hostChildren}) => {
+  assert.equal(
+    formatChapterDescription('첫 문장이다. 둘째 문장이다. 말줄임... 끝이다.'),
+    '첫 문장이다.\n둘째 문장이다.\n말줄임... 끝이다.',
+  );
+
+  const state = createGame({name: '시험 등반자'});
+  state.place = 'cloudanchor';
+  const art = chapterArt(state);
+  assert.match(art, /cloudanchor\.webp$/);
+
+  showChapter(host, {
+    kind: 'town',
+    zone: '구름닻',
+    subtitle: '뜬섬 군도 · 닻섬',
+    description: '발밑 판자 틈으로 구름 바다가 지나간다. 사슬이 아래로 늘어졌다.',
+    art,
+  });
+  const el = hostChildren.at(-1);
+  assert.equal(el.className, 'd3-chapter is-town has-art');
+  assert.match(el.innerHTML, /<span class="d3-chapter-art" style="background-image:url\('[^']*cloudanchor\.webp'\)" aria-hidden="true"><\/span>/);
+  assert.ok(el.innerHTML.includes('<span class="d3-chapter-scrim" aria-hidden="true"></span>'));
+  assert.ok(el.innerHTML.includes('<span class="d3-chapter-rule is-top" aria-hidden="true"></span>'));
+  assert.ok(el.innerHTML.includes('<span class="d3-chapter-rule is-bot" aria-hidden="true"></span>'));
+  assert.ok(el.innerHTML.includes('<p class="d3-chapter-desc">발밑 판자 틈으로 구름 바다가 지나간다.\n사슬이 아래로 늘어졌다.</p>'));
+
+  const css = readFileSync(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8');
+  assert.match(css, /\.d3-chapter-desc \{[^}]*white-space:pre-line; word-break:keep-all;/);
+  assert.match(css, /\.d3-chapter-art \{[^}]*filter:blur\(\.8px\) saturate\(\.96\) brightness\(\.84\);/);
+  assert.match(css, /\.d3-chapter-scrim \{[^}]*linear-gradient\(180deg,/);
+  assert.match(css, /\.d3-chapter-rule\.is-top \{ top:27%; \}/);
+  assert.match(css, /\.d3-chapter-rule\.is-bot \{ bottom:27%; \}/);
+}));
+
+test('chapter splash mode option supports off, first-visit only (default), and always in settings and chapterDue', () => withBrowserMocks(({store}) => {
+  assert.deepEqual(CHAPTER_MODES.map(m => [m.id, m.label]), [
+    ['off', '끄기'],
+    ['first', '처음 가는 곳만'],
+    ['always', '모두 켜기'],
+  ]);
+  assert.equal(chapterModePrefs.get(), 'first');
+  assert.equal(chapterModePrefs.set('invalid'), 'first');
+  assert.equal(store.get(CHAPTER_MODE_KEY), 'first');
+
+  // 끄기: 처음 가는 곳도 띄우지 않는다.
+  assert.equal(chapterModePrefs.set('off'), 'off');
+  assert.equal(chapterDue('slot-mode', 'cloudanchor'), false);
+
+  // 처음 가는 곳만: 저장 기록당 한 번만 띄운다.
+  assert.equal(chapterModePrefs.set('first'), 'first');
+  assert.equal(chapterDue('slot-mode', 'cloudanchor'), true);
+  assert.equal(chapterDue('slot-mode', 'cloudanchor'), false);
+
+  // 모두 켜기: 이미 가 본 장소도 이동할 때마다 띄우고, 처음 간 장소는 기록에도 남긴다.
+  assert.equal(chapterModePrefs.set('always'), 'always');
+  assert.equal(chapterDue('slot-mode', 'cloudanchor'), true);
+  assert.equal(chapterDue('slot-mode', 'floodgarden'), true);
+  assert.equal(chapterDue('slot-mode', 'floodgarden'), true);
+  assert.equal(chapterModePrefs.set('first'), 'first');
+  assert.equal(chapterDue('slot-mode', 'floodgarden'), false, '모두 켜기 때 지나간 장소도 처음 가는 곳만 전환 시 중복 표시되지 않는다');
+
+  const html = gameSettingsView({state: createGame({name: '시험 등반자'}), activeTab: 'general'});
+  assert.match(html, /지역 이동 화면/);
+  assert.match(html, /data-act="set-chapter-mode" data-id="off" aria-pressed="false"[^>]*>끄기<\/button>/);
+  assert.match(html, /data-act="set-chapter-mode" data-id="first" aria-pressed="true"[^>]*>처음 가는 곳만<\/button>/);
+  assert.match(html, /data-act="set-chapter-mode" data-id="always" aria-pressed="false"[^>]*>모두 켜기<\/button>/);
+
+  const app = readFileSync(new URL('../dist/game-app.js', import.meta.url), 'utf8');
+  assert.match(app, /showChapter\(\$\('game'\), \{\.\.\.info, art: chapterArt\(state\)\}\);/);
+  assert.match(app, /if \(action === 'set-chapter-mode'\)/);
 }));

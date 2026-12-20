@@ -56,7 +56,7 @@ import {storyQuestionFor} from './game/personal-stories.js';
 import {startPatronageScene} from './game/companion-patronage.js';
 import {playerEdits} from './game/player-profile.js';
 import {applyStartPartyPick, campaignStartView, focusPartyMember, readPartyStart, readPartyAction, selectedCompanionName, syncPartyPicker} from './ui/party-controls.js';
-import {exitLabel, objective, sceneView, setActionsOpen, createView, characterView, journalView, companionView, chapterInfo, d3SheetKicker, topPurse, d3PartyPanel, insertRpItemTemplate, rpCommandBadgesHTML, mailDraftSuggestion, composerSendContent} from './ui/views.js';
+import {exitLabel, objective, sceneView, setActionsOpen, createView, characterView, journalView, companionView, chapterArt, chapterInfo, d3SheetKicker, topPurse, d3PartyPanel, insertRpItemTemplate, rpCommandBadgesHTML, mailDraftSuggestion, composerSendContent} from './ui/views.js';
 import {bindPresencePopover, focusPresenceCard, objectiveTargetRoom, openPresencePopover, renderPresenceIntelPanel, selectPresencePickerPerson, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
 import {bindPlayerEditor, readPlayerForm, onPlayerResourceInput, validatePlayerForm} from './ui/player-editor.js';
 import {selectStatusTab} from './ui/status-notebook.js';
@@ -79,7 +79,7 @@ import {updateStreamPreview} from './ui/stream-preview.js';
 import {accentThemeInfo, accentThemePrefs, ACCENT_THEME_EVENT} from './ui/visual-theme.js';
 import {applyCustomAccent, customAccentPalette, savedCustomAccent} from './ui/accent-custom.js';
 import {bindQuestPick} from './ui/d3-quest-pick.js';
-import {chapterDue, closeChapter, showChapter} from './ui/d3-chapter.js';
+import {chapterDue, chapterModeInfo, chapterModePrefs, closeChapter, showChapter} from './ui/d3-chapter.js';
 import {bindBankControls,confirmBankLoan} from './ui/bank.js';
 import {bindItemIconFallback,fieldCommand,fieldKitPanel,syncShopBuyControls} from './ui/field-kit.js';
 import {freshInventoryOptions,inventoryControl,bindInventoryScroll,restoreInventoryScroll} from './ui/inventory.js';
@@ -329,12 +329,12 @@ const infoPanels = {
 // 스타일 가이드의 창 규격: L 1060×720, XL 1180×760.
 const RENEWAL_WINDOW_SIZES = Object.freeze({field:[1060,720], journal:[1060,720], character:[1060,720], companion:[1060,720], atlas:[1060,720], house:[1180,760], cat:[1180,760], guild:[1180,760]});
 bindQuestPick(windowLayer,{onPick:() => sfx.play('click')});
-// 리뉴얼: 탑의 새 층이나 마을에 처음 들어서면 표제를 잠깐 띄운다(저장 기록마다 장소별로 한 번).
+// 리뉴얼: 탑의 층이나 마을에 들어서면 설정(끄기 · 처음 가는 곳만 · 모두 켜기)에 따라 일러스트 표제를 잠깐 띄운다.
 function announceChapter(previousPlace) {
   if (!renewalWindows() || !state || previousPlace === null || previousPlace === state.place) return;
   const info = chapterInfo(state);
   if (!info || !chapterDue(state.id, state.place)) return;
-  showChapter($('game'), info);
+  showChapter($('game'), {...info, art: chapterArt(state)});
 }
 function renewalWindows() { return document.documentElement.dataset.visualTheme === 'd3'; }
 // 새 수첩의 「만난 사람」은 지금 곁에 있는 사람부터 보여 준다. (예전 수첩은 전체)
@@ -658,6 +658,10 @@ function syncDisplayPrefsUI() {
   const {layoutWidth, sceneFontSize} = displayPrefs.get();
   const {enabled: sceneStreaming, unit: streamUnit} = streamPrefs.get();
   const accentTheme = accentThemePrefs.get();
+  const chapterMode = chapterModePrefs.get();
+  for (const btnNode of document.querySelectorAll('[data-act="set-chapter-mode"]')) {
+    btnNode.setAttribute('aria-pressed', String(btnNode.dataset.id === chapterMode));
+  }
   for (const btnNode of document.querySelectorAll('[data-act="set-accent-theme"]')) {
     const selected = btnNode.dataset.id === accentTheme;
     btnNode.setAttribute('aria-pressed', String(selected));
@@ -4276,6 +4280,15 @@ document.addEventListener('click',async event => {
     syncDisplayPrefsUI();
     sfx.play('click');
     showToast('LAYOUT', `화면 너비: ${info.label} (${info.caption})`);
+    return;
+  }
+  if (action === 'set-chapter-mode') {
+    const selected = chapterModePrefs.set(id);
+    const info = chapterModeInfo(selected);
+    syncDisplayPrefsUI();
+    sfx.play('click');
+    announce(`지역 이동 화면: ${info.label}`);
+    showToast('CHAPTER', `지역 이동 화면: ${info.label}`);
     return;
   }
   if (action === 'set-scene-streaming') {

@@ -21,6 +21,7 @@ import {accentThemePrefs, ACCENT_THEMES} from './visual-theme.js';
 import {customAccentPalette, savedCustomAccent} from './accent-custom.js';
 import {accountSettingsView} from './account.js';
 import {daylightPrefs, sunOrbitPrefs} from './daylight.js';
+import {CHAPTER_MODES, chapterModePrefs} from './d3-chapter.js';
 
 export const GAME_SETTINGS_ICON = 'settings';
 export const SETTINGS_TABS = Object.freeze([
@@ -65,6 +66,11 @@ function appearanceSettingsSection(display, accentTheme) {
     const selected = option.id === activeWidth;
     return `<button type="button" class="ds-segmented__item" data-act="set-layout-width" data-id="${h(option.id)}" aria-pressed="${selected}" title="${h(option.caption)}">${h(option.label)}</button>`;
   }).join('');
+  const activeChapterMode = chapterModePrefs.get();
+  const chapterButtons = CHAPTER_MODES.map(option => {
+    const selected = option.id === activeChapterMode;
+    return `<button type="button" class="ds-segmented__item" data-act="set-chapter-mode" data-id="${h(option.id)}" aria-pressed="${selected}" title="${h(option.caption)}">${h(option.label)}</button>`;
+  }).join('');
   const customHex = savedCustomAccent();
   const customPal = customAccentPalette(customHex);
   const accentButtons = ACCENT_THEMES.map(base => {
@@ -89,6 +95,13 @@ function appearanceSettingsSection(display, accentTheme) {
     </div>
     <div class="ds-setting-row sun-orbit-row">
       ${dsSwitch({label:'해의 궤도 표시',description:'바탕에 해 · 달과 그 길을 그려. 꺼도 빛은 게임 시각을 따라 바뀌어.',checked:sunOrbitPrefs.get(),disabled:!daylightPrefs.get(),attrs:'data-sun-orbit'})}
+    </div>
+    <div class="ds-setting-row chapter-splash-row">
+      <div class="ds-setting-row__copy">
+        <span class="ds-setting-row__label">지역 이동 화면</span>
+        <small class="ds-hint">마을이나 층을 옮길 때 그곳 일러스트와 소개 표제를 띄워.</small>
+      </div>
+      <div class="ds-segmented ds-segmented--sm settings-seg" role="group" aria-label="지역 이동 화면">${chapterButtons}</div>
     </div>
   </section>`;
 }

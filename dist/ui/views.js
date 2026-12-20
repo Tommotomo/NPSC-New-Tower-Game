@@ -687,6 +687,16 @@ export function chapterInfo(state) {
   return {kind:'town', zone:title, subtitle:region, description:here.description || ''};
 }
 
+/** 지역 이동 표제 화면 배경에 쓸 현재 장소 일러스트 주소. */
+export function chapterArt(state) {
+  const here = chartedPlace(state, placeById[state?.place]);
+  if (!here) return '';
+  const sceneArt = sceneArtFor(state, here);
+  if (!sceneArt) return '';
+  const base = globalThis.document?.baseURI;
+  return base ? new URL(String(sceneArt), base).href : String(sceneArt);
+}
+
 // 값이 바뀌면 숫자가 세어지고 막대가 따라 움직인다(play-motion의 숫자·범위 장치). data-d3-track은 증감 표시용.
 function d3Meter(label, current, max, tone) {
   const cur = Number.isFinite(current) ? current : 0, top = Number.isFinite(max) && max > 0 ? max : 0;

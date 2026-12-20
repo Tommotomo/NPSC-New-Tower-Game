@@ -4,17 +4,50 @@ import {escapeHTML as esc} from './shared.js';
 
 const SEEN_KEY = 'npsc:tower:d3-chapter-seen:';
 const AUTO_KEY = 'npsc:tower:d3-chapter-auto';
+export const CHAPTER_MODE_KEY = 'npsc:tower:d3-chapter-mode';
+export const CHAPTER_MODES = Object.freeze([
+  {id: 'off', label: '끄기', caption: '장소 이동 표제 화면을 띄우지 않아.'},
+  {id: 'first', label: '처음 가는 곳만', caption: '저장 기록마다 새 장소에 처음 들어설 때 한 번만 띄워.'},
+  {id: 'always', label: '모두 켜기', caption: '마을이나 층을 이동할 때마다 표제 화면을 띄워.'},
+]);
+const CHAPTER_MODE_SET = new Set(CHAPTER_MODES.map(option => option.id));
 const HOLD_MS = 2800;
 
+export function normalizeChapterMode(mode) {
+  return CHAPTER_MODE_SET.has(mode) ? mode : 'first';
+}
+
+export function chapterModeInfo(mode) {
+  const id = normalizeChapterMode(mode);
+  return CHAPTER_MODES.find(option => option.id === id) || CHAPTER_MODES[1];
+}
+
+export const chapterModePrefs = {
+  get(store = globalThis.localStorage) {
+    try { return normalizeChapterMode(store?.getItem?.(CHAPTER_MODE_KEY)); } catch { return 'first'; }
+  },
+  set(mode, store = globalThis.localStorage) {
+    const next = normalizeChapterMode(mode);
+    try { store?.setItem?.(CHAPTER_MODE_KEY, next); } catch { /* 저장이 막힌 브라우저에서도 현재 세션은 유지한다 */ }
+    return next;
+  },
+};
+
+export function formatChapterDescription(text) {
+  return String(text || '').trim().replace(/(?<!\.)\.\s+(?=[^\s])/gu, '.\n');
+}
+
+const safeBgUrl = value => String(value || '').replace(/['"\\()\r\n]/g, '');
 
 // The same artwork frames map arrivals and account loading; only copy changes.
 export function chapterContent({zone,sub='',description='',isFloor=false,titleId=''}) {
+  const formatted = formatChapterDescription(description);
   return `<span class="d3-chapter-ring" aria-hidden="true"></span><span class="d3-chapter-orbit" aria-hidden="true"></span>
     <div class="d3-chapter-body">
       <span class="d3-chapter-dots" aria-hidden="true"><i></i><i></i><i></i></span>
       <h2${titleId ? ` id="${esc(titleId)}"` : ''}><span aria-hidden="true">·</span> ${esc(zone)} <span aria-hidden="true">·</span></h2>
       ${sub ? `<p class="d3-chapter-sub${isFloor ? '' : ' is-region'}">${esc(sub)}</p>` : ''}
-      ${description ? `<p class="d3-chapter-desc"${titleId ? ` id="${esc(titleId)}-description"` : ''}>${esc(description)}</p>` : ''}
+      ${formatted ? `<p class="d3-chapter-desc"${titleId ? ` id="${esc(titleId)}-description"` : ''}>${esc(formatted)}</p>` : ''}
     </div>`;
 }
 
@@ -25,12 +58,16 @@ function write(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* 저장이 막힌 브라우저에서는 매번 보여 줘도 된다 */ }
 }
 
-/** 이 저장 기록에서 이 층의 표제를 아직 안 봤으면 true를 돌려주고 본 것으로 적는다. */
-export function chapterDue(slotId, placeId) {
-  const seen = read(SEEN_KEY + slotId, []);
-  if (!Array.isArray(seen) || seen.includes(placeId)) return false;
-  write(SEEN_KEY + slotId, [...seen, placeId].slice(-400));
-  return true;
+/** 지역 이동 화면 옵션(끄기 · 처음 가는 곳만 · 모두 켜기)에 따라 이번 이동에서 표제를 띄울지 결정한다. */
+export function chapterDue(slotId, placeId, mode = chapterModePrefs.get()) {
+  const resolved = normalizeChapterMode(mode);
+  if (resolved === 'off') return false;
+  const raw = read(SEEN_KEY + slotId, []);
+  const seen = Array.isArray(raw) ? raw : [];
+  const already = seen.includes(placeId);
+  if (!already) write(SEEN_KEY + slotId, [...seen, placeId].slice(-400));
+  if (resolved === 'always') return true;
+  return !already;
 }
 
 let open = null;
@@ -46,17 +83,21 @@ export function closeChapter() {
   focusBack?.focus?.({preventScroll: true});
 }
 
-export function showChapter(host, {kind = 'floor', zone, floor = null, subtitle = '', boss = false, description = ''}) {
+export function showChapter(host, {kind = 'floor', zone, floor = null, subtitle = '', boss = false, description = '', art = ''}) {
   closeChapter();
   const auto = read(AUTO_KEY, true) !== false;
   const isFloor = kind === 'floor' && floor !== null && floor !== undefined;
   const sub = isFloor ? `Floor ${floor}${boss ? ' · Zone Boss' : ''}` : subtitle;
   const ariaLabel = isFloor ? `${floor}층 ${zone}에 들어선다` : `${zone}에 들어선다`;
+  const artUrl = safeBgUrl(art);
   const el = document.createElement('div');
-  el.className = 'd3-chapter' + (isFloor ? '' : ' is-town');
+  el.className = 'd3-chapter' + (isFloor ? '' : ' is-town') + (artUrl ? ' has-art' : '');
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-label', ariaLabel);
-  el.innerHTML = `<div class="d3-chapter-tools">
+  const backdrop = artUrl
+    ? `<span class="d3-chapter-art" style="background-image:url('${esc(artUrl)}')" aria-hidden="true"></span><span class="d3-chapter-scrim" aria-hidden="true"></span><span class="d3-chapter-rule is-top" aria-hidden="true"></span><span class="d3-chapter-rule is-bot" aria-hidden="true"></span>`
+    : '';
+  el.innerHTML = `${backdrop}<div class="d3-chapter-tools">
       <button type="button" data-chapter="auto" aria-pressed="${auto}" title="잠시 뒤 저절로 넘어가기">자동 →</button>
       <button type="button" data-chapter="skip">넘기기</button>
     </div>
