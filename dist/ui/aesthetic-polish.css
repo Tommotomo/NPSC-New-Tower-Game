@@ -2360,7 +2360,7 @@ html[data-skin="field"][data-visual-theme="d3"] .npc-room-stop[data-npc-full="1"
 /* =============================================================================
    B-5. 수첩 Ⅲ 인연 · 기록 인물 상세장: 대형 누끼 상반신 페이드 & 손글씨 대표 한마디
    ============================================================================= */
-.cb-person-vignette {
+html[data-skin="field"][data-visual-theme="d3"] .climber-book .cb-person .cb-person-vignette {
   position: relative;
   overflow: hidden;
   min-height: 88px;
@@ -2368,96 +2368,82 @@ html[data-skin="field"][data-visual-theme="d3"] .npc-room-stop[data-npc-full="1"
   padding: 12px 14px;
   border: 1px solid var(--ds-border-subtle);
   background:
-    radial-gradient(ellipse 75% 90% at 92% 30%, color-mix(in srgb, var(--ds-accent-default) 11%, transparent), transparent 70%),
-    color-mix(in srgb, var(--ds-bg-surface) 78%, transparent);
+    radial-gradient(ellipse 75% 90% at 92% 30%, color-mix(in srgb, var(--ds-accent-default) 14%, transparent), transparent 72%),
+    color-mix(in srgb, var(--ds-bg-surface) 84%, transparent);
 }
-.cb-person-vignette[data-has-cutout="1"] {
-  min-height: 128px;
-  padding-right: 176px;
+html[data-skin="field"][data-visual-theme="d3"] .climber-book .cb-person .cb-person-vignette[data-has-cutout="1"] {
+  min-height: 136px;
+  padding-right: 172px;
 }
-.cb-person-cutout {
+html[data-skin="field"][data-visual-theme="d3"] .climber-book .cb-person .cb-person-cutout {
   position: absolute;
   top: 0;
-  right: 0;
+  right: 4px;
   bottom: 0;
-  width: 176px;
+  width: 168px;
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
   pointer-events: none;
-  z-index: 0;
+  z-index: 1;
   overflow: hidden;
 }
-.cb-person-cutout::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, var(--d3-gp, #1B1512) 0%, rgba(27, 21, 18, .35) 38%, transparent 78%);
-  z-index: 1;
-}
-.cb-person-cutout img {
+html[data-skin="field"][data-visual-theme="d3"] .climber-book .cb-person .cb-person-cutout img {
   display: block;
   height: 108%;
   width: auto;
   max-width: none;
   object-fit: contain;
   object-position: top right;
-  opacity: .9;
-  -webkit-mask-image: linear-gradient(180deg, #000 68%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 68%, transparent 100%);
+  opacity: .94;
+  -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
 }
-.cb-person-handquote[data-surface="parchment"] {
+html[data-skin="field"][data-visual-theme="d3"] .climber-book .cb-person .cb-person-handquote[data-surface="parchment"] {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   margin: 0;
-  padding: 10px 14px;
-  background-color: var(--ds-p-parchment-100);
-  background-image: linear-gradient(180deg, rgba(255, 250, 238, .36), rgba(214, 199, 170, .24));
-  border: 1px solid var(--ds-p-parchment-400);
-  color: var(--ds-p-ink-900);
+  padding: 11px 15px;
+  background-color: var(--ds-p-parchment-100) !important;
+  background-image: linear-gradient(180deg, rgba(255, 250, 238, .42), rgba(214, 199, 170, .24)) !important;
+  border: 1px solid var(--ds-p-parchment-400) !important;
+  border-left: 3px solid var(--ds-p-accent-ember-ink) !important;
+  color: var(--ds-p-ink-900) !important;
 }
-.cb-person-handquote-kicker {
+html[data-skin="field"][data-visual-theme="d3"] .climber-book .cb-person .cb-person-handquote-kicker {
   display: block;
   font-size: 11px;
   font-weight: 700;
-  color: var(--ds-p-copper-paper);
-  margin-bottom: 4px;
+  color: var(--ds-p-copper-paper) !important;
+  margin-bottom: 5px;
 }
-.cb-person-handquote p {
+html[data-skin="field"][data-visual-theme="d3"] .climber-book .cb-person .cb-person-handquote-text {
   margin: 0;
-  font-size: 16px;
-  line-height: 1.55;
+  font-size: 15px;
+  line-height: 1.6;
   color: var(--ds-p-ink-900) !important;
   font-family: var(--ds-font-display);
 }
-.cb-person-handquote-text[data-hand]:is([data-hand-state="ready"], [data-hand-state="local"]) {
-  font-family: var(--hand-family, var(--ds-font-display));
-  font-size: 18px;
+html[data-skin="field"][data-visual-theme="d3"] .climber-book .cb-person .cb-person-handquote-text[data-hand]:is([data-hand-state="ready"], [data-hand-state="local"]) {
+  font-family: var(--hand-family) !important;
+  font-size: calc(19px * var(--hand-scale, 1));
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: var(--hand-track, 0em);
+  line-height: 1.65;
+  color: rgb(36 28 23 / var(--hand-ink-alpha, .96)) !important;
+  -webkit-text-stroke: var(--hand-stroke, 0px) currentColor;
 }
 
 /* =============================================================================
    B-6. 수첩 Ⅰ 능력 · 장비 동료 장비 탭 → 중앙 대형 배경 초상 동기화
    ============================================================================= */
-.climber-book .cb-hero .cb-art[data-hero-wearer]:not([data-hero-wearer=""]) {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-.climber-book .cb-hero .cb-hero-companion-img {
-  display: block;
-  max-width: 100%;
-  max-height: 92%;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-  object-position: bottom center;
+html[data-skin="field"][data-visual-theme="d3"] .climber-book .cb-hero .cb-art[data-hero-wearer]:not([data-hero-wearer=""]) > img.cb-hero-companion-img {
   animation: npsc-cb-hero-fade .26s ease-out both;
-  -webkit-mask-image: linear-gradient(180deg, #000 0 82%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 0 82%, transparent 100%);
 }
 @keyframes npsc-cb-hero-fade {
-  from { opacity: .2; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: .18; }
+  to { opacity: 1; }
 }
 .climber-book .cb-center-wearer {
   align-self: center;
@@ -2474,10 +2460,10 @@ html[data-skin="field"][data-visual-theme="d3"] .npc-room-stop[data-npc-full="1"
 }
 
 @media (max-width: 680px) {
-  .cb-person-vignette[data-has-cutout="1"] {
+  html[data-skin="field"][data-visual-theme="d3"] .climber-book .cb-person .cb-person-vignette[data-has-cutout="1"] {
     padding-right: 14px;
   }
-  .cb-person-cutout {
+  html[data-skin="field"][data-visual-theme="d3"] .climber-book .cb-person .cb-person-cutout {
     display: none;
   }
 }

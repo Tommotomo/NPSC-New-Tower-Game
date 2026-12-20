@@ -3,8 +3,9 @@ import {manaSlotMeter} from './mana-slots.js';
 // 쪽을 넘겨도 저장 기록은 바뀌지 않는다. 행동 단추는 기존 처리기(data-act)를 그대로 쓴다.
 import {dsIcon, escapeHTML as h} from './shared.js';
 import {statusData, hudStatusData} from './status-data.js';
-import {npcPortrait, operatorPortrait} from './tactical-intel.js';
-import {localNpcPortrait} from '../game/portraits.js';
+import {operatorPortrait} from './tactical-intel.js';
+import {localNpcPortrait, npcPortraitUrl} from '../game/portraits.js';
+import {partyPerson} from '../game/party.js';
 import {fieldView,fieldQuestView} from '../game/field-kit.js';
 import {equipmentPanel} from './equipment.js';
 import {moneyParts} from '../game/currency.js';
@@ -153,6 +154,18 @@ function pageOne(state, model, gearWearer = null) {
   const ability = fields.get('ability');
   const quote = String(model.skills || '').split(/\n+/)[0].split(/(?<=[.。!?])\s/)[0].trim();
   const activeCompanion = gearWearer ? (model.companionEquipment || []).find(entry => entry.name === gearWearer) || null : null;
+  let stripMain = quote ? quote.replace(/[.。]$/u, '') : '';
+  let stripSub = ability ? `이능 · ${ability}` : '';
+  if (activeCompanion) {
+    const comp = partyPerson(activeCompanion.name, state);
+    const rawNote = String(comp?.progression?.note || comp?.summary || comp?.craft || comp?.role || '').trim();
+    const firstSent = rawNote.split(/\n+/)[0].split(/(?<=[.。!?])\s/)[0].trim().replace(/[.。]$/u, '');
+    stripMain = firstSent || comp?.profile?.title || comp?.role || activeCompanion.name;
+    const roleLabel = activeCompanion.summary?.plan?.roleLabel || '';
+    const subParts = [activeCompanion.name, comp?.profile?.title || comp?.role, roleLabel]
+      .filter((v, i, arr) => Boolean(v) && arr.indexOf(v) === i);
+    stripSub = subParts.join(' · ');
+  }
   const switcher = gearWearerSwitcher(model, activeCompanion?.name || null);
   const totals = gearTotals(model.equipment);
   const rows = effectRows(model);
@@ -181,7 +194,7 @@ function pageOne(state, model, gearWearer = null) {
     </section>
     <div class="cb-center">
       ${activeCompanion ? `<span class="cb-center-wearer dossier-mono" aria-live="polite">✦ ${h(activeCompanion.name)} · 착용 장비 초상 동기화</span>` : ''}
-      ${quote ? `<p class="cb-strip"><span>${h(quote.replace(/[.。]$/u, ''))}</span>${ability ? `<small>이능 · ${h(ability)}</small>` : ''}</p>` : ''}
+      ${stripMain ? `<p class="cb-strip"><span>${h(stripMain)}</span>${stripSub ? `<small>${h(stripSub)}</small>` : ''}</p>` : ''}
     </div>
     <section class="cb-col cb-right" aria-label="${h(activeCompanion ? activeCompanion.name + ' 착용 장비' : '착용 장비')}">
       ${rightGear}
@@ -223,11 +236,16 @@ function heroPortraitSpec(state, selected, model, gearWearer) {
   if (selected === 'status' && gearWearer) {
     const activeCompanion = (model.companionEquipment || []).find(entry => entry.name === gearWearer) || null;
     if (activeCompanion) {
-      const cutout = localNpcPortrait(activeCompanion.name, {size: 'l', cutout: true});
-      const artHtml = cutout
-        ? `<img class="cb-hero-companion-img" src="${h(cutout)}" alt="" decoding="async" draggable="false">`
-        : npcPortrait(activeCompanion.name, state, {size: 'l'});
-      return {wearer: activeCompanion.name, artHtml};
+      const sourceUrl = npcPortraitUrl(activeCompanion.name);
+      const cutout = sourceUrl ? localNpcPortrait(sourceUrl, {size: 'l', cutout: true}) : '';
+      const fallback = sourceUrl ? (localNpcPortrait(sourceUrl, {size: 'l', cutout: false}) || sourceUrl) : '';
+      const src = cutout || fallback;
+      if (src) {
+        return {
+          wearer: activeCompanion.name,
+          artHtml: `<img class="cb-hero-companion-img" src="${h(src)}" alt="" decoding="async" draggable="false">`,
+        };
+      }
     }
   }
   return {wearer: '', artHtml: operatorPortrait(state?.player, {body: true})};
