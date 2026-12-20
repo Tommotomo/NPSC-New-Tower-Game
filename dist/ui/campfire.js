@@ -1,14 +1,121 @@
-import {CAMP_WAIT_HOURS, NAP_HOURS, WAKE_HOURS, restPlan} from '../game/world-clock.js';
+import {CAMP_WAIT_HOURS, NAP_HOURS, WAKE_HOURS, restPlan, worldTime} from '../game/world-clock.js';
 import {campfireRestPreview,CAMPFIRE_MANA_SLOTS_PER_HOUR,CAMPFIRE_MAX_EFFECTIVE_HOURS} from '../game/campfire.js';
 import {innStayPreview, townInn} from '../game/town-inns.js';
 import {placeById} from '../game/data.js';
 import {formatCompactMoney, renderMoney} from './money.js';
+import {diaryStampUrl} from './residence-art.js';
 import {dsIcon, escapeHTML as h, icon, popupHead, sigil} from './shared.js';
 
 function formatRestDuration(minutes) {
   const hours = Math.floor(minutes / 60);
   const mins = minutes % 60;
   return mins ? `${hours}시간 ${mins}분` : `${hours}시간`;
+}
+
+function clockToArcDeg(hourFloat) {
+  // 12:00(좌 180°) → 18:00(135°) → 00:00(정점 90°) → 06:00(45°) → 12:00(우 0°)
+  const norm = ((hourFloat % 24) + 24) % 24;
+  const rel = norm >= 12 ? norm - 12 : norm + 12;
+  return 180 - (rel / 24) * 180;
+}
+
+function arcPoint(cx, cy, r, deg) {
+  const rad = (deg * Math.PI) / 180;
+  return {x: +(cx + r * Math.cos(rad)).toFixed(1), y: +(cy - r * Math.sin(rad)).toFixed(1)};
+}
+
+function buildArcSpanPaths(cx, cy, r, startDeg, endDeg, minutes) {
+  if (minutes >= 1440) {
+    return `<path class="rest-arc-span" d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" />`;
+  }
+  const pStart = arcPoint(cx, cy, r, startDeg);
+  const pEnd = arcPoint(cx, cy, r, endDeg);
+  if (startDeg >= endDeg) {
+    return `<path class="rest-arc-span" d="M ${pStart.x} ${pStart.y} A ${r} ${r} 0 0 1 ${pEnd.x} ${pEnd.y}" />`;
+  }
+  // 정오(12:00) 경계를 넘어 우측(0°)에서 좌측(180°)으로 이어지는 구간 분할
+  const rightEdge = {x: +(cx + r).toFixed(1), y: cy};
+  const leftEdge = {x: +(cx - r).toFixed(1), y: cy};
+  return `<path class="rest-arc-span" d="M ${pStart.x} ${pStart.y} A ${r} ${r} 0 0 1 ${rightEdge.x} ${rightEdge.y}" />`
+    + `<path class="rest-arc-span" d="M ${leftEdge.x} ${leftEdge.y} A ${r} ${r} 0 0 1 ${pEnd.x} ${pEnd.y}" />`;
+}
+
+export function restTimeArcHTML(state, minutes, {mode = 'camp', isOvernight = false} = {}) {
+  let startHour = 21, startMin = 0, nowTime = '21:00';
+  try {
+    const wt = worldTime(state);
+    if (wt && Number.isFinite(wt.hour)) {
+      startHour = wt.hour;
+      startMin = wt.minute || 0;
+      nowTime = wt.time;
+    }
+  } catch { /* fallback */ }
+  const safeMins = Math.max(15, Number(minutes) || 60);
+  const startTotal = startHour * 60 + startMin;
+  const endTotal = startTotal + safeMins;
+  const nextDay = Math.floor(endTotal / 1440) > 0;
+  const endMod = ((endTotal % 1440) + 1440) % 1440;
+  const endHour = Math.floor(endMod / 60);
+  const endMin = endMod % 60;
+  const endTime = `${String(endHour).padStart(2, '0')}:${String(endMin).padStart(2, '0')}`;
+
+  const cx = 190, cy = 108, r = 82;
+  const startDeg = clockToArcDeg(startTotal / 60);
+  const endDeg = clockToArcDeg(endMod / 60);
+  const pStart = arcPoint(cx, cy, r, startDeg);
+  const pEnd = arcPoint(cx, cy, r, endDeg);
+  const startNight = startHour >= 19 || startHour < 5;
+  const endNight = endHour >= 19 || endHour < 5;
+  const gradId = `rest-arc-grad-${mode}`;
+
+  const ticks = [
+    [12, '정오'],
+    [18, '18:00'],
+    [0, '자정'],
+    [6, '06:00'],
+    [11.99, '12:00'],
+  ].map(([hr, label]) => {
+    const deg = hr === 11.99 ? 0 : clockToArcDeg(hr);
+    const p1 = arcPoint(cx, cy, r - 5, deg);
+    const p2 = arcPoint(cx, cy, r + 4, deg);
+    const pt = arcPoint(cx, cy, r + 16, deg);
+    const anchor = deg > 165 ? 'start' : deg < 15 ? 'end' : 'middle';
+    const tx = deg > 165 ? pt.x - 10 : deg < 15 ? pt.x + 10 : pt.x;
+    return `<line class="rest-arc-tick-line" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" />`
+      + `<text class="rest-arc-tick" x="${tx}" y="${pt.y}" text-anchor="${anchor}" dominant-baseline="middle">${label}</text>`;
+  }).join('');
+
+  const spanText = `${nowTime} → ${nextDay ? '익일 ' : ''}${endTime}`;
+  const durText = `${formatRestDuration(safeMins)} ${isOvernight ? '숙면' : '경과'}`;
+
+  return `<svg class="rest-arc-svg" viewBox="0 0 380 124" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="var(--ds-status-info, #7FC2DE)" />
+        <stop offset="52%" stop-color="var(--ds-p-accent-ember-sub, #E9B98A)" />
+        <stop offset="100%" stop-color="var(--ds-accent-solid, #FF6E20)" />
+      </linearGradient>
+    </defs>
+    <circle class="rest-arc-star" cx="88" cy="30" r="1.2" />
+    <circle class="rest-arc-star" cx="136" cy="18" r="1.4" />
+    <circle class="rest-arc-star" cx="242" cy="17" r="1.3" />
+    <circle class="rest-arc-star" cx="292" cy="32" r="1.2" />
+    <line class="rest-arc-horizon" x1="28" y1="${cy}" x2="352" y2="${cy}" />
+    <path class="rest-arc-track" d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" />
+    <path class="rest-arc-inner" d="M ${cx - r + 9} ${cy} A ${r - 9} ${r - 9} 0 0 1 ${cx + r - 9} ${cy}" />
+    ${ticks}
+    <g stroke="url(#${gradId})">${buildArcSpanPaths(cx, cy, r, startDeg, endDeg, safeMins)}</g>
+    <g class="rest-arc-marker is-start" transform="translate(${pStart.x},${pStart.y})">
+      <circle r="8" />
+      <text x="0" y="0.5" text-anchor="middle" dominant-baseline="middle">${startNight ? '☾' : '☀'}</text>
+    </g>
+    <g class="rest-arc-marker is-end" transform="translate(${pEnd.x},${pEnd.y})">
+      <circle r="9" />
+      <text x="0" y="0.5" text-anchor="middle" dominant-baseline="middle">${endNight ? '☾' : '☀'}</text>
+    </g>
+    <text class="rest-arc-span-label" x="${cx}" y="${cy - 32}" text-anchor="middle">${h(spanText)}</text>
+    <text class="rest-arc-dur-label" x="${cx}" y="${cy - 11}" text-anchor="middle">${h(durText)}</text>
+  </svg>`;
 }
 
 function manaRecoveryRow(info,{full=false}={}) {
@@ -39,8 +146,10 @@ export function chooseCampfireTime(button,state) {
   modal.innerHTML=`<form method="dialog">
     ${popupHead({titleId:'campfire-title',code:'CAMP',titleHTML:'모닥불',closeLabel:'모닥불 닫기',closeAttrs:'data-dialog-close'})}
     <div class="campfire-body">
+    <div class="rest-time-arc" data-rest-arc data-rest-mode="camp"></div>
     <fieldset><legend>시간 보내기</legend><div class="campfire-options">${options('camp-wait',CAMP_WAIT_HOURS)}</div></fieldset>
     <fieldset><legend>잠들기 · 다음 날</legend><div class="campfire-options">${options('rest-until-morning',WAKE_HOURS)}</div></fieldset>
+    <div class="rest-vital-grid" data-rest-vital-grid></div>
     <ul class="inn-recovery-list campfire-recovery-list" aria-label="모닥불 회복 예정" aria-live="polite"></ul>
     ${inn ? `<p class="campfire-inn-hint">완전 회복·피로 해소·동료 완전 회복은 <strong>${h(inn.name)}</strong>(${innInfo?.free ? '무료' : renderMoney(innInfo ? innInfo.price : inn.price)})에서 숙박할 수 있어.</p>` : ''}
     <p class="campfire-plan" aria-live="polite">예정 시각 <strong class="campfire-arrival"></strong></p>
@@ -51,6 +160,8 @@ export function chooseCampfireTime(button,state) {
   const form=modal.querySelector('form');
   const confirm=form.querySelector('[data-act="campfire-confirm"]');
   const recoveryList=form.querySelector('.campfire-recovery-list');
+  const arcHost=form.querySelector('[data-rest-arc]');
+  const vitalHost=form.querySelector('[data-rest-vital-grid]');
   function selectedCommand() {
     const radio=form.querySelector(':checked'), value=Number(radio.value), kind=radio.dataset.kind;
     return kind==='camp-wait' ? {kind,hours:value} : {kind,hour:value};
@@ -58,6 +169,8 @@ export function chooseCampfireTime(button,state) {
   function preview() {
     const command=selectedCommand();
     const info=campfireRestPreview(state,command);
+    if (arcHost) arcHost.innerHTML=restTimeArcHTML(state,info.minutes,{mode:'camp',isOvernight:command.kind==='rest-until-morning'});
+    if (vitalHost) vitalHost.innerHTML=homeVitalGridHTML(info,{full:false});
     const rows=[];
     if (info.hp.maximum !== null) {
       rows.push(`<li><span>체력 (HP)</span><strong class="dossier-mono${info.hp.gain > 0 ? ' is-gain' : ''}">${info.hp.gain > 0 ? `${info.hp.current} → ${info.hp.after} (+${info.hp.gain})` : `${info.hp.current}/${info.hp.maximum} · 가득 참`}</strong></li>`);
@@ -260,6 +373,7 @@ export function homeDwellingDialogHTML(state, info) {
         <legend>낮잠자기</legend>
         <div class="campfire-options">${napOptionsHTML()}</div>
       </fieldset>
+      <div class="rest-time-arc is-compact" data-rest-arc data-rest-mode="home"></div>
       <fieldset class="home-wake-group">
         <div class="home-wake-head">
           <legend>기상 시각 · 다음 날 아침</legend>
@@ -338,16 +452,35 @@ export function chooseInnStay(button, state) {
         : '';
     const origPriceHTML = info.discount > 0 ? `<s class="inn-price-orig">${h(formatCompactMoney(info.basePrice))}</s> ` : '';
     const priceDisplay = info.free ? '<strong class="dossier-mono">무료</strong>' : renderMoney(info.price);
+    const cityName = placeById[state.place]?.name || '마을';
+    const stampUrl = diaryStampUrl(state.place);
+    let dayLabel = '';
+    try {
+      const wt = worldTime(state);
+      if (wt?.day) dayLabel = ` · 제${wt.day}일차`;
+    } catch { /* ignore */ }
 
     modal.innerHTML = `<form method="dialog">
       ${popupHead({titleId:'inn-title',code:'INN',titleHTML:h(info.inn.name),closeLabel:'휴식 창 닫기',closeAttrs:'data-dialog-close'})}
       <div class="campfire-body">
-      <p class="inn-flavor">${h(info.inn.flavor)}</p>
-      <div class="inn-cost-row">
-        <span>1박 숙박비 ${origPriceHTML}${priceDisplay}${discountTag}</span>
-        <span class="inn-wallet">보유 ${renderMoney(info.coins, {balance: true})}</span>
-      </div>
-      <ul class="inn-recovery-list" aria-label="숙박 회복 예정">${townInnRecoveryRowsHTML(info)}</ul>
+      <div class="rest-time-arc" data-rest-arc data-rest-mode="inn"></div>
+      <section class="inn-ledger-card" data-surface="parchment" aria-label="여관 숙박부">
+        <div class="inn-ledger-head">
+          <div class="inn-ledger-meta">
+            <span class="inn-ledger-kicker dossier-mono">${h(cityName)} 숙박원장${h(dayLabel)}</span>
+            <p class="inn-flavor">${h(info.inn.flavor)}</p>
+          </div>
+          ${stampUrl
+            ? `<span class="inn-ledger-stamp" aria-hidden="true"><img src="${h(stampUrl)}" alt="" width="48" height="54"></span>`
+            : `<span class="inn-ledger-seal dossier-mono" aria-hidden="true"><span>${h(cityName.slice(0, 4))}</span><small>숙박</small></span>`}
+        </div>
+        <div class="inn-cost-row">
+          <span>1박 숙박비 ${origPriceHTML}${priceDisplay}${discountTag}</span>
+          <span class="inn-wallet">보유 ${renderMoney(info.coins, {balance: true})}</span>
+        </div>
+        <div class="rest-vital-grid is-parchment" data-inn-vital-grid>${homeVitalGridHTML(info, {full: true})}</div>
+        <ul class="inn-recovery-list" aria-label="숙박 회복 예정">${townInnRecoveryRowsHTML(info)}</ul>
+      </section>
       <fieldset class="home-nap-group"><legend>낮잠자기</legend><div class="campfire-options">${napOptionsHTML()}</div></fieldset>
       <fieldset><legend>기상 시각 · 다음 날 아침</legend><div class="campfire-options">${wakeOptionsHTML()}</div></fieldset>
       <p class="campfire-plan" aria-live="polite">기상 예정 <strong class="campfire-arrival"></strong></p>
@@ -363,6 +496,7 @@ export function chooseInnStay(button, state) {
   const form = modal.querySelector('form');
   const confirm = form.querySelector('[data-act="inn-confirm"]');
   const blockedNote = form.querySelector('.inn-blocked');
+  const arcHost = form.querySelector('[data-rest-arc]');
   function selectedRestCommand() {
     const radio = form.querySelector('input[name="inn-rest-choice"]:checked');
     const value = Number(radio?.value || 8);
@@ -373,6 +507,7 @@ export function chooseInnStay(button, state) {
     const isNap = command.kind === 'nap';
     if (isNap) {
       const nap = campfireRestPreview(state, command);
+      if (arcHost) arcHost.innerHTML = restTimeArcHTML(state, nap.minutes, {mode: info.isHome ? 'home' : 'inn', isOvernight: false});
       form.querySelector('.campfire-arrival').textContent = `${nap.plan.label} (${formatRestDuration(nap.minutes)})`;
       if (info.isHome) {
         const sub = form.querySelector('[data-home-recovery-sub]');
@@ -385,6 +520,8 @@ export function chooseInnStay(button, state) {
         const perksSub = form.querySelector('[data-home-perks-sub]');
         if (perksSub) perksSub.textContent = '다음 날 아침 휴식 시 적용';
       } else {
+        const vGrid = form.querySelector('[data-inn-vital-grid]');
+        if (vGrid) vGrid.innerHTML = homeVitalGridHTML(nap, {full: false});
         const list = form.querySelector('.inn-recovery-list');
         if (list) list.innerHTML = townInnRecoveryRowsHTML(info, nap);
       }
@@ -394,6 +531,7 @@ export function chooseInnStay(button, state) {
       return;
     }
     const plan = restPlan(state, {kind: 'rest-until-morning', hour: command.hour});
+    if (arcHost) arcHost.innerHTML = restTimeArcHTML(state, plan.minutes, {mode: info.isHome ? 'home' : 'inn', isOvernight: true});
     form.querySelector('.campfire-arrival').textContent = plan.label;
     if (info.isHome) {
       const sub = form.querySelector('[data-home-recovery-sub]');
@@ -406,6 +544,8 @@ export function chooseInnStay(button, state) {
       const perksSub = form.querySelector('[data-home-perks-sub]');
       if (perksSub) perksSub.textContent = `${info.homeCityName || placeById[state.place]?.name || '주거 도시'} 단골`;
     } else {
+      const vGrid = form.querySelector('[data-inn-vital-grid]');
+      if (vGrid) vGrid.innerHTML = homeVitalGridHTML(info, {full: true});
       const list = form.querySelector('.inn-recovery-list');
       if (list) list.innerHTML = townInnRecoveryRowsHTML(info);
     }

@@ -1312,6 +1312,301 @@ html[data-skin="field"][data-visual-theme="d3"] img.dossier-portrait-img[data-po
   pointer-events: none;
 }
 
+/* =============================================================================
+   A-2. 모닥불 · 여관 숙박 창: 황동 밤하늘 시계호(Time Arc) & 양피지 여관 숙박부
+   ============================================================================= */
+html[data-skin="field"][data-visual-theme="d3"] dialog.campfire-dialog[open] {
+  width: min(520px, calc(100vw - 40px)) !important;
+  max-height: min(760px, calc(100dvh - 36px)) !important;
+  overflow-y: auto;
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .rest-time-arc {
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 10%, rgba(var(--d3-em-rgb), .12), transparent 72%),
+    var(--d3-deep, #120E0B);
+  border: 1px solid var(--d3-ls);
+  padding: 10px 10px 4px;
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .rest-time-arc.is-compact {
+  padding: 6px 8px 2px;
+}
+.rest-arc-svg {
+  display: block;
+  width: 100%;
+  max-width: 380px;
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+.rest-arc-star { fill: var(--d3-t1, #EFE6D6); opacity: .45; }
+.rest-arc-horizon { stroke: var(--d3-ls, #3A2E25); stroke-width: 1; }
+.rest-arc-track { fill: none; stroke: var(--d3-g2, #2E241D); stroke-width: 6; }
+.rest-arc-inner { fill: none; stroke: var(--d3-ls, #3A2E25); stroke-width: 1; stroke-dasharray: 2 4; }
+.rest-arc-tick-line { stroke: var(--d3-ln, #6A5847); stroke-width: 1.2; }
+.rest-arc-tick {
+  fill: var(--d3-t3, #A69782);
+  font-family: var(--ds-font-numeric);
+  font-size: 11px;
+}
+.rest-arc-span {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: butt;
+}
+.rest-arc-marker.is-start circle {
+  fill: var(--d3-g0, #1B1512);
+  stroke: var(--ds-status-info, #7FC2DE);
+  stroke-width: 1.8;
+}
+.rest-arc-marker.is-start text {
+  fill: var(--ds-status-info, #7FC2DE);
+  font-family: var(--ds-font-ui);
+  font-size: 11px;
+}
+.rest-arc-marker.is-end circle {
+  fill: var(--ds-accent-solid, #FF6E20);
+  stroke: var(--ds-p-white-warm, #FFF8F6);
+  stroke-width: 1.8;
+}
+.rest-arc-marker.is-end text {
+  fill: var(--ds-p-white-warm, #FFF8F6);
+  font-family: var(--ds-font-ui);
+  font-size: 11px;
+}
+.rest-arc-span-label {
+  fill: var(--d3-t2, #C9BBA5);
+  font-family: var(--ds-font-numeric);
+  font-size: 11.5px;
+}
+.rest-arc-dur-label {
+  fill: var(--d3-t1, #EFE6D6);
+  font-family: var(--ds-font-display);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* 모닥불 & 여관 공용 체력/마나 시각 게이지 */
+.campfire-dialog .rest-vital-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.campfire-dialog .rest-vital-grid:empty { display: none; }
+.campfire-dialog .rest-vital-grid .home-vital-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--d3-g1, #241C17);
+  border: 1px solid var(--d3-ls, #3A2E25);
+}
+.campfire-dialog .rest-vital-grid .home-vital-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+}
+.campfire-dialog .rest-vital-grid .home-vital-label {
+  color: var(--d3-t2, #C9BBA5);
+  font-weight: 600;
+}
+.campfire-dialog .rest-vital-grid .home-vital-vals {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  color: var(--d3-t1, #EFE6D6);
+  font-size: 12px;
+}
+.campfire-dialog .rest-vital-grid .home-vital-delta {
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--d3-t3, #A69782);
+}
+.campfire-dialog .rest-vital-grid .home-vital-delta.is-ok { color: var(--ds-vital-hp, #8CC08A); }
+.campfire-dialog .rest-vital-grid .home-vital-delta.is-sky { color: var(--ds-vital-mp, #7FB6C9); }
+.campfire-dialog .rest-vital-grid .home-gauge-track {
+  position: relative;
+  height: 7px;
+  background: var(--d3-deep, #120E0B);
+  border: 1px solid var(--d3-ls, #3A2E25);
+  overflow: hidden;
+}
+.campfire-dialog .rest-vital-grid .home-gauge-gain,
+.campfire-dialog .rest-vital-grid .home-gauge-cur {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+.campfire-dialog .rest-vital-grid .home-gauge-gain.is-hp { background: color-mix(in srgb, var(--ds-vital-hp, #8CC08A) 45%, transparent); }
+.campfire-dialog .rest-vital-grid .home-gauge-cur.is-hp { background: var(--ds-vital-hp, #8CC08A); }
+.campfire-dialog .rest-vital-grid .home-gauge-gain.is-mp { background: color-mix(in srgb, var(--ds-vital-mp, #7FB6C9) 45%, transparent); }
+.campfire-dialog .rest-vital-grid .home-gauge-cur.is-mp { background: var(--ds-vital-mp, #7FB6C9); }
+.campfire-dialog .rest-vital-grid .home-mana-pips {
+  display: flex;
+  gap: 3px;
+}
+.campfire-dialog .rest-vital-grid .home-mana-pip {
+  flex: 1;
+  height: 7px;
+  border: 1px solid var(--d3-ln, #6A5847);
+  background: transparent;
+}
+.campfire-dialog .rest-vital-grid .home-mana-pip.is-current {
+  background: var(--ds-vital-mp, #7FB6C9);
+  border-color: var(--ds-vital-mp, #7FB6C9);
+}
+.campfire-dialog .rest-vital-grid .home-mana-pip.is-gain {
+  background: var(--ds-accent-solid, #FF6E20);
+  border-color: var(--ds-accent-solid, #FF6E20);
+}
+
+/* 양피지 여관 숙박원장 카드 (고대비 먹색 강제 지정) */
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card[data-surface="parchment"] {
+  background-color: var(--ds-p-parchment-100, #E9DFC8);
+  background-image:
+    linear-gradient(180deg, rgba(255, 250, 238, .38), rgba(214, 199, 170, .24)),
+    repeating-linear-gradient(0deg, transparent 0 23px, rgba(142, 127, 104, .14) 23px 24px);
+  color: var(--ds-p-ink-900, #241C17);
+  border: 1px solid var(--ds-p-parchment-400, #B5A78E);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ds-p-parchment-400, #B5A78E);
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-kicker {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ds-p-copper-paper, #8A4519);
+  letter-spacing: .03em;
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .inn-flavor {
+  font-family: var(--ds-font-display);
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--ds-p-ink-700, #4C4032) !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-stamp {
+  flex: none;
+  padding: 3px;
+  background: var(--ds-p-parchment-50, #F3ECDC);
+  border: 1px dashed var(--ds-p-parchment-500, #8E7F68);
+  box-shadow: 0 2px 6px rgba(36, 28, 23, .22);
+  transform: rotate(-2deg);
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-stamp img {
+  display: block;
+  width: 48px;
+  height: 54px;
+  object-fit: cover;
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-seal {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--ds-p-copper-paper, #8A4519);
+  color: var(--ds-p-copper-paper, #8A4519);
+  background: rgba(138, 69, 25, .07);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+  transform: rotate(-4deg);
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .inn-cost-row {
+  color: var(--ds-p-ink-900, #241C17) !important;
+  font-weight: 600;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ds-p-parchment-300, #CBBFA6);
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .inn-cost-row strong,
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .inn-wallet {
+  color: var(--ds-p-ink-900, #241C17) !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .inn-discount-tag {
+  color: var(--ds-p-success-paper, #2A5F33);
+  font-style: normal;
+  font-weight: 700;
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .inn-price-orig {
+  color: var(--ds-p-ink-500, #615443);
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .rest-vital-grid.is-parchment .home-vital-card {
+  background: var(--ds-p-parchment-200, #E2D7BE);
+  border-color: var(--ds-p-parchment-400, #B5A78E);
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .rest-vital-grid.is-parchment .home-vital-label,
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .rest-vital-grid.is-parchment .home-vital-vals,
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .rest-vital-grid.is-parchment .home-vital-vals strong {
+  color: var(--ds-p-ink-900, #241C17) !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .rest-vital-grid.is-parchment .home-vital-delta {
+  color: var(--ds-p-ink-500, #615443);
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .rest-vital-grid.is-parchment .home-vital-delta.is-ok {
+  color: var(--ds-p-hp-paper, #2B6A37);
+  font-weight: 700;
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .rest-vital-grid.is-parchment .home-vital-delta.is-sky {
+  color: var(--ds-p-mp-paper, #1B5E82);
+  font-weight: 700;
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .rest-vital-grid.is-parchment .home-gauge-track {
+  background: var(--ds-p-parchment-300, #CBBFA6);
+  border-color: var(--ds-p-parchment-500, #8E7F68);
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .rest-vital-grid.is-parchment .home-gauge-cur.is-hp {
+  background: var(--ds-p-hp-paper, #2B6A37);
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .rest-vital-grid.is-parchment .home-gauge-gain.is-hp {
+  background: rgba(43, 106, 55, .36);
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .rest-vital-grid.is-parchment .home-mana-pip {
+  border-color: var(--ds-p-parchment-500, #8E7F68);
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .rest-vital-grid.is-parchment .home-mana-pip.is-current {
+  background: var(--ds-p-mp-paper, #1B5E82);
+  border-color: var(--ds-p-mp-paper, #1B5E82);
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .rest-vital-grid.is-parchment .home-mana-pip.is-gain {
+  background: var(--ds-p-accent-ember-ink, #96400A);
+  border-color: var(--ds-p-accent-ember-ink, #96400A);
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .inn-recovery-list > li {
+  border-bottom-color: var(--ds-p-parchment-300, #CBBFA6);
+  padding: 5px 0;
+  font-size: 12.5px;
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .inn-recovery-list > li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .inn-recovery-list > li > span {
+  color: var(--ds-p-ink-700, #4C4032) !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .inn-recovery-list > li > strong {
+  color: var(--ds-p-ink-900, #241C17) !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-ledger-card .inn-recovery-list > li > strong.is-gain {
+  color: var(--ds-p-success-paper, #2A5F33) !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html[data-skin="field"][data-visual-theme="d3"] #game .encounter-bar[data-phase="2"],
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-result[data-heavy-strike="1"] {
