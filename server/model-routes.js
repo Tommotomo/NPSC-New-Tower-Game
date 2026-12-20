@@ -1,5 +1,6 @@
 import {effectiveSceneLimit, INSTRUCTION_LIMIT, INSTRUCTION_LIMIT_TEXT, SYSTEM_LIMIT} from './model-limits.js';
-import {deleteProviderKey, readProviderKey, readSelectedConnection, readSettings, saveInstructions, saveProviderKey, saveSettings, selectModel, removeModel} from './model-vault.js';
+import {resolveEffectiveEffort, validRoleEffort, validSavedEffort} from './model-effort.js';
+import {deleteProviderKey, readProviderKey, readSelectedConnection, readSettings, saveInstructions, saveProviderKey, saveSettings, selectModel, setModelEffort, removeModel} from './model-vault.js';
 import {generateModelScene, getProviderModels, validProviderModel} from './providers.js';
 import {authenticatedUser,allowModelRequest} from './model-auth.js';
 import {providerErrorMessage} from './provider-errors.js';
@@ -12,6 +13,7 @@ const resourceMethods = {
   keys: ['PUT', 'DELETE'],
   registered: ['PUT', 'DELETE'],
   selection: ['PUT'],
+  effort: ['PUT'],
   models: ['POST'],
   scene: ['POST'],
   guide: ['POST'],
@@ -190,6 +192,13 @@ export async function handleModelRequest(request, env) {
       if (request.method === 'DELETE') return json(await deleteProviderKey(env, user, provider));
       return json(await saveProviderKey(env, user, provider, keyField(body.key)));
     }
+    if (resource === 'effort') {
+      const provider = providerField(body.provider);
+      const model = typeof body.model === 'string' ? body.model.trim() : '';
+      if (!validProviderModel(provider, model)) throw failure(400, 'invalid_model');
+      if (!validSavedEffort(body.effort)) throw failure(400, 'invalid_settings');
+      return json(await setModelEffort(env, user, provider, model, body.effort ?? ''));
+    }
     if (resource === 'registered' || resource === 'selection') {
       const provider = providerField(body.provider);
       const model = typeof body.model === 'string' ? body.model.trim() : '';
@@ -215,10 +224,12 @@ export async function handleModelRequest(request, env) {
     const extendedMemory = body.extendedMemory === true;
     const sceneLimit = effectiveSceneLimit(extendedMemory);
     if (typeof system !== 'string' || !system.trim() || typeof prompt !== 'string' || !prompt.trim() ||
-        system.length > SYSTEM_LIMIT || system.length + prompt.length > sceneLimit) throw badInput();
+        system.length > SYSTEM_LIMIT || system.length + prompt.length > sceneLimit ||
+        !validRoleEffort(body.effort)) throw badInput();
     const isLetter = resource === 'letter';
-    let provider, model, key, roleplayInstructions = '';
-    if (isLetter && body.targetProvider && body.targetModel) {
+    const canTarget = isLetter || resource === 'summary';
+    let provider, model, key, roleplayInstructions = '', activeEffort = '';
+    if (canTarget && body.targetProvider && body.targetModel) {
       provider = providerField(body.targetProvider);
       model = typeof body.targetModel === 'string' ? body.targetModel.trim() : '';
       if (!validProviderModel(provider, model)) throw failure(400, 'invalid_model');
@@ -228,17 +239,29 @@ export async function handleModelRequest(request, env) {
       if (!isRegistered) throw failure(409, 'model_changed');
       key = await readProviderKey(env, user, provider);
       roleplayInstructions = settings.roleplayInstructions || '';
+      activeEffort = resolveEffectiveEffort({
+        provider,
+        model,
+        registeredModels: settings.registeredModels,
+        requestedEffort: body.effort,
+      });
     } else {
       const connection = await readSelectedConnection(env, user);
       if (!connection) throw failure(409, 'not_configured');
       ({provider, model, key, roleplayInstructions} = connection);
       if ((body.expectedProvider !== undefined || body.expectedModel !== undefined) &&
           (body.expectedProvider !== provider || body.expectedModel !== model)) throw failure(409, 'model_changed');
+      activeEffort = resolveEffectiveEffort({
+        provider,
+        model,
+        registeredModels: connection.defaultEffort ? [{provider, model, effort: connection.defaultEffort}] : [],
+        requestedEffort: body.effort,
+      });
     }
     if (!key) throw failure(409, 'missing_key');
     // The private RP guide governs narration only. Character building and factual summaries never get it; letter gets it only when useGuide is enabled.
     const includeGuide = resource === 'scene' || (isLetter && body.useGuide === true);
-    const options = {provider, key, model, system, roleplayInstructions: includeGuide ? roleplayInstructions : '', prompt, kind: resource, extendedMemory};
+    const options = {provider, key, model, system, roleplayInstructions: includeGuide ? roleplayInstructions : '', prompt, kind: resource, extendedMemory, ...(activeEffort ? {effort: activeEffort} : {})};
     const inspect=request.headers.get('x-game-model-telemetry')==='1';
     const streamDeltas=resource==='scene' && request.headers.get('x-game-model-stream')==='1';
     if (request.headers.get('accept')?.includes('application/x-ndjson')) return streamScene(request, options, resource, inspect, streamDeltas);

@@ -12,6 +12,15 @@ import {chronicleState, pendingChapterSpan, CHAPTER_TURN_INTERVAL} from '../game
 import {activeRomanticPartners} from '../game/romantic-memory.js';
 import {linkedSiblingFootprints, sharedGuildBoardEntries} from '../game/account-world.js';
 import {characterCount, ROMANTIC_SCENE_LIMIT} from '../game/model-limits.js';
+import {
+  buildRoleEffortOptions,
+  clampEffortToModel,
+  EFFORT_LABELS,
+  findRegisteredModelEffort,
+  formatEffortLabel,
+  modelEffortCapabilities,
+  resolveEffectiveEffort,
+} from '../game/model-effort.js';
 import {requestHistorySection} from './request-history.js';
 import {sfx} from './sfx.js';
 import {getMusicMode, MUSIC_MODES} from './music-player.js';
@@ -358,11 +367,81 @@ function mailLifeSettingsSection(state, {busy, preview}) {
   </section>`;
 }
 
+function resolveTargetPair(pref, modelStatus) {
+  if (!pref || pref === 'fallback') return {provider: '', model: ''};
+  if (pref !== 'scene' && pref.includes(':')) {
+    const idx = pref.indexOf(':');
+    return {provider: pref.slice(0, idx), model: pref.slice(idx + 1)};
+  }
+  return {provider: modelStatus?.provider || '', model: modelStatus?.model || ''};
+}
+
+function targetPairReady(pref, modelStatus) {
+  if (!pref || pref === 'fallback') return false;
+  const configured = new Set(modelStatus?.configuredProviders || []);
+  const registered = Array.isArray(modelStatus?.registeredModels) ? modelStatus.registeredModels : [];
+  if (pref !== 'scene' && pref.includes(':')) {
+    const {provider, model} = resolveTargetPair(pref, modelStatus);
+    const matchesCurrent = modelStatus?.phase === 'ready' && modelStatus?.provider === provider && modelStatus?.model === model;
+    const isRegistered = registered.some(item => item.provider === provider && item.model === model);
+    const providerReady = !configured.size || configured.has(provider);
+    return Boolean(matchesCurrent || (isRegistered && providerReady && (modelStatus?.phase === 'ready' || configured.has(provider))));
+  }
+  return modelStatus?.phase === 'ready';
+}
+
+function renderRoleEffortControl({
+  provider,
+  model,
+  registeredModels,
+  currentValue,
+  allowScene = false,
+  sceneEffortLabel = '',
+  attrName,
+  attrValue,
+  ariaLabel,
+  disabled = '',
+  emptyText = '모델 미선택',
+}) {
+  if (!provider || !model) {
+    return `<span class="ds-badge ds-badge--status" data-tone="neutral">${h(emptyText)}</span>`;
+  }
+  const caps = modelEffortCapabilities(provider, model);
+  if (!caps.supported) {
+    return '<span class="ds-badge ds-badge--status" data-tone="neutral" title="선택한 모델은 단일 답변 수준으로 동작해">답변 수준 고정</span>';
+  }
+  const items = buildRoleEffortOptions({
+    provider,
+    model,
+    registeredModels,
+    allowScene,
+    sceneEffortLabel,
+  });
+  const hasCurrent = items.some(item => item.value === currentValue);
+  const extraOption = !hasCurrent && currentValue
+    ? (() => {
+        const clamped = clampEffortToModel(provider, model, currentValue);
+        const mappedText = clamped ? `${EFFORT_LABELS[currentValue] || currentValue} → ${formatEffortLabel(clamped, {short: true})}` : (EFFORT_LABELS[currentValue] || currentValue);
+        return `<option value="${h(currentValue)}" selected>${h(mappedText)}</option>`;
+      })()
+    : '';
+  const optionsHtml = extraOption + items.map(item =>
+    `<option value="${h(item.value)}"${hasCurrent && item.value === currentValue ? ' selected' : ''}>${h(item.label)}</option>`
+  ).join('');
+  return `<select class="scene-font-select ds-select ds-select--sm settings-font-select" ${attrName}="${h(attrValue)}" aria-label="${h(ariaLabel)}"${disabled}>${optionsHtml}</select>`;
+}
+
 function aiConnectionSummarySection(modelStatus) {
   const configured = Array.isArray(modelStatus?.configuredProviders) ? modelStatus.configuredProviders : [];
   const registered = Array.isArray(modelStatus?.registeredModels) ? modelStatus.registeredModels : [];
-  const activeLabel = modelStatus?.provider && modelStatus?.model
-    ? `${PROVIDER_NAMES[modelStatus.provider] || modelStatus.provider} · ${modelStatus.model}`
+  const activeProvider = modelStatus?.provider || '';
+  const activeModel = modelStatus?.model || '';
+  const activeSavedEffort = findRegisteredModelEffort(registered, activeProvider, activeModel);
+  const activeEffortSuffix = activeProvider && activeModel && modelEffortCapabilities(activeProvider, activeModel).supported
+    ? ` (${formatEffortLabel(activeSavedEffort || 'default', {short: true})})`
+    : '';
+  const activeLabel = activeProvider && activeModel
+    ? `${PROVIDER_NAMES[activeProvider] || activeProvider} · ${activeModel}${activeEffortSuffix}`
     : modelStatus?.phase === 'connecting'
       ? '연결 상태 확인 중'
       : '기본 서술 (선택된 모델 없음)';
@@ -377,7 +456,7 @@ function aiConnectionSummarySection(modelStatus) {
 
   return `<section class="settings-card settings-section"><h3>모델 연결과 롤플레이 지침</h3>
     <div class="settings-entity-card">
-      <p class="settings-note">제공자 API 키와 플레이 모델을 등록하고, 모든 등반 기록에 공통 적용될 롤플레이 지침을 관리할 수 있어.</p>
+      <p class="settings-note">제공자 API 키와 플레이 모델별 기본 답변 수준, 모든 등반 기록에 공통 적용될 롤플레이 지침을 관리할 수 있어.</p>
       <dl class="settings-kv-list">
         <div class="settings-kv-row"><dt>현재 장면 모델</dt><dd>${h(activeLabel)}</dd></div>
         <div class="settings-kv-row"><dt>저장된 API 키</dt><dd class="settings-badge-list">${providerBadges}</dd></div>
@@ -391,27 +470,107 @@ function aiConnectionSummarySection(modelStatus) {
   </section>`;
 }
 
+function activeSceneEffortShortLabel(state, modelStatus) {
+  const registered = Array.isArray(modelStatus?.registeredModels) ? modelStatus.registeredModels : [];
+  const provider = modelStatus?.provider || '';
+  const model = modelStatus?.model || '';
+  const scenePref = state?.ui?.sceneEffort || 'model';
+  const resolved = resolveEffectiveEffort({provider, model, registeredModels: registered, requestedEffort: scenePref});
+  return formatEffortLabel(resolved || 'default', {short: true});
+}
+
+function sceneAiSettingsSection(state, {busy, preview, modelStatus}) {
+  if (!state) {
+    return `<section class="settings-card settings-section scene-ai-settings-section"><h3>장면 · OOC 답변 수준</h3>
+      <p class="ds-hint">진행 중인 등반 기록이 있을 때 장면 진행과 장면 밖 질문(/ooc)의 답변 수준을 각각 고를 수 있어. 등록 모델별 기본 답변 수준은 위 연결 설정에서 지정해.</p>
+    </section>`;
+  }
+  const disabled = state.pendingReply || busy || preview ? ' disabled' : '';
+  const registered = Array.isArray(modelStatus?.registeredModels) ? modelStatus.registeredModels : [];
+  const activeProvider = modelStatus?.provider || '';
+  const activeModel = modelStatus?.model || '';
+  const sceneEffort = state.ui?.sceneEffort || 'model';
+  const oocEffort = state.ui?.oocEffort || 'scene';
+  const sceneShort = activeSceneEffortShortLabel(state, modelStatus);
+  const sceneControl = renderRoleEffortControl({
+    provider: activeProvider,
+    model: activeModel,
+    registeredModels: registered,
+    currentValue: sceneEffort,
+    allowScene: false,
+    attrName: 'data-ui-setting',
+    attrValue: 'sceneEffort',
+    ariaLabel: '장면 답변 수준',
+    disabled,
+  });
+  const oocControl = renderRoleEffortControl({
+    provider: activeProvider,
+    model: activeModel,
+    registeredModels: registered,
+    currentValue: oocEffort,
+    allowScene: true,
+    sceneEffortLabel: sceneShort,
+    attrName: 'data-ui-setting',
+    attrValue: 'oocEffort',
+    ariaLabel: 'OOC 답변 수준',
+    disabled,
+  });
+  return `<section class="settings-card settings-section scene-ai-settings-section"><h3>장면 · OOC 답변 수준</h3>
+    <label class="ds-setting-row display-font-row">
+      <div class="ds-setting-row__copy">
+        <span class="ds-setting-row__label">장면 · 롤플레이 답변 수준</span>
+        <small class="ds-hint">현재 장면 모델이 추론·사고 수준 조절을 지원할 때 턴 장면 생성에 적용돼.</small>
+      </div>
+      ${sceneControl}
+    </label>
+    <label class="ds-setting-row display-font-row">
+      <div class="ds-setting-row__copy">
+        <span class="ds-setting-row__label">장면 밖 질문 (/ooc) 답변 수준</span>
+        <small class="ds-hint">턴을 소모하지 않는 /ooc 대화에 적용돼. 가벼운 확인은 낮음으로 따로 둘 수 있어.</small>
+      </div>
+      ${oocControl}
+    </label>
+  </section>`;
+}
+
 function mailAiSettingsSection(state, {busy, preview, modelStatus}) {
   if (!state) {
     return `<section class="settings-card settings-section mail-settings-section"><h3>편지 · 교환일기 모델</h3>
-      <p class="settings-note">진행 중인 등반 기록이 있을 때 서신 전용 모델과 개인 RP 지침 적용 여부를 고를 수 있어.</p>
+      <p class="settings-note">진행 중인 등반 기록이 있을 때 서신 전용 모델과 답변 수준, 개인 RP 지침 적용 여부를 고를 수 있어.</p>
     </section>`;
   }
   const settings = mailState(state).settings;
   const disabled = state.pendingReply || busy || preview ? ' disabled' : '';
   const registered = Array.isArray(modelStatus?.registeredModels) ? modelStatus.registeredModels : [];
   const configured = new Set(modelStatus?.configuredProviders || []);
+  const selectable = registered.filter(item => !configured.size || configured.has(item.provider));
+  const hasSavedCustom = settings.letterModel && settings.letterModel !== 'scene' && settings.letterModel !== 'fallback' &&
+    !selectable.some(item => `${item.provider}:${item.model}` === settings.letterModel);
   const modelOptions = [
     `<option value="scene"${settings.letterModel === 'scene' ? ' selected' : ''}>장면 모델과 같게</option>`,
-    ...registered
-      .filter(item => !configured.size || configured.has(item.provider))
-      .map(item => {
-        const val = `${item.provider}:${item.model}`;
-        const label = `${PROVIDER_NAMES[item.provider] || item.provider} · ${item.model}`;
-        return `<option value="${h(val)}"${settings.letterModel === val ? ' selected' : ''}>${h(label)}</option>`;
-      }),
+    ...(hasSavedCustom ? [`<option value="${h(settings.letterModel)}" selected>${h(settings.letterModel)} (미연결)</option>`] : []),
+    ...selectable.map(item => {
+      const val = `${item.provider}:${item.model}`;
+      const label = `${PROVIDER_NAMES[item.provider] || item.provider} · ${item.model}`;
+      return `<option value="${h(val)}"${settings.letterModel === val ? ' selected' : ''}>${h(label)}</option>`;
+    }),
     `<option value="fallback"${settings.letterModel === 'fallback' ? ' selected' : ''}>기본 서술 (모델 사용 안 함)</option>`,
   ].join('');
+  const letterPair = resolveTargetPair(settings.letterModel || 'scene', modelStatus);
+  const letterEffortControl = settings.letterModel === 'fallback'
+    ? '<span class="ds-badge ds-badge--status" data-tone="neutral">모델 사용 안 함</span>'
+    : renderRoleEffortControl({
+        provider: letterPair.provider,
+        model: letterPair.model,
+        registeredModels: registered,
+        currentValue: settings.letterEffort || 'model',
+        allowScene: (settings.letterModel || 'scene') === 'scene',
+        sceneEffortLabel: activeSceneEffortShortLabel(state, modelStatus),
+        attrName: 'data-mail-setting',
+        attrValue: 'letterEffort',
+        ariaLabel: '서신 답변 수준',
+        disabled,
+      });
   return `<section class="settings-card settings-section mail-settings-section"><h3>편지 · 교환일기 모델</h3>
     <label class="ds-setting-row display-font-row">
       <div class="ds-setting-row__copy">
@@ -419,6 +578,13 @@ function mailAiSettingsSection(state, {busy, preview, modelStatus}) {
         <small class="ds-hint">교환일기는 게임 시간으로 매일 오전 9시에 작성돼. 답장은 다음 날 오전 9시 전까지 쓰거나 고칠 수 있어. 모델을 쓰면 일기를 열지 않아도 API 비용이 들 수 있어.</small>
       </div>
       <select class="scene-font-select ds-select ds-select--sm settings-font-select" data-mail-setting="letterModel" aria-label="서신 받을 모델"${disabled}>${modelOptions}</select>
+    </label>
+    <label class="ds-setting-row display-font-row">
+      <div class="ds-setting-row__copy">
+        <span class="ds-setting-row__label">서신 답변 수준</span>
+        <small class="ds-hint">편지 봉투 뜯기 · 다시 쓰기, 교환일기, 별채 오늘의 대화 호출에 적용돼.</small>
+      </div>
+      ${letterEffortControl}
     </label>
     <div class="ds-setting-row">
       <div class="ds-setting-row__copy">
@@ -435,12 +601,41 @@ function mailAiSettingsSection(state, {busy, preview, modelStatus}) {
 function chronicleSettingsSection(state, {busy, preview, modelStatus, summaryBusy = false}) {
   if (!state) {
     return `<section class="settings-card settings-section chronicle-settings-section"><h3>장기 기억 · 프롬프트 캐시</h3>
-      <p class="settings-note">진행 중인 등반 기록이 있을 때 자동 장 요약과 인물 기억 쪽지를 관리할 수 있어.</p>
+      <p class="settings-note">진행 중인 등반 기록이 있을 때 자동 장 요약 모델과 답변 수준, 인물 기억 쪽지를 관리할 수 있어.</p>
     </section>`;
   }
   const chronicle = chronicleState(state);
   const enabled = chronicle.settings?.enabled !== false;
+  const summaryModel = chronicle.settings?.summaryModel || 'scene';
+  const summaryEffort = chronicle.settings?.summaryEffort || 'model';
   const disabled = state.pendingReply || busy || preview ? ' disabled' : '';
+  const registered = Array.isArray(modelStatus?.registeredModels) ? modelStatus.registeredModels : [];
+  const configured = new Set(modelStatus?.configuredProviders || []);
+  const selectable = registered.filter(item => !configured.size || configured.has(item.provider));
+  const hasSavedCustom = summaryModel !== 'scene' &&
+    !selectable.some(item => `${item.provider}:${item.model}` === summaryModel);
+  const summaryModelOptions = [
+    `<option value="scene"${summaryModel === 'scene' ? ' selected' : ''}>장면 모델과 같게</option>`,
+    ...(hasSavedCustom ? [`<option value="${h(summaryModel)}" selected>${h(summaryModel)} (미연결)</option>`] : []),
+    ...selectable.map(item => {
+      const val = `${item.provider}:${item.model}`;
+      const label = `${PROVIDER_NAMES[item.provider] || item.provider} · ${item.model}`;
+      return `<option value="${h(val)}"${summaryModel === val ? ' selected' : ''}>${h(label)}</option>`;
+    }),
+  ].join('');
+  const summaryPair = resolveTargetPair(summaryModel, modelStatus);
+  const summaryEffortControl = renderRoleEffortControl({
+    provider: summaryPair.provider,
+    model: summaryPair.model,
+    registeredModels: registered,
+    currentValue: summaryEffort,
+    allowScene: summaryModel === 'scene',
+    sceneEffortLabel: activeSceneEffortShortLabel(state, modelStatus),
+    attrName: 'data-chronicle-setting',
+    attrValue: 'summaryEffort',
+    ariaLabel: '장 요약 답변 수준',
+    disabled,
+  });
   const chapterCount = chronicle.chapters?.length || 0;
   const noteCount = Object.keys(chronicle.characterNotes || {}).length;
   const romanticCount = activeRomanticPartners(state).size;
@@ -448,7 +643,8 @@ function chronicleSettingsSection(state, {busy, preview, modelStatus, summaryBus
     ? ` · 연인 강화 기억 ${romanticCount}명 활성(최대 ${ROMANTIC_SCENE_LIMIT.toLocaleString('ko-KR')}자 · 반지·선물·여행지 영구 보존)`
     : '';
   const manualSpan = pendingChapterSpan(state, {force: true});
-  const canManual = Boolean(manualSpan && modelStatus?.phase === 'ready' && !summaryBusy && !state.pendingReply && !busy && !preview);
+  const summaryReady = targetPairReady(summaryModel, modelStatus);
+  const canManual = Boolean(manualSpan && summaryReady && !summaryBusy && !state.pendingReply && !busy && !preview);
   const manualLabel = summaryBusy ? '장 요약 작성 중…' : manualSpan ? `지금 요약하기 (${manualSpan.fromTurn}~${manualSpan.toTurn}턴)` : '요약할 새 구간 없음';
   return `<section class="settings-card settings-section chronicle-settings-section"><h3>장기 기억 · 프롬프트 캐시</h3>
     <div class="ds-setting-row">
@@ -460,6 +656,20 @@ function chronicleSettingsSection(state, {busy, preview, modelStatus, summaryBus
         <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-act="chronicle-setting-toggle" data-id="enabled" aria-pressed="${enabled}" aria-label="자동 장 요약 · ${enabled ? '켜짐' : '꺼짐'}"${disabled}>자동 장 요약 · ${enabled ? '켜짐' : '꺼짐'}</button>
       </div>
     </div>
+    <label class="ds-setting-row display-font-row">
+      <div class="ds-setting-row__copy">
+        <span class="ds-setting-row__label">장 요약 모델</span>
+        <small class="ds-hint">장면 모델과 별도로 빠르고 가벼운 등록 모델을 지정할 수 있어.</small>
+      </div>
+      <select class="scene-font-select ds-select ds-select--sm settings-font-select" data-chronicle-setting="summaryModel" aria-label="장 요약 모델"${disabled}>${summaryModelOptions}</select>
+    </label>
+    <label class="ds-setting-row display-font-row">
+      <div class="ds-setting-row__copy">
+        <span class="ds-setting-row__label">장 요약 답변 수준</span>
+        <small class="ds-hint">자동·수동 장 요약과 인물 기억 쪽지 정리에 적용돼.</small>
+      </div>
+      ${summaryEffortControl}
+    </label>
     <div class="ds-setting-row">
       <div class="ds-setting-row__copy">
         <span class="ds-setting-row__label">기억 보관 현황</span>
@@ -587,6 +797,7 @@ export function gameSettingsView({state, loadMetrics = null, records = [], accou
       <div class="settings-columns">
         <div class="settings-col">
           ${aiConnectionSummarySection(modelStatus)}
+          ${sceneAiSettingsSection(state, {busy, preview, modelStatus})}
         </div>
         <div class="settings-col">
           ${mailAiSettingsSection(state, {busy, preview, modelStatus})}

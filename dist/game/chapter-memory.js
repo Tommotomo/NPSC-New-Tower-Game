@@ -8,6 +8,7 @@ import {porchMemoryEvents} from './porch-memory.js';
 import {recallDiary} from './diary-memory.js';
 import {adoptedPetMemoryLinesForPerson} from './cats.js';
 import {MAX_ROMANTIC_CHARACTER_NOTES} from './summary-schema.js';
+import {validRoleEffort} from './model-effort.js';
 import {activeRomanticPartners, buildRomanticMemoryDossier, isRomanticPartner} from './romantic-memory.js';
 
 export const CHAPTER_TURN_INTERVAL = 25;
@@ -107,10 +108,17 @@ function validActiveCharacterNotes(map) {
     && validStringList(record.lines, 1, MAX_ROMANTIC_CHARACTER_NOTES, 240));
 }
 
+function validChronicleSettings(s) {
+  if (!plain(s) || typeof s.enabled !== 'boolean') return false;
+  if (s.summaryModel !== undefined && (typeof s.summaryModel !== 'string' || !s.summaryModel.trim() || s.summaryModel.length > 200 || s.summaryModel === 'fallback')) return false;
+  if (s.summaryEffort !== undefined && !validRoleEffort(s.summaryEffort, {allowScene: true})) return false;
+  return true;
+}
+
 export function validChronicle(chronicle) {
   if (chronicle === undefined) return true;
   if (!plain(chronicle) || chronicle.version !== 1) return false;
-  if (chronicle.settings !== undefined && (!plain(chronicle.settings) || typeof chronicle.settings.enabled !== 'boolean')) return false;
+  if (chronicle.settings !== undefined && !validChronicleSettings(chronicle.settings)) return false;
   if (!Array.isArray(chronicle.chapters) || chronicle.chapters.length > MAX_CHAPTERS) return false;
   let prevTo = 0;
   for (const ch of chronicle.chapters) {
@@ -145,6 +153,14 @@ export function chronicleState(state) {
 export function updateChronicleSettings(state, patch = {}) {
   const chronicle = chronicleState(state);
   if (typeof patch.enabled === 'boolean') chronicle.settings.enabled = patch.enabled;
+  if (typeof patch.summaryModel === 'string' && patch.summaryModel.trim() && patch.summaryModel.length <= 200 && patch.summaryModel !== 'fallback') {
+    if (patch.summaryModel === 'scene') delete chronicle.settings.summaryModel;
+    else chronicle.settings.summaryModel = patch.summaryModel.trim();
+  }
+  if (patch.summaryEffort !== undefined && validRoleEffort(patch.summaryEffort, {allowScene: true})) {
+    if (!patch.summaryEffort || patch.summaryEffort === 'model') delete chronicle.settings.summaryEffort;
+    else chronicle.settings.summaryEffort = patch.summaryEffort;
+  }
   return {...chronicle.settings};
 }
 

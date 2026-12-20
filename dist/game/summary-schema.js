@@ -36,7 +36,7 @@ export function applySummarySchema(body, provider, schema = summaryResponseSchem
   if (provider === 'gemini') {
     Object.assign(body.generationConfig, {responseMimeType: 'application/json', responseJsonSchema: schema});
   } else if (provider === 'anthropic') {
-    body.output_config = {format: {type: 'json_schema', schema}};
+    body.output_config = {...body.output_config, format: {type: 'json_schema', schema}};
   } else {
     body.response_format = {type: 'json_schema', json_schema: {name: 'tower_chapter_summary_v1', strict: true, schema}};
     if (provider === 'openrouter') body.provider = {...body.provider, require_parameters: true};

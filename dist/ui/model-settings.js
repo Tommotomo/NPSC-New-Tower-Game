@@ -1,6 +1,7 @@
 import {actionButton, escapeHTML as h, renderButton} from './shared.js';
 import {focusControl, selectField, selectValue, setSelectOptions} from './select-field.js';
 import {characterCount, INSTRUCTION_LIMIT, INSTRUCTION_LIMIT_TEXT} from '../game/model-limits.js';
+import {EFFORT_LABELS, EFFORT_SHORT_LABELS, modelEffortCapabilities, normalizeSavedModelEffort} from '../game/model-effort.js';
 
 export const PROVIDER_NAMES = Object.freeze({
   openai:'OpenAI', anthropic:'Anthropic', gemini:'Google Gemini', openrouter:'OpenRouter',
@@ -130,10 +131,33 @@ export function mountModelSettings(container,client,{preview=false,onSaved}={}) 
       row.querySelector('[data-model-command="remove-key"]').hidden=!known;
     }
     const list=find('[data-registered-models]');
-    list.innerHTML=settings.registeredModels.map(({provider:id,model})=>{
+    list.innerHTML=settings.registeredModels.map(({provider:id,model,effort})=>{
       const label=PROVIDER_NAMES[id]+' · '+model;
-      return '<li><span>'+h(label)+(hasKey(id) ? '' : ' · 키 미등록')+'</span>'+
-        formButton('등록 해제','remove-model','data-provider="'+h(id)+'" data-model="'+h(model)+'" aria-label="'+h(label+' 등록 해제')+'"')+'</li>';
+      const caps=modelEffortCapabilities(id,model);
+      let effortControl='';
+      if (caps.supported) {
+        const effortOptions=[
+          {value:'default',label:EFFORT_LABELS.default,short:'기본 수준 · '+EFFORT_SHORT_LABELS.default},
+          ...caps.levels.map(level=>({
+            value:level,
+            label:EFFORT_LABELS[level] || level,
+            short:'기본 수준 · '+(EFFORT_SHORT_LABELS[level] || level),
+          })),
+        ];
+        effortControl='<div class="registered-model-effort" data-effort-provider="'+h(id)+'" data-effort-model="'+h(model)+'">'+
+          selectField({
+            name:'registered-effort',
+            label:label+' 기본 답변 수준',
+            options:effortOptions,
+            value:effort || 'default',
+          })+'</div>';
+      } else {
+        effortControl='<span class="ds-badge ds-badge--status registered-model-fixed" data-tone="neutral" title="이 모델은 답변 수준 선택을 지원하지 않아">답변 수준 고정</span>';
+      }
+      return '<li class="registered-model-item"><span class="registered-model-name">'+h(label)+(hasKey(id) ? '' : ' · 키 미등록')+'</span>'+
+        '<div class="registered-model-controls">'+effortControl+
+        formButton('등록 해제','remove-model','data-provider="'+h(id)+'" data-model="'+h(model)+'" aria-label="'+h(label+' 등록 해제')+'"')+
+        '</div></li>';
     }).join('');
   }
 
@@ -165,6 +189,7 @@ export function mountModelSettings(container,client,{preview=false,onSaved}={}) 
     fields.disabled=true;
     provider.disabled=true;
     modelChoice.disabled=true;
+    for (const el of form.querySelectorAll('[data-effort-provider] wa-select')) el.disabled=true;
     button('reload').hidden=true;
     form.setAttribute('aria-busy','true');
     if (loading) container.dataset.modelLoading='true';
@@ -187,6 +212,7 @@ export function mountModelSettings(container,client,{preview=false,onSaved}={}) 
         fields.disabled=!button('reload').hidden;
         provider.disabled=fields.disabled;
         modelChoice.disabled=fields.disabled;
+        for (const el of form.querySelectorAll('[data-effort-provider] wa-select')) el.disabled=fields.disabled;
         form.removeAttribute('aria-busy');
         delete container.dataset.modelLoading;
         delete container.dataset.modelListing;
@@ -215,6 +241,20 @@ export function mountModelSettings(container,client,{preview=false,onSaved}={}) 
     if (event.target===modelChoice) {
       toggleManual();
       if (selectValue(modelChoice)===manual) modelId.focus();
+    }
+    const effortHost=event.target.closest?.('[data-effort-provider]');
+    if (effortHost && typeof client.setModelEffort==='function') {
+      const targetProvider=effortHost.dataset.effortProvider;
+      const targetModel=effortHost.dataset.effortModel;
+      const nextEffort=selectValue(event.target) || 'default';
+      void run('답변 수준을 저장하는 중…',async()=>{
+        const value=await client.setModelEffort(targetProvider,targetModel,nextEffort);
+        if (!live()) return;
+        updateSettings(value);
+        const chosenLabel=EFFORT_LABELS[nextEffort] || EFFORT_LABELS.default;
+        message(targetModel+' 기본 답변 수준을 「'+chosenLabel+'」(으)로 저장했어.');
+        onSaved?.(value,{effort:true});
+      });
     }
   });
 
@@ -373,6 +413,15 @@ export function createDemoModelClient() {
     async selectModel(id,name){
       if (!configured.has(id) || !registered.some(item=>matches(item,id,name))) throw Error('등록한 모델을 다시 확인해 줘.');
       provider=id;model=name;return read();
+    },
+    async setModelEffort(id,name,effort){
+      const entry=registered.find(item=>matches(item,id,name));
+      if (!entry) throw Error('등록한 모델을 다시 확인해 줘.');
+      const normalized=normalizeSavedModelEffort(id,name,effort);
+      if (normalized===null) throw Error('이 모델에서 지원하지 않는 답변 수준이야.');
+      if (normalized) entry.effort=normalized;
+      else delete entry.effort;
+      return read();
     },
     async removeModel(id,name){
       registered=registered.filter(item=>!matches(item,id,name));

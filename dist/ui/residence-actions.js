@@ -100,6 +100,7 @@ export function createDiaryWriter({read,getStore,update:commit,client,selectMode
       if (!request) return false;
       tried.set(partner,day);
       if (selected.targetProvider) Object.assign(request,{targetProvider:selected.targetProvider,targetModel:selected.targetModel});
+      if (selected.effort) request.effort=selected.effort;
       async function receive(input) {
         const response=client.letter(input,{signal,context:{turn:current.turn,playerName:current.player.name}});
         // 편지함과 일기는 같은 서신 요청 통로를 하나씩 쓴다.

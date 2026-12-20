@@ -1,4 +1,5 @@
 import {providerErrorMessage} from './provider-errors.js';
+import {isKnownEffortLevel} from './model-effort.js';
 import {cleanReplyTiming} from './reply-timing.js';
 import {safeStopReason} from './provider-telemetry.js';
 import {createSceneStreamParser} from './scene-stream-parser.js';
@@ -93,8 +94,9 @@ export function createModelRequestHistory({storage = () => globalThis.sessionSto
         const hasUsage = Object.values(counts).some(value => value !== null);
         const usageFinal = hasUsage && frame.usageFinal === true;
         const stopReason=safeStopReason(frame.stopReason);
+        const effort = isKnownEffortLevel(frame.effort) ? frame.effort : undefined;
         if (row.confirmed && row.system === frame.system && row.prompt === frame.prompt &&
-            row.stopReason===stopReason && Boolean(row.plainFormat)===(frame.plainFormat===true) &&
+            row.stopReason===stopReason && row.effort===effort && Boolean(row.plainFormat)===(frame.plainFormat===true) &&
             row.model === frame.model && row.provider === frame.provider && row.responseModel === frame.responseModel &&
             row.maxOutput === count(frame.maxOutput) && row.usageFinal === usageFinal &&
             ['input','output','total','cacheRead','cacheWrite'].every(key => (row.usage?.[key] ?? null) === (counts[key] ?? null))) return;
@@ -108,6 +110,7 @@ export function createModelRequestHistory({storage = () => globalThis.sessionSto
         row.model = frame.model;
         if (typeof frame.responseModel === 'string') row.responseModel = frame.responseModel;
         row.maxOutput = count(frame.maxOutput);
+        if (effort) row.effort = effort;
         if (stopReason) row.stopReason=stopReason;
         if (frame.plainFormat===true) {
           row.plainFormat=true;

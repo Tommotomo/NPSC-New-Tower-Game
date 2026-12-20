@@ -1,4 +1,5 @@
 import {characterCount, effectiveSceneLimit, GUIDE_ALLOWANCE, modelOutputLimit, SYSTEM_LIMIT, systemWithInstructions} from './model-limits.js';
+import {applyModelEffort, clampEffortToModel, effortOutputLimit} from './model-effort.js';
 import {observeGeneration} from './provider-telemetry.js';
 import {applyPlainFormat,applyResponseSchema,decodeResponseText,rememberSchemaTooComplex,sceneOutputLimit,sceneResponseSchema,structuredOutputMode} from './scene-schema.js';
 import {applyLetterPlainFormat,applyLetterSchema,LETTER_MAX_OUTPUT,letterResponseSchema} from './letter-schema.js';
@@ -254,20 +255,23 @@ async function readScene(provider, response, signal, observer, onDelta) {
   }
 }
 
-export async function generateModelScene({provider, key, model, system, roleplayInstructions = '', prompt, signal, onTelemetry, onDelta, kind = 'scene', extendedMemory = false}, fetcher = fetch) {
-  const headers = {...apiHeaders(provider, key), 'Content-Type':'application/json', Accept:'text/event-stream'};
+export async function generateModelScene({provider, key, model, system, roleplayInstructions = '', prompt, signal, onTelemetry, onDelta, kind = 'scene', extendedMemory = false, effort = ''}, fetcher = fetch) {
+  const baseHeaders = {...apiHeaders(provider, key), 'Content-Type':'application/json', Accept:'text/event-stream'};
   const isLetter = kind === 'letter';
   const isSummary = kind === 'summary';
   const responseSchema = isLetter ? letterResponseSchema() : isSummary ? summaryResponseSchema() : kind === 'scene' ? sceneResponseSchema(prompt) : null;
   const baseLimit = isLetter ? LETTER_MAX_OUTPUT : isSummary ? SUMMARY_MAX_OUTPUT : sceneOutputLimit(provider,model,responseSchema);
-  const outputCap = modelOutputLimit(provider,model,baseLimit);
+  const activeEffort = clampEffortToModel(provider, model, effort);
+  const outputCap = effortOutputLimit(provider, model, baseLimit, modelOutputLimit(provider,model,baseLimit), activeEffort);
   let mode = responseSchema ? structuredOutputMode(provider,model) : 'none';
   let allowCacheKey = true;
   const observer = observeGeneration(onTelemetry,key);
   try {
     return await withDeadline(signal, 180_000, async current => {
       for (;;) {
+        const headers = {...baseHeaders};
         const {url, body} = sceneRequest(provider, model, system, prompt, outputCap, {kind, roleplayInstructions, allowCacheKey, extendedMemory});
+        applyModelEffort(body, headers, provider, model, activeEffort);
         if (isLetter) {
           if (mode === 'schema') applyLetterSchema(body, provider, responseSchema);
           else if (mode === 'plain') applyLetterPlainFormat(body, provider);
@@ -281,7 +285,7 @@ export async function generateModelScene({provider, key, model, system, roleplay
         if (observer && provider==='openai') body.stream_options={include_usage:true};
         try {
           const sent=request(url,{method:'POST',headers,body:JSON.stringify(body),signal:current},fetcher,observer);
-          observer?.sent(provider,model,body,mode);
+          observer?.sent(provider,model,body,mode,activeEffort);
           const response=await sent;
           const text=await readScene(provider,response,current,observer,onDelta);
           const outText = (isLetter || isSummary) ? text : decodeResponseText(text,provider,responseSchema,mode,model);

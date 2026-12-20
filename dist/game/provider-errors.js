@@ -4,6 +4,7 @@ const messages = {
   insufficient_credit:'제공사가 API 크레딧 부족을 알렸어. 해당 제공사 계정의 API 잔액을 확인해 줘.',
   spend_limit:'제공사 계정의 API 지출 한도에 도달했어. 계정이나 워크스페이스의 한도를 확인해 줘.',
   schema_too_complex:'게임의 장면 응답 형식이 제공사의 복잡도 제한을 넘었어. 게임의 모델 연결 수정이 필요해.',
+  unsupported_effort:'선택한 모델이 현재 답변 수준 단계를 지원하지 않아. 게임 설정에서 답변 수준을 기본값이나 다른 단계로 바꿔 줘.',
   unsupported_schema:'제공사가 게임의 구조화된 장면 응답 형식을 거절했어. 선택한 모델의 형식 지원과 게임의 연결 설정을 확인해야 해.',
   context_length:'모델에 보낸 내용이 제공사의 입력 길이 제한을 넘었어. RP 지침이나 대화 내용을 줄여 줘.',
   output_token_limit:'제공사가 출력 토큰 설정을 거절했어. 선택한 모델에 맞게 게임의 출력 한도 설정을 조정해야 해.',
@@ -34,6 +35,8 @@ export function classifyProviderBadRequest(data) {
   else if (hasCode('enforced_spend_limit_reached','spend_limit_reached','billing_hard_limit_reached') ||
       /\bspend(?:ing)? limit\b|\bmonthly (?:spend|usage) (?:limit|cap)\b|\bbudget (?:has been )?exceeded\b/i.test(message)) code='spend_limit';
   else if (hasCode('schema_too_complex') || /\bschema\b[\s\S]{0,120}\b(?:too complex|complexity limit|compilation (?:timed out|timeout))\b|\b(?:too many|maximum number of) (?:union types?|optional parameters?)\b|\bcompiled grammar (?:is )?too large\b|\bgrammar (?:size|complexity)\b[\s\S]{0,60}\b(?:exceed|limit)/i.test(message)) code='schema_too_complex';
+  else if (['reasoning_effort','reasoning.effort','output_config.effort','thinking','thinking_config','thinkingConfig','thinking_level','thinkingLevel','thinking_budget','thinkingBudget'].includes(error.param) ||
+      /\b(?:reasoning_effort|reasoning\.effort|output_config\.effort|thinking_config|thinkingConfig|thinking_level|thinkingLevel|thinking_budget|thinkingBudget)\b[\s\S]{0,140}\b(?:unsupported|not supported|invalid|not permitted|not allowed|unknown|must be)\b|\b(?:unsupported|invalid|does not support|not supported)\b[\s\S]{0,90}\b(?:reasoning_effort|reasoning\.effort|output_config\.effort|thinking_config|thinkingConfig|thinking_level|thinkingLevel|thinking_budget|thinkingBudget)\b/i.test(message)) code='unsupported_effort';
   else if (hasCode('invalid_json_schema','unsupported_response_format','unsupported_schema') ||
       /\b(?:schema|output_config|output_format|output format|response_format|structured outputs?|json_schema)\b[\s\S]{0,160}\b(?:unsupported|not supported|invalid|not permitted|not allowed|extra inputs)\b|\b(?:unsupported|invalid|does not support|not supported)\b[\s\S]{0,80}\b(?:schema|output_config|output_format|output format|response_format|structured outputs?|json_schema)\b/i.test(message)) code='unsupported_schema';
   else if (hasCode('context_length_exceeded','input_too_long') ||

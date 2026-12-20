@@ -4,6 +4,7 @@ import {guildRescueLetters} from './guild.js';
 import {refreshLetterMemories} from './chapter-memory.js';
 import {letterGist, letterText} from './mail-memory.js';
 import {characterCount} from './model-limits.js';
+import {validRoleEffort} from './model-effort.js';
 import {MAIL_STATIONERY} from './mail-stationery-data.js';
 import {chooseMailStationery} from './mail-paper-choice.js';
 import {fallbackPaperRemark, paperReaction} from './mail-paper-reaction.js';
@@ -322,6 +323,7 @@ function validSettings(s) {
   if (s.loverGreetingDays !== undefined && !validLoverGreetingDays(s.loverGreetingDays)) return false;
   if (typeof s.institutions !== 'boolean' || typeof s.useGuide !== 'boolean') return false;
   if (s.letterModel !== undefined && (typeof s.letterModel !== 'string' || s.letterModel.length > 200)) return false;
+  if (s.letterEffort !== undefined && !validRoleEffort(s.letterEffort, {allowScene: true})) return false;
   return true;
 }
 
@@ -2269,6 +2271,10 @@ export function updateMailSettings(state, patch = {}) {
   if (typeof patch.useGuide === 'boolean') mail.settings.useGuide = patch.useGuide;
   if (typeof patch.letterModel === 'string' && patch.letterModel.length <= 200) {
     mail.settings.letterModel = patch.letterModel;
+  }
+  if (patch.letterEffort !== undefined && validRoleEffort(patch.letterEffort, {allowScene: true})) {
+    if (!patch.letterEffort || patch.letterEffort === 'model') delete mail.settings.letterEffort;
+    else mail.settings.letterEffort = patch.letterEffort;
   }
   state.field.revision++;
   return {...mail.settings};

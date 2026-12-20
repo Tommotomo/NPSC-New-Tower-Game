@@ -1,4 +1,5 @@
 import {characterCount, effectiveSceneLimit, GUIDE_ALLOWANCE, INSTRUCTION_LIMIT, INSTRUCTION_LIMIT_TEXT, modelOutputLimit, SYSTEM_LIMIT, systemWithInstructions} from './model-limits.js';
+import {applyModelEffort, effortOutputLimit, normalizeSavedModelEffort, resolveEffectiveEffort} from './model-effort.js';
 import {observeGeneration} from './provider-telemetry.js';
 import {applyPlainFormat,applyResponseSchema,decodeResponseText,rememberSchemaTooComplex,sceneOutputLimit,sceneResponseSchema,structuredOutputMode} from './scene-schema.js';
 import {applyLetterPlainFormat,applyLetterSchema,LETTER_MAX_OUTPUT,letterResponseSchema} from './letter-schema.js';
@@ -87,7 +88,10 @@ function readStorage(storage) {
     }
     const registeredModels = Array.isArray(parsed.registeredModels)
       ? parsed.registeredModels.filter(item => item && validModel(item.provider, item.model))
-        .map(({provider, model}) => ({provider, model}))
+        .map(({provider, model, effort}) => {
+          const cleanEffort = normalizeSavedModelEffort(provider, model, effort);
+          return cleanEffort ? {provider, model, effort: cleanEffort} : {provider, model};
+        })
       : [];
     const provider = validProvider(parsed.provider) ? parsed.provider : '';
     const model = provider && validModel(provider, parsed.model) ? parsed.model : '';
@@ -327,18 +331,19 @@ export function createLocalModelClient({
     }
   }
 
-  async function generate(path, {system, prompt, useGuide, targetProvider, targetModel, extendedMemory} = {}, {signal,onTelemetry,onStage,onDelta} = {}) {
+  async function generate(path, {system, prompt, useGuide, targetProvider, targetModel, extendedMemory, effort} = {}, {signal,onTelemetry,onStage,onDelta} = {}) {
     const guide = path === 'guide';
     const isLetter = path === 'letter';
     const isSummary = path === 'summary';
+    const canTarget = isLetter || isSummary;
     const wantStream = path === 'scene' && typeof onDelta === 'function';
     if (generations.has(path)) {
       throw new Error(guide ? '이전 캐릭터 가이드의 응답을 기다리고 있어.' : isLetter ? '이전 편지 응답을 기다리고 있어.' : isSummary ? '이전 장 요약의 응답을 기다리고 있어.' : '이전 장면의 응답을 기다리고 있어.');
     }
     const data = read();
     const {keys, roleplayInstructions} = data;
-    const provider = isLetter && targetProvider ? targetProvider : data.provider;
-    const model = isLetter && targetModel ? targetModel : data.model;
+    const provider = canTarget && targetProvider ? targetProvider : data.provider;
+    const model = canTarget && targetModel ? targetModel : data.model;
     const key = keys[provider];
     if (!provider || !model || !key) throw new Error('게임 설정에서 모델과 API 키를 먼저 등록해 줘.');
     const sceneLimit = effectiveSceneLimit(extendedMemory === true);
@@ -361,14 +366,16 @@ export function createLocalModelClient({
     generations.set(path, controller);
     const observer=observeGeneration(onTelemetry,key);
     try {
-      const headers = {...apiHeaders(provider, key), 'Content-Type': 'application/json', Accept: wantStream ? 'text/event-stream' : 'application/json'};
+      const baseHeaders = {...apiHeaders(provider, key), 'Content-Type': 'application/json', Accept: wantStream ? 'text/event-stream' : 'application/json'};
       const responseSchema = isLetter ? letterResponseSchema() : isSummary ? summaryResponseSchema() : guide ? null : sceneResponseSchema(prompt);
       const baseLimit = isLetter ? LETTER_MAX_OUTPUT : isSummary ? SUMMARY_MAX_OUTPUT : sceneOutputLimit(provider,model,responseSchema);
-      const outputCap = modelOutputLimit(provider,model,baseLimit);
+      const activeEffort = resolveEffectiveEffort({provider, model, registeredModels: data.registeredModels, requestedEffort: effort});
+      const outputCap = effortOutputLimit(provider, model, baseLimit, modelOutputLimit(provider,model,baseLimit), activeEffort);
       let mode = responseSchema ? structuredOutputMode(provider,model) : 'none';
       let allowCacheKey = true;
       let response;
       for (;;) {
+        const headers = {...baseHeaders};
         let url, body;
         if (provider === 'gemini') {
           const id = model.replace(/^models\//, '');
@@ -391,6 +398,7 @@ export function createLocalModelClient({
           };
         }
         applySystemWithCache(body, provider, model, {system, roleplayInstructions: activeGuide, kind: path, allowCacheKey});
+        applyModelEffort(body, headers, provider, model, activeEffort);
         if (isLetter) {
           if (mode === 'schema') applyLetterSchema(body, provider, responseSchema);
           else if (mode === 'plain') applyLetterPlainFormat(body, provider);
@@ -405,7 +413,7 @@ export function createLocalModelClient({
         onStage?.('requesting');
         try {
           const sent=fetchProvider(url,{method:'POST',headers,body:JSON.stringify(body),signal:controller.signal},send,observer);
-          observer?.sent(provider,model,body,mode);
+          observer?.sent(provider,model,body,mode,activeEffort);
           response=await sent;
           break;
         } catch (error) {
@@ -520,6 +528,17 @@ export function createLocalModelClient({
         }
         data.provider = provider;
         data.model = model;
+      });
+    },
+    async setModelEffort(provider, model, effort) {
+      if (!validModel(provider, model)) throw new Error('등록한 모델을 다시 확인해 줘.');
+      const normalized = normalizeSavedModelEffort(provider, model, effort);
+      if (normalized === null) throw new Error('이 모델에서 지원하지 않는 답변 수준이야.');
+      return mutate(data => {
+        const entry = data.registeredModels.find(item => item.provider === provider && item.model === model);
+        if (!entry) throw new Error('등록한 모델을 다시 확인해 줘.');
+        if (normalized) entry.effort = normalized;
+        else delete entry.effort;
       });
     },
     async saveSettings({provider, model, key}) {

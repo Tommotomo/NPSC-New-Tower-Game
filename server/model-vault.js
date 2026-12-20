@@ -1,4 +1,5 @@
 import {characterCount, INSTRUCTION_LIMIT, INSTRUCTION_LIMIT_TEXT} from './model-limits.js';
+import {normalizeSavedModelEffort} from './model-effort.js';
 
 const providers = new Set(['openai', 'anthropic', 'gemini', 'openrouter']);
 const utf8 = new TextEncoder();
@@ -69,9 +70,11 @@ function settingsQuery(db, user) {
     '(SELECT json_group_array(provider) FROM (' +
     'SELECT provider FROM tower_model_keys WHERE account_id = u.account_id ORDER BY provider' +
     ')) AS configured_providers, ' +
-    "(SELECT json_group_array(json_object('provider', provider, 'model', model)) FROM (" +
-    'SELECT provider, model FROM tower_registered_models WHERE account_id = u.account_id ' +
-    'UNION SELECT provider, model FROM tower_model_selection WHERE account_id = u.account_id ORDER BY provider, model' +
+    '(SELECT json_group_array(CASE WHEN effort != \'\' THEN json_object(\'provider\', provider, \'model\', model, \'effort\', effort) ELSE json_object(\'provider\', provider, \'model\', model) END) FROM (' +
+    'SELECT provider, model, MAX(effort) AS effort FROM (' +
+    'SELECT provider, model, effort FROM tower_registered_models WHERE account_id = u.account_id ' +
+    'UNION ALL SELECT provider, model, \'\' AS effort FROM tower_model_selection WHERE account_id = u.account_id' +
+    ') GROUP BY provider, model ORDER BY provider, model' +
     ')) AS registered_models FROM (SELECT ? AS account_id) AS u ' +
     'LEFT JOIN tower_model_selection s ON s.account_id = u.account_id ' +
     'LEFT JOIN tower_roleplay_instructions i ON i.account_id = u.account_id'
@@ -162,6 +165,27 @@ export async function selectModel(env, user, provider, model) {
   return publicSettings(result);
 }
 
+export async function setModelEffort(env, user, provider, model, effort) {
+  requireUser(user);
+  requireProvider(provider);
+  if (typeof model !== 'string' || !model.trim() || model.length > 256 || /[\x00-\x1f\x7f]/u.test(model)) {
+    throw invalid('사용할 모델 이름을 확인해 줘.');
+  }
+  const cleanModel = model.trim();
+  const normalized = normalizeSavedModelEffort(provider, cleanModel, effort);
+  if (normalized === null) throw invalid('이 모델에서 지원하지 않는 답변 수준이야.');
+  const db = storage(env);
+  const [, updated, result] = await db.batch([
+    rememberSelection(db, user),
+    db.prepare(
+      'UPDATE tower_registered_models SET effort = ? WHERE account_id = ? AND provider = ? AND model = ?'
+    ).bind(normalized, user, provider, cleanModel),
+    settingsQuery(db, user),
+  ]);
+  if (!updated.meta.changes) throw Object.assign(new Error('모델 등록 상태가 바뀌었어.'), {code:'model_changed', status:409});
+  return publicSettings(result);
+}
+
 export async function removeModel(env, user, provider, model) {
   requireUser(user);
   requireProvider(provider);
@@ -216,11 +240,12 @@ export async function readProviderKey(env, user, provider) {
 export async function readSelectedConnection(env, user) {
   requireUser(user);
   const row = await storage(env).prepare(
-    'SELECT s.provider, s.model, k.sealed_key, i.instructions FROM tower_model_selection s ' +
+    'SELECT s.provider, s.model, k.sealed_key, i.instructions, r.effort FROM tower_model_selection s ' +
     'JOIN tower_model_keys k ON k.account_id = s.account_id AND k.provider = s.provider ' +
+    'LEFT JOIN tower_registered_models r ON r.account_id = s.account_id AND r.provider = s.provider AND r.model = s.model ' +
     'LEFT JOIN tower_roleplay_instructions i ON i.account_id = s.account_id WHERE s.account_id = ?'
   ).bind(user).first();
   if (!row) return null;
   const key = await open(env, user, row.provider, row.sealed_key);
-  return {provider:row.provider, model:row.model, key, roleplayInstructions:row.instructions ?? ''};
+  return {provider:row.provider, model:row.model, key, roleplayInstructions:row.instructions ?? '', defaultEffort:row.effort ?? ''};
 }

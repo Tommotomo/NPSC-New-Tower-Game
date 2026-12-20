@@ -1,5 +1,6 @@
 import {escapeHTML as h} from './shared.js';
 import {PROVIDER_NAMES} from './model-settings.js';
+import {EFFORT_LABELS, isKnownEffortLevel} from '../game/model-effort.js';
 import {providerErrorMessage} from '../game/provider-errors.js';
 import {outputWasTruncated,safeStopReason} from '../game/provider-telemetry.js';
 import {REPLY_PHASES,cleanReplyTiming} from '../game/reply-timing.js';
@@ -50,6 +51,7 @@ function deliveryDetails(record) {
     if (measured(firstSceneMs)) details.push('첫 본문 '+seconds(firstSceneMs));
   }
   if (record.plainFormat===true) details.push(record.schemaRetried ? '스키마 거절 후 재요청' : '스키마 없이 요청');
+  if (isKnownEffortLevel(record.effort)) details.push('답변 수준 '+(EFFORT_LABELS[record.effort] || record.effort));
   const stop=safeStopReason(record.stopReason);
   if (stop) details.push('종료 사유 '+stop);
   return details.length ? '<p class="request-summary-meta">'+h(details.join(' · '))+'</p>' : '';

@@ -1,4 +1,5 @@
 import { PRESETS, PLACES, COMPANION, PRACTICE, placeById } from './data.js';
+import { validRoleEffort } from './model-effort.js';
 import { firstOpening, openingParty, readOpeningChoice } from './campaign-opening.js';
 import {changeParty,includeScenePeople,restorePartyRoster,validPartyName,validPartyRoster,travellingParty} from './party.js';
 import { thresholdModifiers } from './threshold.js';
@@ -366,6 +367,8 @@ function isValidUI(ui) {
   return !!ui && scenes.has(ui.screen) && isText(ui.draft)
     && (ui.replyMode === undefined || ['practice','ai'].includes(ui.replyMode))
     && (ui.rpFocus === undefined || typeof ui.rpFocus === 'boolean')
+    && validRoleEffort(ui.sceneEffort)
+    && validRoleEffort(ui.oocEffort, {allowScene: true})
     && [ui.target, ui.explorePick, ui.mapPick].every(hasPlace) && ['map','list'].includes(ui.mapView);
 }
 

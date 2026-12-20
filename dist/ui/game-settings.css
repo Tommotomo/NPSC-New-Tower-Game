@@ -542,8 +542,11 @@ html[data-skin="field"] .top-actions .settings-toggle {
 .provider-key-row .key-confirm { grid-column: 1 / -1; }
 .provider-key-row .key-confirm p { margin-bottom: 6px; }
 .registered-models { display: grid; padding: 0; list-style: none; }
-.registered-models li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-block: 5px; border-top: 1px solid var(--field-line); }
+.registered-models li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; padding-block: 7px; border-top: 1px solid var(--ds-border-subtle, var(--field-line)); }
 .registered-models li span { min-width: 0; overflow-wrap: anywhere; font-size: 12px; }
+.registered-models li > .registered-model-name { flex: 1 1 180px; }
+.registered-model-controls { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+.registered-model-effort { min-width: 164px; max-width: 224px; }
 .model-instructions textarea[aria-invalid="true"] { border-color: var(--console-accent-text); }
 
 /* 효과음 컨트롤 */

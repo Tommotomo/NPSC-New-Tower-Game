@@ -34,7 +34,7 @@ for (const file of await readdir(join(root,'server'),{withFileTypes:true})) {
     await cp(join(root,'server',file.name),join(server,file.name));
   }
 }
-for (const name of ['model-limits.js','prompt-cache.js','provider-telemetry.js','provider-errors.js','scene-schema.js','scene-response.js','letter-schema.js','summary-schema.js']) await cp(join(dist,'game',name),join(server,name));
+for (const name of ['model-limits.js','model-effort.js','prompt-cache.js','provider-telemetry.js','provider-errors.js','scene-schema.js','scene-response.js','letter-schema.js','summary-schema.js']) await cp(join(dist,'game',name),join(server,name));
 await cp(join(root,'drizzle'),join(metadata,'drizzle'),{recursive:true});
 await cp(join(root,'.openai/hosting.json'),join(metadata,'hosting.json'));
 await writeFile(join(client,'_headers'),[

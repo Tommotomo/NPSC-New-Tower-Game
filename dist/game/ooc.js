@@ -164,7 +164,11 @@ export async function answerOoc(state, question, {client, history, signal} = {})
   if (!client) return localOocAnswer(state,question);
   // The guide transport is plain text on both static and Worker deployments.
   // It omits personal RP instructions and never goes through scene decoding.
-  const result = await client.guide(buildOocRequest(state,question,history), {
+  const rawOoc = state?.ui?.oocEffort || 'scene';
+  const resolvedRoleEffort = rawOoc === 'scene' ? (state?.ui?.sceneEffort || 'model') : rawOoc;
+  const req = buildOocRequest(state,question,history);
+  if (resolvedRoleEffort && resolvedRoleEffort !== 'model') req.effort = resolvedRoleEffort;
+  const result = await client.guide(req, {
     signal, context:{kind:'ooc',turn:state.turn,playerName:state.player.name},
   });
   return result.text.trim();

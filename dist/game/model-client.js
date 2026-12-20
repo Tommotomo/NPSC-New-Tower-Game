@@ -1,4 +1,5 @@
 import {effectiveSceneLimit, SYSTEM_LIMIT} from './model-limits.js';
+import {isKnownEffortLevel, validRoleEffort} from './model-effort.js';
 import {createLocalModelClient} from './local-model-store.js';
 import {outputWasTruncated} from './provider-telemetry.js';
 import {providerErrorMessage} from './provider-errors.js';
@@ -64,7 +65,11 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
     if (!value || typeof value.provider !== 'string' || typeof value.model !== 'string' ||
         !Array.isArray(value.configuredProviders)) throw new Error('게임 모델 설정을 읽을 수 없어.');
     const {provider,model,configuredProviders} = value;
-    const registeredModels = Array.isArray(value.registeredModels) ? value.registeredModels : (provider && model ? [{provider,model}] : []);
+    const registeredModels = Array.isArray(value.registeredModels)
+      ? value.registeredModels.map(item => (item && isKnownEffortLevel(item.effort)
+        ? {provider: item.provider, model: item.model, effort: item.effort}
+        : {provider: item.provider, model: item.model}))
+      : (provider && model ? [{provider,model}] : []);
     const ready = Boolean(model && provider && configuredProviders.includes(provider));
     announce({phase:ready ? 'ready' : 'needs-settings',provider,model,registeredModels,configuredProviders,
       message:ready ? '' : '게임 설정에서 모델과 API 키를 등록해 줘.'});
@@ -151,23 +156,26 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
     return pending;
   }
 
-  async function generate(path, {system,prompt,useGuide,targetProvider,targetModel,extendedMemory} = {}, {signal, onTelemetry, onStage, onStart, onDelta} = {}) {
+  async function generate(path, {system,prompt,useGuide,targetProvider,targetModel,extendedMemory,effort} = {}, {signal, onTelemetry, onStage, onStart, onDelta} = {}) {
     const guide = path === 'guide';
     const isLetter = path === 'letter';
     const isSummary = path === 'summary';
+    const canTarget = isLetter || isSummary;
     if (generations.has(path)) {
       throw new Error(guide ? '이전 캐릭터 가이드의 응답을 기다리고 있어.' : isLetter ? '이전 편지 응답을 기다리고 있어.' : isSummary ? '이전 장 요약의 응답을 기다리고 있어.' : '이전 장면의 응답을 기다리고 있어.');
     }
-    if (status.phase !== 'ready' && !(isLetter && targetProvider && targetModel)) throw new Error('게임 설정에서 모델과 API 키를 먼저 등록해 줘.');
+    if (status.phase !== 'ready' && !(canTarget && targetProvider && targetModel)) throw new Error('게임 설정에서 모델과 API 키를 먼저 등록해 줘.');
     const sceneLimit = effectiveSceneLimit(extendedMemory === true);
     if (typeof system !== 'string' || !system.trim() || system.length > SYSTEM_LIMIT ||
-        typeof prompt !== 'string' || !prompt.trim() || system.length + prompt.length > sceneLimit) throw new Error('모델 요청의 형식이나 길이를 확인해 줘.');
+        typeof prompt !== 'string' || !prompt.trim() || system.length + prompt.length > sceneLimit ||
+        !validRoleEffort(effort)) throw new Error('모델 요청의 형식이나 길이를 확인해 줘.');
     const {provider:expectedProvider,model:expectedModel} = status;
     const payload = {
       system, prompt,
       ...(extendedMemory === true ? {extendedMemory: true} : {}),
+      ...(typeof effort === 'string' && effort && effort !== 'model' ? {effort} : {}),
       ...(isLetter ? {useGuide: Boolean(useGuide)} : {}),
-      ...(isLetter && targetProvider && targetModel
+      ...(canTarget && targetProvider && targetModel
         ? {targetProvider, targetModel}
         : {expectedProvider, expectedModel}),
     };
@@ -211,7 +219,7 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
     const now=options.timing?.now ?? (()=>performance.now());
     const startedAt=now();
     let attempt;
-    const modelMeta = path === 'letter' && input?.targetProvider && input?.targetModel
+    const modelMeta = (path === 'letter' || path === 'summary') && input?.targetProvider && input?.targetModel
       ? {provider: input.targetProvider, model: input.targetModel}
       : status;
     const start = () => {
@@ -256,6 +264,7 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
     registerModel:(provider,model) => local ? local.registerModel(provider,model) : edit('registered','PUT',{provider,model}),
     removeModel:(provider,model) => local ? local.removeModel(provider,model) : edit('registered','DELETE',{provider,model}),
     selectModel:(provider,model) => local ? local.selectModel(provider,model) : edit('selection','PUT',{provider,model}),
+    setModelEffort:(provider,model,effort) => local ? local.setModelEffort(provider,model,effort) : edit('effort','PUT',{provider,model,effort}),
     saveInstructions:text => local ? local.saveInstructions(text) : edit('instructions','PUT',{text}),
     async listModels({provider,key}) {
       if (local) return local.listModels({provider,key});

@@ -939,9 +939,13 @@ function mailItemResolver(s) {
 }
 
 function resolveLetterModelSelection(s) {
-  if (!s) return {ready: false, fallbackOnly: true, targetProvider: '', targetModel: ''};
-  const pref = mailState(s).settings?.letterModel || 'scene';
-  if (pref === 'fallback') return {ready: false, fallbackOnly: true, targetProvider: '', targetModel: ''};
+  if (!s) return {ready: false, fallbackOnly: true, targetProvider: '', targetModel: '', effort: ''};
+  const mailSettings = mailState(s).settings || {};
+  const pref = mailSettings.letterModel || 'scene';
+  if (pref === 'fallback') return {ready: false, fallbackOnly: true, targetProvider: '', targetModel: '', effort: ''};
+  const rawEffort = mailSettings.letterEffort || 'model';
+  const resolvedRoleEffort = rawEffort === 'scene' ? (s.ui?.sceneEffort || 'model') : rawEffort;
+  const effort = resolvedRoleEffort && resolvedRoleEffort !== 'model' ? resolvedRoleEffort : '';
   const status = modelClient.status || {};
   const configured = new Set(status.configuredProviders || []);
   const registered = Array.isArray(status.registeredModels) ? status.registeredModels : [];
@@ -953,11 +957,36 @@ function resolveLetterModelSelection(s) {
     const isRegistered = registered.some(item => item.provider === targetProvider && item.model === targetModel);
     const providerReady = !configured.size || configured.has(targetProvider);
     if (matchesCurrent || (isRegistered && providerReady && (status.phase === 'ready' || configured.has(targetProvider)))) {
-      return {ready: true, fallbackOnly: false, targetProvider, targetModel};
+      return {ready: true, fallbackOnly: false, targetProvider, targetModel, effort};
     }
-    return {ready: false, fallbackOnly: false, targetProvider, targetModel, missingSelected: true};
+    return {ready: false, fallbackOnly: false, targetProvider, targetModel, effort, missingSelected: true};
   }
-  return {ready: status.phase === 'ready', fallbackOnly: false, targetProvider: '', targetModel: ''};
+  return {ready: status.phase === 'ready', fallbackOnly: false, targetProvider: '', targetModel: '', effort};
+}
+
+function resolveSummaryModelSelection(s) {
+  if (!s) return {ready: false, targetProvider: '', targetModel: '', effort: ''};
+  const settings = chronicleState(s).settings || {};
+  const pref = settings.summaryModel || 'scene';
+  const rawEffort = settings.summaryEffort || 'model';
+  const resolvedRoleEffort = rawEffort === 'scene' ? (s.ui?.sceneEffort || 'model') : rawEffort;
+  const effort = resolvedRoleEffort && resolvedRoleEffort !== 'model' ? resolvedRoleEffort : '';
+  const status = modelClient.status || {};
+  const configured = new Set(status.configuredProviders || []);
+  const registered = Array.isArray(status.registeredModels) ? status.registeredModels : [];
+  if (pref && pref !== 'scene' && pref.includes(':')) {
+    const idx = pref.indexOf(':');
+    const targetProvider = pref.slice(0, idx);
+    const targetModel = pref.slice(idx + 1);
+    const matchesCurrent = status.phase === 'ready' && status.provider === targetProvider && status.model === targetModel;
+    const isRegistered = registered.some(item => item.provider === targetProvider && item.model === targetModel);
+    const providerReady = !configured.size || configured.has(targetProvider);
+    if (matchesCurrent || (isRegistered && providerReady && (status.phase === 'ready' || configured.has(targetProvider)))) {
+      return {ready: true, targetProvider, targetModel, effort};
+    }
+    return {ready: false, targetProvider, targetModel, effort, missingSelected: true};
+  }
+  return {ready: status.phase === 'ready', targetProvider: '', targetModel: '', effort};
 }
 
 function mailModelReady(s) {
@@ -1286,6 +1315,7 @@ async function handleMailUnseal(id, mode) {
       prompt: req.prompt,
       useGuide: req.useGuide,
       ...(req.extendedMemory ? {extendedMemory: true} : {}),
+      ...(resolved.effort ? {effort: resolved.effort} : {}),
       ...(resolved.targetProvider ? {targetProvider: resolved.targetProvider, targetModel: resolved.targetModel} : {}),
     }, {
       context: {turn: state.turn, playerName: state.player.name},
@@ -1406,6 +1436,7 @@ async function handleMailRewrite(id, trigger) {
       prompt: req.prompt,
       useGuide: req.useGuide,
       ...(req.extendedMemory ? {extendedMemory: true} : {}),
+      ...(resolved.effort ? {effort: resolved.effort} : {}),
       ...(resolved.targetProvider ? {targetProvider: resolved.targetProvider, targetModel: resolved.targetModel} : {}),
     }, {
       context: {turn: state.turn, playerName: state.player.name},
@@ -1708,8 +1739,13 @@ async function runChapterSummary({beforePlace = null, afterPlace = null, force =
   }
   if (!force && state.ui.replyMode !== 'ai') return false;
   if (modelClient.status.phase === 'connecting') await refreshModelSettings();
-  if (modelClient.status.phase !== 'ready') {
-    if (force) notice('장 요약을 만들려면 게임 설정에서 장면 모델과 API 키를 먼저 연결해 줘.');
+  const resolvedSummary = resolveSummaryModelSelection(state);
+  if (!resolvedSummary.ready) {
+    if (force) {
+      notice(resolvedSummary.missingSelected
+        ? '게임 설정의 「장 요약 모델」에서 선택한 모델이나 API 키를 다시 확인해 줘.'
+        : '장 요약을 만들려면 게임 설정에서 모델과 API 키를 먼저 연결해 줘.');
+    }
     return false;
   }
   const slot = state.id;
@@ -1735,7 +1771,13 @@ async function runChapterSummary({beforePlace = null, afterPlace = null, force =
   refreshChronicleViews();
   try {
     const result = await modelClient.summary(
-      {system: req.system, prompt: req.prompt, ...(req.extendedMemory ? {extendedMemory: true} : {})},
+      {
+        system: req.system,
+        prompt: req.prompt,
+        ...(req.extendedMemory ? {extendedMemory: true} : {}),
+        ...(resolvedSummary.effort ? {effort: resolvedSummary.effort} : {}),
+        ...(resolvedSummary.targetProvider ? {targetProvider: resolvedSummary.targetProvider, targetModel: resolvedSummary.targetModel} : {}),
+      },
       {context: {turn: span.toTurn, playerName: state.player.name}},
     );
     if (!playing() || state.id !== slot) return false;
@@ -1853,7 +1895,10 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions='',tim
           activeStreamSlot = slot;
           syncStreamPreview();
         }
-        reply=await timing.measure('model',()=>modelClient.generate(withRegenerationGuidance(request,instructions),{
+        const sceneInput = withRegenerationGuidance(request,instructions);
+        const sceneEffort = state.ui?.sceneEffort;
+        if (sceneEffort && sceneEffort !== 'model') sceneInput.effort = sceneEffort;
+        reply=await timing.measure('model',()=>modelClient.generate(sceneInput,{
           timing,
           context:{...(opening ? {kind:'opening'} : {}),turn,playerName:state.player.name},
           onStage(stage) {
@@ -6087,6 +6132,7 @@ document.addEventListener('click',async event => {
         prompt: req.prompt,
         useGuide: false,
         ...(req.extendedMemory ? {extendedMemory: true} : {}),
+        ...(resolved.effort ? {effort: resolved.effort} : {}),
         ...(resolved.targetProvider ? {targetProvider: resolved.targetProvider, targetModel: resolved.targetModel} : {}),
       }, {context: {turn: state.turn, playerName: state.player?.name || ''}});
       if (state?.id !== slotBefore || session!==annexUi || req.day!==adventureDay(state.clock) || withDerivedCache(()=>annexViewData(state).companion?.name)!==wanted) return;
@@ -6924,6 +6970,70 @@ document.addEventListener('change',async event => {
       show();
       showToast('서신 받을 모델', `서신 모델: ${label}`);
       announce(`서신 받을 모델을 ${label}(으)로 설정했어.`);
+    }
+    return;
+  }
+  if (event.target.matches?.('[data-mail-setting="letterEffort"]')) {
+    if (!state || state.pendingReply) return;
+    const chosen = event.target.value;
+    const label = event.target.selectedOptions?.[0]?.textContent || chosen;
+    const ok = await update(next => { updateMailSettings(next, {letterEffort: chosen}); });
+    if (ok) {
+      sfx.play('click');
+      show();
+      showToast('서신 답변 수준', `서신 답변 수준: ${label}`);
+      announce(`서신 답변 수준을 ${label}(으)로 설정했어.`);
+    }
+    return;
+  }
+  if (event.target.matches?.('[data-chronicle-setting="summaryModel"]')) {
+    if (!state || state.pendingReply) return;
+    const chosen = event.target.value;
+    const label = event.target.selectedOptions?.[0]?.textContent || chosen;
+    const ok = await update(next => {
+      updateChronicleSettings(next, {summaryModel: chosen});
+      return {skipCheckpointMerge: true, preserveRewindUndo: true};
+    });
+    if (ok) {
+      sfx.play('click');
+      show();
+      showToast('장 요약 모델', `장 요약 모델: ${label}`);
+      announce(`장 요약 모델을 ${label}(으)로 설정했어.`);
+    }
+    return;
+  }
+  if (event.target.matches?.('[data-chronicle-setting="summaryEffort"]')) {
+    if (!state || state.pendingReply) return;
+    const chosen = event.target.value;
+    const label = event.target.selectedOptions?.[0]?.textContent || chosen;
+    const ok = await update(next => {
+      updateChronicleSettings(next, {summaryEffort: chosen});
+      return {skipCheckpointMerge: true, preserveRewindUndo: true};
+    });
+    if (ok) {
+      sfx.play('click');
+      show();
+      showToast('장 요약 답변 수준', `장 요약 답변 수준: ${label}`);
+      announce(`장 요약 답변 수준을 ${label}(으)로 설정했어.`);
+    }
+    return;
+  }
+  if (event.target.matches?.('[data-ui-setting="sceneEffort"], [data-ui-setting="oocEffort"]')) {
+    if (!state || state.pendingReply) return;
+    const key = event.target.dataset.uiSetting;
+    const chosen = event.target.value;
+    const label = event.target.selectedOptions?.[0]?.textContent || chosen;
+    const defaultVal = key === 'oocEffort' ? 'scene' : 'model';
+    const title = key === 'oocEffort' ? 'OOC 답변 수준' : '장면 답변 수준';
+    const ok = await updateUI(ui => {
+      if (!chosen || chosen === defaultVal) delete ui[key];
+      else ui[key] = chosen;
+    });
+    if (ok) {
+      sfx.play('click');
+      show();
+      showToast(title, `${title}: ${label}`);
+      announce(`${title}을 ${label}(으)로 설정했어.`);
     }
     return;
   }

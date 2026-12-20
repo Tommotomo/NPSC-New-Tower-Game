@@ -173,7 +173,9 @@ export async function generateProfileOpening(state,modelClient) {
     throw Error('새 등반 기록을 만들 때 첫 장면을 받을 수 있어.');
   }
   const request=requestFor(state);
-  const result=await modelClient.generate(request,{context:{kind:'opening',turn:state.turn,playerName:state.player.name}});
+  const sceneEffort = state?.ui?.sceneEffort;
+  const payload = sceneEffort && sceneEffort !== 'model' ? {...request, effort: sceneEffort} : request;
+  const result=await modelClient.generate(payload,{context:{kind:'opening',turn:state.turn,playerName:state.player.name}});
   if (currentOpening(state)!==opening || state.revision!==0 || requestFor(state).prompt!==request.prompt) {
     throw Error('등반자 설정이 바뀌었어. 바뀐 설정으로 첫 장면을 다시 받아 줘.');
   }

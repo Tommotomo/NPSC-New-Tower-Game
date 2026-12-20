@@ -61,12 +61,13 @@ export function observeGeneration(onTelemetry,credential) {
   }
   return {
     get latest() { return latest; },
-    sent(provider,model,body,mode) {
+    sent(provider,model,body,mode,effort='') {
       const gemini=provider==='gemini';
       publish({phase:'sent',provider,model:gemini ? model.replace(/^models\//,'') : body.model,
         system:readSystemText(body,provider),
         prompt:readPromptText(body,provider),
         maxOutput:gemini ? body.generationConfig.maxOutputTokens : body.max_completion_tokens ?? body.max_tokens,
+        ...(effort ? {effort} : {}),
         ...(mode==='plain' ? {plainFormat:true,schemaRetried:latest!==null} : {}),
         usage:blank(),usageFinal:false});
     },
