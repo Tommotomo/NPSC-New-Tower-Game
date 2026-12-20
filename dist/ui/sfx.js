@@ -161,13 +161,16 @@ function sampleBuffer(ctx, kind) {
 }
 
 // 대부분의 기기 표본률(48kHz)로 한가할 때 하나씩 만든다. 다르면 처음 소리 낼 때 만든다.
+const WARMED_RATES = new Set();
 function warmSamples(rate = 48000) {
+  if (!Number.isFinite(rate) || rate <= 0 || WARMED_RATES.has(rate)) return;
+  WARMED_RATES.add(rate);
   const idle = globalThis.requestIdleCallback || (fn => setTimeout(fn, 400));
   const kinds = Object.keys(SAMPLE_MAKERS);
   const next = () => {
     const kind = kinds.shift();
     if (!kind) return;
-    cachedSamples(kind, rate);
+    if (!SAMPLE_CACHE.has(kind + ':' + rate)) cachedSamples(kind, rate);
     idle(next, {timeout: 4000});
   };
   idle(next, {timeout: 4000});
@@ -189,17 +192,19 @@ function getShaperCurve(drive = 3, asym = 0) {
 
 function routeWithReverb(ctx, node, dest, fx, {room = 0, cavern = 0} = {}) {
   node.connect(dest);
-  if (room > 0 && fx?.room) {
+  const roomNode = room > 0 ? fx?.room : null;
+  if (roomNode) {
     const send = ctx.createGain();
     send.gain.value = room;
     node.connect(send);
-    send.connect(fx.room);
+    send.connect(roomNode);
   }
-  if (cavern > 0 && fx?.cavern) {
+  const cavernNode = cavern > 0 ? fx?.cavern : null;
+  if (cavernNode) {
     const send = ctx.createGain();
     send.gain.value = cavern;
     node.connect(send);
-    send.connect(fx.cavern);
+    send.connect(cavernNode);
   }
 }
 
@@ -405,9 +410,11 @@ function noiseBurst(ctx, dest, noiseBuffer, {
   const t0 = ctx.currentTime + start;
   const dur = Math.max(0.01, duration);
   const tEnd = t0 + dur;
+  const buffer = typeof noiseBuffer === 'function' ? noiseBuffer() : noiseBuffer;
+  if (!buffer) return;
   const src = ctx.createBufferSource();
-  src.buffer = noiseBuffer;
-  const offset = Math.random() * Math.max(0.01, noiseBuffer.duration - dur - 0.03);
+  src.buffer = buffer;
+  const offset = Math.random() * Math.max(0.01, buffer.duration - dur - 0.03);
 
   const filter = ctx.createBiquadFilter();
   filter.type = filterType;
@@ -564,8 +571,8 @@ function bark(ctx, dest, fx, noiseBuffer, {variant} = {}) {
 }
 
 function synthesize(ctx, dest, fx, id, options = {}) {
-  const noiseBuffer = fx.pinkNoise;
-  const whiteNoise = fx.whiteNoise;
+  const noiseBuffer = () => fx.pinkNoise;
+  const whiteNoise = () => fx.whiteNoise;
   switch (id) {
     case 'meow': {
       meow(ctx, dest, fx, noiseBuffer, options);
@@ -1109,28 +1116,51 @@ export function createSfx({storage = defaultStorage(), createContext} = {}) {
       } else {
         master.connect(ctx.destination);
       }
+      // 노이즈 버퍼와 ConvolverNode(room/cavern)는 실제로 그 재료를 쓰는 효과음이
+      // 처음 재생될 때 지연 생성한다. 첫 클릭·메뉴 열기에서는 최소 비용만 들인다.
+      let pinkNoise = null;
+      let whiteNoise = null;
       let room = null;
       let cavern = null;
-      if (typeof ctx.createConvolver === 'function') {
-        room = ctx.createConvolver();
-        room.buffer = sampleBuffer(ctx, 'room');
-        const roomRet = ctx.createGain();
-        roomRet.gain.value = 0.55;
-        room.connect(roomRet);
-        roomRet.connect(master);
-
-        cavern = ctx.createConvolver();
-        cavern.buffer = sampleBuffer(ctx, 'cavern');
-        const cavernRet = ctx.createGain();
-        cavernRet.gain.value = 0.62;
-        cavern.connect(cavernRet);
-        cavernRet.connect(master);
-      }
+      let roomBuilt = false;
+      let cavernBuilt = false;
       fx = {
-        pinkNoise: sampleBuffer(ctx, 'pink'),
-        whiteNoise: sampleBuffer(ctx, 'white'),
-        room,
-        cavern,
+        get pinkNoise() {
+          if (!pinkNoise) pinkNoise = sampleBuffer(ctx, 'pink');
+          return pinkNoise;
+        },
+        get whiteNoise() {
+          if (!whiteNoise) whiteNoise = sampleBuffer(ctx, 'white');
+          return whiteNoise;
+        },
+        get room() {
+          if (!roomBuilt) {
+            roomBuilt = true;
+            if (typeof ctx.createConvolver === 'function') {
+              room = ctx.createConvolver();
+              room.buffer = sampleBuffer(ctx, 'room');
+              const roomRet = ctx.createGain();
+              roomRet.gain.value = 0.55;
+              room.connect(roomRet);
+              roomRet.connect(master);
+            }
+          }
+          return room;
+        },
+        get cavern() {
+          if (!cavernBuilt) {
+            cavernBuilt = true;
+            if (typeof ctx.createConvolver === 'function') {
+              cavern = ctx.createConvolver();
+              cavern.buffer = sampleBuffer(ctx, 'cavern');
+              const cavernRet = ctx.createGain();
+              cavernRet.gain.value = 0.62;
+              cavern.connect(cavernRet);
+              cavernRet.connect(master);
+            }
+          }
+          return cavern;
+        },
       };
       return ctx;
     } catch {
@@ -1185,6 +1215,9 @@ export function createSfx({storage = defaultStorage(), createContext} = {}) {
     if (!audio) return false;
     if (audio.state === 'suspended' && typeof audio.resume === 'function') {
       audio.resume().catch(() => {});
+    }
+    if (typeof window !== 'undefined' && audio.sampleRate && audio.sampleRate !== 48000) {
+      warmSamples(audio.sampleRate);
     }
     return true;
   }

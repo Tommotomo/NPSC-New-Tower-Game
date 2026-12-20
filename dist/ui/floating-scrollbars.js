@@ -347,15 +347,20 @@ function pulseScrollReveal(target) {
 
 const resize = new ResizeObserver(() => schedule());
 const observer = new MutationObserver(records => {
-  // 고정 크기로 잘라 그리는 목장 안의 이동·그림 프레임은 스크롤 범위를 바꾸지 않는다.
-  // 이를 그대로 관찰하면 걷는 매 프레임마다 전체 스크롤 영역의 치수를 다시 읽게 된다.
-  const ranchFrame = r => {
+  // 고정 크기로 잘라 그리는 배경 하늘(.d3-sky)·목장·길드·고양이·탭 슬라이더의
+  // 프레임 단위 style 변화는 스크롤 범위를 바꾸지 않는다. 이를 그대로 관찰하면
+  // 매 프레임(초당 30회)마다 전체 스크롤 영역의 치수를 다시 읽게 된다.
+  const animatedFrame = r => {
     if (r.type !== 'attributes' || r.attributeName !== 'style') return false;
-    const actor = r.target.closest?.('.ranch-pasture-stage > .ranch-actor[data-ranch-actor]');
-    return Boolean(actor && (r.target === actor || r.target.matches('.ranch-sprite,.ranch-tack')));
+    const t = r.target;
+    if (t.closest?.('.d3-sky') || t.closest?.('.page-cat-layer') || t.closest?.('.guild-stage')) return true;
+    if (t.matches?.('.cb-tab-slider') && t.closest?.('.cb-tabs')) return true;
+    if (t.matches?.('.cat-sprite,.gate-npc,.yard-actor') && t.closest?.('.cat-nest-stage')) return true;
+    const actor = t.closest?.('.ranch-pasture-stage > .ranch-actor[data-ranch-actor]');
+    return Boolean(actor && (t === actor || t.matches('.ranch-sprite,.ranch-tack')));
   };
   // 막대 층 자신의 변화와, 같은 값으로 다시 쓴 속성(변화 없음)은 무시한다.
-  const external = records.filter(r => !layer.contains(r.target) && !ranchFrame(r) &&
+  const external = records.filter(r => !layer.contains(r.target) && !animatedFrame(r) &&
     (r.type !== 'attributes' || r.oldValue !== r.target.getAttribute(r.attributeName)));
   if (!external.length) return;
   const changed = [];

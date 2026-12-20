@@ -1173,14 +1173,20 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     else drawLens(tt, dt, dim);
   }
 
+  function isCovered() {
+    if (doc.hidden) return true;
+    return Boolean(desk?.classList?.contains('notebook-open') && doc.querySelector?.('.play-desk.notebook-open > .climber-book'));
+  }
+
   function loop(now) {
+    if (isCovered()) { raf = 0; return; }
     raf = win.requestAnimationFrame(loop);
     if (now - lastFrame < 32) return;
     lastFrame = now;
     frame(now / 1000, false);
   }
   function startLoop() {
-    if (raf || !active) return;
+    if (raf || !active || isCovered()) return;
     if (reduced()) { frame(0, true); return; }
     lastT = win.performance?.now?.() / 1000 || 0;
     raf = win.requestAnimationFrame(loop);
@@ -1188,6 +1194,19 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
   function stopLoop() {
     if (raf) win.cancelAnimationFrame(raf);
     raf = 0;
+  }
+
+  let deskObserver = null;
+  function watchDesk(targetDesk) {
+    deskObserver?.disconnect();
+    deskObserver = null;
+    if (!targetDesk || typeof win.MutationObserver !== 'function') return;
+    deskObserver = new win.MutationObserver(() => {
+      if (!active) return;
+      if (isCovered()) stopLoop();
+      else startLoop();
+    });
+    deskObserver.observe(targetDesk, {attributes: true, attributeFilter: ['class']});
   }
 
   function tweenTo(fromHour, toHour, minutes) {
@@ -1207,6 +1226,8 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     if (!active && !desk) return;
     active = false;
     stopLoop();
+    deskObserver?.disconnect();
+    deskObserver = null;
     if (tween) win.cancelAnimationFrame(tween);
     tween = 0;
     desk?.classList.remove('has-daylight');
@@ -1234,6 +1255,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     if (desk !== nextDesk) {
       desk?.classList.remove('has-daylight');
       desk = nextDesk;
+      watchDesk(desk);
       deskVarsKey = '';
       lastEpoch = null;
     }
@@ -1280,7 +1302,12 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     if (sky) sky.dataset.orbit = orbitOn ? 'on' : 'off';
   }
 
-  win.addEventListener?.('resize', () => { if (active && sky) { resize(); measurePaper(); } });
+  win.addEventListener?.('resize', () => { if (active && sky && !isCovered()) { resize(); measurePaper(); } });
+  doc.addEventListener?.('visibilitychange', () => {
+    if (!active) return;
+    if (isCovered()) stopLoop();
+    else startLoop();
+  });
   reduceQuery?.addEventListener?.('change', () => {
     if (!active) return;
     stopLoop();

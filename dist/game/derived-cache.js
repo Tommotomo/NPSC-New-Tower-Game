@@ -26,16 +26,38 @@ function rememberValue(values,key,value) {
 
 // Typing and caret fields change on every keystroke and feed no derived view.
 const VOLATILE_UI = new Set(['draft','cursorStart','cursorEnd']);
+// Base64 portraits and cached letter bodies can reach hundreds of KB; keeping
+// them out of JSON.stringify avoids copying them on every render while still
+// catching any 1-character change via O(1) string equality.
+const BIG_STRING_MIN = 512;
 
 function fingerprint(state) {
   const {log,turnCheckpoints,ui,...rest} = state;
+  const bigStrings = [];
+  const replacer = (_key, value) => {
+    if (typeof value === 'string') {
+      if (value.length > BIG_STRING_MIN) {
+        bigStrings.push(value);
+        return '\u0001B' + (bigStrings.length - 1);
+      }
+      if (value.startsWith('\u0001')) return '\u0001S' + value;
+    }
+    return value;
+  };
   let uiKey = '';
   if (ui && typeof ui === 'object') {
     const stable = {};
     for (const key of Object.keys(ui)) if (!VOLATILE_UI.has(key)) stable[key] = ui[key];
-    uiKey = JSON.stringify(stable);
+    uiKey = JSON.stringify(stable, replacer);
   }
-  return JSON.stringify(rest) + '\u0000' + uiKey + '\u0000' + (Array.isArray(turnCheckpoints) ? turnCheckpoints.length : '-');
+  const print = JSON.stringify(rest, replacer) + '\u0000' + uiKey + '\u0000' + (Array.isArray(turnCheckpoints) ? turnCheckpoints.length : '-');
+  return {print, bigStrings};
+}
+
+function sameBigStrings(prev, next) {
+  if (!prev || prev.length !== next.length) return false;
+  for (let i = 0; i < prev.length; i++) if (prev[i] !== next[i]) return false;
+  return true;
 }
 
 function sameLog(entry, log) {
@@ -48,13 +70,13 @@ function sameLog(entry, log) {
 }
 
 function valuesFor(state) {
-  let print;
-  try { print = fingerprint(state); } catch { return new Map(); }
+  let snap;
+  try { snap = fingerprint(state); } catch { return new Map(); }
   const log = state.log;
   const entry = kept.get(state);
-  if (entry && entry.print === print && sameLog(entry, log)) return entry.values;
+  if (entry && sameLog(entry, log) && sameBigStrings(entry.bigStrings, snap.bigStrings) && entry.print === snap.print) return entry.values;
   const values = new Map();
-  kept.set(state, {print, logRef:log, logCopy:Array.isArray(log) ? log.slice() : null, values});
+  kept.set(state, {print: snap.print, bigStrings: snap.bigStrings, logRef:log, logCopy:Array.isArray(log) ? log.slice() : null, values});
   return values;
 }
 

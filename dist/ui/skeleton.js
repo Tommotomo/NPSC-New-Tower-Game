@@ -230,7 +230,11 @@ export function initImageSkeletons(doc = globalThis.document) {
           const target = record.target;
           if (record.attributeName === 'src' && target.tagName === 'IMG') {
             trackImageElement(target);
-          } else if (record.attributeName === 'style' && target.matches?.(BG_SELECTOR)) {
+          } else if (
+            record.attributeName === 'style' &&
+            (target.classList?.contains('play-desk') || target.classList?.contains('cat-nest-stage') || target.classList?.contains('guild-stage')) &&
+            target.matches?.(BG_SELECTOR)
+          ) {
             trackBackgroundElement(target);
           }
         }

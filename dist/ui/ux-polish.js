@@ -107,7 +107,15 @@ function initSceneJumpButton(doc = globalThis.document) {
   if (typeof MutationObserver === 'function') {
     const target = doc.getElementById('content') || doc.body;
     if (target) {
-      new MutationObserver(schedule).observe(target, {childList: true, subtree: true});
+      new MutationObserver(records => {
+        for (const record of records) {
+          const el = record.target instanceof Element ? record.target : null;
+          // 수첩·팝업 창 내부 변경으로 장면 스크롤 측정(scrollHeight)을 유발하지 않는다.
+          if (el?.closest?.('.climber-book,.play-window')) continue;
+          schedule();
+          return;
+        }
+      }).observe(target, {childList: true, subtree: true});
     }
   }
   schedule();
@@ -173,19 +181,24 @@ export function syncBookTabSlider(doc = globalThis.document, {animate = true} = 
   if (!slider) {
     slider = doc.createElement('span');
     slider.className = 'cb-tab-slider';
+    slider.setAttribute('data-cb-slider', '');
     slider.setAttribute('aria-hidden', 'true');
     tablist.appendChild(slider);
   }
-  tablist.classList.add('has-slider');
+  if (!tablist.classList.contains('has-slider')) tablist.classList.add('has-slider');
 
   const left = active.offsetLeft;
   const width = active.offsetWidth;
   if (width <= 0) return;
 
   const reduced = prefersReducedMotion(doc.defaultView);
-  const canSlide = animate && !reduced && lastBookTabBox && (lastBookTabBox.left !== left || lastBookTabBox.width !== width);
+  const moved = !lastBookTabBox || lastBookTabBox.left !== left || lastBookTabBox.width !== width;
+  if (!moved && slider.classList.contains('is-ready')) return;
 
-  if (canSlide) {
+  if (!reduced && animate && slider.classList.contains('is-ready')) {
+    // 기존 슬라이더 DOM이 그대로 유지되므로 강제 리플로우 없이 목표 위치로만 이동한다.
+    slider.classList.add('is-animating');
+  } else if (animate && !reduced && lastBookTabBox && moved) {
     slider.classList.remove('is-animating');
     slider.style.transform = `translateX(${lastBookTabBox.left}px)`;
     slider.style.width = `${lastBookTabBox.width}px`;
@@ -326,7 +339,21 @@ if (typeof globalThis.document !== 'undefined') {
     };
     const rootTarget = doc.getElementById('content') || doc.body;
     if (rootTarget && typeof MutationObserver === 'function') {
-      new MutationObserver(scheduleTabs).observe(rootTarget, {childList: true, subtree: true, attributes: true, attributeFilter: ['aria-selected']});
+      new MutationObserver(records => {
+        for (const record of records) {
+          const el = record.target instanceof Element ? record.target : null;
+          if (!el) continue;
+          if (record.type === 'attributes') {
+            if (el.matches('.cb-tabs [role="tab"]')) { scheduleTabs(); return; }
+            continue;
+          }
+          // 수첩 본문(.cb-pages)이나 장면 영역 변경이 아닌, 수첩 마운트·탭 바 변경에만 반응한다.
+          if (el === rootTarget || el.id === 'play-status-rail' || el.classList.contains('play-desk') || el.classList.contains('cb-top') || el.classList.contains('cb-tabs')) {
+            scheduleTabs();
+            return;
+          }
+        }
+      }).observe(rootTarget, {childList: true, subtree: true, attributes: true, attributeFilter: ['aria-selected']});
     }
     doc.defaultView?.addEventListener('resize', () => syncBookTabSlider(doc, {animate: false}), {passive: true});
     scheduleTabs();

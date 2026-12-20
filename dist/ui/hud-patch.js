@@ -22,6 +22,7 @@ function nodeKey(node) {
   if (d.radarPoly !== undefined) return 'rp:' + (d.radarPoly || '0');
   if (d.gameNumber) return 'num:' + d.gameNumber;
   if (d.typeText) return 'txt:' + d.typeText;
+  if (d.cbSlider !== undefined) return 'cb-slider';
   if (d.act && d.id) return 'act:' + d.act + ':' + d.id;
   return null;
 }
@@ -201,12 +202,17 @@ export function patchNode(cur, next) {
     patchRadarNode(cur, next);
     return cur;
   }
+  if (cur.hasAttribute('data-cb-slider') && next.hasAttribute('data-cb-slider')) {
+    return cur;
+  }
 
   const prevWeather = cur.classList?.contains('scene-world-weather') ? cur.getAttribute('data-weather') : null;
   const nextWeather = next.classList?.contains('scene-world-weather') ? next.getAttribute('data-weather') : null;
+  const keepSliderClass = cur.classList?.contains('cb-tabs') && cur.classList?.contains('has-slider');
 
   const isDetails = cur.tagName === 'DETAILS';
   syncAttributes(cur, next, {preserveOpen: isDetails});
+  if (keepSliderClass) cur.classList.add('has-slider');
 
   if (prevWeather && nextWeather && prevWeather !== nextWeather) {
     pulseAttribute(cur, 'data-weather-changed', nextWeather);

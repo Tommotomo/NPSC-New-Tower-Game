@@ -1,5 +1,5 @@
 import {stepItemPage,setItemPage,resetItemPages} from './ui/item-pages.js';
-import {renderClimberBook,bookTab} from './ui/climber-book.js';
+import {renderClimberBook,renderClimberBookPatch,bookTab} from './ui/climber-book.js';
 import {changeResidenceView,createDiaryWriter,diaryTarget,freshResidence,rememberResidenceInput,syncResidence} from './ui/residence-actions.js';
 import {diaryDraftKey} from './ui/residence-diary.js';
 import {bindHistoryPages,historyPageVersion} from './ui/history-pages.js';
@@ -60,6 +60,7 @@ import {exitLabel, objective, sceneView, setActionsOpen, createView, characterVi
 import {bindPresencePopover, focusPresenceCard, objectiveTargetRoom, openPresencePopover, renderPresenceIntelPanel, selectPresencePickerPerson, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
 import {bindPlayerEditor, readPlayerForm, onPlayerResourceInput, validatePlayerForm} from './ui/player-editor.js';
 import {selectStatusTab} from './ui/status-notebook.js';
+import {statusData} from './ui/status-data.js';
 import {focusAfterEquipmentAction} from './ui/equipment.js';
 import {applyNotebookJobAction} from './ui/job-notebook.js';
 import {applyStatInvestment,applyStatReset,focusInvestedStat} from './ui/stat-allocation.js';
@@ -2098,6 +2099,23 @@ function readSceneScroll() {
   };
 }
 
+let idleDerivedWarmTimer = 0;
+function scheduleIdleDerivedWarmup(targetState) {
+  if (!targetState || typeof window === 'undefined') return;
+  if (idleDerivedWarmTimer) {
+    if (typeof cancelIdleCallback === 'function') cancelIdleCallback(idleDerivedWarmTimer);
+    else clearTimeout(idleDerivedWarmTimer);
+    idleDerivedWarmTimer = 0;
+  }
+  const run = () => {
+    idleDerivedWarmTimer = 0;
+    if (!playing() || state !== targetState || state.pendingReply) return;
+    try { withDerivedCache(() => { statusData(targetState); }); } catch { /* Best-effort idle warmup. */ }
+  };
+  if (typeof requestIdleCallback === 'function') idleDerivedWarmTimer = requestIdleCallback(run, {timeout: 1800});
+  else idleDerivedWarmTimer = setTimeout(run, 450);
+}
+
 function showPlay(snapshot = null) {
   setNoticeStoreContext(state);
   const editingLogId = editingLog?.surface === 'scene' ? editingLog.id : null;
@@ -2121,6 +2139,8 @@ function showPlay(snapshot = null) {
       const drawn = source.content.querySelector(selector);
       if (section) sourceMarkup.set(section,drawn ? drawn.outerHTML : section.outerHTML);
     }
+    const mountedRail = $('play-status-rail');
+    if (mountedRail && notebookOpen && mountedRail.classList.contains('climber-book')) bookHeroSig.set(mountedRail, currentHeroSignature());
     scenePopovers.sync();
     noticeCenter.sync();
     syncComposerBadges();
@@ -2128,6 +2148,7 @@ function showPlay(snapshot = null) {
     const bootArt = extractArtUrl(content.querySelector('.play-desk')?.style.getPropertyValue('--scene-art') || '');
     if (bootArt) rememberLastSceneArt(bootArt);
     scheduleIdleMapWarmup([bootArt, './assets/cutaway.webp']);
+    scheduleIdleDerivedWarmup(state);
     return;
   }
   // Keep the focused textarea mounted, including while a Korean IME is composing.
@@ -2164,6 +2185,10 @@ function showPlay(snapshot = null) {
       preserveBookMotion(current,replacement);
       const patched = patchNode(current, replacement);
       sourceMarkup.set(patched, markup);
+      if (selector === '.play-rail') {
+        if (notebookOpen && patched.classList.contains('climber-book')) bookHeroSig.set(patched, currentHeroSignature());
+        else bookHeroSig.delete(patched);
+      }
       if (selector === '.vx-scene-art' && shownPlace !== state.place) motion.reveal(patched);
       continue;
     }
@@ -2173,6 +2198,7 @@ function showPlay(snapshot = null) {
   }
   announceChapter(shownPlace);
   shownPlace = state.place;
+  if (!state.pendingReply && previousTurn !== state.turn) scheduleIdleDerivedWarmup(state);
   if (!rail.isConnected && openDetails.size) {
     for (const detail of desk.querySelectorAll('[data-notebook-detail]')) {
       detail.open = openDetails.has(detail.dataset.notebookDetail);
@@ -3088,24 +3114,90 @@ function revealBookTab() {
   else if (tab.right>edge.right) tabs.scrollLeft+=tab.right-edge.right;
 }
 
+const bookHeroSig = new WeakMap();
+function currentHeroSignature() {
+  return {
+    avatar: state?.player?.avatar ?? null,
+    bodyAvatar: state?.player?.bodyAvatar ?? null,
+  };
+}
+function sameHeroSignature(a, b) {
+  return Boolean(a && b && a.avatar === b.avatar && a.bodyAvatar === b.bodyAvatar);
+}
+
 function showBook() {
   if (!renewalWindows()) { show(); return; }
   withDerivedCache(() => {
     const rail = $('play-status-rail');
     if (!rail) { show(); return; }
-    const template = document.createElement('template');
-    template.innerHTML = renewalCopy(renderClimberBook(state,statusTab,{open:notebookOpen,relationFilter,relationSort,person:bookPerson,personLoreTab:bookPersonLoreTab,gearWearer:bookGearWearer,annex:annexUi,mailUI,modelReady:mailModelReady(state)}));
-    const markup = template.content.firstElementChild.outerHTML;
-    preserveBookMotion(rail,template.content.firstElementChild);
-    patchNode(rail,template.content.firstElementChild);
-    if (notebookOpen && statusTab==='annex') syncResidence(rail);
+    const selected = bookTab(statusTab);
+    const pagesWrap = notebookOpen && rail.classList.contains('climber-book') ? rail.querySelector('.cb-pages') : null;
+    const tabsNav = pagesWrap ? rail.querySelector('.cb-tabs') : null;
+    const heroEl = pagesWrap ? rail.querySelector('.cb-hero') : null;
+    const activePanel = pagesWrap?.querySelector(`.cb-page[data-sb-page="${selected}"]`) || null;
+    const fastPath = Boolean(
+      notebookOpen && pagesWrap && tabsNav && heroEl && activePanel &&
+      sameHeroSignature(bookHeroSig.get(rail), currentHeroSignature()),
+    );
+    if (fastPath) {
+      const {model, due, purseHtml, pageHtml} = renderClimberBookPatch(state, selected, {
+        relationFilter, relationSort, person: bookPerson, personLoreTab: bookPersonLoreTab,
+        gearWearer: bookGearWearer, annex: annexUi, mailUI, modelReady: mailModelReady(state),
+      });
+      if (rail.dataset.activeTab !== selected) rail.dataset.activeTab = selected;
+      for (const tabBtn of tabsNav.querySelectorAll('[role="tab"]')) {
+        const key = tabBtn.dataset.id;
+        const isOn = key === selected;
+        if (tabBtn.getAttribute('aria-selected') !== String(isOn)) tabBtn.setAttribute('aria-selected', String(isOn));
+        if (tabBtn.tabIndex !== (isOn ? 0 : -1)) tabBtn.tabIndex = isOn ? 0 : -1;
+        const dot = tabBtn.querySelector('.cb-dot');
+        if (due[key] && !dot) {
+          const span = document.createElement('span');
+          span.className = 'ds-badge ds-badge--dot cb-dot';
+          span.setAttribute('role', 'img');
+          span.setAttribute('aria-label', '할 일 있음');
+          tabBtn.appendChild(span);
+        } else if (!due[key] && dot) {
+          dot.remove();
+        }
+      }
+      const purseEl = rail.querySelector('.cb-purse');
+      if (purseEl && purseEl.dataset.amount !== String(model.currency.amount)) {
+        purseEl.innerHTML = purseHtml;
+        purseEl.dataset.amount = String(model.currency.amount);
+      }
+      for (const panel of pagesWrap.children) {
+        if (panel === activePanel) continue;
+        if (!panel.hidden) panel.hidden = true;
+        if (panel.firstChild) panel.textContent = '';
+      }
+      const tpl = document.createElement('template');
+      tpl.innerHTML = `<div role="tabpanel" class="${h(activePanel.className)}" id="${h(activePanel.id)}" aria-labelledby="${h(activePanel.getAttribute('aria-labelledby') || '')}" data-sb-page="${h(selected)}">${renewalCopy(pageHtml)}</div>`;
+      const nextPanel = tpl.content.firstElementChild;
+      if (!activePanel.firstChild) {
+        activePanel.hidden = false;
+        activePanel.replaceChildren(...nextPanel.childNodes);
+      } else {
+        patchNode(activePanel, nextPanel);
+      }
+      sourceMarkup.delete(rail);
+    } else {
+      const template = document.createElement('template');
+      template.innerHTML = renewalCopy(renderClimberBook(state,statusTab,{open:notebookOpen,relationFilter,relationSort,person:bookPerson,personLoreTab:bookPersonLoreTab,gearWearer:bookGearWearer,annex:annexUi,mailUI,modelReady:mailModelReady(state)}));
+      const markup = template.content.firstElementChild.outerHTML;
+      preserveBookMotion(rail,template.content.firstElementChild);
+      patchNode(rail,template.content.firstElementChild);
+      sourceMarkup.set(rail,markup);
+      if (notebookOpen) bookHeroSig.set(rail, currentHeroSignature());
+      else bookHeroSig.delete(rail);
+    }
+    if (notebookOpen && selected==='annex') syncResidence(rail);
     revealBookTab();
-    sourceMarkup.set(rail,markup);
     content.querySelector('.play-desk')?.classList.toggle('notebook-open',notebookOpen);
-    for (const button of content.querySelectorAll('[data-act="d3-sheet"]')) button.setAttribute('aria-pressed',String(notebookOpen && button.dataset.id === bookTab(statusTab)));
+    for (const button of content.querySelectorAll('[data-act="d3-sheet"]')) button.setAttribute('aria-pressed',String(notebookOpen && button.dataset.id === selected));
     const toggle = $('topbar').querySelector('[data-act="toggle-notebook"]');
     if (toggle) { toggle.setAttribute('aria-expanded',String(notebookOpen)); toggle.textContent=notebookOpen ? '장면으로' : '상태창'; }
-    motion.sync();
+    if (!fastPath) motion.sync();
   });
   // 수첩이 화면을 덮는 동안 오늘 쪽지는 숨고, 닫으면 돌아온다.
   plannerNote.sync();
@@ -5018,16 +5110,31 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'status-tab') {
-    if (id !== statusTab && selectStatusTab($('play-status-rail'),id)) {
+    const rail = $('play-status-rail');
+    if (renewalWindows() && rail?.classList.contains('climber-book')) {
+      const nextTab = bookTab(id);
+      if (nextTab !== bookTab(statusTab)) {
+        sfx.play('click');
+        if (nextTab === 'annex') beginResidence();
+        statusTab = nextTab;
+        showBook();
+        if (nextTab === 'annex') archiveResidenceVisit();
+        if (statusTab === 'mail') void syncMailIfNeeded();
+        const activePage = rail.querySelector(`.cb-page[data-sb-page="${nextTab}"]`);
+        if (activePage) motion.reveal(activePage);
+      }
+      return;
+    }
+    if (id !== statusTab && selectStatusTab(rail,id)) {
       sfx.play('click');
       if (id==='annex') beginResidence();
       statusTab = id;
       showBook();
       if (id==='annex') archiveResidenceVisit();
       if (statusTab === 'mail') void syncMailIfNeeded();
-      const kicker = $('play-status-rail').querySelector('.d3-sheet-kicker');
+      const kicker = rail.querySelector('.d3-sheet-kicker');
       if (kicker) kicker.textContent = d3SheetKicker(id);
-      motion.reveal($('play-status-rail').querySelector(':is(.sb-page,.cb-page):not([hidden])'));
+      motion.reveal(rail.querySelector(':is(.sb-page,.cb-page):not([hidden])'));
       motion.sync();
     }
     return;

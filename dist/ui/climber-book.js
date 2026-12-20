@@ -201,6 +201,35 @@ export function bookDue(state, model = hudStatusData(state)) {
   };
 }
 
+function purseHTML(amount) {
+  return moneyParts(amount, true).filter(unit => unit.id !== 'gem' || unit.amount > 0)
+    .map(unit => `<span class="ds-currency__unit money-part" data-unit="${unit.id}"><span class="ds-currency__label money-name">${h(String(unit.label).replace(/화$/u, ''))}</span><b>${h(unit.amount.toLocaleString('ko-KR'))}</b></span>`).join('');
+}
+
+function pageHTML(state, selected, model, {relationFilter = 'all', relationSort = 'score', person = null, personLoreTab = 'profile', gearWearer = null, annex = {}, mailUI = null, modelReady = false} = {}) {
+  switch (selected) {
+    case 'status': return pageOne(state, model, gearWearer);
+    case 'job': return bookPageTwo(state, model);
+    case 'quest': return bookPageThree(state, model, {relationFilter, relationSort, person, loreTab: personLoreTab});
+    case 'annex': return residenceDiaryView(state, annex);
+    case 'mail': return bookPageFour(state, {mailUI, modelReady});
+    default: return pageOne(state, model, gearWearer);
+  }
+}
+
+// 이미 펼쳐진 수첩에서 탭 전환·쪽 내부 갱신만 수행할 때 바깥 껍질·초상화·SVG 궤도를 다시 직렬화하지 않는다.
+export function renderClimberBookPatch(state, activeTab = 'status', options = {}) {
+  const selected = bookTab(activeTab);
+  const model = selected === 'annex' ? hudStatusData(state) : statusData(state);
+  return {
+    selected,
+    model,
+    due: bookDue(state, model),
+    purseHtml: purseHTML(model.currency.amount),
+    pageHtml: pageHTML(state, selected, model, options),
+  };
+}
+
 export function renderClimberBook(state, activeTab = 'status', {id = 'play-status-rail', relationFilter = 'all', relationSort = 'score', person = null, personLoreTab = 'profile', gearWearer = null, annex = {}, mailUI = null, modelReady = false, open = true} = {}) {
   if (!open) return `<aside id="${h(id)}" class="play-rail climber-book" aria-label="등반자 수첩"></aside>`;
   const selected = bookTab(activeTab);
@@ -209,28 +238,21 @@ export function renderClimberBook(state, activeTab = 'status', {id = 'play-statu
   const due = bookDue(state, model);
   const tabs = BOOK_TABS.map(([key, numeral, label]) =>
     `<button type="button" class="ds-tab" role="tab" id="${h(prefix)}-tab-${key}" aria-controls="${h(prefix)}-panel-${key}" aria-selected="${key === selected}" tabindex="${key === selected ? 0 : -1}" data-act="status-tab" data-id="${key}"><i aria-hidden="true">${numeral}</i><span class="ds-tab__label">${label}</span>${due[key] ? '<span class="ds-badge ds-badge--dot cb-dot" role="img" aria-label="할 일 있음"></span>' : ''}</button>`).join('');
-  const money = moneyParts(model.currency.amount, true).filter(unit => unit.id !== 'gem' || unit.amount > 0)
-    .map(unit => `<span class="ds-currency__unit money-part" data-unit="${unit.id}"><span class="ds-currency__label money-name">${h(String(unit.label).replace(/화$/u, ''))}</span><b>${h(unit.amount.toLocaleString('ko-KR'))}</b></span>`).join('');
-  const pages = {
-    status: () => pageOne(state, model, gearWearer),
-    job: () => bookPageTwo(state, model),
-    quest: () => bookPageThree(state, model, {relationFilter, relationSort, person, loreTab: personLoreTab}),
-    annex: () => residenceDiaryView(state, annex),
-    mail: () => bookPageFour(state, {mailUI, modelReady}),
-  };
+  const money = purseHTML(model.currency.amount);
+  const pageOpts = {relationFilter, relationSort, person, personLoreTab, gearWearer, annex, mailUI, modelReady};
   const body = BOOK_TABS.map(([key]) =>
-    `<div role="tabpanel" class="cb-page cb-page-${key}" id="${h(prefix)}-panel-${key}" aria-labelledby="${h(prefix)}-tab-${key}" data-sb-page="${key}"${key === selected ? '' : ' hidden'}>${key === selected ? pages[key]() : ''}</div>`).join('');
-  // 일기에는 자체 초상이 있다. 숨겨진 등반자 원본 이미지를 매번 복사하지 않는다.
-  const hero = selected === 'annex' ? '' : `<div class="cb-glow"></div>${orbits()}<div class="cb-art">${operatorPortrait(state?.player, {body: true})}</div>`;
-  return `<aside id="${h(id)}" class="play-rail climber-book" aria-label="등반자 수첩">
+    `<div role="tabpanel" class="cb-page cb-page-${key}" id="${h(prefix)}-panel-${key}" aria-labelledby="${h(prefix)}-tab-${key}" data-sb-page="${key}"${key === selected ? '' : ' hidden'}>${key === selected ? pageHTML(state, key, model, pageOpts) : ''}</div>`).join('');
+  // 인물 초상은 Ⅲ·Ⅳ·Ⅴ에서 CSS([data-active-tab])로 숨기고 DOM에 유지해, 탭 왕복 시 Base64 재디코딩을 막는다.
+  const hero = `<div class="cb-glow"></div>${orbits()}<div class="cb-art">${operatorPortrait(state?.player, {body: true})}</div>`;
+  return `<aside id="${h(id)}" class="play-rail climber-book" data-active-tab="${h(selected)}" aria-label="등반자 수첩">
     <div class="cb-bg" aria-hidden="true"></div><div class="cb-crumple" aria-hidden="true"></div>${cornerArc()}
     <div class="cb-hero" aria-hidden="true">${hero}</div>
     ${state?.player?.avatar || state?.player?.bodyAvatar ? '' : '<p class="cb-art-hint">등반자 그림이 아직 없다 · III 인연 · 기록의 「프로필 편집」에서 넣을 수 있다</p>'}
     <header class="cb-top">
       <button type="button" class="ds-btn ds-btn--icon ds-btn--md cb-back d3-sheet-close" data-act="d3-sheet-close" aria-label="수첩 닫기" title="닫기 (Esc)">${BACK}</button>
       <span class="cb-title"><small>CLIMBER'S NOTE</small><b>등반자 수첩</b></span>
-      <nav class="ds-tabs ds-tabs--primary cb-tabs sb-tabs" role="tablist" aria-label="수첩 쪽">${tabs}</nav>
-      <span class="cb-purse">${money}</span>
+      <nav class="ds-tabs ds-tabs--primary cb-tabs sb-tabs" role="tablist" aria-label="수첩 쪽">${tabs}<span class="cb-tab-slider" data-cb-slider aria-hidden="true"></span></nav>
+      <span class="cb-purse" data-amount="${h(model.currency.amount)}">${money}</span>
     </header>
     <div class="cb-pages sb-sheets">${body}</div>
     <div class="cb-grain is-w" aria-hidden="true"></div><div class="cb-grain is-k" aria-hidden="true"></div>
