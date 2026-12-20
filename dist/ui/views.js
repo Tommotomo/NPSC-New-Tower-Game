@@ -168,11 +168,10 @@ function displayLine(entry, state, {editingLogId = null, confirmingRewind = null
     const speaker = sceneSpeaker(entry, state);
     const editable = isEditableLogEntry(entry);
     const editing = editable && editingLogId === entry.id;
-    const face = `<span class="stage-companion-avatar" aria-hidden="true">${npcPortrait(speaker, null, {size: 's'})}</span>`;
     if (editing) {
-      return `<div class="stage-companion-entry is-editable is-editing" data-log-id="${h(entry.id)}">${face}<blockquote><span>${h(speaker)}</span>${logEditForm(entry, {label: speaker, surface: 'scene', busy, deletable: isDeletableLogEntry(entry, state)})}</blockquote></div>`;
+      return `<div class="stage-companion-entry is-editable is-editing" data-log-id="${h(entry.id)}"><blockquote><span>${h(speaker)}</span>${logEditForm(entry, {label: speaker, surface: 'scene', busy, deletable: isDeletableLogEntry(entry, state)})}</blockquote></div>`;
     }
-    return `<div class="stage-companion-entry${editable ? ' is-editable' : ''}" data-log-id="${h(entry.id)}">${face}<blockquote><span>${h(speaker)}</span>${editableLogParagraphs(entry,{label:speaker,busy})}</blockquote></div>`;
+    return `<div class="stage-companion-entry${editable ? ' is-editable' : ''}" data-log-id="${h(entry.id)}"><blockquote><span>${h(speaker)}</span>${editableLogParagraphs(entry,{label:speaker,busy})}</blockquote></div>`;
   }
   if (entry.bondOffer) {
     const openQuest = actionButton('의뢰 보기', 'open-panel', '', 'ds-btn ds-btn--ghost ds-btn--xs sb-map-link',

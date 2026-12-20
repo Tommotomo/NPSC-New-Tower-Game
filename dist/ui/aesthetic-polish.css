@@ -1023,20 +1023,8 @@ button.cb-folio-plate.is-romantic .cb-folio-meta small {
 }
 
 /* -----------------------------------------------------------------------------
-   P1-2. PC 메인 서사 무대: 시간·날씨 앰비언트 광원, 에디토리얼 플뢰롱 구분선 & 동료 대화 화자 초상
+   P1-2. PC 메인 서사 무대: 시간·날씨 앰비언트 광원 & 에디토리얼 플뢰롱 구분선
    ----------------------------------------------------------------------------- */
-.stage-companion-avatar {
-  display: none;
-  position: relative;
-  width: 30px;
-  height: 30px;
-  flex: none;
-  overflow: hidden;
-}
-.stage-companion-avatar .sb-lv-badge {
-  display: none !important;
-}
-
 @media (min-width: 961px) {
   /* 시간대 · 날씨 앰비언트 환경 광원 (#topbar 상단 엣지 & 좌측 공간) */
   html[data-skin="field"][data-visual-theme="d3"] #game:has(.play-desk[data-time-band]) #topbar::after {
@@ -1077,7 +1065,7 @@ button.cb-folio-plate.is-romantic .cb-folio-meta small {
     background: radial-gradient(ellipse 85% 40% at 50% 0%, rgba(232, 240, 250, .075), transparent 75%);
   }
 
-  /* 양피지 본문: 플레이어 선언 → 장면 서술 사이 에디토리얼 플뢰롱 호흡 & 동료 화자 초상 */
+  /* 양피지 본문: 플레이어 선언 → 장면 서술 사이 에디토리얼 플뢰롱 호흡 */
   html[data-skin="field"][data-visual-theme="d3"] #game .stage-prose .stage-player-line + .stage-gm-entry {
     position: relative;
     padding-top: 18px;
@@ -1091,33 +1079,6 @@ button.cb-folio-plate.is-romantic .cb-folio-meta small {
     letter-spacing: .24em;
     color: color-mix(in srgb, var(--d3-em-pp, #7D380D) 44%, transparent);
     pointer-events: none;
-  }
-  html[data-skin="field"][data-visual-theme="d3"] #game .stage-prose .stage-companion-entry {
-    display: grid;
-    grid-template-columns: 30px minmax(0, 1fr);
-    column-gap: 10px;
-    align-items: start;
-  }
-  html[data-skin="field"][data-visual-theme="d3"] #game .stage-prose .stage-companion-avatar {
-    display: block;
-    position: relative;
-    width: 30px;
-    height: 30px;
-    flex: none;
-    margin-top: 3px;
-    overflow: hidden;
-    border: 1px solid rgba(var(--d3-em-pp-rgb, 150,64,10), .42);
-    background: rgba(36, 28, 23, .08);
-    box-shadow: 0 1px 3px rgba(36, 28, 23, .14);
-  }
-  html[data-skin="field"][data-visual-theme="d3"] #game .stage-prose .stage-companion-avatar :is(img, svg) {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 16%;
-    display: block;
   }
 }
 
