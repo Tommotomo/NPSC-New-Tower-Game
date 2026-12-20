@@ -95,4 +95,14 @@ test('all 10 unofficial random tower NPCs have bust (s/m/l) and full silhouette 
   assert.match(html, /--npc-stop-art:url\('\.\/assets\/portraits\/m\/npc-r02\.webp'\)/);
   assert.match(html, /--npc-stop-pos:50% 4%/);
   assert.match(html, /<i class="npc-room-stop-art" aria-hidden="true"><\/i>/);
+
+  // 곁 공간 안에서도 전신 실루엣을 절대 위치 .npc-room-stop-art 배경으로만 깔아 카드 높이가 늘어나지 않는다.
+  s.tower.inNpcRoom = 75;
+  s.tower.regionalNpcStops = [{floor: 75, npcId: 'NPC02', met: true}];
+  const insideHtml = sceneView({state: s, places: PLACES});
+  assert.match(insideHtml, /npc-room-stop side-door-stop is-inside is-met has-npc-art[^>]*data-npc-full="1"/);
+  assert.match(insideHtml, /--npc-stop-art:url\('\.\/assets\/portraits-full\/npc-r02\.webp'\)/);
+  assert.doesNotMatch(insideHtml, /npc-room-full-vignette|<img[^>]*portraits-full/);
+  const polishCss = readFileSync(new URL('../dist/ui/aesthetic-polish.css', import.meta.url), 'utf8');
+  assert.match(polishCss, /\.side-door-stop > \.side-door-actions \{\s*flex: 0 0 auto;/);
 });

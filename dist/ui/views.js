@@ -432,19 +432,16 @@ function npcRoomSignView(state, discoveries, action) {
   const kicker = (sign.inside ? sign.floor+'층 곁 공간 안' : sign.floor+'층 곁 자리')+' · '+h(sign.kind);
   const art = towerNpcPortrait(sign.npcId, {size: 'm'});
   const fullArt = sign.inside ? fullNpcPortrait(sign.npcId) : '';
+  const shownArt = fullArt || art;
   const focus = towerNpcBannerFocus(sign.npcId);
-  const artStyle = art ? ' style="--npc-stop-art:url(\''+h(art)+'\');--npc-stop-pos:'+h(focus)+'"' : '';
+  const artStyle = shownArt ? ' style="--npc-stop-art:url(\''+h(shownArt)+'\');--npc-stop-pos:'+h(focus)+'"' : '';
   const classes = 'npc-room-stop side-door-stop'
     +(sign.inside ? ' is-inside' : '')
     +(sign.met ? ' is-met' : ' is-unmet')
     +(trade && move ? ' has-wide-actions' : '')
-    +(art ? ' has-npc-art' : '');
-  const fullVignette = fullArt
-    ? '<span class="npc-room-full-vignette" aria-hidden="true"><img src="'+h(fullArt)+'" alt="" loading="lazy" decoding="async" draggable="false"></span>'
-    : '';
+    +(shownArt ? ' has-npc-art' : '');
   const html = '<aside class="'+classes+'"'+artStyle+(fullArt ? ' data-npc-full="1"' : '')+' aria-label="'+h(sign.title)+'">'
-    +(art ? '<i class="npc-room-stop-art" aria-hidden="true"></i>' : '')
-    +fullVignette
+    +(shownArt ? '<i class="npc-room-stop-art" aria-hidden="true"></i>' : '')
     +'<div><span class="side-door-kicker dossier-mono">'+kicker+'</span>'
     +'<strong>'+h(sign.title)+'</strong><p>'+h(sign.text)+'</p>'+(locked ? '<p class="side-door-lock">'+h(locked)+'</p>' : '')+'</div>'
     +controls+'</aside>';

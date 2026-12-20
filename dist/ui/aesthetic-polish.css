@@ -2312,49 +2312,34 @@ html[data-skin="field"][data-visual-theme="d3"] .voyage-ticket[data-surface="par
 }
 
 /* =============================================================================
-   B-4. 탑 주민 곁 공간 조우 비네트 (portraits-full 전신 실루엣)
+   B-4. 탑 주민 곁 공간 조우 비네트 (portraits-full 전신 실루엣 & 양피지 배너 정돈)
    ============================================================================= */
-html[data-skin="field"][data-visual-theme="d3"] .npc-room-stop[data-npc-full="1"] {
-  position: relative;
-  overflow: hidden;
-}
-html[data-skin="field"][data-visual-theme="d3"] .npc-room-stop[data-npc-full="1"] > :not(.npc-room-full-vignette):not(.npc-room-stop-art) {
-  position: relative;
-  z-index: 2;
-}
-html[data-skin="field"][data-visual-theme="d3"] .npc-room-stop[data-npc-full="1"] .npc-room-stop-art {
-  opacity: .14;
-}
-.npc-room-full-vignette {
-  position: absolute;
-  top: 0;
-  right: 8px;
-  bottom: 0;
-  width: 156px;
-  display: flex;
-  align-items: flex-end;
+.side-door-stop > .side-door-actions {
+  flex: 0 0 auto;
+  margin-left: auto;
   justify-content: flex-end;
-  pointer-events: none;
-  z-index: 1;
-  overflow: hidden;
 }
-.npc-room-full-vignette::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, var(--d3-gp, #1B1512) 0%, rgba(27, 21, 18, .42) 48%, transparent 100%);
-  z-index: 1;
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose :is(.side-door-stop, .mago-stop, .district-stop) {
+  padding: 12px 16px;
 }
-.npc-room-full-vignette img {
-  display: block;
-  height: 112%;
-  width: auto;
-  max-width: none;
-  object-fit: contain;
-  object-position: bottom right;
-  opacity: .84;
-  -webkit-mask-image: linear-gradient(270deg, rgba(0, 0, 0, .92) 45%, transparent 100%);
-  mask-image: linear-gradient(270deg, rgba(0, 0, 0, .92) 45%, transparent 100%);
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose :is(.side-door-stop, .mago-stop, .district-stop) .side-door-kicker {
+  color: var(--ds-ink-on-parchment-muted) !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose :is(.side-door-stop, .mago-stop, .district-stop) strong {
+  font-family: var(--d3-disp);
+  font-size: 16px;
+  line-height: 1.35;
+}
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose :is(.side-door-stop, .mago-stop, .district-stop) .ds-btn--primary :is(span, svg) {
+  color: inherit !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] #game .npc-room-stop[data-npc-full="1"] {
+  min-height: 84px;
+}
+html[data-skin="field"][data-visual-theme="d3"] #game .npc-room-stop[data-npc-full="1"] .npc-room-stop-art {
+  width: 192px;
+  opacity: .54;
+  background-position: var(--npc-stop-pos, 50% 10%);
 }
 
 /* =============================================================================
