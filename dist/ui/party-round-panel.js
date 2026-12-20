@@ -114,41 +114,37 @@ function rosterTags(member,locked) {
   return '';
 }
 
-// 리뉴얼 전투 지휘줄: 동료 칸을 누르면 그 동료의 행동 목록이 위로 뜬다. 다시 그려도 열린 칸은 유지한다.
-let openMember=null;
-globalThis.document?.addEventListener('click',event=>{
+// 리뉴얼 전투 지휘줄(두 줄 · 12월 20일): 동료 행동 · 동행 동물 · 진형 · 협동 기술 · 순서는 「편성」 서랍 하나에 모은다.
+// 서랍은 종이 위로 뜨고(종이를 밀지 않는다), 다시 그려도 열린 채로 남는다. 바깥을 누르거나 Esc를 누르거나 공방이 넘어가면 닫힌다.
+let squadOpen=false,squadKey='';
+function syncSquad() {
+  for (const box of document.querySelectorAll('[data-squad]')) box.classList.toggle('is-open',squadOpen);
+  for (const chip of document.querySelectorAll('[data-squad-toggle]')) chip.setAttribute('aria-expanded',String(squadOpen));
+}
+globalThis.document?.addEventListener?.('click',event=>{
   // 「자세히」·기술·물품 목록은 바깥을 누르면 닫는다.
   for (const pop of document.querySelectorAll('details[name="d3-combat-pop"][open]')) if (!pop.contains(event.target)) pop.open=false;
-  const trigger=event.target.closest?.('[data-prc-open]');
-  if (!trigger && event.target.closest?.('.prc-rpop')) return;
-  const next=trigger && trigger.dataset.prcOpen!==openMember ? trigger.dataset.prcOpen : null;
-  if (next===openMember) return;
-  openMember=next;
-  for (const card of document.querySelectorAll('.prc-rcard')) {
-    const open=card.dataset.member===openMember;
-    card.classList.toggle('is-open',open);
-    card.querySelector('[data-prc-open]')?.setAttribute('aria-expanded',String(open));
-  }
+  const next=event.target.closest?.('[data-squad-toggle]') ? !squadOpen : squadOpen && Boolean(event.target.closest?.('[data-squad]'));
+  if (next===squadOpen) return;
+  squadOpen=next;
+  syncSquad();
 });
-
-function nowButton(member,locked) {
-  const chosen=member.chosen,down=!member.alive;
-  const label=down ? '행동 불능' : chosen?.label || '대기';
-  const slot=chosen?.slot && GLYPH_ICON[chosen.slot] ? chosen.slot : down ? 'down' : 'attack';
-  return `<button type="button" class="prc-rnow d3-only${member.manual?' is-manual':''}" data-prc-open="${h(member.name)}" aria-expanded="${openMember===member.name}" aria-label="${h(member.name+' 행동 고르기 · 지금 '+label)}"${down?' disabled':''}>
-    ${glyph(slot)}<span>${h(label)}${chosen?.target?' → '+h(chosen.target):''}</span>${chosen?.auto && !down?'<small>자동</small>':''}<i aria-hidden="true">${dsIcon('chevron-down',{size:'xs'})}</i></button>`;
-}
+globalThis.document?.addEventListener?.('keydown',event=>{
+  if (event.key!=='Escape' || !squadOpen || !document.querySelector('[data-squad]')) return;
+  squadOpen=false;
+  syncSquad();
+  document.querySelector('[data-squad-toggle]')?.focus({preventScroll:true});
+});
 
 function rosterCards(view,playerName,locked) {
   return `<ul class="prc-roster" aria-label="동료 행동">${view.members.map((member,index)=>{
     const pct=hpPct(member),speed=view.order.indexOf(member.name)+1;
-    return `<li class="prc-rcard${member.alive?'':' is-down'}${member.unwilling?' is-unwilling':''}${member.manual?' is-manual':''}${openMember===member.name?' is-open':''}" data-role="${h(member.role)}" data-member="${h(member.name)}">
+    return `<li class="prc-rcard${member.alive?'':' is-down'}${member.unwilling?' is-unwilling':''}${member.manual?' is-manual':''}" data-role="${h(member.role)}" data-member="${h(member.name)}">
       <div class="prc-rart">${cutoutPortrait(member.name)?`<img src="${h(cutoutPortrait(member.name))}" alt="">`:''}<span class="prc-role dossier-mono">${h(member.roleLabel || '')}</span></div>
       <div class="prc-rbody">
         <header class="prc-rhead"><b>${h(member.name)}</b><small class="prc-rrole d3-only">${h(member.roleLabel || '')}</small>${member.equippedCount>0 ? `<span class="prc-gear dossier-mono" data-tooltip="${h(member.gearNotes || '장착 장비 '+member.equippedCount+'파츠')}">장비 ${h(member.equippedCount)}</span>` : ''}${rosterTags(member,locked)}<span class="prc-speed dossier-mono" title="행동 순서">순서 ${h(speed)}</span></header>
         <div class="prc-hp ${hpTone(pct)}"><span class="prc-hp-bar"><i style="width:${pct}%"></i></span><small class="dossier-mono">${h(member.hp)}<span>/${h(member.maxHp)}</span></small></div>
-        ${nowButton(member,locked)}
-        <div class="prc-rpop" data-title="${h(member.name)}의 이번 행동">
+        <div class="prc-rplan">
           <div class="prc-slots" role="group" aria-label="${h(member.name)} 행동">${slotButtons(member,member.chosen,locked)}</div>
           ${targetPicker(view,member,playerName,locked)}
         </div>
@@ -237,9 +233,7 @@ function petCombatBar(view) {
   </div>`;
 }
 
-export function partyRoundPanel(state) {
-  const view = combatRoundView(state);
-  if (!view) return '';
+function roundPanel(view,state) {
   const locked = state.pendingReply ? ' disabled' : '';
   return `<div class="exp-round-panel">
     ${intentCard(view)}
@@ -247,4 +241,48 @@ export function partyRoundPanel(state) {
     ${view.members.length ? rosterCards(view, state.player.name, locked) : ''}
     ${queueStrip(view, state.player.name, locked)}
   </div>`;
+}
+
+export function partyRoundPanel(state) {
+  const view = combatRoundView(state);
+  return view ? roundPanel(view, state) : '';
+}
+
+// 「편성」 칩: 서랍을 열지 않아도 일행 체력 · 쓰러진 동료 · 진형이 보인다. 협동 기술이 준비되면 모서리에 점이 뜬다.
+// 줄을 한 줄로 지키려고 폭을 얼굴 · 진형 · 화살표로만 쓴다. 협공 게이지 숫자는 도움말과 서랍 안에 있다.
+function squadChip(view) {
+  const party = view.members.length > 0;
+  const faces = view.members.map(member => {
+    const pct = hpPct(member), src = cutoutPortrait(member.name, 's');
+    return `<span class="d3-squad-face${member.alive ? '' : ' is-down'}${member.manual ? ' is-manual' : ''}${hpTone(pct) ? ' ' + hpTone(pct) : ''}">${src ? `<img src="${h(src)}" alt="" loading="lazy">` : `<b>${h([...member.name][0] || '?')}</b>`}<i class="d3-squad-hp"><i style="width:${pct}%"></i></i></span>`;
+  }).join('') + (view.pet ? `<span class="d3-squad-face is-pet">${animalIcon(view.pet.sheet, {size: 16})}</span>` : '');
+  const down = view.members.filter(member => !member.alive).length;
+  const ready = view.combos.some(combo => !combo.blocked);
+  const label = party || view.pet ? '편성' : '순서';
+  const tactic = party ? view.tactics[view.tactic] || '' : '';
+  const summary = [party && '동료 ' + view.members.length + '명', down && '행동 불능 ' + down + '명', view.pet && view.pet.name + ' 자동 참전',
+    tactic && '진형 ' + tactic, party && '협공 게이지 ' + view.gauge + '/100', ready && '협동 기술 준비'].filter(Boolean).join(' · ');
+  return `<button type="button" class="d3-squad-chip${ready ? ' is-ready' : ''}${down ? ' is-alert' : ''}" data-squad-toggle aria-expanded="${squadOpen}" aria-controls="d3-squad" aria-label="${h(label + ' 열기' + (summary ? ' · ' + summary : ''))}"
+    data-tooltip="${h(label)}" data-tooltip-sub="${h(summary || '이번 공방의 해결 순서')}">
+    ${faces ? `<span class="d3-squad-faces" aria-hidden="true">${faces}</span>` : `<span class="d3-squad-label">${h(label)}</span>`}
+    ${tactic ? `<b class="d3-squad-tactic">${h(tactic)}</b>` : ''}
+    <i class="d3-squad-chev" aria-hidden="true">${dsIcon('chevron-up', {size: 'xs'})}</i>
+  </button>`;
+}
+
+// 리뉴얼 전투 지휘줄용: 「내 행동」 줄 끝에 붙는 칩과, 그 칩이 여는 서랍.
+// 좁은 화면(960px 이하)에서는 칩을 숨기고 서랍 내용을 지금처럼 펼쳐 둔다.
+export function partyRoundDock(state) {
+  const view = combatRoundView(state);
+  if (!view) return {chip: '', panel: ''};
+  const key = view.enemy + ':' + view.round;
+  if (squadKey !== key) { squadKey = key; squadOpen = false; }
+  const label = view.members.length || view.pet ? '편성' : '순서';
+  return {
+    chip: squadChip(view),
+    panel: `<div class="d3-squad${squadOpen ? ' is-open' : ''}${view.members.length ? '' : ' is-solo'}" id="d3-squad" data-squad role="group" aria-label="${h(label)}">
+      <header class="ds-section-head d3-squad-top"><h3 class="ds-section-head__title">${h(label)}</h3><span class="ds-section-head__meta">${view.members.length ? '동료 행동 · 진형 · 협동 기술 · 이번 공방 순서' : '이번 공방 순서'}</span><span class="ds-section-head__trail d3-squad-esc"><kbd class="ds-kbd ds-kbd--outline">Esc</kbd>닫기</span></header>
+      ${roundPanel(view, state)}
+    </div>`,
+  };
 }

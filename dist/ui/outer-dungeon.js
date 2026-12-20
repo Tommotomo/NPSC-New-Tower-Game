@@ -220,6 +220,13 @@ function endPanel(view) {
   </section>`;
 }
 
+// 방 단면은 접어 둔다: 「방 단면」 한 줄(이름표 + 방 상태 배지)만 종이를 차지하고, 누르면 단면 그림이 펼쳐진다.
+// 읽는 종이를 넓게 쓰려는 것(12월 20일). 펼친 상태는 화면을 다시 그려도 남는다.
+let roomCutOpen = false;
+globalThis.document?.addEventListener?.('toggle', event => {
+  if (event.target?.matches?.('details.od-room')) roomCutOpen = event.target.open;
+}, true);
+
 // 장면 종이 맨 위: 규칙 띠와 방 단면. 종이 위에 놓이므로 종이 표면 색을 쓴다.
 export function outerDungeonStrip(state) {
   const view = outerDungeonView(state);
@@ -255,10 +262,10 @@ export function outerDungeonStrip(state) {
       ${tide ? `<dl class="od-rule-kv${tide.ebb ? ' is-ebb' : ''}" title="${h(tide.note)}"><dt>${h(tide.label)}</dt><dd>${tideMeter(tide)}</dd></dl>` : ''}
       <dl class="od-rule-kv"><dt>지금 깊이</dt><dd><b>${h(view.base)}</b><small>층 상당</small></dd></dl>
     </div>
-    ${view.end ? endPanel(view) : `<div class="od-room">
-      <div class="od-room-cap"><span class="od-room-cap-label">방 단면</span><span class="od-room-cap-rule" aria-hidden="true"></span>${badges}</div>
+    ${view.end ? endPanel(view) : `<details class="od-room"${roomCutOpen ? ' open' : ''}>
+      <summary class="od-room-cap"><span class="od-room-cap-label">방 단면</span><span class="od-room-cap-rule" aria-hidden="true"></span>${badges}<span class="od-room-cap-toggle" aria-hidden="true">${dsIcon('chevron-down', {size:'xs'})}</span></summary>
       ${roomCut(view)}
-    </div>`}
+    </details>`}
   </section>`;
 }
 

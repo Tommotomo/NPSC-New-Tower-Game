@@ -10,7 +10,7 @@ import {formatCompactMoney} from './money.js';
 import {combatDirectiveChoices,selectedCombatDirective,usesLegacyCombatRules} from '../game/combat-rules.js';
 import {enemyCombatTrait} from '../game/combat-traits.js';
 import {inNpcRoom} from '../game/tower-npc.js';
-import {partyRoundPanel} from './party-round-panel.js';
+import {partyRoundDock,partyRoundPanel} from './party-round-panel.js';
 
 // Party round (v5): who gets hit this round, as a short list.
 function roundIncoming(round) {
@@ -468,15 +468,23 @@ export function expeditionActionPad(state, choices, action) {
     <p>지시를 고른 뒤 공격·기술·방어를 실행하면 함께 적용됩니다. 지시받은 동료의 자동 협공·엄호는 이번 지시로 대체됩니다.</p>
     <div class="ds-chip-group sb-job-actions" role="group" aria-label="이번 공방 동료 지시"><button type="button" class="ds-chip ds-chip--sm sb-job-button" data-act="combat-directive" data-kind="clear" aria-pressed="${!selected}"${state.pendingReply?' disabled':''}>자동 지원으로 돌아가기</button>
     ${directiveOptions.map(row=>`<button type="button" class="ds-chip ds-chip--sm sb-job-button" data-act="combat-directive" data-kind="${h(row.kind)}" data-name="${h(row.name)}"${row.target?` data-target="${h(row.target)}"`:''} aria-pressed="${Boolean(selected&&selected.name===row.name&&selected.kind===row.kind&&(selected.target||'')===(row.target||''))}"${row.blocked?' disabled title="'+h(row.blocked)+'"':''}>${h(row.label)}${row.remaining?' · '+h(row.remaining)+'공방 대기':''}${row.blocked?' · '+h(row.blocked):''}</button>`).join('')}</div></details>`:'';
-  // 리뉴얼 · 라운드 전투: 종이 아래 지휘줄(동료 한 줄 · 내 행동 한 줄 · 협공/순서 한 줄). 적 한 줄은 장면의 조우 막대가 맡는다.
+  // 리뉴얼 · 라운드 전투: 종이 아래는 두 줄뿐이다(적 한 줄은 장면의 조우 막대, 내 행동 한 줄은 여기).
+  // 동료 행동 · 동행 동물 · 진형 · 협동 · 순서는 줄 끝의 「편성」 칩이 여는 서랍으로 옮겼다(party-round-panel.js).
   if (renewal && roundMode) {
     const routes = [...heroRoutes, ...utilRoutes];
     const items = [...dock.items.filter(row => row.usable), ...dock.items.filter(row => !row.usable)].map(row => row.html).join('');
     const sharedNote = sharedRound ? `<span class="d3-my-shared" data-tooltip="어느 행동을 골라도 같은 적 공격" data-tooltip-sub="${h(sharedRound)}">${h(sharedRound)}</span>` : '';
+    const squad = partyRoundDock(state);
+    // 긴급 철수는 급할 때(위기 철수 · 체력 절반 아래 · 보스 강공 예고)만 줄에 나온다.
+    // 평소에는 무기 교체 · 다른 해법과 함께 「더 보기」에 들어 줄을 한 줄로 지킨다. 「더 보기」에 넣을 것이 철수뿐이면 그대로 줄에 둔다.
+    const retreatOut = Boolean(dock.retreat) && (crisisRetreat || hurt || Boolean(target?.bossCounterReady) || (!routes.length && !swapControl));
+    const moreTools = [retreatOut ? '' : dock.retreat, swapControl].filter(Boolean).join('');
+    const moreCount = routes.length + (dock.retreat && !retreatOut ? 1 : 0) + (swapControl ? 1 : 0);
+    const more = (moreTools ? `<div class="d3-my-more-tools">${moreTools}</div>` : '') + routes.join('');
     return `<section class="expedition-action-pad is-dock" aria-label="전투 지휘">
       ${crisisBanner}
       ${target?.bossCounterReady ? '<div class="expedition-crisis-banner" role="status"><strong>보스 강공 예고</strong><span>다음 공격이 강해집니다. 방어·방호로 받아내거나 간파 기술로 준비를 읽을 수 있습니다.</span></div>' : ''}
-      ${partyRoundPanel(state)}
+      ${squad.panel}
       <div class="d3-my-row" role="group" aria-label="내 행동">
         <span class="d3-my-label">내 행동</span>
         ${dock.attacks.join('')}
@@ -484,10 +492,10 @@ export function expeditionActionPad(state, choices, action) {
         ${dock.skills.length > 1 ? dockMenu('기술', dock.skills.length, dock.skills.join('')) : dock.skills.join('')}
         ${dock.defend}
         ${dockMenu('물품', dock.usableItems, items)}
-        ${dock.retreat}
-        ${dockMenu('다른 해법', routes.length, routes.join(''))}
-        ${swapControl}
+        ${retreatOut ? dock.retreat : ''}
+        ${dockMenu('더 보기', moreCount, more)}
         ${sharedNote}
+        ${squad.chip}
       </div>
     </section>`;
   }

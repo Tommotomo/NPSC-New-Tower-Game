@@ -96,8 +96,15 @@ dialog.od-gate {
 #game .od-end-note h3 { display: flex; align-items: center; gap: 5px; }
 #game .od-end-note p { margin: 0; font-size: var(--ds-text-label); color: var(--ds-ink-primary); line-height: 1.55; }
 
-#game .od-room { display: flex; flex-direction: column; gap: 6px; }
-#game .od-room-cap { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+/* 방 단면은 접어 둔 한 줄(이름표 + 방 상태 배지)이 기본이다. 누르면 단면 그림이 펼쳐진다. */
+#game .od-room { display: block; }
+#game .od-room > .od-cut { margin-top: 6px; }
+#game .od-room-cap { display: flex; align-items: center; gap: 8px; min-height: 24px; list-style: none; cursor: pointer; }
+#game .od-room-cap::-webkit-details-marker { display: none; }
+#game .od-room-cap:focus-visible { outline: 2px solid var(--ds-accent-default); outline-offset: 2px; }
+#game .od-room-cap-toggle { display: inline-flex; color: var(--ds-ink-muted); transition: rotate var(--ds-motion-fast) var(--ds-ease-standard); }
+#game .od-room[open] .od-room-cap-toggle { rotate: 180deg; }
+#game .od-room-cap:hover :is(.od-room-cap-label, .od-room-cap-toggle) { color: var(--ds-accent-default); }
 #game .od-room-cap-label { font-size: var(--ds-text-label); font-weight: var(--ds-weight-semibold); color: var(--ds-ink-secondary); }
 #game .od-room-cap-rule { flex: 1; height: 1px; background: var(--ds-border-default); }
 
@@ -286,8 +293,28 @@ html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layo
 #game .stage-prose .od-strip p { white-space: normal; overflow-wrap: normal; }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout.is-outer-dungeon .scene-refined .scene-banner-navigation > .linked-actions { grid-row: 1; }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-outer-dungeon .scene-refined > .d3-actions:has(.od-dock) {
-  display: block; margin-top: 10px; max-height: min(310px, 37dvh); overflow: auto; overscroll-behavior: contain;
+  display: block; margin-top: var(--d3-stack-gap, 10px); max-height: min(310px, 37dvh); overflow: auto; overscroll-behavior: contain;
 }
+/* 던전 행동 띠 한 줄(12월 20일): 넓은 화면의 리뉴얼 결에서는 「던전 행동」 이름표 · 행동 · 방 이동 · 귀환을 한 줄에 나란히 둔다.
+   자리가 모자라면 줄이 넘어간다. 숨방의 빚 띠와 끝자리 띠는 고를 것이 많아 지금 모양 그대로 둔다. */
+@container od-stage (min-width: 720px) {
+  #game .od-dock[data-surface="stage"]:not(.is-end) { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 14px; }
+  #game .od-dock[data-surface="stage"]:not(.is-end) > .od-dock-head { height: 34px; padding: 0; margin-right: 6px; border: 0; }
+  #game .od-dock[data-surface="stage"]:not(.is-end) .od-dock-where { display: none; }
+  #game .od-dock[data-surface="stage"]:not(.is-end) :is(.od-dock-body, .od-cards, .od-moves) { display: contents; }
+  #game .od-dock[data-surface="stage"]:not(.is-end) .od-card { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 0; min-height: 34px; padding: 0 10px; }
+  #game .od-dock[data-surface="stage"]:not(.is-end) .od-card > :is(.ds-sigil, .ds-icon) { width: 16px; height: 16px; flex: none; }
+  #game .od-dock[data-surface="stage"]:not(.is-end) .od-card-body { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+  #game .od-dock[data-surface="stage"]:not(.is-end) .od-card-body > b { white-space: nowrap; }
+  #game .od-dock[data-surface="stage"]:not(.is-end) .od-move { flex: 0 1 auto; flex-direction: row-reverse; align-items: stretch; min-height: 34px; }
+  #game .od-dock[data-surface="stage"]:not(.is-end) .od-move:first-child { margin-left: auto; }
+  #game .od-dock[data-surface="stage"]:not(.is-end) .od-move-cost { flex-wrap: nowrap; min-height: 0; padding: 0 8px; white-space: nowrap; }
+  #game .od-dock[data-surface="stage"]:not(.is-end) .od-move-to { flex: none; min-height: 0; padding: 0 10px; font-size: var(--ds-text-body); white-space: nowrap; }
+  #game .od-dock[data-surface="stage"]:not(.is-end) .od-move-why { align-self: center; padding: 0 8px; }
+  #game .od-dock[data-surface="stage"]:not(.is-end) > .od-leave { padding: 0; }
+  #game .od-dock[data-surface="stage"]:not(.is-end) > .od-debt { flex: 1 1 100%; margin: 6px -14px -6px; }
+}
+html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-outer-dungeon .scene-refined > .d3-actions:has(.od-dock) { container: od-stage / inline-size; }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout.is-outer-dungeon .play-stage.vx-scene:has(.od-dock) {
   grid-template-rows: auto auto minmax(64px, 1fr) auto auto auto auto !important;
 }

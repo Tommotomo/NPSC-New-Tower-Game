@@ -139,8 +139,11 @@
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-stage .linked-actions,
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-stage #scene-reading-scroll.stage-prose { background:transparent !important; box-shadow:none !important; }
 
+/* 종이 아래 줄 사이(종이 → 조우 줄 → 행동 줄 → 입력줄)는 이 값 하나로 띄운다. 마을 · 탐색 · 전투 · 외곽 던전 모두 같다(12월 20일, 사용자 결정). */
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout { --d3-stack-gap:12px; }
+
 /* 입력: 자유 입력이 주인공. 마을에서는 선택지를 접어 둔다 */
-  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .play-desk.is-reading-layout .play-stage.vx-scene .scene-writer { margin-top:16px !important; gap:12px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .play-desk.is-reading-layout .play-stage.vx-scene .scene-writer { margin-top:var(--d3-stack-gap) !important; gap:12px !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk:has(.scene-poster.is-place) .scene-writer>.scene-choices { display:none !important; }
   html[data-skin="field"][data-visual-theme="d3"][data-d3-choices="open"] #game .play-desk:has(.scene-poster.is-place) .scene-writer>.scene-choices { display:grid !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-choices-toggle { display:none; align-items:center; gap:6px; height:28px; margin-right:auto; padding:0; border:0; background:none; color:var(--d3-t2); font:inherit; font-size:12px; cursor:pointer; white-space:nowrap; }
@@ -414,34 +417,18 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover.is-open::ba
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover.is-open::backdrop { animation:none; }
 }
 
-/* ── 전투 지휘줄(전투 시안 1안 · 종이 아래 지휘줄)을 시안과 다시 맞춘다 ──
-   시안은 가운데 칸이 852px일 때의 그림이라, 1400 · 1366 너비(가운데 636 · 602)에서는 동료 이름과 행동이 「사…」「플…」로 잘리고
-   내 행동이 세 줄로 넘쳤다. 좁을 때는 덜 중요한 것부터 접어 이름 · 고른 행동 · 단추가 먼저 읽히게 한다.
-   전투 중 입력 칸을 한 줄(52px)로 낮추는 규칙은 rp-commands.css 「입력줄 개편(12월 19일)」의 좁힘 갈래가 맡는다(1500px 이상 · 레이아웃 너비 보통/넓게).
-   */
-@media (min-width:961px) and (max-width:1499px) {
-  /* 동료 칸: 최대 체력(「/150」)과 「자동」 표시, 행동 아이콘을 접는다. 체력 비율은 막대가, 직접 고른 행동은 종이색 단추가 알려 준다. */
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rcard { gap:8px !important; padding:7px 8px 7px 7px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rbody { gap:4px 6px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-hp>small>span { display:none !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow { gap:4px !important; padding:0 6px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow>small,
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow>svg { display:none !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow>.ds-icon { display:none !important; }
-}
-/* 시안 1안 그대로(사용자 결정):
-   · 동료 칸의 역할 색 띠(빨강 · 파랑 · 보라 · 초록)를 없앤다. 역할은 이름 옆 글자로 보이고, 자리가 없는 1600px 미만에서는 생략한다.
-   · 내 행동 단추의 아이콘을 뺀다. 글자와 숫자만 남는다.
+/* ── 전투 지휘줄(두 줄 · 12월 20일): 적 한 줄 + 내 행동 한 줄. 동료 · 동물 · 진형 · 협동 · 순서는 「편성」 서랍으로 옮겼다 ──
+   뼈대와 서랍은 d3-theme.css 54절. 전투 중 입력 칸을 한 줄(52px)로 낮추는 규칙은 rp-commands.css 「입력줄 개편(12월 19일)」의 좁힘 갈래가 맡는다.
+   · 내 행동 단추에는 아이콘이 없다. 글자와 숫자만 남는다. 목록을 여는 단추(기술 · 물품 · 더 보기)만 끝에 작은 화살표를 둔다.
    · 「적 공격 · 등반자 HP −21」 예고는 그 줄에 자리가 남을 때만 보인다(같은 내용이 단추마다 도움말에 있다).
-     넘치면 혼자 다음 줄로 내려가 줄 수를 늘리던 것을 막는다. 1px 기둥과 함께 한 줄에 못 서면 아래로 접혀 가려지는 방식. */
+     넘치면 혼자 다음 줄로 내려가 줄 수를 늘리던 것을 막는다. 1px 기둥과 함께 한 줄에 못 서면 아래로 접혀 가려지는 방식.
+   · 「내 행동」 이름표는 넓은 화면에서 숨긴다. 그 자리를 편성 칩이 써서, 체력이 낮아 「긴급 철수」가 줄에 나와도 한 줄로 남는다(이름은 묶음의 aria-label에 있다). */
 @media (min-width:961px) {
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rcard::before { display:none !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-my-btn :is(svg,.scene-icon) { display:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-my-menu>summary.d3-my-btn>i svg { display:block !important; width:12px !important; height:12px !important; color:var(--d3-t3) !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-my-shared { display:flex !important; flex-wrap:wrap !important; justify-content:flex-end !important; flex:1 1 0 !important; min-width:0 !important; height:18px !important; line-height:18px !important; margin-left:0 !important; overflow:hidden !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-my-shared::before { content:""; flex:none; width:1px; height:18px; }
-}
-@media (min-width:1600px) {
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rrole { display:inline !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-my-label { display:none !important; }
 }
 
 /* 장면 종이 위의 메뉴(여관 · 모닥불 · 상점 · 일정 · 둘러보기 · 길드 창구): 누르는 순간과 팝업이 열려 있는 동안 글자 · 아이콘 · 밑줄이 포인트 컬러로 바뀐다.
@@ -455,18 +442,6 @@ html[data-skin="field"][data-visual-theme="d3"]:has(.play-window[data-panel="gui
 html[data-skin="field"][data-visual-theme="d3"]:has(dialog.campfire-dialog[open]) #game.tower-app .scene-refined .scene-banner-navigation .linked-action-btn:is(.inn-open,.campfire-open) :is(svg,.scene-icon,span),
 html[data-skin="field"][data-visual-theme="d3"]:has(.play-window[data-panel="guild"]) #game.tower-app .scene-refined .scene-banner-navigation .linked-action-btn.guild-open :is(svg,.scene-icon,span) { color:inherit !important; }
 html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined :is(.scene-banner-navigation,.preview-field-controls) :is(.linked-action-btn,.scene-popup-trigger):is(:active,[aria-expanded="true"]) :is(svg,.scene-icon,span) { color:inherit !important; }
-
-/* 레이아웃 너비를 좁게(1200px) 또는 보통(1400px)으로 줄였을 때도 전투 지휘줄과 입력 칸이 겹치지 않게 맞춘다. */
-@media (min-width:1500px) {
-  html[data-skin="field"][data-visual-theme="d3"][data-layout-width="narrow"] #game .d3-actions .expedition-action-pad.is-dock .prc-rcard { gap:8px !important; padding:7px 8px 7px 7px !important; }
-  html[data-skin="field"][data-visual-theme="d3"][data-layout-width="narrow"] #game .d3-actions .expedition-action-pad.is-dock .prc-rbody { gap:4px 6px !important; }
-  html[data-skin="field"][data-visual-theme="d3"][data-layout-width="narrow"] #game .d3-actions .expedition-action-pad.is-dock .prc-hp>small>span,
-  html[data-skin="field"][data-visual-theme="d3"][data-layout-width="narrow"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow>small,
-  html[data-skin="field"][data-visual-theme="d3"][data-layout-width="narrow"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow>svg,
-  html[data-skin="field"][data-visual-theme="d3"][data-layout-width="narrow"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow>.ds-icon,
-  html[data-skin="field"][data-visual-theme="d3"][data-layout-width="narrow"] #game .d3-actions .expedition-action-pad.is-dock .prc-rrole,
-  html[data-skin="field"][data-visual-theme="d3"][data-layout-width="normal"] #game .d3-actions .expedition-action-pad.is-dock .prc-rrole { display:none !important; }
-}
 
 /* 1366 메뉴 A안 (시안 MN-A, 12월 6일): 「이곳에서」 이름표를 빼고, 글자 크기 조절을 장면 종이의 「앞선 대화」 줄 오른쪽으로.
    오른쪽에 글자 크기 자리를 비워 두던 여백(144 · 150)을 왼쪽과 같은 56으로 돌려, 1366에서도 메뉴가 한 줄에 든다. */

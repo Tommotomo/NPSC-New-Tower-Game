@@ -801,12 +801,12 @@ html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__vie
    ----------------------------------------------------------------------------- */
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined>.d3-actions { grid-row:4; min-height:0; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined>.d3-actions:empty { display:none; }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined>.d3-actions { margin-top:14px; max-height:min(330px,40dvh); overflow:auto; scrollbar-width:thin; scrollbar-color:var(--d3-ln) transparent; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined>.d3-actions { margin-top:var(--d3-stack-gap,14px); max-height:min(330px,40dvh); overflow:auto; scrollbar-width:thin; scrollbar-color:var(--d3-ln) transparent; }
 
 /* 조우 띠: 종이 아래에 어두운 띠로 */
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-stage>.stage-reading { background:transparent !important; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose { background:var(--d3-pp); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-encounters { order:2; margin:14px 0 0; padding:0; background:none; border:0; display:flex; flex-direction:column; gap:8px; max-height:none; overflow:visible; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-encounters { order:2; margin:var(--d3-stack-gap,14px) 0 0; padding:0; background:none; border:0; display:flex; flex-direction:column; gap:8px; max-height:none; overflow:visible; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .encounter-bar {
   display:grid; grid-template-columns:132px minmax(0,1fr); grid-template-rows:auto auto; column-gap:16px; row-gap:6px;
   padding:12px 16px 12px 12px; margin:0; background:rgba(var(--d3-g0-rgb),.86); border:1px solid var(--d3-em); border-radius:0; box-shadow:none; backdrop-filter:blur(6px);
@@ -3074,7 +3074,7 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-poster-side .scene-poster
 /* ---- 50. 통합 원정 행동(구조·합동·현장): 평소 접힌 40px 한 줄, 펼치면 A안 1열 플랫 커맨드 리스트 ---- */
 html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-route-meta { display:none; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined>.d3-actions:has(.d3-act-fold) {
-  margin-top:10px; max-height:none; overflow:visible;
+  margin-top:var(--d3-stack-gap,10px); max-height:none; overflow:visible;
 }
 html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions>.d3-act-fold {
   grid-column:1 / -1; border:1px solid var(--d3-ln); background:rgba(var(--d3-g0-rgb),.92); backdrop-filter:blur(6px);
@@ -3270,11 +3270,12 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-poster-place { font-size:
 html[data-skin="field"][data-visual-theme="d3"] .scene-poster-desc { margin:6px 0 0; font-size:13px; line-height:1.65; color:var(--d3-t2); }
 html[data-skin="field"][data-visual-theme="d3"] .scene-poster.is-floor .scene-poster-meta { margin-top:14px; color:var(--d3-t3); }
 
-/* ---- 54. 전투 1안: 종이 아래 지휘줄(적 한 줄 · 동료 한 줄 · 내 행동 한 줄 · 협공/순서 한 줄) ---- */
+/* ---- 54. 전투 지휘줄: 종이 아래 두 줄(적 한 줄 · 내 행동 한 줄). 동료 · 동물 · 진형 · 협동 · 순서는 「편성」 서랍(12월 20일) ----
+   종이 아래 줄 사이는 모두 --d3-stack-gap 하나로 띄운다(종이 → 적 줄 → 내 행동 줄 → 입력줄). 값은 d3-home.css가 정한다. */
 @media (min-width:961px) {
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout .play-stage.vx-scene:has(.expedition-action-pad.is-dock) { grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.expedition-action-pad.is-dock)>.d3-actions { max-height:none !important; overflow:visible !important; margin-top:6px !important; display:block !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.expedition-action-pad.is-dock) .stage-encounters { margin:10px 0 0 !important; overflow:visible !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.expedition-action-pad.is-dock)>.d3-actions { max-height:none !important; overflow:visible !important; margin-top:var(--d3-stack-gap) !important; display:block !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.expedition-action-pad.is-dock) .stage-encounters { margin:var(--d3-stack-gap) 0 0 !important; overflow:visible !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.expedition-action-pad.is-dock) .encounter-bar { display:flex !important; align-items:center !important; gap:14px !important; height:46px !important; min-height:0 !important; padding:0 14px !important; position:relative !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.expedition-action-pad.is-dock) :is(.encounter-sigil,.encounter-facts,.encounter-hp-pct,.encounter-hp>small) { display:none !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.expedition-action-pad.is-dock) .encounter-bar-main { display:contents !important; }
@@ -3296,36 +3297,10 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-poster.is-floor .scene-po
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.expedition-action-pad.is-dock) .encounter-more-body p { margin:0 !important; font-size:12px !important; line-height:1.6 !important; color:var(--d3-t2) !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.expedition-action-pad.is-dock) .encounter-more-body p>b { color:var(--d3-t1) !important; margin-right:10px !important; font-weight:600 !important; }
 
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock { display:flex !important; flex-direction:column !important; gap:6px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock { position:relative !important; display:flex !important; flex-direction:column !important; gap:var(--d3-stack-gap) !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock>* { margin:0 !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .exp-round-panel { display:contents !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .exp-intent-card { display:none !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .expedition-crisis-banner { order:0 !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-roster { order:1 !important; display:grid !important; grid-auto-flow:column !important; grid-auto-columns:minmax(0,1fr) !important; gap:6px !important; margin:0 !important; padding:0 !important; list-style:none !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rcard { position:relative !important; display:flex !important; align-items:center !important; gap:10px !important; height:64px !important; min-width:0 !important; padding:7px 10px 7px 7px !important; border:1px solid var(--d3-ls) !important; background:rgba(var(--d3-g0-rgb),.9) !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rcard.is-open { border-color:var(--d3-em) !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rart { flex:none !important; width:38px !important; height:48px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rbody { flex:1 !important; min-width:0 !important; display:grid !important; grid-template-columns:minmax(0,1fr) auto !important; gap:4px 8px !important; align-items:center !important; padding:0 !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rhead { grid-column:1 !important; grid-row:1 !important; min-width:0 !important; overflow:hidden !important; white-space:nowrap !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rhead>b { font-size:14px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-hp { display:contents !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-hp>small { grid-column:2 !important; grid-row:1 !important; margin:0 !important; align-self:center !important; font-size:11px !important; white-space:nowrap !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-hp-bar { grid-column:1 / -1 !important; grid-row:2 !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow { grid-column:1 / -1 !important; grid-row:3 !important; display:flex !important; align-items:center !important; gap:6px !important; height:22px !important; min-width:0 !important; padding:0 7px !important; border:1px solid var(--d3-ln) !important; border-radius:0 !important; background:none !important; color:var(--d3-t1) !important; font:inherit !important; font-size:11px !important; cursor:pointer !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow>span { flex:1 !important; min-width:0 !important; overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; text-align:left !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow>small { flex:none !important; font-size:11px !important; color:var(--d3-t3) !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow>i { flex:none !important; font-style:normal !important; font-size:10px !important; opacity:.7 !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow .ds-icon { flex:none !important; width:14px !important; height:14px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow svg { flex:none !important; width:14px !important; height:14px !important; fill:none !important; stroke:currentColor !important; stroke-width:var(--ds-icon-stroke,1.75) !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow.is-manual { background:var(--d3-pp) !important; color:var(--d3-pp-ink) !important; border-color:var(--d3-pp) !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow.is-manual>small { color:inherit !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow:enabled:hover { border-color:var(--d3-em) !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow:disabled { opacity:.5 !important; cursor:not-allowed !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rpop { display:none !important; position:absolute !important; left:-1px !important; bottom:calc(100% + 6px) !important; width:max(100%,340px) !important; z-index:30 !important; flex-direction:column !important; gap:8px !important; padding:10px !important; background:var(--d3-gp) !important; border:1px solid var(--d3-em) !important; box-shadow:0 18px 40px rgba(0,0,0,.55) !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rcard.is-open .prc-rpop { display:flex !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rpop::before { content:attr(data-title); font-size:12px !important; font-weight:600 !important; color:var(--d3-t1) !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rcard:not(:first-child):last-child .prc-rpop { left:auto !important; right:-1px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rpop .prc-slots { display:grid !important; grid-template-columns:1fr 1fr !important; gap:6px !important; margin:0 !important; }
 
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-my-row { order:2 !important; position:relative !important; display:flex !important; flex-wrap:wrap !important; align-items:center !important; gap:6px !important; min-height:48px !important; padding:6px 14px !important; border:1px solid var(--d3-ls) !important; background:rgba(var(--d3-g0-rgb),.9) !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-my-label { font-size:12px !important; color:var(--d3-t3) !important; margin-right:6px !important; white-space:nowrap !important; }
@@ -3346,6 +3321,7 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-poster.is-floor .scene-po
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-my-pop { position:absolute !important; left:-1px !important; right:-1px !important; bottom:calc(100% + 6px) !important; z-index:30 !important; display:grid !important; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)) !important; gap:6px !important; max-height:min(46vh,380px) !important; overflow:auto !important; padding:10px !important; background:var(--d3-gp) !important; border:1px solid var(--d3-em) !important; box-shadow:0 18px 40px rgba(0,0,0,.55) !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-my-pop .d3-my-btn { justify-content:flex-start !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-my-pop .d3-my-btn>span { overflow:hidden !important; text-overflow:ellipsis !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-my-more-tools { grid-column:1 / -1 !important; display:flex !important; flex-wrap:wrap !important; align-items:center !important; gap:6px !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-my-shared { flex:1 1 140px !important; min-width:0 !important; margin-left:auto !important; text-align:right !important; font-size:11px !important; color:var(--d3-t3) !important; overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-q { order:3 !important; position:static !important; display:flex !important; flex-wrap:wrap !important; align-items:center !important; gap:6px 14px !important; min-height:40px !important; padding:5px 14px !important; border:1px solid var(--d3-ls) !important; background:rgba(var(--d3-g0-rgb),.9) !important; box-shadow:none !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-qhead { display:contents !important; }
@@ -3353,8 +3329,6 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-poster.is-floor .scene-po
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.expedition-action-pad.is-dock) .encounter-bar { flex-direction:row !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.expedition-action-pad.is-dock) .encounter-name-group { flex-direction:row !important; gap:10px !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.expedition-action-pad.is-dock) .encounter-health { height:2px !important; align-self:center !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rart { overflow:hidden !important; align-self:center !important; border:1px solid var(--d3-ln) !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rart>img { position:absolute !important; inset:0 !important; width:100% !important; height:100% !important; object-fit:cover !important; object-position:50% 10% !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-q { flex-direction:row !important; height:auto !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-qrow { margin-left:auto !important; order:5 !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-qtactics { margin-left:0 !important; order:3 !important; }
@@ -3362,20 +3336,66 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-poster.is-floor .scene-po
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-qcombos { order:2 !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-qshield { order:4 !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-qstage { display:flex !important; flex-direction:row !important; align-items:center !important; gap:6px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-roster { grid-template-columns:none !important; grid-auto-columns:minmax(0,420px) !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rart { min-height:0 !important; max-height:48px !important; transform:none !important; margin:0 !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rart>img { transform:none !important; margin:0 !important; max-width:none !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.expedition-action-pad.is-dock) .encounter-kind { order:2 !important; }
+  /* 적 줄 끝의 다른 조우 칩(비전투 조우 · 선택 조우). 누르면 「자세히」와 같은 자리에 외관 · 단서가 뜬다. */
+  html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.expedition-action-pad.is-dock) .encounter-others>summary { display:inline-flex !important; align-items:center !important; gap:6px !important; height:24px !important; padding:0 8px !important; border:1px dashed var(--d3-ln) !important; color:var(--d3-t2) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.expedition-action-pad.is-dock) .encounter-others>summary::after { content:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.expedition-action-pad.is-dock) .encounter-others-count { color:var(--d3-em) !important; font-weight:600 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.expedition-action-pad.is-dock) .encounter-others[open]>summary, html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.expedition-action-pad.is-dock) .encounter-others>summary:hover { border-style:solid !important; border-color:var(--d3-em) !important; }
+
+  /* 「내 행동」 줄 끝의 편성 칩: 일행 얼굴 · 체력 · 진형. 폭을 아껴 줄이 한 줄로 남게 한다. 협동 기술이 준비되면 모서리에 포인트 점이 뜬다. */
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-chip { position:relative !important; display:inline-flex !important; align-items:center !important; gap:8px !important; flex:none !important; height:34px !important; min-height:0 !important; margin-left:auto !important; padding:0 8px !important; border:1px solid var(--d3-ln) !important; border-radius:0 !important; background:none !important; color:var(--d3-t1) !important; font:inherit !important; font-size:12px !important; white-space:nowrap !important; cursor:pointer !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-chip:hover, html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-chip[aria-expanded="true"] { border-color:var(--d3-em) !important; background:rgba(var(--d3-em-rgb),.10) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-chip.is-ready { border-color:var(--d3-em) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-chip.is-ready::after { content:""; position:absolute; top:-4px; right:-4px; width:7px; height:7px; background:var(--d3-em); rotate:45deg; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-my-shared+.d3-squad-chip { margin-left:0 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-label { color:var(--d3-t2) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-faces { display:flex !important; gap:4px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-face { position:relative !important; display:block !important; width:20px !important; height:24px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-face>:is(img,b) { display:grid !important; place-items:center !important; box-sizing:border-box !important; width:20px !important; height:20px !important; border:1px solid var(--d3-ln) !important; background:var(--d3-g1) !important; object-fit:cover !important; object-position:50% 10% !important; font-size:11px !important; color:var(--d3-t1) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-face.is-manual>:is(img,b) { border-color:var(--d3-em) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-face.is-down>:is(img,b) { filter:grayscale(1) brightness(.55) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-face.is-pet { display:grid !important; place-items:center !important; box-sizing:border-box !important; height:20px !important; border:1px solid var(--d3-ln) !important; background:var(--d3-g1) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-hp { position:absolute !important; left:0 !important; right:0 !important; bottom:0 !important; height:2px !important; background:var(--d3-ls) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-hp>i { display:block !important; height:100% !important; background:var(--fantasy-hp) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-face.is-mid .d3-squad-hp>i { background:var(--ds-status-warning) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-face.is-low .d3-squad-hp>i { background:var(--ds-status-danger) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-face.is-down .d3-squad-hp>i { width:0 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-tactic { font-weight:600 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-chip.is-ready .d3-squad-tactic { color:var(--d3-em) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-chev { display:inline-flex !important; color:var(--d3-t3) !important; transition:rotate var(--ds-motion-fast) var(--ds-ease-standard) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-chip[aria-expanded="true"] .d3-squad-chev { rotate:180deg !important; color:var(--d3-em) !important; }
+
+  /* 편성 서랍: 적 줄을 가리지 않고 그 위, 종이 위로 뜬다(종이는 밀리지 않는다). 46px는 적 줄 높이. */
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad { display:none !important; position:absolute !important; left:0 !important; right:0 !important; bottom:calc(100% + var(--d3-stack-gap) * 2 + 46px) !important; z-index:30 !important; flex-direction:column !important; gap:10px !important; max-height:min(64vh,520px) !important; overflow:hidden auto !important; padding:12px 14px 14px !important; background:var(--d3-gp) !important; border:1px solid var(--d3-em) !important; box-shadow:var(--ds-shadow-lg) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad.is-open { display:flex !important; animation:d3-window-fade .2s ease-out backwards, d3-window-rise .32s cubic-bezier(.16,1,.3,1) backwards; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-top { display:flex !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-top .ds-section-head__title { font-size:14px !important; color:var(--d3-t1) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-top .ds-section-head__meta { font-size:12px !important; color:var(--d3-t3) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-squad-esc { font-size:11px !important; color:var(--d3-t3) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .exp-round-panel { display:flex !important; flex-direction:column !important; align-items:stretch !important; gap:8px !important; container-type:normal !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .exp-round-panel>.prc-pet-bar { order:1 !important; }
+  /* 동료 한 사람 한 줄: 얼굴 · 이름 · 체력 · 행동 단추 넷. 대상이 필요한 행동을 고르면 그 아래에 대상 줄이 붙는다. */
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-roster { order:0 !important; display:flex !important; flex-direction:column !important; gap:0 !important; margin:0 !important; padding:0 !important; list-style:none !important; border-top:1px solid var(--d3-ls) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rcard { position:relative !important; display:grid !important; grid-template-columns:36px 132px 112px minmax(0,1fr) !important; align-items:center !important; gap:4px 12px !important; min-width:0 !important; min-height:52px !important; padding:6px 0 !important; border:0 !important; border-bottom:1px solid var(--d3-ls) !important; background:none !important; backdrop-filter:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rcard::before { display:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rart { position:relative !important; width:36px !important; height:36px !important; min-height:0 !important; margin:0 !important; overflow:hidden !important; border:1px solid var(--d3-ln) !important; transform:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rart>img { position:absolute !important; inset:0 !important; width:100% !important; height:100% !important; max-width:none !important; margin:0 !important; object-fit:cover !important; object-position:50% 10% !important; transform:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rbody { display:contents !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rhead { display:flex !important; flex-wrap:wrap !important; align-items:baseline !important; gap:2px 6px !important; min-width:0 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rhead>b { font-size:14px !important; overflow:hidden !important; text-overflow:ellipsis !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-hp { display:flex !important; flex-direction:column !important; align-items:stretch !important; gap:6px !important; min-width:0 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-hp-bar { flex:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-hp>small { align-self:flex-start !important; margin:0 !important; font-size:11px !important; white-space:nowrap !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rplan { display:flex !important; flex-direction:column !important; gap:4px !important; min-width:0 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rplan .prc-slots { display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)) !important; gap:6px !important; margin:0 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rplan .prc-targets { flex-wrap:wrap !important; margin:0 !important; }
 }
 
 /* 조우 막대의 그림 칸은 초상이 아니라 장면 풍경이라 뺀다(구역 보스 층은 바탕 풍경이 보스 그림으로 바뀐다). */
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .encounter-sigil { display:none !important; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .encounter-bar { grid-template-columns:minmax(0,1fr); padding-left:16px; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .encounter-bar :is(.encounter-bar-main,.encounter-facts) { grid-column:1; }
-@media (min-width:961px) and (max-width:1700px) {
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rrole { display:none !important; }
-}
-html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rhead>b { overflow:hidden; text-overflow:ellipsis; }
 html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-my-pop :is(.expedition-tactic,.expedition-route) { min-height:0 !important; }
 
 /* ---- 55. 주인공 칸 표식: 현재 상태(버프·디버프) 아이콘 + 남은 능력치 ---- */
@@ -3648,7 +3668,6 @@ html[data-visual-theme="d3"] :is(#game,#map-dialog) :is(.ability-kv-row>dt,
   .micro-pill,
   .milestone-head>span,
   .milestone-next-pill,
-  .prc-rnow>small,
   .sb-block-label>span,
   .sb-damage-profile>div>dt,
   .sb-gift-quota,

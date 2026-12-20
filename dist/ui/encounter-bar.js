@@ -5,7 +5,18 @@ import {enemyCombatTrait} from '../game/combat-traits.js';
 import {escapeHTML as h, icon, dsIcon} from './shared.js';
 
 // 리뉴얼 전투 지휘줄: 적 한 줄 끝에 라운드와 적 의도를 붙이고, 나머지 설명은 「자세히」로 접는다.
-function roundInfo(view, trait, clue) {
+// 전투 중의 다른 조우(비전투 조우 · 선택 조우)는 줄을 따로 차지하지 않고 적 줄 끝의 칩 하나로 접는다. 누르면 외관과 단서가 뜬다.
+function otherEncounters(rows) {
+  if (!rows.length) return '';
+  const state = row => Number.isFinite(row.hp) && row.maxHp > 0 ? 'HP ' + row.hp + ' / ' + row.maxHp : '비전투 조우';
+  const body = rows.map(row => `<p><b>${h(row.name)} · ${h(row.kind)}</b>${h(state(row))}</p>`
+    + (row.appearance ? `<p><b>${h(row.appearanceLabel || '외관')}</b>${h(row.appearance)}</p>` : '')
+    + (row.clue ? `<p><b>대응 단서</b>${h(row.clue)}</p>` : '')).join('');
+  const label = rows.length === 1 ? rows[0].name + ' · ' + state(rows[0]) : '다른 조우';
+  return `<details class="encounter-more encounter-others" name="d3-combat-pop"><summary aria-label="${h('다른 조우 ' + rows.length + '건 · ' + label)}"><span class="encounter-others-count">+${rows.length}</span><span class="encounter-others-label">${h(label)}</span></summary><div class="encounter-more-body">${body}</div></details>`;
+}
+
+function roundInfo(view, trait, clue, others = []) {
   if (!view) return '';
   const intent = view.intent;
   const target = intent.aoe ? '파티 전원' : intent.target?.name || '';
@@ -18,6 +29,7 @@ function roundInfo(view, trait, clue) {
   ].filter(Boolean).join('');
   return `<div class="encounter-round d3-only"><span class="encounter-round-no">${h(view.round)}공방</span>
       <span class="encounter-round-intent">${view.phase === 2 ? '<em class="encounter-phase-chip">2페이즈</em> · ' : ''}적 의도 <b>${h(intent.label)}${target ? ' → ' + h(target) : ''}</b>${intent.preemptive ? ' <small>선제</small>' : ''}</span>
+      ${otherEncounters(others)}
       ${rows ? `<details class="encounter-more" name="d3-combat-pop"><summary>자세히</summary><div class="encounter-more-body">${rows}</div></details>` : ''}</div>`;
 }
 
@@ -75,12 +87,14 @@ export function sceneEncounterBars(state) {
     if (view) {
       const trait = view.site || usesLegacyCombatRules(state) ? null : enemyCombatTrait(view.floor);
       const specialIntent = Boolean(view.intent?.special || view.intent?.preemptive);
-      encounters = encounters.map(row => row.name === view.enemy ? {
+      const others = encounters.filter(row => row.name !== view.enemy);
+      // 싸우는 적이 조우 목록에 있으면 그 한 줄만 그리고 나머지는 칩으로 접는다. 없으면(목록과 이름이 어긋난 기록) 지금처럼 모두 그린다.
+      if (others.length < encounters.length) encounters = encounters.filter(row => row.name === view.enemy).map(row => ({
         ...row,
         phaseTwo: view.phase === 2,
         specialIntent,
-        roundHTML: roundInfo(view, trait, row.clue),
-      } : row);
+        roundHTML: roundInfo(view, trait, row.clue, others),
+      }));
     }
   }
   return encounters.length ? '<section class="stage-encounters" aria-label="현장 조우" tabindex="0">'+encounters.map(encounterBar).join('')+'</section>' : '';

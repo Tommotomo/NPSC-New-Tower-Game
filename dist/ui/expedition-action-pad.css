@@ -562,6 +562,9 @@
   .expedition-action-pad [data-act="combat-directive"] { min-height: 44px; }
 }
 
+/* 편성 칩과 서랍 머리줄은 리뉴얼 결의 넓은 화면(d3-theme.css 54절)에서만 쓴다. 그 밖에서는 서랍 내용이 지금처럼 펼쳐져 있다. */
+.d3-squad-chip, .d3-squad-top { display: none; }
+
 /* Party round (v5): enemy intent, companion roster and the turn queue. */
 .exp-round-panel { display: flex; flex-direction: column; gap: 8px; }
 .exp-intent-card {
@@ -778,8 +781,8 @@
 .expedition-fold[open] { border-style: solid; border-color: var(--border-hair); }
 .expedition-fold > .expedition-attack-grid,
 .expedition-fold > .expedition-tactic-grid { padding: 0 8px 8px; }
-/* 리뉴얼에서만 팝오버로 쓰는 묶음. 다른 결에서는 자식이 그대로 흐른다. */
-.prc-rpop { display: contents; }
+/* 리뉴얼 편성 서랍에서만 한 칸으로 묶는 동료 행동 묶음. 그 밖에서는 자식이 그대로 흐른다. */
+.prc-rplan { display: contents; }
 
 /* 라운드 전투 중 주무기 ↔ 보조 무기 교체. 직접 전투 제목 줄 오른쪽에 작게 둔다. */
 .expedition-weapon-swap {

@@ -244,23 +244,46 @@ test('every modal (windows, dialogs, scene popovers, shortcut help) fades in and
   assert.match(css, /#game \.play-tool>\.pathway-panel,\s+html[^{]+:is\(\.floor-map,\.explore-board\) \{[^}]*backdrop-filter:none !important; \}/);
 });
 
-test('combat dock: readable on narrower screens, single-row input only where there is room', () => {
+test('combat dock: two rows under the paper, one gap value, single-row input only where there is room', () => {
   const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
-  const part = css.slice(css.indexOf('전투 지휘줄(전투 시안 1안'), css.indexOf('장면 종이의 「일정」'));
+  const theme = readFileSync(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8');
+  const part = css.slice(css.indexOf('전투 지휘줄(두 줄 · 12월 20일)'), css.indexOf('장면 종이 위의 메뉴(여관'));
   const dock = '#game \\.d3-actions \\.expedition-action-pad\\.is-dock';
   // 한 줄 입력 칸은 1500px 이상에서만(입력줄 개편 뒤로는 rp-commands.css 좁힘 갈래가 맡는다)
   const rp = readFileSync(new URL('../dist/ui/rp-commands.css', import.meta.url), 'utf8');
   assert.match(rp, /@media \(min-width:1500px\) \{\s+html\[data-visual-theme="d3"\]:not\(\[data-layout-width="narrow"\]\) #game :is\(\.play-desk\.is-reading-layout \.play-stage\.vx-scene:has\(\.expedition-action-pad\.is-dock\), \.play-desk\.is-reading-layout\.is-outer-dungeon \.play-stage\.vx-scene\) #action-form \.composer-main \{\s+grid-template-columns:auto minmax\(0,1fr\) auto; grid-template-rows:52px;/);
   assert.doesNotMatch(part, /\.vx-compose-box \{ grid-template-columns/);
-  // 좁을 때 동료 칸: 최대 체력 · 「자동」 · 행동 아이콘을 접는다
-  assert.match(part, new RegExp('@media \\(min-width:961px\\) and \\(max-width:1499px\\) \\{[^@]*' + dock + ' \\.prc-hp>small>span \\{ display:none !important; \\}'));
-  assert.match(part, new RegExp(dock + ' \\.prc-rnow>small,\\s+html[^{]*' + dock + ' \\.prc-rnow>svg \\{ display:none !important; \\}'));
-  // 시안 1안 그대로: 역할 색 띠 없음(역할은 넓을 때 글자로), 내 행동 단추에 아이콘 없음, 적 공격 예고는 자리가 남을 때만
-  assert.match(part, new RegExp(dock + ' \\.prc-rcard::before \\{ display:none !important; \\}'));
-  assert.match(part, new RegExp('@media \\(min-width:1600px\\) \\{\\s+html[^{]*' + dock + ' \\.prc-rrole \\{ display:inline !important; \\}'));
+  // 내 행동 단추에 아이콘 없음, 적 공격 예고는 자리가 남을 때만
   assert.match(part, new RegExp('@media \\(min-width:961px\\) \\{[^@]*' + dock + ' \\.d3-my-btn :is\\(svg,\\.scene-icon\\) \\{ display:none !important; \\}'));
   assert.match(part, new RegExp(dock + ' \\.d3-my-shared \\{ display:flex !important; flex-wrap:wrap !important; justify-content:flex-end !important; flex:1 1 0 !important; min-width:0 !important; height:18px !important;'));
   assert.match(part, new RegExp(dock + ' \\.d3-my-shared::before \\{ content:""; flex:none; width:1px; height:18px; \\}'));
+  // 「내 행동」 이름표는 넓은 화면에서 숨기고 그 자리를 편성 칩이 쓴다
+  assert.match(part, new RegExp(dock + ' \\.d3-my-label \\{ display:none !important; \\}'));
+  // 동료 칸 · 협공 줄을 종이 아래에 늘어놓던 규칙은 남기지 않는다(편성 서랍으로 옮김)
+  assert.doesNotMatch(css, /\.prc-rnow|\.prc-rpop/);
+  assert.doesNotMatch(theme, /\.prc-rnow|\.prc-rpop/);
+  assert.doesNotMatch(theme, new RegExp(dock + ' \\.exp-round-panel \\{ display:contents'));
+
+  // 종이 아래 줄 사이는 값 하나: 종이 → 조우 줄 → 행동 줄 → 입력줄
+  assert.match(css, /#game \.play-desk\.is-reading-layout \{ --d3-stack-gap:12px; \}/);
+  assert.match(css, /\.play-stage\.vx-scene \.scene-writer \{ margin-top:var\(--d3-stack-gap\) !important; gap:12px !important; \}/);
+  assert.match(theme, /#game \.scene-refined>\.d3-actions \{ margin-top:var\(--d3-stack-gap,14px\);/);
+  assert.match(theme, /#game \.scene-refined \.stage-encounters \{ order:2; margin:var\(--d3-stack-gap,14px\) 0 0;/);
+  assert.match(theme, /#game \.scene-refined>\.d3-actions:has\(\.d3-act-fold\) \{\s+margin-top:var\(--d3-stack-gap,10px\);/);
+  assert.match(theme, /:has\(\.expedition-action-pad\.is-dock\)>\.d3-actions \{ max-height:none !important; overflow:visible !important; margin-top:var\(--d3-stack-gap\) !important;/);
+  assert.match(theme, /:has\(\.expedition-action-pad\.is-dock\) \.stage-encounters \{ margin:var\(--d3-stack-gap\) 0 0 !important;/);
+  assert.match(theme, new RegExp(dock + ' \\{ position:relative !important; display:flex !important; flex-direction:column !important; gap:var\\(--d3-stack-gap\\) !important; \\}'));
+  const od = readFileSync(new URL('../dist/ui/outer-dungeon.css', import.meta.url), 'utf8');
+  assert.match(od, /\.d3-actions:has\(\.od-dock\) \{\s+display: block; margin-top: var\(--d3-stack-gap, 10px\);/);
+
+  // 편성 서랍: 적 줄(46px) 위에서 종이 위로 뜨고, 닫혀 있으면 자리를 차지하지 않는다
+  assert.match(theme, new RegExp(dock + ' \\.d3-squad \\{ display:none !important; position:absolute !important; left:0 !important; right:0 !important; bottom:calc\\(100% \\+ var\\(--d3-stack-gap\\) \\* 2 \\+ 46px\\) !important;'));
+  assert.match(theme, new RegExp(dock + ' \\.d3-squad\\.is-open \\{ display:flex !important;'));
+  assert.match(theme, new RegExp(dock + ' \\.d3-squad-chip \\{ position:relative !important; display:inline-flex !important;[^}]*margin-left:auto !important;'));
+  assert.match(theme, new RegExp(dock + ' \\.prc-rplan \\.prc-slots \\{ display:grid !important; grid-template-columns:repeat\\(4,minmax\\(0,1fr\\)\\) !important;'));
+  // 칩과 서랍 머리줄은 넓은 리뉴얼 화면 밖에서는 보이지 않는다(서랍 내용은 펼쳐진 채)
+  const pad = readFileSync(new URL('../dist/ui/expedition-action-pad.css', import.meta.url), 'utf8');
+  assert.match(pad, /\.d3-squad-chip, \.d3-squad-top \{ display: none; \}/);
 });
 
 test('the home stylesheet has balanced braces (a stray closing brace silently drops the rule after it)', () => {
