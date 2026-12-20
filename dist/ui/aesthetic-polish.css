@@ -10,12 +10,12 @@
 /* -----------------------------------------------------------------------------
    P2-A1. 우편 봉투 밀랍 개봉 & 편지지 펼침 마이크로 연출
    ----------------------------------------------------------------------------- */
-.cb-env-stage.is-busy .cb-env-wax {
+.cb-env-stage.is-busy:not(.is-unsealing) .cb-env-wax {
   animation: npsc-wax-pulse 1.5s ease-in-out infinite;
 }
 @keyframes npsc-wax-pulse {
-  0%, 100% { filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)) brightness(1); transform: scale(1); }
-  50% { filter: drop-shadow(0 0 12px rgba(var(--d3-em-rgb, 255,110,32),.55)) brightness(1.12); transform: scale(1.05); }
+  0%, 100% { filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)) brightness(1); transform: translate(-50%, -50%) scale(1); }
+  50% { filter: drop-shadow(0 0 12px rgba(var(--d3-em-rgb, 255,110,32),.55)) brightness(1.12); transform: translate(-50%, -50%) scale(1.05); }
 }
 
 .cb-sheet.is-freshly-unsealed {
