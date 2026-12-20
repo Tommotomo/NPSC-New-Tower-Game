@@ -20,17 +20,17 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .ev-mine { 
   html[data-skin="field"][data-visual-theme="d3"] #game .topbar .topinner[data-in-play="1"] .top-planner-bar {
     display:inline-flex !important; align-items:center; gap:8px; flex:0 1 auto; min-width:0; height:32px; padding:0 0 0 14px; margin:0;
     border:0; border-left:1px solid var(--d3-ln); border-radius:0; background:none; box-shadow:none; overflow:hidden;
-    color:var(--d3-t1); font-family:var(--d3-ui); font-size:13px; white-space:nowrap; cursor:pointer; text-shadow:0 1px 3px rgba(0,0,0,.55);
+    color:var(--d3-top-ink, rgb(255 255 255 / 0.92)); font-family:var(--d3-ui); font-size:13px; white-space:nowrap; cursor:pointer; text-shadow:var(--d3-top-shadow, 0 1px 3px rgba(0,0,0,.72), 0 0 8px rgba(0,0,0,.36));
   }
   html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar .top-plan-diamond {
-    width:8px; height:8px; flex:none; margin-left:1px; background:var(--d3-em); transform:rotate(45deg); border:0;
+    width:8px; height:8px; flex:none; margin-left:1px; background:var(--d3-em); transform:rotate(45deg); border:0; box-shadow:0 1px 3px rgba(0,0,0,.45);
   }
   html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar .top-plan-k { flex:none; font-size:12px; letter-spacing:.08em; color:var(--d3-em); }
   html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar .top-plan-time { flex:none; font-family:var(--d3-ui) !important; font-weight:700; font-size:13px; color:rgb(255 255 255); font-variant-numeric:tabular-nums; }
   html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar .top-plan-v { flex:0 1 auto; min-width:0; max-width:190px; overflow:hidden; text-overflow:ellipsis; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar .top-plan-rem { flex:none; font-size:12px; color:var(--d3-t3); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar .top-plan-rem { flex:none; font-size:12px; color:var(--d3-top-ink-sub, rgb(255 255 255 / 0.80)); }
   html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar .top-plan-here { flex:none; text-shadow:none; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar .top-plan-caret { display:inline-grid; place-items:center; flex:none; width:12px; height:12px; color:var(--d3-t3); transition:transform .2s cubic-bezier(.2,.8,.2,1), color .2s ease; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar .top-plan-caret { display:inline-grid; place-items:center; flex:none; width:12px; height:12px; color:var(--d3-top-ink-muted, rgb(255 255 255 / 0.68)); filter:drop-shadow(0 1px 2px rgba(0,0,0,.6)); transition:transform .2s cubic-bezier(.2,.8,.2,1), color .2s ease; }
   html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar .top-plan-caret svg { width:12px; height:12px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar[aria-expanded="true"] .top-plan-caret { transform:rotate(180deg); color:var(--d3-em); }
   html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar:hover .top-plan-v { color:var(--d3-em); }
@@ -39,9 +39,9 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .ev-mine { 
   html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar:is([data-phase="soon"],[data-phase="now"]) .top-plan-diamond { box-shadow:0 0 0 4px rgba(var(--d3-em-rgb),.28); }
   html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar[data-phase="soon"] .top-plan-rem { color:var(--d3-em-hi); }
   html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar[data-phase="now"] .top-plan-v { color:var(--d3-em-hi); }
-  html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar:is([data-phase="empty"],[data-phase="later"]) .top-plan-diamond { background:var(--d3-t3); }
-  html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar[data-phase="later"] .top-plan-k { color:var(--d3-t3); }
-  html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar[data-phase="empty"] .top-plan-v { color:var(--d3-t2); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar:is([data-phase="empty"],[data-phase="later"]) .top-plan-diamond { background:var(--d3-top-ink-muted, rgb(255 255 255 / 0.68)); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar[data-phase="later"] .top-plan-k { color:var(--d3-top-ink-sub, rgb(255 255 255 / 0.80)); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar[data-phase="empty"] .top-plan-v { color:var(--d3-top-ink-sub, rgb(255 255 255 / 0.80)); }
   html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar[data-combat="1"] { opacity:.55; }
 }
 /* 좁은 화면: 남는 폭에 따라 제목 → 갈래 말 · 남은 때 순으로 접는다. */

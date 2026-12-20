@@ -363,3 +363,28 @@ test('main page borders use pure white with opacity tiers across topbar, left, c
   assert.match(css, /#game \.play-tool \.d3-party-head \{ border-bottom-color:var\(--d3-home-bd\); \}/);
   assert.match(css, /#game \.play-tool \.d3-party-panel \.d3-mate-face \{ border-color:var\(--d3-home-bd\); \}/);
 });
+
+test('main page topbar uses pure white opacity tiers and contrast shadow for bright backgrounds', () => {
+  const homeCss = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
+  const plannerCss = readFileSync(new URL('../dist/ui/planner.css', import.meta.url), 'utf8');
+  assert.match(homeCss, /--d3-top-ink-strong:\s*rgb\(255 255 255 \/ 0\.98\);/);
+  assert.match(homeCss, /--d3-top-ink:\s*rgb\(255 255 255 \/ 0\.92\);/);
+  assert.match(homeCss, /--d3-top-ink-sub:\s*rgb\(255 255 255 \/ 0\.80\);/);
+  assert.match(homeCss, /--d3-top-ink-muted:\s*rgb\(255 255 255 \/ 0\.68\);/);
+  assert.match(homeCss, /--d3-top-shadow:\s*0 1px 3px rgba\(0, 0, 0, \.72\), 0 0 8px rgba\(0, 0, 0, \.36\);/);
+  // 지갑(금 · 은 · 동 · 가방)과 숫자는 회색(--d3-t3) 대신 순백 오퍼시티 + 그림자를 쓴다.
+  assert.match(homeCss, /#game \.top-purse \{[^}]*color:var\(--d3-top-ink-sub\);[^}]*text-shadow:var\(--d3-top-shadow\); \}/);
+  assert.match(homeCss, /#game \.top-purse b \{[^}]*color:var\(--d3-top-ink-strong\); \}/);
+  assert.match(homeCss, /#game \.top-purse :is\(\.ds-currency__label,\.money-name\) \{ color:var\(--d3-top-ink-sub\); font-weight:500; \}/);
+  assert.doesNotMatch(homeCss, /#game \.top-purse[^{]*\{[^}]*var\(--d3-t[123]\)/);
+  // 시각 · 목적지 · 음악 플레이어 보조 글자도 순백 오퍼시티 통일
+  assert.match(homeCss, /#game \.topbar \.top-d3-clock \{ color:var\(--d3-top-ink-sub\); text-shadow:var\(--d3-top-shadow\); \}/);
+  assert.match(homeCss, /#game\.tower-app \.topbar \.top-objective-bar \{ color:var\(--d3-top-ink\); text-shadow:var\(--d3-top-shadow\); \}/);
+  assert.match(homeCss, /#game \.topbar \.mp-box:not\(\[data-open\]\) \.mp-caret:not\(:hover\):not\(:focus-visible\) \{ color:var\(--d3-top-ink-muted\); \}/);
+  // 일정 띠(다음 · 빈 일정 · 남은 시간 · 화살표 · 마름모)도 회색(--d3-t2/--d3-t3)을 남기지 않는다.
+  const topStrip = plannerCss.slice(plannerCss.indexOf('/* ---- 윗줄 일정 띠 ---- */'), plannerCss.indexOf('/* ---- 오늘 쪽지 ---- */'));
+  assert.doesNotMatch(topStrip, /var\(--d3-t[123]\)/);
+  assert.match(topStrip, /\.top-planner-bar\[data-phase="later"\] \.top-plan-k \{ color:var\(--d3-top-ink-sub/);
+  assert.match(topStrip, /\.top-planner-bar \.top-plan-rem \{[^}]*color:var\(--d3-top-ink-sub/);
+  assert.match(topStrip, /\.top-planner-bar \.top-plan-caret \{[^}]*color:var\(--d3-top-ink-muted/);
+});
