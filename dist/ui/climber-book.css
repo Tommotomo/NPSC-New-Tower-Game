@@ -99,7 +99,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
 
   /* ---------------------------------------------------------------- 쪽 틀 */
   & .cb-pages { position:absolute; left:0; right:0; top:var(--cb-top); bottom:0; margin:0; padding:0; border:0; background:none; overflow:hidden; }
-  & .cb-page { position:absolute; inset:0; display:grid; column-gap:28px; padding:18px var(--cb-side) 26px; contain:layout style; }
+  & .cb-page { position:absolute; inset:0; display:grid; column-gap:28px; padding:18px var(--cb-side) 26px; }
   & .cb-page[hidden] { display:none; }
   & .cb-col { position:relative; z-index:5; min-width:0; min-height:0; display:flex; flex-direction:column; overflow:hidden auto; scrollbar-width:thin; scrollbar-color:var(--ln) transparent; }
   & .cb-col>* { flex:none; }

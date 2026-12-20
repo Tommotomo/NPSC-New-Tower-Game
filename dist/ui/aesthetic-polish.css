@@ -306,7 +306,7 @@
 /* -----------------------------------------------------------------------------
    P2-A3. 등반자 수첩 30인 인연 오너먼트 워터마크 & 인장첩 (Stamp Folio)
    ----------------------------------------------------------------------------- */
-.cb-mate.is-hero.has-ornament {
+.cb-mate.is-hero[data-has-ornament="1"] {
   position: relative;
   overflow: hidden;
 }
@@ -329,7 +329,7 @@
   object-fit: contain;
   display: block;
 }
-.cb-mate.is-hero.has-ornament > :not(.cb-hero-ornament) {
+.cb-mate.is-hero[data-has-ornament="1"] > :not(.cb-hero-ornament) {
   position: relative;
   z-index: 1;
 }

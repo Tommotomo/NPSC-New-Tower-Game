@@ -154,7 +154,7 @@ function heroCard(state, model, name, actions, selected, {travelling = true} = {
     ? `<span class="cb-hero-ornament" aria-hidden="true"><img src="${h(ornament)}" alt="" loading="lazy" decoding="async" draggable="false"></span>`
     : '';
 
-  return `<article class="cb-mate is-hero${selected ? ' is-selected' : ''}${ornament ? ' has-ornament' : ''}" data-party-member="${h(name)}">
+  return `<article class="cb-mate is-hero${selected ? ' is-selected' : ''}" data-party-member="${h(name)}"${ornament ? ' data-has-ornament="1"' : ''}>
     ${ornamentHTML}
     <button type="button" class="cb-mate-face" data-act="book-person" data-id="${h(name)}" aria-pressed="${selected}" aria-label="${h(name)} 인물 기록 ${selected ? '접기' : '보기'}">
       ${npcPortrait(name, state, {size: 'm'})}
