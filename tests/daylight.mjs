@@ -79,11 +79,11 @@ test('overcast and rain dim the sun and the stars; mist thickens the fog', () =>
   assert.deepEqual(weatherLight(noon, 'clear'), noon);
 });
 
-test('the sky shows outside the tower only: not on tower floors and not indoors', () => {
+test('the sky shows in towns and on tower floors, and turns off indoors', () => {
   const state = createGame({name:'시험 등반자'});
   assert.equal(daylightApplies(state), true, '도시(탑 밖)에서는 켠다');
   assert.equal(typeof daylightHour(state), 'number');
-  assert.equal(daylightApplies({...state, place:'tower1'}), false, '탑 1층부터는 끈다');
+  assert.equal(daylightApplies({...state, place:'tower1'}), true, '탑 층에서도 해와 날씨를 켠다');
   assert.equal(daylightApplies({...state, place:'hall'}), false, '중앙 홀(실내)은 끈다');
   assert.equal(daylightApplies(null), false);
 });

@@ -233,7 +233,7 @@ test('chapter splash mode option supports off, first-visit only (default), and a
   assert.match(themeCss, /#map-dialog button\[aria-pressed="false"\]:not\(\[role="tab"\]\):not\(\.ds-btn\):not\(\.ds-chip\):not\(\.ds-segmented__item\)/);
 }));
 
-test('chapter weather line: season, weather and period in one boxless row; tower floors and indoor rooms drop the weather', () => {
+test('chapter weather line: season, weather and period in one boxless row; tower floors keep weather and indoor rooms drop it', () => {
   const html = chapterWeatherLine({season: '겨울', label: '함박눈', icon: 'cloud-snow', period: '저녁'});
   assert.match(html, /^<p class="d3-chapter-weather" aria-label="겨울, 함박눈, 저녁">/);
   assert.match(html, /<span class="ds-icon ds-icon--xs d3-chapter-weather-ico" aria-hidden="true">/);
@@ -249,7 +249,8 @@ test('chapter weather line: season, weather and period in one boxless row; tower
   const time = worldTime(state), sky = worldWeather(state);
   assert.deepEqual(chapterWeather(state), {season: seasonOfMonth(time.month), period: time.period, label: sky.label, icon: sky.icon});
   state.place = 'tower1';
-  assert.deepEqual(chapterWeather(state), {season: seasonOfMonth(time.month), period: time.period, label: '', icon: ''});
+  const towerSky = worldWeather(state);
+  assert.deepEqual(chapterWeather(state), {season: seasonOfMonth(time.month), period: time.period, label: towerSky.label, icon: towerSky.icon});
   state.place = 'hall';
   assert.equal(worldWeather(state).indoor, true);
   assert.equal(chapterWeather(state).label, '');

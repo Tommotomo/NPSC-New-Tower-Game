@@ -8,12 +8,11 @@
 //   시간대 판정 넷(아침 · 낮 · 저녁 · 밤)은 world-clock.js 그대로이고, 여기서는 빛만 다룬다.
 // - 층 순서: 장소 그림(.play-desk::before) → .d3-sky(먹색 · 빛 · 구름 · 안개 · 캔버스 · 궤도) → .d3-grain → 화면 요소.
 //   켜져 있을 때는 책상의 ::after(주황 모서리 빛 · 궤도 원)를 끄고, 같은 먹색 그라데이션을 .d3-sky 맨 아래에 둔다.
-// - 탑 층(1층 이상) · 실내(대기실 · 중앙 홀 · 관문) · 바깥 던전에서는 끈다. 해가 보일 곳이 아니다.
+// - 탑 층과 바깥 마을에서 모두 켜고, 실내(대기실 · 중앙 홀 · 관문) · 바깥 던전에서만 끈다.
 // - 시각이 바뀌면 지난 시각 → 새 시각으로 미끄러진다(움직임 줄이기면 바로). 매 프레임 바뀌는 것은 불투명도와 캔버스뿐이다.
 // - 설정 › 화면 · 소리 › 외관: 「시간대에 따라 바탕 바꾸기」(전체, 끄면 예전 바탕)와
 //   「해의 궤도 표시」(궤도선 · 해 · 달 · 렌즈 잔광만 숨김, 빛은 그대로 바뀜).
 
-import {placeById} from '../game/data.js';
 import {worldEpochMinutes, worldTime, worldWeather} from '../game/world-clock.js';
 
 export const DAYLIGHT_KEY = 'npsc:tower:daylight:v1';
@@ -201,10 +200,9 @@ export function lightPhase(hour) {
   return name;
 }
 
-/* 해가 보일 곳인가: 탑 층(1층 이상)과 실내는 끈다. 바깥 던전은 책상의 is-outer-dungeon으로 sync에서 거른다. */
+/* 해가 보일 곳인가: 탑 층과 바깥 마을에서 켜고, 실내는 끈다. 바깥 던전은 책상의 is-outer-dungeon으로 sync에서 거른다. */
 export function daylightApplies(state) {
   if (!state?.clock || typeof state.place !== 'string') return false;
-  if (Number(placeById[state.place]?.towerFloor) > 0) return false;
   try { if (worldWeather(state).indoor) return false; } catch { return false; }
   return true;
 }

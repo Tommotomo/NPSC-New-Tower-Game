@@ -693,12 +693,12 @@ export function chapterInfo(state) {
   return {kind:'town', zone:title, subtitle:region, description:here.description || ''};
 }
 
-/** 표제 화면의 날씨 한 줄: 계절 · 날씨 · 시간대. 탑 층(1층 이상)과 실내는 하늘이 없으니 날씨를 뺀다(메인 화면 햇빛과 같은 기준). */
+/** 표제 화면의 날씨 한 줄: 계절 · 날씨 · 시간대. 탑 층과 바깥 마을에서는 날씨를 함께 보여 주고, 실내에서만 날씨를 뺀다(메인 화면 햇빛과 같은 기준). */
 export function chapterWeather(state) {
   if (!state?.clock) return null;
   let time, weather;
   try { time = worldTime(state); weather = worldWeather(state); } catch { return null; }
-  const sky = !weather.indoor && !(Number(placeById[state.place]?.towerFloor) > 0);
+  const sky = !weather.indoor;
   return {season: seasonOfMonth(time.month), period: time.period, label: sky ? weather.label : '', icon: sky ? weather.icon : ''};
 }
 
