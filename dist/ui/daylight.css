@@ -85,8 +85,10 @@ html[data-skin="field"][data-visual-theme="d3"] .play-desk.notebook-open > .d3-s
 .d3-sky-sun > .is-co2 { left:-28px; top:-28px; width:56px; height:56px; background:radial-gradient(circle,rgba(255,250,236,.30),transparent 65%); animation:d3-sky-breathe 4.1s ease-in-out infinite alternate-reverse; }
 /* 해는 왼쪽 · 오른쪽 칸 글자 뒤를 지나므로 눈부시지 않게 */
 .d3-sky-sun > .is-disc { left:-5px; top:-5px; width:10px; height:10px; background:rgba(255,250,238,.9); box-shadow:0 0 10px 3px rgba(var(--sky-c),.6); }
-.d3-sky-moon > .is-co { left:-52px; top:-52px; width:104px; height:104px; background:radial-gradient(circle,rgba(170,192,255,.28),transparent 68%); animation:d3-sky-breathe 8s ease-in-out infinite alternate; }
-.d3-sky-moon > .is-disc { left:-6px; top:-6px; width:12px; height:12px; background:rgb(228,233,255); box-shadow:0 0 10px 2px rgba(170,192,255,.7),inset -3px -1px 0 rgba(150,160,200,.55); }
+/* 달: 게임 날짜에 따라 차고 기운다. --sky-ml = 밝은 넓이(0 삭 – 1 보름). 보름일수록 달무리가 넓고 밝다. */
+.d3-sky-moon > .is-co { left:calc(-32px - 40px * var(--sky-ml,.5)); top:calc(-32px - 40px * var(--sky-ml,.5)); width:calc(64px + 80px * var(--sky-ml,.5)); height:calc(64px + 80px * var(--sky-ml,.5)); background:radial-gradient(circle,rgba(170,192,255,calc(.14 + .22 * var(--sky-ml,.5))),transparent 68%); animation:d3-sky-breathe 8s ease-in-out infinite alternate; }
+.d3-sky-moon > .is-disc { left:-8px; top:-8px; width:16px; height:16px; background:rgba(150,160,200,.2); box-shadow:0 0 10px 2px rgba(170,192,255,calc(.12 + .58 * var(--sky-ml,.5))); }
+.d3-sky-moon > .is-lit { left:-8px; top:-8px; width:16px; height:16px; border-radius:0; background:rgb(228,233,255); clip-path:circle(50%); }
 @keyframes d3-sky-breathe { from { transform:scale(.9); opacity:.8; } to { transform:scale(1.12); opacity:1; } }
 
 /* 왼쪽 칸 글자: 빛이 센 만큼만 한 단계 쪽으로 조금 밝히고 얇은 그림자(밤에는 그대로) */

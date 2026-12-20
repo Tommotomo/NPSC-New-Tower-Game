@@ -5,6 +5,7 @@ import {createGame} from '../dist/game/engine.js';
 import {
   DAYLIGHT_KEY, LIGHT_KEYS, ORBIT, SUN_ORBIT_KEY, arcPoint, daylightApplies, daylightHour, lightPhase, moonT, sampleLight,
   daylightPrefs, precipitation, sideShade, sunBehindColumn, sunDialHTML, sunOrbitPrefs, sunPosition, sunT, topClockMarkHTML, weatherLight,
+  MOON_CYCLE_DAYS, MOON_DISC, moonClipPath, moonFlip, moonLit, moonPhase, moonPhaseName,
 } from '../dist/ui/daylight.js';
 
 const memory = () => {
@@ -213,4 +214,43 @@ test('rain and snow: what falls for each weather, and bad weather veils the sun'
   assert.match(js, /paperEdge = \{x0:box\.x, step, ys\}/);
   // 함박눈이 그친 뒤 남은 눈송이는 그 모양대로 잦아든다(소나기로 바뀌어도 솜뭉치가 비로 둔갑하지 않게)
   assert.match(js, /if \(precip\.kind === 'snow'\) snowHeavy = precip\.amount > \.75;/);
+});
+
+test('the moon waxes and wanes with the game date: phase, lit area, name, clip shape, halo and star dimming', () => {
+  const minutes = (...utc) => Date.UTC(...utc) / 60_000;
+  const near = (a, b, tolerance) => Math.min(Math.abs(a - b), 1 - Math.abs(a - b)) < tolerance;
+  // 실제 삭 · 보름(일식 · 월식이 있던 날)과 맞는다.
+  assert.ok(near(moonPhase(minutes(2000, 0, 6, 18, 14)), 0, .001));
+  assert.ok(near(moonPhase(minutes(2024, 3, 8, 18, 21)), 0, .02), '2024년 4월 8일 개기일식은 삭');
+  assert.ok(near(moonPhase(minutes(2000, 0, 21, 4, 40)), .5, .02), '2000년 1월 21일 개기월식은 보름');
+  assert.ok(near(moonPhase(minutes(2025, 2, 14, 6, 55)), .5, .02), '2025년 3월 14일 개기월식은 보름');
+  // 한 삭망월 뒤에는 같은 모양으로 돌아온다. 값은 늘 0 이상 1 미만.
+  const base = minutes(2026, 11, 20, 12, 0);
+  assert.ok(near(moonPhase(base), moonPhase(base + MOON_CYCLE_DAYS * 1440), .0001));
+  for (let day = -400; day < 400; day += 7) { const p = moonPhase(base + day * 1440); assert.ok(p >= 0 && p < 1); }
+  assert.equal(moonPhase(NaN), .5);
+
+  assert.equal(moonLit(0), 0);
+  assert.ok(Math.abs(moonLit(.25) - .5) < 1e-9);
+  assert.equal(moonLit(.5), 1);
+  assert.deepEqual([0, .125, .25, .375, .5, .625, .75, .875, .99].map(moonPhaseName),
+    ['삭', '초승달', '상현달', '차는 달', '보름달', '기우는 달', '하현달', '그믐달', '삭']);
+
+  assert.equal(MOON_DISC, 16);
+  assert.equal(moonClipPath(0), 'circle(0px)');
+  assert.equal(moonClipPath(.5), 'circle(50%)');
+  assert.equal(moonClipPath(.25), "path('M8 0 A8 8 0 0 1 8 16 A0.00 8 0 0 1 8 0 Z')");
+  assert.match(moonClipPath(.125), /^path\('M8 0 A8 8 0 0 1 8 16 A5\.66 8 0 0 0 8 0 Z'\)$/, '초승달은 안쪽 호가 밝은 쪽으로 휜다');
+  assert.match(moonClipPath(.375), /A5\.66 8 0 0 1 8 0 Z'\)$/, '차는 달은 안쪽 호가 어두운 쪽으로 휜다');
+  assert.equal(moonClipPath(.875), moonClipPath(.125), '기우는 달은 같은 모양을 좌우로 뒤집어 쓴다');
+  assert.equal(moonFlip(.2), 'none');
+  assert.equal(moonFlip(.8), 'scaleX(-1)');
+
+  const js = readFileSync(new URL('../dist/ui/daylight.js', import.meta.url), 'utf8');
+  assert.match(js, /<div class="d3-sky-moon"><i class="is-co"><\/i><i class="is-disc"><\/i><i class="is-lit"><\/i><\/div>/);
+  assert.match(js, /applyMoonPhase\(moonPhase\(epoch\)\);/);
+  assert.match(js, /const sa = light\.stars \* \(1 - \.38 \* moonLitNow \* moonUp\)/, '밝은 달이 떠 있을수록 별이 옅어진다');
+  const css = readFileSync(new URL('../dist/ui/daylight.css', import.meta.url), 'utf8');
+  assert.match(css, /\.d3-sky-moon > \.is-co \{[^}]*width:calc\(64px \+ 80px \* var\(--sky-ml,\.5\)\)/, '달무리는 보름일수록 넓다');
+  assert.match(css, /\.d3-sky-moon > \.is-lit \{[^}]*width:16px; height:16px;[^}]*clip-path:circle\(50%\);/);
 });

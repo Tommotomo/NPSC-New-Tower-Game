@@ -3,6 +3,7 @@
 //
 // - 해는 05시에 왼쪽 아래에서 떠서 12시에 화면 꼭대기를 지나 19시에 오른쪽으로 진다.
 //   달은 해 질 무렵(19시) 떠서 22시 반에 꼭대기, 05시에 진다. 캐릭터들이 자정 전에 잠들어도 높이 뜬 달을 보게(12월 19일 사용자 요청).
+// - 달은 게임 날짜에 따라 차고 기운다(삭망월 29.53일). 보름에는 달무리가 넓어지고 별이 옅어지며, 삭에는 달무리가 줄고 별이 또렷하다.
 // - 빛은 게임 시각(worldTime)에서 계산한다. 새벽(03:30–05:00) · 땅거미(19:00–20:30)로 밤과 낮을 잇는다.
 //   시간대 판정 넷(아침 · 낮 · 저녁 · 밤)은 world-clock.js 그대로이고, 여기서는 빛만 다룬다.
 // - 층 순서: 장소 그림(.play-desk::before) → .d3-sky(먹색 · 빛 · 구름 · 안개 · 캔버스 · 궤도) → .d3-grain → 화면 요소.
@@ -142,6 +143,34 @@ export function moonT(hour) {
   return since <= rise ? since / rise * .5 : .5 + (since - rise) / (24 - MOON_TOP + 5) * .5;
 }
 
+/* ---------- 달의 위상 ----------
+   게임 달력은 실제 날짜를 쓰므로 실제 삭망월(29.530588853일)과 2000년 1월 6일 18:14(UTC)의 삭을 기준으로 센다.
+   위상 0 = 삭, .25 = 상현, .5 = 보름, .75 = 하현. 밝은 넓이는 (1 − cos 2πp) / 2. */
+export const MOON_CYCLE_DAYS = 29.530588853;
+const MOON_EPOCH_MINUTES = Date.UTC(2000, 0, 6, 18, 14) / 60_000;
+export const MOON_DISC = 16;
+export function moonPhase(epochMinutes) {
+  const days = (Number(epochMinutes) - MOON_EPOCH_MINUTES) / 1440;
+  if (!Number.isFinite(days)) return .5;
+  const p = (days / MOON_CYCLE_DAYS) % 1;
+  return p < 0 ? p + 1 : p;
+}
+export const moonLit = phase => (1 - Math.cos(2 * Math.PI * phase)) / 2;
+const MOON_NAMES = ['삭', '초승달', '상현달', '차는 달', '보름달', '기우는 달', '하현달', '그믐달'];
+export function moonPhaseName(phase) {
+  const p = ((Number(phase) % 1) + 1) % 1;
+  return MOON_NAMES[Math.round(p * 8) % 8];
+}
+/* 밝은 쪽 모양을 원반 크기에 맞춘 clip-path 값으로. 차는 달(오른쪽이 밝다) 기준이고, 기우는 달은 moonFlip으로 좌우를 뒤집는다. */
+export function moonClipPath(phase, size = MOON_DISC) {
+  const p = ((Number(phase) % 1) + 1) % 1, q = p < .5 ? p : 1 - p, r = size / 2;
+  if (q < .012) return 'circle(0px)';
+  if (q > .488) return 'circle(50%)';
+  const rx = Math.abs(Math.cos(2 * Math.PI * q)) * r;
+  return "path('M" + r + ' 0 A' + r + ' ' + r + ' 0 0 1 ' + r + ' ' + size + ' A' + rx.toFixed(2) + ' ' + r + ' 0 0 ' + (q < .25 ? 0 : 1) + ' ' + r + " 0 Z')";
+}
+export const moonFlip = phase => (((Number(phase) % 1) + 1) % 1 > .5 ? 'scaleX(-1)' : 'none');
+
 /* 해(또는 해가 뜨기 전 · 진 뒤의 지평 자리)의 화면 위치 [x%, y%]. */
 export function sunPosition(hour) {
   const h = wrapHour(hour), t = sunT(h);
@@ -209,7 +238,7 @@ const SKY_MARKUP = '<i class="d3-sky-base"></i><i class="d3-sky-dark"></i><i cla
   + '<div class="d3-sky-orb"><canvas class="d3-sky-line"></canvas>'
   + '<i class="d3-sky-ghost"></i><i class="d3-sky-ghost"></i><i class="d3-sky-ghost"></i>'
   + '<div class="d3-sky-sun"><i class="is-co"></i><i class="is-co2"></i><i class="is-disc"></i></div>'
-  + '<div class="d3-sky-moon"><i class="is-co"></i><i class="is-disc"></i></div></div>';
+  + '<div class="d3-sky-moon"><i class="is-co"></i><i class="is-disc"></i><i class="is-lit"></i></div></div>';
 
 const STAR_COLORS = ['250,251,255', '208,224,255', '255,233,198', '255,198,172'];
 // 렌즈 잔광은 해와 화면 가운데 사이에만 둔다(가운데를 넘어 반대편에 두면 해가 둘로 보인다).
@@ -247,6 +276,8 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
   let glowEl = null, lanternEl = null, ghostEls = [], sprites = null, skyLayer = null;
   let W = 0, H = 0, ptScale = 1, cum = [], orbitN = 140;
   let light = null, hourNow = null, sun = {x:0, y:0, up:false}, rayOrigin = null, beamNow = [];
+  // 달: 지금 위상(0–1) · 밝은 넓이(0–1) · 하늘에 떠 있는 정도(0–1). 별빛은 밝은 달이 떠 있을수록 옅어진다.
+  let moonLitEl = null, moonPhaseNow = null, moonLitNow = .5, moonUp = 0;
   let lastEpoch = null, tween = 0, raf = 0, lastFrame = 0, lastT = 0, meteor = null, nextMeteor = 6;
   let orbitOn = sunOrbitPrefs.get(), enabled = daylightPrefs.get(), active = false, weatherId = '', deskVarsKey = '';
 
@@ -325,6 +356,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     glowEl = sky.querySelector('.d3-sky-glow');
     lanternEl = sky.querySelector('.d3-sky-lantern');
     ghostEls = [...sky.querySelectorAll('.d3-sky-ghost')];
+    moonLitEl = sky.querySelector('.d3-sky-moon > .is-lit');
     sprites = makeSprites();
     sky.dataset.orbit = orbitOn ? 'on' : 'off';
     // 빛 번짐 층(프리즘 · 플레어): 화면 요소 위에 아주 옅게. 수첩을 펼치면 CSS가 숨긴다.
@@ -603,8 +635,9 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
       const [mx, my] = arcPoint(m);
       st.setProperty('--sky-mx', mx.toFixed(2) + '%');
       st.setProperty('--sky-my', my.toFixed(2) + '%');
-      st.setProperty('--sky-mo', (clamp(Math.min(m, 1 - m) / .06, 0, 1) * (.35 + .65 * l.stars)).toFixed(2));
-    } else st.setProperty('--sky-mo', '0');
+      moonUp = clamp(Math.min(m, 1 - m) / .06, 0, 1);
+      st.setProperty('--sky-mo', (moonUp * (.35 + .65 * l.stars)).toFixed(2));
+    } else { moonUp = 0; st.setProperty('--sky-mo', '0'); }
     const cx = W / 2, cy = H * .58;
     ghostEls.forEach((el, i) => {
       const [f, size, alpha] = GHOSTS[i], gx = sun.x + (cx - sun.x) * f, gy = sun.y + (cy - sun.y) * f;
@@ -691,7 +724,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     if (!cPt) return;
     cPt.clearRect(0, 0, W, H);
     cPt.globalCompositeOperation = 'lighter';
-    const sa = light.stars, starH = H * .53;
+    const sa = light.stars * (1 - .38 * moonLitNow * moonUp), starH = H * .53;
     if (sa > .02) {
       if (skyLayer) { cPt.globalAlpha = sa * .9; cPt.drawImage(skyLayer.canvas, 0, 0, W, skyLayer.h); }
       for (const s of stars) {
@@ -1247,6 +1280,18 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     return root?.dataset?.visualTheme === 'd3' && root?.dataset?.skin === 'field';
   }
 
+  /* 달의 모양은 날짜가 바뀔 때만 달라진다. 하루에 3% 남짓 변하므로 눈에 띄게 바뀐 때에만 다시 그린다. */
+  function applyMoonPhase(phase) {
+    if (moonPhaseNow !== null && Math.abs(phase - moonPhaseNow) < .004) return;
+    moonPhaseNow = phase;
+    moonLitNow = moonLit(phase);
+    sky.style.setProperty('--sky-ml', moonLitNow.toFixed(3));
+    if (moonLitEl?.style) {
+      moonLitEl.style.clipPath = moonClipPath(phase);
+      moonLitEl.style.transform = moonFlip(phase);
+    }
+  }
+
   function sync(state) {
     const nextDesk = doc.querySelector('#game .play-desk.is-reading-layout');
     const on = Boolean(enabled && state && nextDesk && themeOn() && !nextDesk.classList.contains('is-outer-dungeon') && daylightApplies(state));
@@ -1274,6 +1319,7 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     // 진행한 시간(elapsedMinutes)만 보면 설정에서 시각을 고친 것을 놓친다. 세계 시각 그 자체로 비교한다.
     let epoch = 0;
     try { epoch = Number(worldEpochMinutes(state.clock)) || 0; } catch {}
+    applyMoonPhase(moonPhase(epoch));
     const hour = daylightHour(state);
     const target = weatherLight(sampleLight(hour), weather);
     setDeskVars(target, hour);
