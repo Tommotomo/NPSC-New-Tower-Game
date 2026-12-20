@@ -37,7 +37,20 @@ for (const file of await readdir(join(root,'server'),{withFileTypes:true})) {
 for (const name of ['model-limits.js','prompt-cache.js','provider-telemetry.js','provider-errors.js','scene-schema.js','scene-response.js','letter-schema.js','summary-schema.js']) await cp(join(dist,'game',name),join(server,name));
 await cp(join(root,'drizzle'),join(metadata,'drizzle'),{recursive:true});
 await cp(join(root,'.openai/hosting.json'),join(metadata,'hosting.json'));
-await writeFile(join(client,'_headers'),'/*\n  Cache-Control: no-cache\n/bundles/*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n');
+await writeFile(join(client,'_headers'),[
+  '/*',
+  '  Cache-Control: no-cache',
+  '/bundles/*',
+  '  ! Cache-Control',
+  '  Cache-Control: public, max-age=31536000, immutable',
+  '/assets/fonts/*',
+  '  ! Cache-Control',
+  '  Cache-Control: public, max-age=31536000, immutable',
+  '/assets/*',
+  '  ! Cache-Control',
+  '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
+  '',
+].join('\n'));
 await writeFile(join(server,'wrangler.json'),JSON.stringify({
   name:'npsc-tower',main:'index.js',compatibility_date:'2026-05-15',no_bundle:true,
   rules:[{type:'ESModule',globs:['**/*.js','**/*.mjs']}],

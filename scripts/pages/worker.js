@@ -3,8 +3,11 @@ const encoder = new TextEncoder();
 const sessionLifetime = 8 * 60 * 60 * 1000;
 // Persist only the wrapping key and ciphertext. Decrypted files are reused in
 // bounded worker memory, and still require a live session on every request.
-const plaintextLimit = 32 * 1024 * 1024;
-const ciphertextLimit = 32 * 1024 * 1024;
+// Keep visual/map/UI assets pinned in cache by excluding multi-MB BGM streams
+// from evicting artwork, sprites, fonts, and bundles.
+const plaintextLimit = 64 * 1024 * 1024;
+const ciphertextLimit = 96 * 1024 * 1024;
+const isLargeAudio = (name, file) => Boolean(file?.type?.startsWith('audio/') || name.startsWith('assets/music/'));
 const cachePrefix = 'npsc-pages-cipher:' + scope.pathname + ':';
 let database;
 let active;
@@ -53,7 +56,7 @@ async function openManifest(config, wrappingKey, expires) {
   const contentKey = await crypto.subtle.importKey('raw', fromBase64(key), 'AES-GCM', false, ['decrypt']);
   const ciphertextSizes = new Map(Object.values(files).map(file=>[new URL(file.blob,scope).href,file.storedSize ?? file.size+28]));
   return {id:config.id, expires, files, contentKey, plaintext:new Map(), pending:new Map(), plaintextBytes:0,
-    ciphertextSizes,cacheWrites:Promise.resolve()};
+    ciphertextSizes, cachedUrls:null, cachedBytes:0, cacheWrites:Promise.resolve()};
 }
 
 async function ciphertextCache(id) {
@@ -70,19 +73,34 @@ async function pruneCiphertext(id) {
 }
 
 async function rememberCiphertext(session, cache, url, response) {
-  if (!cache || session.ciphertextSizes.get(url) > ciphertextLimit) return;
+  const incoming = session.ciphertextSizes.get(url) || 0;
+  if (!cache || incoming > ciphertextLimit) return;
   // Bound disk usage so cached artwork cannot crowd out the player's saves.
-  // Serializing writes also keeps simultaneous bundle requests within the cap.
+  // Track cached keys incrementally after one initial scan so parallel map/image
+  // requests do not repeatedly enumerate the entire Cache Storage.
   session.cacheWrites = session.cacheWrites.catch(()=>{}).then(async()=>{
-    const keys = await cache.keys();
-    let bytes = keys.reduce((sum,key)=>sum+(session.ciphertextSizes.get(key.url) || 0),0);
-    const incoming = session.ciphertextSizes.get(url);
-    for (const key of keys) {
-      if (bytes + incoming <= ciphertextLimit) break;
-      await cache.delete(key.url);
-      bytes -= session.ciphertextSizes.get(key.url) || 0;
+    if (!session.cachedUrls) {
+      const keys = await cache.keys();
+      session.cachedUrls = new Set();
+      session.cachedBytes = 0;
+      for (const key of keys) {
+        session.cachedUrls.add(key.url);
+        session.cachedBytes += session.ciphertextSizes.get(key.url) || 0;
+      }
+    }
+    if (session.cachedUrls.has(url)) {
+      session.cachedUrls.delete(url);
+      session.cachedBytes = Math.max(0, session.cachedBytes - incoming);
+    }
+    for (const oldest of session.cachedUrls) {
+      if (session.cachedBytes + incoming <= ciphertextLimit) break;
+      await cache.delete(oldest);
+      session.cachedUrls.delete(oldest);
+      session.cachedBytes = Math.max(0, session.cachedBytes - (session.ciphertextSizes.get(oldest) || 0));
     }
     await cache.put(url,response);
+    session.cachedUrls.add(url);
+    session.cachedBytes += incoming;
   });
   await session.cacheWrites;
 }
@@ -96,15 +114,19 @@ async function decryptedFile(session, name) {
   }
   if (session.pending.has(name)) return session.pending.get(name);
   const pending = (async () => {
-    const url = new URL(session.files[name].blob,scope).href;
-    const cache = await ciphertextCache(session.id);
+    const file = session.files[name];
+    const audioAsset = isLargeAudio(name, file);
+    const url = new URL(file.blob,scope).href;
+    const cache = audioAsset ? null : await ciphertextCache(session.id);
     let response;
     try { response = await cache?.match(url); } catch { /* Fall back to the network. */ }
     const fromCache = Boolean(response);
     async function download() {
       const result = await fetch(new URL(url),{cache:'force-cache'});
       if (!result.ok) throw new Error('Encrypted file unavailable');
-      try { await rememberCiphertext(session,cache,url,result.clone()); } catch { /* Quota may be full. */ }
+      if (cache) {
+        try { await rememberCiphertext(session,cache,url,result.clone()); } catch { /* Quota may be full. */ }
+      }
       return result;
     }
     response ||= await download();
@@ -119,13 +141,18 @@ async function decryptedFile(session, name) {
     try { body = await decrypt(response); }
     catch (error) {
       if (!fromCache) throw error;
-      try { await cache?.delete(url); } catch { /* A retry can still recover. */ }
+      try {
+        await cache?.delete(url);
+        if (session.cachedUrls?.delete(url)) {
+          session.cachedBytes = Math.max(0, session.cachedBytes - (session.ciphertextSizes.get(url) || 0));
+        }
+      } catch { /* A retry can still recover. */ }
       body = await decrypt(await download());
     }
-    if (session.files[name].encoding === 'gzip') {
+    if (file.encoding === 'gzip') {
       body = await new Response(new Response(body).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     }
-    if (body.byteLength <= plaintextLimit && session.expires > Date.now()) {
+    if (!audioAsset && body.byteLength <= plaintextLimit && session.expires > Date.now()) {
       while (session.plaintextBytes + body.byteLength > plaintextLimit) {
         const oldest = session.plaintext.keys().next().value;
         session.plaintextBytes -= session.plaintext.get(oldest).byteLength;

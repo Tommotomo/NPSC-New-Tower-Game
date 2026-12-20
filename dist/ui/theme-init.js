@@ -34,6 +34,23 @@
     root.style.setProperty('--scene-font-size', fontSize + 'px');
   } catch { /* The control still works when browser storage is unavailable. */ }
 
+  // 새로고침 직후 마지막 장소 풍경과 탐색 지도를 <head> 단계에서 선행 preload 해 번쩍임을 줄인다.
+  try {
+    if (!isolated && document.head) {
+      const lastArt = sessionStorage.getItem('npsc:tower:last-art:v1') || '';
+      const preload = (href, high) => {
+        const link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'image';
+        link.href = href;
+        if (high) link.setAttribute('fetchpriority', 'high');
+        document.head.append(link);
+      };
+      if (/^(?:\.\/|\/)?assets\/[a-zA-Z0-9._/-]+(?:\?v=[a-zA-Z0-9._-]+)?$/.test(lastArt)) preload(lastArt, true);
+      preload('./assets/cutaway.webp', false);
+    }
+  } catch { /* Preload hint is strictly best-effort. */ }
+
   // 리뉴얼 테마의 바탕색(--d3-g0)은 포인트 컬러를 따라 바뀐다.
   const d3Canvas = {ember:'#1b1512', sky:'#141619', jade:'#141917', crimson:'#191415', violet:'#161419', gold:'#191714'};
   function customCanvasNow() {

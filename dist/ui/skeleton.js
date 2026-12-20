@@ -1,7 +1,11 @@
 // 이미지 · 배경 아트 스켈레톤 추적기.
-// 새로 붙거나 src가 바뀐 <img>와 CSS 배경(--scene-art, .cat-nest-stage)의 로딩 상태를
+// 새로 붙거나 src가 바뀐 <img>와 CSS 배경(--scene-art, .cat-nest-stage, .guild-stage)의 로딩 상태를
 // data-img-state / data-img-loading / data-bg-state 속성으로 유지해,
-// 이미지가 뜨기 전 공란이나 깜빡임 없이 스켈레톤을 표시한다.
+// 이미 캐시·프리디코드된 이미지는 번쩍임 없이 즉시 표시하고 느린 네트워크 로딩에만 스켈레톤을 띄운다.
+
+import {isImageWarm, markImageWarm, rememberLastSceneArt} from './asset-cache.js';
+
+const FAST_CACHE_MS = 90;
 
 const FRAME_SELECTOR = [
   '.vx-entry-art',
@@ -25,10 +29,12 @@ const FRAME_SELECTOR = [
   '[data-img-frame]',
 ].join(', ');
 
-const BG_SELECTOR = '.play-desk.is-reading-layout, .cat-nest-stage';
+const BG_SELECTOR = '.play-desk.is-reading-layout, .cat-nest-stage, .guild-stage';
 
 const initializedDocs = new WeakSet();
 const loadedBgUrls = new Set();
+const loadingSince = new WeakMap();
+const nowMs = () => globalThis.performance?.now?.() ?? Date.now();
 
 export function extractCssUrl(value = '') {
   const match = /url\(\s*(['"]?)(.*?)\1\s*\)/u.exec(String(value || ''));
@@ -73,10 +79,19 @@ export function trackImageElement(img) {
   const frame = frameForImage(img);
   if (img.complete) {
     const state = img.naturalWidth > 0 ? 'loaded' : 'error';
+    if (state === 'loaded') markImageWarm(src, img);
     setAttrIfChanged(img, 'data-img-state', state);
     syncFrameLoading(frame);
     return;
   }
+  if (isImageWarm(src)) {
+    // 이미 프리디코드·메모리 캐시된 이미지는 스켈레톤·페이드 없이 즉시 표시한다.
+    setAttrIfChanged(img, 'data-img-fade', null);
+    setAttrIfChanged(img, 'data-img-state', 'loaded');
+    syncFrameLoading(frame);
+    return;
+  }
+  loadingSince.set(img, nowMs());
   setAttrIfChanged(img, 'data-img-state', 'loading');
   setAttrIfChanged(img, 'data-img-fade', '1');
   if (frame) setAttrIfChanged(frame, 'data-img-loading', 'true');
@@ -99,13 +114,22 @@ function finishImage(img, outcome) {
     });
     return;
   }
+  const src = img.getAttribute('src');
+  if (src) markImageWarm(src, img);
+  const started = loadingSince.get(img);
+  loadingSince.delete(img);
+  // 브라우저 디스크 캐시·SW 메모리에서 즉시(90ms 미만) 내려온 이미지는 불필요한 페이드 번쩍임을 생략한다.
+  if (started !== undefined && (nowMs() - started) < FAST_CACHE_MS) {
+    setAttrIfChanged(img, 'data-img-fade', null);
+  }
   setAttrIfChanged(img, 'data-img-state', 'loaded');
   syncFrameLoading(frame);
 }
 
 function trackBackgroundElement(el, ImageCtor = globalThis.Image) {
   if (!el || !el.matches?.(BG_SELECTOR)) return;
-  const raw = el.matches('.play-desk')
+  const isDesk = el.matches('.play-desk');
+  const raw = isDesk
     ? el.style?.getPropertyValue?.('--scene-art')
     : el.style?.backgroundImage;
   const url = extractCssUrl(raw);
@@ -114,20 +138,30 @@ function trackBackgroundElement(el, ImageCtor = globalThis.Image) {
     setAttrIfChanged(el, 'data-bg-url', null);
     return;
   }
-  if (loadedBgUrls.has(url)) {
+  if (isDesk) rememberLastSceneArt(url);
+  if (loadedBgUrls.has(url) || isImageWarm(url)) {
+    loadedBgUrls.add(url);
     setAttrIfChanged(el, 'data-bg-url', url);
+    setAttrIfChanged(el, 'data-bg-fade', null);
     setAttrIfChanged(el, 'data-bg-state', 'loaded');
     return;
   }
   if (el.getAttribute('data-bg-url') === url && el.getAttribute('data-bg-state') === 'loading') return;
+  const started = nowMs();
   setAttrIfChanged(el, 'data-bg-url', url);
   setAttrIfChanged(el, 'data-bg-state', 'loading');
   setAttrIfChanged(el, 'data-bg-fade', '1');
   if (typeof ImageCtor !== 'function') return;
   const probe = new ImageCtor();
   const settle = loaded => {
-    if (loaded) loadedBgUrls.add(url);
+    if (loaded) {
+      loadedBgUrls.add(url);
+      markImageWarm(url, probe);
+    }
     if (!el.isConnected || el.getAttribute('data-bg-url') !== url) return;
+    if (loaded && (nowMs() - started) < FAST_CACHE_MS) {
+      setAttrIfChanged(el, 'data-bg-fade', null);
+    }
     setAttrIfChanged(el, 'data-bg-state', loaded ? 'loaded' : 'error');
   };
   probe.onload = () => settle(true);

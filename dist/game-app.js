@@ -111,6 +111,7 @@ import {
 } from './ui/ux-polish.js';
 import {createDaylight, daylightHour, daylightPrefs, sunOrbitPrefs, topClockMarkHTML} from './ui/daylight.js';
 import {openingSkeletonMarkup} from './ui/skeleton.js';
+import {extractArtUrl, rememberLastSceneArt, scheduleIdleMapWarmup} from './ui/asset-cache.js';
 import {catNavBadge, catNavVisible, flashNestPetHeart, patchPetRoomSurface, resetPetRoomPreview, startCatNest, syncPageCat} from './ui/cats.js';
 import {addFullSheet, fullSheets, removeFullSheet, renameFullSheet, takeOffLook, wearFullSheet, wearLook} from './game/wardrobe.js';
 import {normalizeLook} from './game/wardrobe-state.js';
@@ -2124,6 +2125,9 @@ function showPlay(snapshot = null) {
     noticeCenter.sync();
     syncComposerBadges();
     daylight.sync(state);
+    const bootArt = extractArtUrl(content.querySelector('.play-desk')?.style.getPropertyValue('--scene-art') || '');
+    if (bootArt) rememberLastSceneArt(bootArt);
+    scheduleIdleMapWarmup([bootArt, './assets/cutaway.webp']);
     return;
   }
   // Keep the focused textarea mounted, including while a Korean IME is composing.
@@ -2142,6 +2146,8 @@ function showPlay(snapshot = null) {
     if (nextArt) desk.style.setProperty('--scene-art', nextArt);
     else desk.style.removeProperty('--scene-art');
   }
+  const nextArtUrl = extractArtUrl(nextArt);
+  if (nextArtUrl) rememberLastSceneArt(nextArtUrl);
   const rail = $('play-status-rail');
   const openDetails = new Set([...rail.querySelectorAll('details[open][data-notebook-detail]')].map(node => node.dataset.notebookDetail));
   const focusedRailTab = document.activeElement?.closest('#play-status-rail [role="tab"]');

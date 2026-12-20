@@ -133,12 +133,15 @@ img[data-img-state="loaded"][data-img-fade="1"] {
   animation: ds-skeleton-shimmer 1.6s ease-in-out infinite;
 }
 
-/* 뒤뜰 방 · 텃밭 · 연구실 배경 이미지(CSS background-image) 로딩 스켈레톤 */
-.cat-nest-stage[data-bg-state="loading"] {
+/* 뒤뜰 방 · 텃밭 · 연구실 · 길드 배경 이미지(CSS background-image) 로딩 스켈레톤
+   110ms 유예 뒤에 나타나므로 캐시 히트 시 회색 쉬머가 번쩍이지 않는다. */
+.cat-nest-stage[data-bg-state="loading"],
+.guild-stage[data-bg-state="loading"] {
   position: relative;
 }
 
-.cat-nest-stage[data-bg-state="loading"]::after {
+.cat-nest-stage[data-bg-state="loading"]::after,
+.guild-stage[data-bg-state="loading"]::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -148,15 +151,15 @@ img[data-img-state="loaded"][data-img-fade="1"] {
   background-image: linear-gradient(100deg, transparent 22%, var(--sk-shine) 50%, transparent 78%);
   background-size: 220% 100%;
   background-repeat: no-repeat;
-  animation: ds-skeleton-shimmer 1.5s ease-in-out infinite;
+  animation: npsc-sk-reveal 140ms ease-out 110ms both, ds-skeleton-shimmer 1.5s ease-in-out 110ms infinite;
 }
 
 /* D-3 전체 화면 배경 풍경(--scene-art) 로딩 스켈레톤 및 부드러운 등장 */
 html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout[data-bg-state="loading"]::before {
-  background-color: var(--d3-g0, #1B1512);
-  background-image: linear-gradient(108deg, rgba(27, 21, 18, 0.96) 24%, rgba(var(--d3-em-rgb, 255, 110, 32), 0.08) 50%, rgba(27, 21, 18, 0.96) 76%);
+  background-color: var(--d3-g0);
+  background-image: linear-gradient(108deg, rgba(27, 21, 18, 0.96) 24%, rgba(var(--d3-em-rgb), 0.08) 50%, rgba(27, 21, 18, 0.96) 76%);
   background-size: 220% 100%;
-  animation: ds-skeleton-shimmer 2.1s ease-in-out infinite;
+  animation: npsc-sk-reveal 160ms ease-out 110ms both, ds-skeleton-shimmer 2.1s ease-in-out 110ms infinite;
   filter: none;
   transform: none;
 }
@@ -709,6 +712,7 @@ html[data-skin="field"][data-visual-theme="d3"] .stage-stream-caret {
   img[data-img-state="loading"],
   [data-img-loading="true"],
   .cat-nest-stage[data-bg-state="loading"]::after,
+  .guild-stage[data-bg-state="loading"]::after,
   html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout[data-bg-state="loading"]::before,
   [data-model-settings][data-model-loading="true"] [data-key-state]:empty,
   [data-model-settings][data-model-loading="true"] [data-registered-models]:empty::before,
