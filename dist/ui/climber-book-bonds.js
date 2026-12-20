@@ -32,6 +32,8 @@ import {holdersSummary, spareCountFor} from './equipment.js';
 import {plainText, slices} from './climber-book-growth.js';
 import {ARROW, questSettles} from './climber-book.js';
 import {diaryOrnamentUrl} from './residence-art.js';
+import {localNpcPortrait} from '../game/portraits.js';
+import {handwritingAttr} from './handwriting-map.js';
 
 const FOLIO_CAST = Object.freeze('차무연 사현서 사현우 원새벽 사공묵 백해든 위재이 편도아 단우주 하늘 남라온 채이레 도의현 위새봄 해원결 천태율 권파도 연혜성 주연호 태사랑 명이한 탁나비 남궁헌 강서하 모세 미리암 카인 윤가람 마고 도톰'.split(' '));
 
@@ -742,6 +744,27 @@ function recordSection(state, person, loreTab) {
   </section>`;
 }
 
+function personVignetteBanner(state, person, name) {
+  const cutoutRaw = localNpcPortrait(name, {size: 'l', cutout: true});
+  const cutoutUrl = cutoutRaw && cutoutRaw.includes('/portraits-cutout/') ? cutoutRaw : '';
+  const latest = (state?.log || []).findLast(entry => entry.role === 'companion' && sceneSpeaker(entry, state) === name &&
+    (!state.pendingReply || entry.turn !== state.pendingReply.turn));
+  const rawQuote = latest?.text
+    ? String(latest.text).trim().replace(/^["“”'‘’]+|["“”'‘’]+$/gu, '')
+    : person?.speech?.[0] ? cleanSpeechSample(person.speech[0]) : '';
+  const quoteText = rawQuote.length > 96 ? rawQuote.slice(0, 95).trimEnd() + '…' : rawQuote;
+  if (!cutoutUrl && !quoteText) return '';
+  const handAttr = handwritingAttr(name);
+  const sourceTag = latest ? '최근 장면의 한마디' : '인물 필체 메모';
+  return `<div class="cb-person-vignette" data-has-cutout="${cutoutUrl ? '1' : '0'}">
+    ${cutoutUrl ? `<span class="cb-person-cutout" aria-hidden="true"><img src="${h(cutoutUrl)}" alt="" loading="lazy" decoding="async" draggable="false"></span>` : ''}
+    ${quoteText ? `<blockquote class="cb-person-handquote" data-surface="parchment">
+      <span class="cb-person-handquote-kicker dossier-mono">✦ ${h(name)} · ${sourceTag}</span>
+      <p class="cb-person-handquote-text"${handAttr}>“${h(quoteText)}”</p>
+    </blockquote>` : ''}
+  </div>`;
+}
+
 // 고른 사람의 인물 도시에 (무테두리 · 무그라데이션 · 5대 섹션)
 function personRecord(state, model, name, {loreTab = 'profile', includeHero = false} = {}) {
   const person = partyPerson(name, state);
@@ -755,9 +778,11 @@ function personRecord(state, model, name, {loreTab = 'profile', includeHero = fa
     || (person.canon ? fieldView(state).companionEquipment?.find(entry => entry.name === name) : null)
     || null;
   const showEquip = Boolean(compEquip && (travelling || compEquip.equippedCount > 0));
+  const vignette = personVignetteBanner(state, person, name);
 
   return `<section class="cb-person" data-companion-profile="${h(name)}" aria-label="${h(name)} 인물 기록">
     ${includeHero ? heroCard(state, model, name, partyMemberActionsHTML(state, name), true, {travelling}) : ''}
+    ${vignette}
     ${perksSection(state, name, affinity, {travelling, alive})}
     ${person.canon ? personalStoryReading(name,affinity,'book',state) : ''}
     ${showEquip ? equipmentSection(state, name, compEquip, model.fieldRevision) : ''}

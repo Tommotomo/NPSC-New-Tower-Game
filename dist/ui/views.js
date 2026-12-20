@@ -43,7 +43,7 @@ import { floorActions, floorSceneContext } from '../game/floor-world.js';
 import { canEnterFloor, floorByNumber } from '../game/tower-db.js';
 import { metCityNpc } from '../game/city-npcs.js';
 import { metMagoHere, metTowerNpcs, npcRoomSign } from '../game/tower-npc.js';
-import { towerNpcBannerFocus, towerNpcPortrait } from '../game/portraits.js';
+import { fullNpcPortrait, towerNpcBannerFocus, towerNpcPortrait } from '../game/portraits.js';
 import { deletedAnswerNote, journalArchive, turnAnswerDeleteButton, turnRewindControl } from './scene-archive.js';
 import { playerEditor, playerAnswers } from './player-editor.js';
 import { GAME_SETTINGS_ICON } from './game-settings.js';
@@ -431,6 +431,7 @@ function npcRoomSignView(state, discoveries, action) {
   const controls = trade && move ? '<div class="ds-btn-group side-door-actions" data-layout="hug">'+move+trade+'</div>' : trade+move;
   const kicker = (sign.inside ? sign.floor+'층 곁 공간 안' : sign.floor+'층 곁 자리')+' · '+h(sign.kind);
   const art = towerNpcPortrait(sign.npcId, {size: 'm'});
+  const fullArt = sign.inside ? fullNpcPortrait(sign.npcId) : '';
   const focus = towerNpcBannerFocus(sign.npcId);
   const artStyle = art ? ' style="--npc-stop-art:url(\''+h(art)+'\');--npc-stop-pos:'+h(focus)+'"' : '';
   const classes = 'npc-room-stop side-door-stop'
@@ -438,8 +439,12 @@ function npcRoomSignView(state, discoveries, action) {
     +(sign.met ? ' is-met' : ' is-unmet')
     +(trade && move ? ' has-wide-actions' : '')
     +(art ? ' has-npc-art' : '');
-  const html = '<aside class="'+classes+'"'+artStyle+' aria-label="'+h(sign.title)+'">'
+  const fullVignette = fullArt
+    ? '<span class="npc-room-full-vignette" aria-hidden="true"><img src="'+h(fullArt)+'" alt="" loading="lazy" decoding="async" draggable="false"></span>'
+    : '';
+  const html = '<aside class="'+classes+'"'+artStyle+(fullArt ? ' data-npc-full="1"' : '')+' aria-label="'+h(sign.title)+'">'
     +(art ? '<i class="npc-room-stop-art" aria-hidden="true"></i>' : '')
+    +fullVignette
     +'<div><span class="side-door-kicker dossier-mono">'+kicker+'</span>'
     +'<strong>'+h(sign.title)+'</strong><p>'+h(sign.text)+'</p>'+(locked ? '<p class="side-door-lock">'+h(locked)+'</p>' : '')+'</div>'
     +controls+'</aside>';

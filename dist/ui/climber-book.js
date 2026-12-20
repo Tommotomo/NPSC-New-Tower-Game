@@ -3,7 +3,8 @@ import {manaSlotMeter} from './mana-slots.js';
 // 쪽을 넘겨도 저장 기록은 바뀌지 않는다. 행동 단추는 기존 처리기(data-act)를 그대로 쓴다.
 import {dsIcon, escapeHTML as h} from './shared.js';
 import {statusData, hudStatusData} from './status-data.js';
-import {operatorPortrait} from './tactical-intel.js';
+import {npcPortrait, operatorPortrait} from './tactical-intel.js';
+import {localNpcPortrait} from '../game/portraits.js';
 import {fieldView,fieldQuestView} from '../game/field-kit.js';
 import {equipmentPanel} from './equipment.js';
 import {moneyParts} from '../game/currency.js';
@@ -179,6 +180,7 @@ function pageOne(state, model, gearWearer = null) {
       <button type="button" class="cb-jump${points > 0 ? ' has-points' : ''}" data-act="status-tab" data-id="job"><span>능력치 올리기는 <b>II 전직 · 강화</b>에서</span><span>남은 포인트 <b>${h(points)}</b>${ARROW}</span></button>
     </section>
     <div class="cb-center">
+      ${activeCompanion ? `<span class="cb-center-wearer dossier-mono" aria-live="polite">✦ ${h(activeCompanion.name)} · 착용 장비 초상 동기화</span>` : ''}
       ${quote ? `<p class="cb-strip"><span>${h(quote.replace(/[.。]$/u, ''))}</span>${ability ? `<small>이능 · ${h(ability)}</small>` : ''}</p>` : ''}
     </div>
     <section class="cb-col cb-right" aria-label="${h(activeCompanion ? activeCompanion.name + ' 착용 장비' : '착용 장비')}">
@@ -217,16 +219,33 @@ function pageHTML(state, selected, model, {relationFilter = 'all', relationSort 
   }
 }
 
+function heroPortraitSpec(state, selected, model, gearWearer) {
+  if (selected === 'status' && gearWearer) {
+    const activeCompanion = (model.companionEquipment || []).find(entry => entry.name === gearWearer) || null;
+    if (activeCompanion) {
+      const cutout = localNpcPortrait(activeCompanion.name, {size: 'l', cutout: true});
+      const artHtml = cutout
+        ? `<img class="cb-hero-companion-img" src="${h(cutout)}" alt="" decoding="async" draggable="false">`
+        : npcPortrait(activeCompanion.name, state, {size: 'l'});
+      return {wearer: activeCompanion.name, artHtml};
+    }
+  }
+  return {wearer: '', artHtml: operatorPortrait(state?.player, {body: true})};
+}
+
 // 이미 펼쳐진 수첩에서 탭 전환·쪽 내부 갱신만 수행할 때 바깥 껍질·초상화·SVG 궤도를 다시 직렬화하지 않는다.
 export function renderClimberBookPatch(state, activeTab = 'status', options = {}) {
   const selected = bookTab(activeTab);
   const model = selected === 'annex' ? hudStatusData(state) : statusData(state);
+  const heroSpec = heroPortraitSpec(state, selected, model, options.gearWearer ?? null);
   return {
     selected,
     model,
     due: bookDue(state, model),
     purseHtml: purseHTML(model.currency.amount),
     pageHtml: pageHTML(state, selected, model, options),
+    heroWearer: heroSpec.wearer,
+    heroArtHtml: heroSpec.artHtml,
   };
 }
 
@@ -243,7 +262,8 @@ export function renderClimberBook(state, activeTab = 'status', {id = 'play-statu
   const body = BOOK_TABS.map(([key]) =>
     `<div role="tabpanel" class="cb-page cb-page-${key}" id="${h(prefix)}-panel-${key}" aria-labelledby="${h(prefix)}-tab-${key}" data-sb-page="${key}"${key === selected ? '' : ' hidden'}>${key === selected ? pageHTML(state, key, model, pageOpts) : ''}</div>`).join('');
   // 인물 초상은 Ⅲ·Ⅳ·Ⅴ에서 CSS([data-active-tab])로 숨기고 DOM에 유지해, 탭 왕복 시 Base64 재디코딩을 막는다.
-  const hero = `<div class="cb-glow"></div>${orbits()}<div class="cb-art">${operatorPortrait(state?.player, {body: true})}</div>`;
+  const heroSpec = heroPortraitSpec(state, selected, model, gearWearer);
+  const hero = `<div class="cb-glow"></div>${orbits()}<div class="cb-art" data-hero-wearer="${h(heroSpec.wearer)}">${heroSpec.artHtml}</div>`;
   return `<aside id="${h(id)}" class="play-rail climber-book" data-active-tab="${h(selected)}" aria-label="등반자 수첩">
     <div class="cb-bg" aria-hidden="true"></div><div class="cb-crumple" aria-hidden="true"></div>${cornerArc()}
     <div class="cb-hero" aria-hidden="true">${hero}</div>

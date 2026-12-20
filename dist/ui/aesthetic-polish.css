@@ -2311,7 +2311,181 @@ html[data-skin="field"][data-visual-theme="d3"] .voyage-ticket[data-surface="par
   }
 }
 
+/* =============================================================================
+   B-4. 탑 주민 곁 공간 조우 비네트 (portraits-full 전신 실루엣)
+   ============================================================================= */
+html[data-skin="field"][data-visual-theme="d3"] .npc-room-stop[data-npc-full="1"] {
+  position: relative;
+  overflow: hidden;
+}
+html[data-skin="field"][data-visual-theme="d3"] .npc-room-stop[data-npc-full="1"] > :not(.npc-room-full-vignette):not(.npc-room-stop-art) {
+  position: relative;
+  z-index: 2;
+}
+html[data-skin="field"][data-visual-theme="d3"] .npc-room-stop[data-npc-full="1"] .npc-room-stop-art {
+  opacity: .14;
+}
+.npc-room-full-vignette {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  bottom: 0;
+  width: 156px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+.npc-room-full-vignette::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--d3-gp, #1B1512) 0%, rgba(27, 21, 18, .42) 48%, transparent 100%);
+  z-index: 1;
+}
+.npc-room-full-vignette img {
+  display: block;
+  height: 112%;
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  object-position: bottom right;
+  opacity: .84;
+  -webkit-mask-image: linear-gradient(270deg, rgba(0, 0, 0, .92) 45%, transparent 100%);
+  mask-image: linear-gradient(270deg, rgba(0, 0, 0, .92) 45%, transparent 100%);
+}
+
+/* =============================================================================
+   B-5. 수첩 Ⅲ 인연 · 기록 인물 상세장: 대형 누끼 상반신 페이드 & 손글씨 대표 한마디
+   ============================================================================= */
+.cb-person-vignette {
+  position: relative;
+  overflow: hidden;
+  min-height: 88px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--ds-border-subtle);
+  background:
+    radial-gradient(ellipse 75% 90% at 92% 30%, color-mix(in srgb, var(--ds-accent-default) 11%, transparent), transparent 70%),
+    color-mix(in srgb, var(--ds-bg-surface) 78%, transparent);
+}
+.cb-person-vignette[data-has-cutout="1"] {
+  min-height: 128px;
+  padding-right: 176px;
+}
+.cb-person-cutout {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 176px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+.cb-person-cutout::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--d3-gp, #1B1512) 0%, rgba(27, 21, 18, .35) 38%, transparent 78%);
+  z-index: 1;
+}
+.cb-person-cutout img {
+  display: block;
+  height: 108%;
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  object-position: top right;
+  opacity: .9;
+  -webkit-mask-image: linear-gradient(180deg, #000 68%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 68%, transparent 100%);
+}
+.cb-person-handquote[data-surface="parchment"] {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: 10px 14px;
+  background-color: var(--ds-p-parchment-100);
+  background-image: linear-gradient(180deg, rgba(255, 250, 238, .36), rgba(214, 199, 170, .24));
+  border: 1px solid var(--ds-p-parchment-400);
+  color: var(--ds-p-ink-900);
+}
+.cb-person-handquote-kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ds-p-copper-paper);
+  margin-bottom: 4px;
+}
+.cb-person-handquote p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ds-p-ink-900) !important;
+  font-family: var(--ds-font-display);
+}
+.cb-person-handquote-text[data-hand]:is([data-hand-state="ready"], [data-hand-state="local"]) {
+  font-family: var(--hand-family, var(--ds-font-display));
+  font-size: 18px;
+}
+
+/* =============================================================================
+   B-6. 수첩 Ⅰ 능력 · 장비 동료 장비 탭 → 중앙 대형 배경 초상 동기화
+   ============================================================================= */
+.climber-book .cb-hero .cb-art[data-hero-wearer]:not([data-hero-wearer=""]) {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.climber-book .cb-hero .cb-hero-companion-img {
+  display: block;
+  max-width: 100%;
+  max-height: 92%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  object-position: bottom center;
+  animation: npsc-cb-hero-fade .26s ease-out both;
+  -webkit-mask-image: linear-gradient(180deg, #000 0 82%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0 82%, transparent 100%);
+}
+@keyframes npsc-cb-hero-fade {
+  from { opacity: .2; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.climber-book .cb-center-wearer {
+  align-self: center;
+  margin-bottom: auto;
+  margin-top: 8px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ds-accent-sub);
+  background: rgba(27, 21, 18, .82);
+  border: 1px solid var(--ds-border-default);
+  position: relative;
+  z-index: 45;
+}
+
+@media (max-width: 680px) {
+  .cb-person-vignette[data-has-cutout="1"] {
+    padding-right: 14px;
+  }
+  .cb-person-cutout {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .climber-book .cb-hero .cb-hero-companion-img {
+    animation: none !important;
+  }
   html[data-skin="field"][data-visual-theme="d3"] #game .encounter-bar[data-phase="2"],
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-result[data-heavy-strike="1"] {
     animation: none !important;

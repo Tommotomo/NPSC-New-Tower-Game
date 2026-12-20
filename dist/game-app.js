@@ -3147,11 +3147,17 @@ function showBook() {
       sameHeroSignature(bookHeroSig.get(rail), currentHeroSignature()),
     );
     if (fastPath) {
-      const {model, due, purseHtml, pageHtml} = renderClimberBookPatch(state, selected, {
+      const {model, due, purseHtml, pageHtml, heroWearer, heroArtHtml} = renderClimberBookPatch(state, selected, {
         relationFilter, relationSort, person: bookPerson, personLoreTab: bookPersonLoreTab,
         gearWearer: bookGearWearer, annex: annexUi, mailUI, modelReady: mailModelReady(state),
       });
       if (rail.dataset.activeTab !== selected) rail.dataset.activeTab = selected;
+      const nextWearer = heroWearer || '';
+      const artBox = heroEl.querySelector('.cb-art');
+      if (artBox && (artBox.dataset.heroWearer || '') !== nextWearer) {
+        artBox.dataset.heroWearer = nextWearer;
+        if (heroArtHtml !== undefined) artBox.innerHTML = heroArtHtml;
+      }
       for (const tabBtn of tabsNav.querySelectorAll('[role="tab"]')) {
         const key = tabBtn.dataset.id;
         const isOn = key === selected;
