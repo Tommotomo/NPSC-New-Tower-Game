@@ -403,6 +403,7 @@ html[data-skin="field"] .stage-prose::-webkit-scrollbar-thumb:hover {
 }
 .dossier-toast[data-tone="error"] { border-color: var(--point-border); }
 .dossier-toast-main {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -438,6 +439,9 @@ html[data-skin="field"] .stage-prose::-webkit-scrollbar-thumb:hover {
   font-weight: 500;
 }
 .dossier-toast-tools {
+  flex: 0 0 auto;
+  margin-left: auto;
+  align-self: flex-start;
   display: flex;
   align-items: center;
   gap: 4px;

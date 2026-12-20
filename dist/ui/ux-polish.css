@@ -203,7 +203,19 @@ html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-stage > .
 
 /* ── 4. 토스트(알림) 호버 일시정지 시각 표시 & 부드러운 등장/퇴장 ── */
 .dossier-toast {
+  justify-content: space-between;
   transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.dossier-toast-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.dossier-toast-tools {
+  flex: 0 0 auto;
+  margin-left: auto;
+  align-self: flex-start;
+  margin-top: -2px;
+  margin-right: -6px;
 }
 .dossier-toast.is-paused {
   box-shadow: 0 10px 26px rgba(0, 0, 0, .48), 0 0 0 1px rgba(var(--d3-em-rgb), .36);

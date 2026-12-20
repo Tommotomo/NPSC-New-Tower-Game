@@ -130,10 +130,10 @@ export function showToast(badge, text, options = {}) {
   const moreHTML = openable && isLong ? '<span class="dossier-toast-more">전체 보기</span>' : '';
 
   item.innerHTML = progressHTML
-    + `<div class="dossier-toast-main"><div class="dossier-toast-head"><span class="ds-badge ds-badge--status dossier-toast-cat dossier-mono" data-tone="${tone === 'error' ? 'danger' : 'info'}">${h(catLabel)}</span><span class="dossier-toast-badge">${h(normalizedBadge)}</span>${moreHTML}</div>`
+    + `<div class="ds-toast__body dossier-toast-main"><div class="dossier-toast-head"><span class="ds-badge ds-badge--status dossier-toast-cat dossier-mono" data-tone="${tone === 'error' ? 'danger' : 'info'}">${h(catLabel)}</span><span class="dossier-toast-badge">${h(normalizedBadge)}</span>${moreHTML}</div>`
     + `<span class="dossier-toast-text">${h(normalizeCurrencyText(text))}${detail ? `<small class="dossier-toast-detail">${h(normalizeCurrencyText(detail))}</small>` : ''}</span></div>`
     + `<div class="dossier-toast-tools">${actionHTML}`
-    + `<button type="button" class="ds-btn ds-btn--icon ds-btn--xs dossier-toast-close" data-toast-close aria-label="알림 닫기" title="닫기">${TOAST_CLOSE_ICON}</button></div>`;
+    + `<button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--xs dossier-toast-close" data-toast-close aria-label="알림 닫기" title="닫기">${TOAST_CLOSE_ICON}</button></div>`;
 
   let closed = false;
   let expireTimer = 0;

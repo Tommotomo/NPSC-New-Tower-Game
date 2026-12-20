@@ -72,9 +72,13 @@ test('classifyMailLengthTone transitions across short, ok, near, critical, and o
   assert.equal(classifyMailLengthTone(3001, limits), 'overflow');
 });
 
-test('toast pause indicator, exit transition, and modal closing ghosts are wired', () => {
+test('toast pause indicator, exit transition, close button right-pinning, and modal closing ghosts are wired', () => {
   assert.match(tactical, /classList\.add\('is-paused'\)/u);
   assert.match(tactical, /classList\.add\('is-leaving'\)/u);
+  assert.match(tactical, /class="ds-toast__body dossier-toast-main"/u);
+  assert.match(tactical, /class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--xs dossier-toast-close"/u);
+  assert.match(css, /\.dossier-toast-main\s*\{[^}]*flex:\s*1\s+1\s+auto;/u);
+  assert.match(css, /\.dossier-toast-tools\s*\{[^}]*margin-left:\s*auto;/u);
   assert.match(playWindows, /animateClosingGhost/u);
   assert.match(popovers, /animateClosingGhost/u);
 });
