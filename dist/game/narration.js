@@ -57,7 +57,8 @@ import { castPerson, characterSpeechSamples, mentionedPeople, offstageReferences
 import {cityNpc,cityNpcHere,kuduniRecognition,metCityNpc} from './city-npcs.js';
 import { castCanon } from './cast-canon-data.js';
 import { isPlayerPrivateEntry, recallScenes, sceneSpeaker, turnWitnessesByTurn } from './scene-memory.js';
-import { storyChaptersForPrompt, characterMemoriesForPrompt } from './chapter-memory.js';
+import {storyChaptersForPrompt, characterMemoriesForPrompt} from './chapter-memory.js';
+import {activeRomanticPartners, romanticMemoriesForPrompt} from './romantic-memory.js';
 import { profileModelLimit, PROFILE_FIELDS, SHEET_FIELDS, STAT_FIELDS, RESOURCE_FIELDS } from './player-profile.js';
 import { cityLoreForScene, cityName } from './city-lore.js';
 import { localSceneRule } from './town-climate.js';
@@ -74,7 +75,7 @@ import {ranchPromptContext} from './ranch.js';
 import {animalFamilyPromptContext} from './animal-family-context.js';
 import {homePromptContext} from './home-city.js';
 import {sharedWorldPromptContext} from './account-world.js';
-import {profileExcerpt, SCENE_LIMIT, SYSTEM_LIMIT} from './model-limits.js';
+import {effectiveSceneLimit, profileExcerpt, SCENE_LIMIT, SYSTEM_LIMIT} from './model-limits.js';
 import {recallProfile, profileForTurn, focusedExcerpt} from './profile-memory.js';
 
 
@@ -97,7 +98,7 @@ function activeTurn(state, id, proseOnly=false) {
   return isStale ? null : { index, player, aftermath };
 }
 
-function recentHistory(state, end, witnessMap) {
+function recentHistory(state, end, witnessMap, presentRomanticSet = null) {
   const log = state.log;
   const turns = [];
   let group;
@@ -144,7 +145,8 @@ function recentHistory(state, end, witnessMap) {
   // its most recent occurrence, with the original speaker and audience.
   const earlier=[];
   for (const turn of turns.slice(0,-2).reverse()) {
-    if (turn.place!==currentPlace) continue;
+    const keepForRomantic = presentRomanticSet?.size > 0 && turn.witnesses.some(name => presentRomanticSet.has(name));
+    if (turn.place!==currentPlace && !keepForRomantic) continue;
     const entries=turn.entries.filter(entry=>{
       const key=JSON.stringify([entry.role,entry.speaker,entry.text,entry.audience]);
       if (seen.has(key)) return false;
@@ -158,13 +160,24 @@ function recentHistory(state, end, witnessMap) {
 
 // Keep an earlier actual exchange available even after the rolling 12-turn
 // window crosses it. Never forward storage IDs, private notes or proposed choices.
-function recalledExchanges(state, words, previousTurns, thisTurn, witnessMap) {
+function recalledExchanges(state, words, previousTurns, thisTurn, witnessMap, presentRomanticNames = []) {
   const beforeTurn=previousTurns.at(-2)?.turn ?? previousTurns.at(-1)?.turn ?? thisTurn;
   const included=new Map(previousTurns.map(turn=>[turn.turn,turn.entries]));
-  return recallScenes(state,words,{beforeTurn,limit:4+included.size,snippetLength:240,maxEntries:3,includeRecent:false})
+  const hasRomantic = presentRomanticNames.length > 0;
+  const recallCap = hasRomantic ? 8 : 4;
+  const snippetLength = hasRomantic ? 420 : 240;
+  const maxEntries = hasRomantic ? 4 : 3;
+  return recallScenes(state,words,{
+    beforeTurn,
+    limit:recallCap+included.size,
+    snippetLength,
+    maxEntries,
+    includeRecent:false,
+    ...(hasRomantic ? {preferredWitnesses: presentRomanticNames, witnessMap} : {}),
+  })
     .map(record=>({...record,entries:record.entries.filter(line=>!included.get(record.turn)?.some(prior=>
       prior.role===line.role && (!prior.speaker || prior.speaker===line.speaker) && prior.text.includes(line.text)))}))
-    .filter(record=>record.entries.length).slice(0,4)
+    .filter(record=>record.entries.length).slice(0,recallCap)
     .map(({turn,placeName,people,entries})=>({
       turn,place:placeName,witnesses:witnessMap.get(turn) ?? people ?? [],
       entries:entries.map(({role,speaker,text,excerpted,audience})=>({role,speaker,text,excerpted,...(audience ? {audience} : {})})),
@@ -195,12 +208,17 @@ function confirmedRelationships(state, declaration, names) {
   const seen = new Set();
   for (let index=state.log.length-1; index>=0; index--) {
     const entry = state.log[index];
+    if (entry.role!=='system') continue;
     const change = entry.rpChange;
-    if (entry.role!=='system' || change?.field!=='relationship' || typeof change.person!=='string' ||
-        !change.person || seen.has(change.person)) continue;
-    if (!names.has(change.person) && !declaration.includes(change.person)) continue;
-    seen.add(change.person);
-    matches.push({person:change.person,relationship:clip(change.value,160),turn:entry.turn});
+    const giftRel = entry.giftAction?.relationSet && typeof entry.giftAction.person === 'string'
+      ? {person: entry.giftAction.person, value: entry.giftAction.relationSet}
+      : null;
+    const person = change?.field==='relationship' && typeof change.person==='string' ? change.person : giftRel?.person;
+    const value = change?.field==='relationship' ? change.value : giftRel?.value;
+    if (!person || !value || seen.has(person)) continue;
+    if (!names.has(person) && !declaration.includes(person)) continue;
+    seen.add(person);
+    matches.push({person,relationship:clip(value,160),turn:entry.turn});
     if (matches.length===8) break;
   }
   return matches;
@@ -438,13 +456,22 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
   // shop and quest rules at the destination once the reply is committed.
   const unlocked = {...state,pendingReply:null};
   const field = fieldView(unlocked);
+  const sheetInquiry = current.aftermath.some(line=>line.topic==='player.sheet');
+  const roster = partyRoster(state);
+  const relationshipCommand = current.aftermath.find(line=>line.relationshipCommand)?.rpChange;
+  const presentForMemory = [...new Set([state.encounter, state.companion, ...roster.present].filter(Boolean))];
+  const romanticPartnersMap = !sheetInquiry && !chosenOpening
+    ? activeRomanticPartners(state, {sameTurnCommand: relationshipCommand})
+    : new Map();
+  const presentRomanticNames = presentForMemory.filter(name => romanticPartnersMap.has(name));
+  const presentRomanticSet = new Set(presentRomanticNames);
+  const extendedMemory = presentRomanticNames.length > 0;
+
   const witnessMap = turnWitnessesByTurn(state, current.index, {isTrackedVisitor: rosterPersonCheck(state)});
-  const previousTurns = chosenOpening ? [] : recentHistory(state,current.index,witnessMap);
+  const previousTurns = chosenOpening ? [] : recentHistory(state,current.index,witnessMap,presentRomanticSet);
   const publicContext = previousTurns.slice(-3).map(turn=>({
     ...turn,entries:turn.entries.filter(entry=>entry.audience!=='player'),
   }));
-  const sheetInquiry = current.aftermath.some(line=>line.topic==='player.sheet');
-  const roster = partyRoster(state);
   const leftBehind = departurePeople(state);
   // Do not introduce a new bystander during a private exchange, even in free RP.
   const addressed = addressedPartyName(state,current.player.text);
@@ -463,15 +490,22 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
   const survey=expedition && /도감|관찰\s*기록|생태|전리품|구역\s*기록/u.test(words);
   const dossier={fullNames:dossierSubjects(state,current,addressed),subjects:new Set(roster.present),words};
   const freeAction=!current.player.sceneAction || current.player.sceneAction==='act';
-  const recalledScenes=freeAction ? recalledExchanges(state,words,previousTurns,current.player.turn,witnessMap) : [];
+  const recalledScenes=freeAction ? recalledExchanges(state,words,previousTurns,current.player.turn,witnessMap,presentRomanticNames) : [];
   const {storyChapters, earlierChapterIndex} = !sheetInquiry && !chosenOpening
-    ? storyChaptersForPrompt(state, {beforeTurn: current.player.turn, query: freeAction ? words : ''})
+    ? storyChaptersForPrompt(state, {beforeTurn: current.player.turn, query: freeAction ? words : '', romanticNames: presentRomanticNames})
     : {storyChapters: [], earlierChapterIndex: []};
-  const presentForMemory = [...new Set([state.encounter, state.companion, ...roster.present].filter(Boolean))];
   const characterMemories = !sheetInquiry && !chosenOpening
     ? characterMemoriesForPrompt(state, presentForMemory, {
         beforeTurn: current.player.turn, addressed,
+        sameTurnCommand: relationshipCommand,
         query: freeAction && !current.aftermath.some(line=>line.topic==='cast.record') ? words : '',
+      })
+    : [];
+  const romanticMemories = !sheetInquiry && !chosenOpening && presentRomanticNames.length
+    ? romanticMemoriesForPrompt(state, presentRomanticNames, {
+        beforeTurn: current.player.turn,
+        query: freeAction ? words : '',
+        sameTurnCommand: relationshipCommand,
       })
     : [];
   const weather = state.clock ? worldWeather(state) : null;
@@ -601,7 +635,6 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     [...roster.present,...casting.candidates.map(person=>person.name)],state,{fullNames:dossier.fullNames,relationshipFocus:roster.present});
   const relatedNames = new Set([...roster.present,...offstageObj.people.map(person=>person.name)]);
   if (current.player.trustCommand) relatedNames.add(current.player.trustCommand.person);
-  const relationshipCommand=current.aftermath.find(line=>line.relationshipCommand)?.rpChange;
   if (relationshipCommand) relatedNames.add(relationshipCommand.person);
   const priorBonds=sheetInquiry ? [] : memoriesFor(actor,[addressedTo,state.encounter,state.companion,
     ...roster.present,...casting.candidates.map(row=>row.name).filter(name=>words.includes(name))]);
@@ -682,6 +715,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     ...(activePerks.narrationSummary ? {partyPerks: activePerks.narrationSummary} : {}),
     ...(patronageNotes.length ? {companionPatronage: patronageNotes} : {}),
     ...(relTokens.length ? {relationshipTokens: relTokens} : {}),
+    ...(romanticMemories.length ? {romanticMemories} : {}),
     ...(earlierChapterIndex.length ? {earlierChapterIndex} : {}),
     ...(storyChapters.length ? {storyChapters} : {}),
     ...(characterMemories.length ? {characterMemories} : {}),
@@ -737,7 +771,8 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     ? '\n이미 확정된 일지의 지문과 대사를 다시 쓴다. 이 턴의 판정, 이동, 인물, 수치, 단서와 장부 결과는 모두 고정이다. confirmedEvents의 사실을 지키고 새로운 보상, 피해, 발견, 만남이나 장부 변경을 만들지 않는다.' : '';
   const makeSystem = () => buildSceneInstructions(scene,{chosenOpening}) + calendarRule + manualClockRule
     + (state.career.npcGrowth && scene.partyGrowth !== undefined ? growthRuleText : '') + proseOnlyRule;
-  const maxTotal = Math.max(4000, SCENE_LIMIT - Math.max(0, reserveTotal));
+  const activeSceneLimit = effectiveSceneLimit(extendedMemory);
+  const maxTotal = Math.max(4000, activeSceneLimit - Math.max(0, reserveTotal));
   const maxSystem = Math.max(2000, SYSTEM_LIMIT - Math.max(0, reserveSystem));
   let system = makeSystem();
   let prompt = JSON.stringify(scene);
@@ -779,46 +814,71 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     (scene.offstageReferences.withoutDossier ??= []).unshift(omitted.name);
     refresh();
   }
-  // Keep the latest exchange, active speaker voices, leftBehind guard, and full current input.
-  // Trim supplementary evidence farthest from the player's immediate subject first.
+  // Keep the latest exchange, active speaker voices, leftBehind guard, romantic/relationship
+  // truths, and full current input. Trim supplementary background farthest from the subject first.
   for (const optional of [
-    scene.roster.known,scene.cityLore,scene.localEncounters,scene.recalledScenes,
-    scene.roster.priorTies,scene.confirmedRelationships,scene.playerAffinities,
-    ...(scene.relationshipTokens ? [scene.relationshipTokens] : []),
-    ...(scene.earlierChapterIndex ? [scene.earlierChapterIndex] : []),
-    ...(scene.mentorHistory ? [scene.mentorHistory] : []),
-    ...(scene.jobQuestOffers ? [scene.jobQuestOffers] : []),
+    scene.roster.known,
     ...(scene.worldRumors ? [scene.worldRumors] : []),
     ...(scene.worldChronicle ? [scene.worldChronicle] : []),
     ...(scene.learnedRouteReports ? [scene.learnedRouteReports] : []),
+    ...(scene.jobQuestOffers ? [scene.jobQuestOffers] : []),
+    ...(scene.mentorHistory ? [scene.mentorHistory] : []),
+    scene.cityLore,
+    ...(scene.earlierChapterIndex ? [scene.earlierChapterIndex] : []),
+    scene.localEncounters,
     ...(scene.npcActivities ? [scene.npcActivities] : []),
-    ...(scene.companionPatronage ? [scene.companionPatronage] : []),
     ...(scene.roster.witnessAccounts ? [scene.roster.witnessAccounts] : []),
+    scene.roster.priorTies,
   ]) {
     while (optional.length && tooLong()) {
       optional.pop();
       refresh();
     }
   }
+  if (tooLong()) {
+    const minRecalled = extendedMemory ? 2 : 0;
+    while (scene.recalledScenes.length > minRecalled && tooLong()) {
+      scene.recalledScenes.pop();
+      refresh();
+    }
+  }
+  if (tooLong()) {
+    const popNonRomantic = (arr, getName) => {
+      for (let i = arr.length - 1; i >= 0 && tooLong(); i--) {
+        if (presentRomanticSet.has(getName(arr[i]))) continue;
+        arr.splice(i, 1);
+        refresh();
+      }
+    };
+    popNonRomantic(scene.confirmedRelationships, r => r.person);
+    popNonRomantic(scene.playerAffinities, r => r.person);
+    if (scene.companionPatronage) popNonRomantic(scene.companionPatronage, r => r.person);
+    if (scene.relationshipTokens) popNonRomantic(scene.relationshipTokens, r => r.person);
+  }
   for (const key of ['relationshipTokens','earlierChapterIndex','mentorHistory','jobQuestOffers','worldRumors','worldChronicle','learnedRouteReports','companionPatronage']) {
     if (Array.isArray(scene[key]) && !scene[key].length) delete scene[key];
   }
   if (scene.roster.witnessAccounts && !scene.roster.witnessAccounts.length) delete scene.roster.witnessAccounts;
   if (tooLong()) refresh(true);
-  while (scene.storyChapters?.length && tooLong()) {
+  while (scene.storyChapters?.length > (extendedMemory ? 2 : 0) && tooLong()) {
     scene.storyChapters.shift();
     if (!scene.storyChapters.length) delete scene.storyChapters;
     refresh(!scene.storyChapters);
   }
   // 혼잡한 장면에서는 직접 말을 건 상대의 사연부터 남긴다.
   while (scene.priorBonds?.length>1 && tooLong()) {
-    scene.priorBonds.pop();
+    const dropIdx = scene.priorBonds.findLastIndex(b => !presentRomanticSet.has(b.person));
+    if (dropIdx >= 0) scene.priorBonds.splice(dropIdx, 1);
+    else scene.priorBonds.pop();
     refresh(false);
   }
-  while (scene.characterMemories?.length && tooLong()) {
-    scene.characterMemories.pop();
+  if (scene.characterMemories?.length && tooLong()) {
+    for (let i = scene.characterMemories.length - 1; i >= 0 && tooLong(); i--) {
+      if (presentRomanticSet.has(scene.characterMemories[i].person)) continue;
+      scene.characterMemories.splice(i, 1);
+      refresh(!scene.characterMemories.length);
+    }
     if (!scene.characterMemories.length) delete scene.characterMemories;
-    refresh(!scene.characterMemories);
   }
   if (tooLong()) {
     // A full ledger can exceed the bridge limit even with the shortest
@@ -1030,8 +1090,28 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     }
     if (tooLong() && !scene.fieldKit.quests.length) refresh(true);
   }
+  if (tooLong() && scene.romanticMemories?.length) {
+    for (const mem of scene.romanticMemories) {
+      while (mem.chronicleArchive?.length > 4 && tooLong()) {
+        mem.chronicleArchive.shift();
+        refresh();
+      }
+      while (mem.giftsExchanged?.length > 12 && tooLong()) {
+        mem.giftsExchanged.shift();
+        refresh();
+      }
+    }
+  }
   if (tooLong()) {
-    if (scene.previousTurns.length) {
+    if (scene.storyChapters?.length) {
+      delete scene.storyChapters;
+      refresh(true);
+    }
+    if (tooLong() && scene.recalledScenes?.length) {
+      scene.recalledScenes = [];
+      refresh();
+    }
+    if (tooLong() && scene.previousTurns.length) {
       scene.previousTurns = [];
       refresh();
     }
@@ -1073,7 +1153,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     refresh(true);
   }
   if (tooLong()) throw Error('현재 장면이 게임 모델의 요청 길이 한도를 넘었어.');
-  return { system, prompt };
+  return { system, prompt, ...(extendedMemory ? {extendedMemory: true} : {}) };
 }
 
 export function parseReply(text) {

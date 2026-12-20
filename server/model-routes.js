@@ -1,4 +1,4 @@
-import {INSTRUCTION_LIMIT, INSTRUCTION_LIMIT_TEXT, SCENE_LIMIT, SYSTEM_LIMIT} from './model-limits.js';
+import {effectiveSceneLimit, INSTRUCTION_LIMIT, INSTRUCTION_LIMIT_TEXT, SYSTEM_LIMIT} from './model-limits.js';
 import {deleteProviderKey, readProviderKey, readSelectedConnection, readSettings, saveInstructions, saveProviderKey, saveSettings, selectModel, removeModel} from './model-vault.js';
 import {generateModelScene, getProviderModels, validProviderModel} from './providers.js';
 import {authenticatedUser,allowModelRequest} from './model-auth.js';
@@ -181,7 +181,7 @@ export async function handleModelRequest(request, env) {
   }
   try {
     if (request.method === 'GET') return json(await readSettings(env, user));
-    const body = await readBody(request, (resource === 'scene' || resource === 'guide' || resource === 'letter' || resource === 'summary') ? 192_000 : resource === 'instructions' ? INSTRUCTION_LIMIT * 12 + 64 : 10_000);
+    const body = await readBody(request, (resource === 'scene' || resource === 'guide' || resource === 'letter' || resource === 'summary') ? 320_000 : resource === 'instructions' ? INSTRUCTION_LIMIT * 12 + 64 : 10_000);
     if (resource === 'instructions') {
       return json(await saveInstructions(env, user, body.text));
     }
@@ -212,8 +212,10 @@ export async function handleModelRequest(request, env) {
       return json({models: await getProviderModels({provider, key, signal: request.signal})});
     }
     const {system, prompt} = body;
+    const extendedMemory = body.extendedMemory === true;
+    const sceneLimit = effectiveSceneLimit(extendedMemory);
     if (typeof system !== 'string' || !system.trim() || typeof prompt !== 'string' || !prompt.trim() ||
-        system.length > SYSTEM_LIMIT || system.length + prompt.length > SCENE_LIMIT) throw badInput();
+        system.length > SYSTEM_LIMIT || system.length + prompt.length > sceneLimit) throw badInput();
     const isLetter = resource === 'letter';
     let provider, model, key, roleplayInstructions = '';
     if (isLetter && body.targetProvider && body.targetModel) {
@@ -236,7 +238,7 @@ export async function handleModelRequest(request, env) {
     if (!key) throw failure(409, 'missing_key');
     // The private RP guide governs narration only. Character building and factual summaries never get it; letter gets it only when useGuide is enabled.
     const includeGuide = resource === 'scene' || (isLetter && body.useGuide === true);
-    const options = {provider, key, model, system, roleplayInstructions: includeGuide ? roleplayInstructions : '', prompt, kind: resource};
+    const options = {provider, key, model, system, roleplayInstructions: includeGuide ? roleplayInstructions : '', prompt, kind: resource, extendedMemory};
     const inspect=request.headers.get('x-game-model-telemetry')==='1';
     const streamDeltas=resource==='scene' && request.headers.get('x-game-model-stream')==='1';
     if (request.headers.get('accept')?.includes('application/x-ndjson')) return streamScene(request, options, resource, inspect, streamDeltas);

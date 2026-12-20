@@ -7,6 +7,8 @@ import {sceneSpeaker, turnWitnessesByTurn} from './scene-memory.js';
 import {porchMemoryEvents} from './porch-memory.js';
 import {recallDiary} from './diary-memory.js';
 import {adoptedPetMemoryLinesForPerson} from './cats.js';
+import {MAX_ROMANTIC_CHARACTER_NOTES} from './summary-schema.js';
+import {activeRomanticPartners, buildRomanticMemoryDossier, isRomanticPartner} from './romantic-memory.js';
 
 export const CHAPTER_TURN_INTERVAL = 25;
 export const CHAPTER_MIN_FLOOR_TURNS = 4;
@@ -14,11 +16,15 @@ export const CHAPTER_MIN_FLOOR_CLEAR_TURNS = 2;
 export const MAX_CHAPTER_SPAN = 30;
 export const MAX_CHAPTERS = 120;
 export const MAX_PROMPT_CHAPTERS = 4;
+export const MAX_ROMANTIC_PROMPT_CHAPTERS = 6;
+export const MAX_ROMANTIC_RECALLED_CHAPTERS = 3;
 export const MAX_EARLIER_CHAPTER_INDEX = 8;
+export const MAX_ROMANTIC_EARLIER_CHAPTER_INDEX = 24;
 export const MAX_ELIGIBLE_CHARACTERS = 12;
 export const MAX_PRESENT_MEMORY_CHARACTERS = 8;
 
 const SUMMARY_TOTAL_BUDGET = 28_000;
+const SUMMARY_ROMANTIC_TOTAL_BUDGET = 46_000;
 const STRATA_PLACES = new Set(['bellgate', 'redforge', 'sailport', 'floodgarden', 'forestEntrance']);
 
 const plain = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -40,6 +46,7 @@ export const SUMMARY_SYSTEM_PROMPT = [
   '- summary: 등반자에게 실제로 일어난 주요 사건·약속·발견·전투·갈등·층 돌파·관계 변화를 시간순 5~8줄(짧은 층 구간은 3~6줄)로 정리한다. 입력에 없는 사건·해결·감정을 지어내지 않는다.',
   '- characterNotes: eligibleCharacters에 있는 인물에 한해, 그 인물이 등반자에 대해 기억할 핵심 사실·약속·인상·함께 겪은 일·편지나 평상 쪽지로 주고받은 내용을 인물마다 2~3줄(만남이 짧으면 1~2줄)로 정리한다.',
   '- 기존 기억 쪽지(existingCharacterNotes)가 있는 인물은 이전의 중요한 약속·인연을 유지하면서 이번 구간의 새 일을 통합해 2~3줄로 갱신한다.',
+  '- 연인 이상 장기 기억 강화: romanticCharacters에 이름이 있는 인물(연인·약혼자·부부)은 characterNotes를 최대 5~6줄(각 220자 이내)까지 더 촘촘히 작성한다. existingCharacterNotes와 romanticAnchors에 적힌 고백·약혼·결혼 서약, 약혼·결혼 반지 유무와 물품명, 주고받은 선물, 함께 여행·방문한 장소, 핵심 약속은 새 사건이 쌓여도 절대 삭제하거나 빠뜨리지 않고 이번 구간의 새 추억과 함께 보존한다.',
   '- 지식 경계 엄수: 각 인물의 characterNotes에는 그 인물이 직접 자리에 있었던 턴(present에 이름이 있는 턴)과 그 인물 본인과 주고받은 편지(letterExchanges)·평상 쪽지(gateNoteExchanges에서 person이 일치하는 기록)의 내용만 쓴다. 다른 인물이 혼자 들었거나 다른 사람과 주고받은 편지·쪽지·사건은 절대 섞지 않는다.',
   '- 편지·쪽지 내용 반영: letterExchanges와 gateNoteExchanges는 등반자와 해당 인물이 실제로 주고받아 전달·정산된 기록이다. 그 속의 약속·안부·고백·선물·사과·부탁·답례·평상 방문을 장 요약과 해당 person의 기억 쪽지에 빠뜨리지 않고 반영한다.',
   '- 받은 편지를 요약할 때는 발신자와 편지 요지를 한 문장에 적고 다른 사건은 별도 문장에 쓴다. 편지 내용은 해당 원고를 우선한다.',
@@ -67,7 +74,7 @@ function validChapterCharacterNotes(map) {
   if (!plain(map)) return false;
   const entries = Object.entries(map);
   if (entries.length > 24) return false;
-  return entries.every(([name, lines]) => nonEmpty(name) && name.length <= 40 && validStringList(lines, 1, 3, 220));
+  return entries.every(([name, lines]) => nonEmpty(name) && name.length <= 40 && validStringList(lines, 1, MAX_ROMANTIC_CHARACTER_NOTES, 240));
 }
 
 function validChapterEntry(chapter) {
@@ -97,7 +104,7 @@ function validActiveCharacterNotes(map) {
   return entries.every(([name, record]) =>
     nonEmpty(name) && name.length <= 40 && plain(record)
     && Number.isSafeInteger(record.throughTurn) && record.throughTurn >= 1
-    && validStringList(record.lines, 1, 3, 220));
+    && validStringList(record.lines, 1, MAX_ROMANTIC_CHARACTER_NOTES, 240));
 }
 
 export function validChronicle(chronicle) {
@@ -148,7 +155,7 @@ export function rebuildCharacterNotes(chapters = [], {beforeTurn = Infinity} = {
     if (!plain(chapter.characterNotes)) continue;
     for (const [person, lines] of Object.entries(chapter.characterNotes)) {
       if (!nonEmpty(person) || !Array.isArray(lines) || !lines.length) continue;
-      active[person] = {throughTurn: chapter.toTurn, lines: lines.slice(0, 3)};
+      active[person] = {throughTurn: chapter.toTurn, lines: lines.slice(0, MAX_ROMANTIC_CHARACTER_NOTES)};
     }
   }
   return active;
@@ -564,20 +571,47 @@ export function buildChapterSummaryRequest(state, span) {
     personCounts.set(name, (personCounts.get(name) || 0) + 3);
   }
 
+  // 이 구간에 등장했거나 서신·쪽지를 나눈 연인 이상(연인·약혼자·부부) 인물은 최우선 보존 대상으로 올린다.
+  const romanticMap = activeRomanticPartners(state);
+  for (const name of personCounts.keys()) {
+    if (romanticMap.has(name)) {
+      personCounts.set(name, (personCounts.get(name) || 0) + 100);
+    }
+  }
+
   const eligibleCharacters = [...personCounts.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'))
     .slice(0, MAX_ELIGIBLE_CHARACTERS)
     .map(([name]) => name);
 
+  const romanticCharacters = eligibleCharacters.filter(name => romanticMap.has(name));
+  const extendedMemory = romanticCharacters.length > 0;
+
   const existingByPerson = rebuildCharacterNotes(priorChapters);
   const existingCharacterNotes = {};
   for (const name of eligibleCharacters) {
     if (existingByPerson[name]?.lines?.length) {
-      existingCharacterNotes[name] = existingByPerson[name].lines;
+      const cap = romanticMap.has(name) ? MAX_ROMANTIC_CHARACTER_NOTES : 3;
+      existingCharacterNotes[name] = existingByPerson[name].lines.slice(0, cap);
     }
   }
 
-  const previousChapters = priorChapters.slice(-2).map(ch => ({
+  const romanticAnchors = {};
+  for (const name of romanticCharacters) {
+    const dossier = buildRomanticMemoryDossier(state, name, {beforeTurn: span.toTurn + 1, maxArchiveLines: 3});
+    if (!dossier) continue;
+    romanticAnchors[name] = {
+      stage: dossier.stage,
+      ringStatus: dossier.ringStatus,
+      ...(dossier.vowsAndMilestones?.length ? {vows: dossier.vowsAndMilestones.slice(-6)} : {}),
+      ...(dossier.giftsExchanged?.length ? {gifts: dossier.giftsExchanged.slice(-10)} : {}),
+      ...(dossier.placesTraveledTogether?.citiesAndVillages?.length
+        ? {places: dossier.placesTraveledTogether.citiesAndVillages.slice(-10)}
+        : {}),
+    };
+  }
+
+  const previousChapters = priorChapters.slice(extendedMemory ? -3 : -2).map(ch => ({
     chapter: ch.index,
     turns: `${ch.fromTurn}~${ch.toTurn}턴`,
     title: ch.title,
@@ -593,6 +627,8 @@ export function buildChapterSummaryRequest(state, span) {
     },
     ...(previousChapters.length ? {previousChapters} : {}),
     eligibleCharacters,
+    ...(romanticCharacters.length ? {romanticCharacters} : {}),
+    ...(Object.keys(romanticAnchors).length ? {romanticAnchors} : {}),
     ...(Object.keys(existingCharacterNotes).length ? {existingCharacterNotes} : {}),
     ...(letterExchanges.length ? {
       letterExchanges: letterExchanges.map(item => ({
@@ -613,8 +649,11 @@ export function buildChapterSummaryRequest(state, span) {
   });
 
   const system = SUMMARY_SYSTEM_PROMPT;
+  const targetBudget = extendedMemory ? SUMMARY_ROMANTIC_TOTAL_BUDGET : SUMMARY_TOTAL_BUDGET;
+  const hardCap = extendedMemory ? 51_500 : 31_500;
   let prompt = '';
   for (const [narrativeCap, eventCap, letterCap] of [
+    ...(extendedMemory ? [[960, 200, 480]] : []),
     [700, 160, 360],
     [520, 140, 300],
     [360, 120, 240],
@@ -622,16 +661,16 @@ export function buildChapterSummaryRequest(state, span) {
     [150, 80, 140],
   ]) {
     prompt = JSON.stringify(buildPayload(narrativeCap, eventCap, letterCap));
-    if (system.length + prompt.length <= SUMMARY_TOTAL_BUDGET) break;
+    if (system.length + prompt.length <= targetBudget) break;
   }
 
-  if (system.length + prompt.length > 31_500) {
+  if (system.length + prompt.length > hardCap) {
     // 극단적으로 긴 구간이라도 안전 상한 안으로 줄인다
     const minimal = buildPayload(90, 60, 100);
-    while (minimal.turns.length > 4 && system.length + JSON.stringify(minimal).length > 31_500) {
+    while (minimal.turns.length > 4 && system.length + JSON.stringify(minimal).length > hardCap) {
       minimal.turns.shift();
     }
-    while (minimal.gateNoteExchanges?.length > 1 && system.length + JSON.stringify(minimal).length > 31_500) {
+    while (minimal.gateNoteExchanges?.length > 1 && system.length + JSON.stringify(minimal).length > hardCap) {
       minimal.gateNoteExchanges.shift();
     }
     prompt = JSON.stringify(minimal);
@@ -643,6 +682,8 @@ export function buildChapterSummaryRequest(state, span) {
     span,
     places: places.length ? places : [placeById[state.place]?.name || state.place],
     eligibleCharacters,
+    romanticCharacters,
+    extendedMemory,
     mailIds,
     mailRevision: mailRevision(state, mailIds),
     gateLogIds: (JSON.parse(prompt).gateNoteExchanges || []).filter(event=>eligibleCharacters.includes(event.person)).map(event=>event.id),
@@ -700,26 +741,48 @@ function queryKeywords(text) {
   )].slice(0, 12);
 }
 
-export function storyChaptersForPrompt(state, {beforeTurn = Infinity, query = ''} = {}) {
+export function storyChaptersForPrompt(state, {beforeTurn = Infinity, query = '', romanticNames = []} = {}) {
   const chapters = (state?.field?.chronicle?.chapters || []).filter(ch => ch && ch.toTurn < beforeTurn);
   if (!chapters.length) return {storyChapters: [], earlierChapterIndex: []};
 
-  const recent = chapters.slice(-MAX_PROMPT_CHAPTERS);
-  const older = chapters.slice(0, -MAX_PROMPT_CHAPTERS);
-  const selected = [];
+  const hasRomantic = Array.isArray(romanticNames) && romanticNames.length > 0;
+  const recentCap = hasRomantic ? MAX_ROMANTIC_PROMPT_CHAPTERS : MAX_PROMPT_CHAPTERS;
+  const indexCap = hasRomantic ? MAX_ROMANTIC_EARLIER_CHAPTER_INDEX : MAX_EARLIER_CHAPTER_INDEX;
+  const recallCap = hasRomantic ? MAX_ROMANTIC_RECALLED_CHAPTERS : 1;
 
-  // 현재 입력에 이전 장의 핵심 낱말이 있으면 해당 옛 장 1개도 함께 올린다
-  let matchedOlder = null;
-  if (older.length && query) {
-    const terms = queryKeywords(query);
+  const recent = chapters.slice(-recentCap);
+  const older = chapters.slice(0, -recentCap);
+  const selected = [];
+  const recalledSet = new Set();
+
+  if (older.length) {
+    const terms = query ? queryKeywords(query) : [];
     if (terms.length) {
-      let bestScore = 0;
+      const scored = [];
       for (const ch of older) {
-        const hay = `${ch.title} ${ch.places.join(' ')} ${ch.lines.join(' ')}`.normalize('NFKC').toLowerCase();
+        const partnerNotes = hasRomantic
+          ? romanticNames.flatMap(name => ch.characterNotes?.[name] || []).join(' ')
+          : '';
+        const hay = `${ch.title} ${ch.places.join(' ')} ${ch.lines.join(' ')} ${partnerNotes}`.normalize('NFKC').toLowerCase();
         const hits = terms.filter(term => hay.includes(term)).length;
-        if (hits > bestScore) {
-          bestScore = hits;
-          matchedOlder = ch;
+        if (hits > 0) {
+          const partnerBoost = hasRomantic && romanticNames.some(name => ch.characterNotes?.[name]?.length) ? 0.5 : 0;
+          scored.push({ch, score: hits + partnerBoost});
+        }
+      }
+      scored.sort((a, b) => b.score - a.score || a.ch.index - b.ch.index);
+      for (const item of scored.slice(0, recallCap)) {
+        recalledSet.add(item.ch);
+      }
+    }
+    if (hasRomantic && recalledSet.size < recallCap) {
+      const sharedOlder = older.filter(ch =>
+        !recalledSet.has(ch) && romanticNames.some(name => Array.isArray(ch.characterNotes?.[name]) && ch.characterNotes[name].length > 0)
+      );
+      if (sharedOlder.length) {
+        recalledSet.add(sharedOlder[0]);
+        if (recalledSet.size < recallCap && sharedOlder.length >= 2) {
+          recalledSet.add(sharedOlder[Math.floor(sharedOlder.length / 2)]);
         }
       }
     }
@@ -734,20 +797,23 @@ export function storyChaptersForPrompt(state, {beforeTurn = Infinity, query = ''
     ...extra,
   });
 
-  if (matchedOlder) selected.push(formatChapter(matchedOlder, {recalled: true}));
+  const recalledOrdered = older.filter(ch => recalledSet.has(ch));
+  for (const ch of recalledOrdered) selected.push(formatChapter(ch, {recalled: true}));
   for (const ch of recent) selected.push(formatChapter(ch));
 
-  const remainingOlder = older.filter(ch => ch !== matchedOlder);
+  const remainingOlder = older.filter(ch => !recalledSet.has(ch));
   const earlierChapterIndex = remainingOlder
-    .slice(-MAX_EARLIER_CHAPTER_INDEX)
-    .map(ch => `제${ch.index}장(${ch.fromTurn}~${ch.toTurn}턴) ${ch.title}`);
+    .slice(-indexCap)
+    .map(ch => hasRomantic && ch.places?.length
+      ? `제${ch.index}장(${ch.fromTurn}~${ch.toTurn}턴 · ${ch.places.slice(0, 3).join('→')}) ${ch.title}`
+      : `제${ch.index}장(${ch.fromTurn}~${ch.toTurn}턴) ${ch.title}`);
 
   return {storyChapters: selected, earlierChapterIndex};
 }
 
 export function characterMemoriesForPrompt(state, presentNames = [], options = {}) {
   if (!Array.isArray(presentNames) || !presentNames.length) return [];
-  const {beforeTurn = Infinity, includeAdoptedPets = true} = options;
+  const {beforeTurn = Infinity, includeAdoptedPets = true, sameTurnCommand = null} = options;
   const diary = recallDiary(state, presentNames, options);
   const chapters = state?.field?.chronicle?.chapters;
   const active = Array.isArray(chapters) && chapters.length
@@ -761,7 +827,8 @@ export function characterMemoriesForPrompt(state, presentNames = [], options = {
     if (typeof name !== 'string' || !name || seen.has(name)) continue;
     seen.add(name);
     const entry = active[name];
-    const chapterLines = entry?.lines?.length ? entry.lines.slice(0, 3) : [];
+    const lineCap = isRomanticPartner(state, name, {sameTurnCommand}) ? MAX_ROMANTIC_CHARACTER_NOTES : 3;
+    const chapterLines = entry?.lines?.length ? entry.lines.slice(0, lineCap) : [];
     const petLines = includeAdoptedPets ? adoptedPetMemoryLinesForPerson(state, name, {limit: 2}) : [];
     const notes = [...chapterLines, ...petLines];
     if (diary?.person === name) notes.unshift(diary.line);

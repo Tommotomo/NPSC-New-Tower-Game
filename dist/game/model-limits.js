@@ -2,6 +2,11 @@ export const INSTRUCTION_LIMIT = 30_000;
 export const INSTRUCTION_LIMIT_TEXT = INSTRUCTION_LIMIT.toLocaleString('ko-KR');
 export const SYSTEM_LIMIT = 12_000;
 export const SCENE_LIMIT = 32_000;
+export const ROMANTIC_SCENE_LIMIT = 52_000;
+
+export function effectiveSceneLimit(extendedMemory = false) {
+  return extendedMemory === true ? ROMANTIC_SCENE_LIMIT : SCENE_LIMIT;
+}
 
 // Argon shares the output budget between reasoning and its final answer.
 export function modelOutputLimit(provider, model, baseLimit) {

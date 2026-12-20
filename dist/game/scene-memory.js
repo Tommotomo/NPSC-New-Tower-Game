@@ -9,9 +9,10 @@ const families = [
   /돈|화폐|재화|소지금|보유금|보석|동전|동화|금화|은화|값|대금|품삯|삯|잔액/,
   /의뢰|부탁|수락|접수|보상/,
   /소지품|가방|물건|도구|아이템|획득|구매/,
-  /행선지|장소|방문|어디|이동|도착/,
+  /행선지|장소|방문|어디|이동|도착|여행|다녀온|갔던|머물렀|묵었/,
   /이름|호칭|별명|불러/,
-  /선물|건네|받았|주었/,
+  /선물|건네|받았|주었|증표|목걸이|팔찌|꽃다발|오르골|만년필|목도리/,
+  /반지|가락지|약혼|청혼|결혼|혼인|고백|연인|부부|서약|예물|기념일/,
   /재료|광석|리벳|쇠핀/,
 ];
 const stop = ['혹시','나랑','우리','예전','전에','그때','아까','다시','기억','어떤','대해','얘기','이야기','했지','말했','했던','알려','뭐였','무슨','그래','정말','그거','해줘','조금'];
@@ -180,6 +181,7 @@ function excerpt(text, length, center) {
  */
 export function recallScenes(state, query='', {
   beforeTurn=Infinity, limit=6, snippetLength=260, includeRecent=true, place, maxEntries=Infinity, match='related',
+  preferredWitnesses=null, witnessMap=null,
 }={}) {
   if (!Array.isArray(state?.log) || limit<=0) return [];
   const needle=fold(query).trim();
@@ -226,13 +228,20 @@ export function recallScenes(state, query='', {
   for (const group of groups.values()) {
     for (const term of group.terms) frequency.set(term,(frequency.get(term) || 0)+1);
   }
+  const preferredSet = Array.isArray(preferredWitnesses) && preferredWitnesses.length
+    ? new Set(preferredWitnesses)
+    : null;
   const scored=[];
   for (const group of groups.values()) {
     for (const entry of group.lines) {
       entry.score=entry.hits.reduce((score,term)=>score+2+Math.log((groups.size+1)/(frequency.get(term)+1)),0)
         +entry.subject*2+(entry.exact ? 6 : 0);
     }
-    const score=group.lines.reduce((highest,entry)=>Math.max(highest,entry.score),0)+group.terms.size*1.5;
+    let score=group.lines.reduce((highest,entry)=>Math.max(highest,entry.score),0)+group.terms.size*1.5;
+    if (score > 0 && preferredSet) {
+      const turnPeople = witnessMap?.get(group.turn) || [...group.people];
+      if (turnPeople.some(name => preferredSet.has(name))) score += 2.5;
+    }
     if (score || includeRecent) scored.push({group,score});
   }
   scored.sort((a,b)=>b.score-a.score || b.group.turn-a.group.turn);

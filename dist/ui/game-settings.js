@@ -9,8 +9,9 @@ import {MAIL_FREQUENCIES, MAIL_LIMITS} from '../game/mail-data.js';
 import {PORCH_FREQUENCIES, porchFrequency, porchNotificationsEnabled} from '../game/gate-notes-data.js';
 import {RANDOM_MAIL_CATEGORIES, RANDOM_MAIL_FREQUENCIES} from '../game/random-mail-data.js';
 import {chronicleState, pendingChapterSpan, CHAPTER_TURN_INTERVAL} from '../game/chapter-memory.js';
+import {activeRomanticPartners} from '../game/romantic-memory.js';
 import {linkedSiblingFootprints, sharedGuildBoardEntries} from '../game/account-world.js';
-import {characterCount} from '../game/model-limits.js';
+import {characterCount, ROMANTIC_SCENE_LIMIT} from '../game/model-limits.js';
 import {requestHistorySection} from './request-history.js';
 import {sfx} from './sfx.js';
 import {getMusicMode, MUSIC_MODES} from './music-player.js';
@@ -442,6 +443,10 @@ function chronicleSettingsSection(state, {busy, preview, modelStatus, summaryBus
   const disabled = state.pendingReply || busy || preview ? ' disabled' : '';
   const chapterCount = chronicle.chapters?.length || 0;
   const noteCount = Object.keys(chronicle.characterNotes || {}).length;
+  const romanticCount = activeRomanticPartners(state).size;
+  const romanticStatusText = romanticCount > 0
+    ? ` · 연인 강화 기억 ${romanticCount}명 활성(최대 ${ROMANTIC_SCENE_LIMIT.toLocaleString('ko-KR')}자 · 반지·선물·여행지 영구 보존)`
+    : '';
   const manualSpan = pendingChapterSpan(state, {force: true});
   const canManual = Boolean(manualSpan && modelStatus?.phase === 'ready' && !summaryBusy && !state.pendingReply && !busy && !preview);
   const manualLabel = summaryBusy ? '장 요약 작성 중…' : manualSpan ? `지금 요약하기 (${manualSpan.fromTurn}~${manualSpan.toTurn}턴)` : '요약할 새 구간 없음';
@@ -449,7 +454,7 @@ function chronicleSettingsSection(state, {busy, preview, modelStatus, summaryBus
     <div class="ds-setting-row">
       <div class="ds-setting-row__copy">
         <span class="ds-setting-row__label">자동 장 요약</span>
-        <small class="ds-hint">약 ${CHAPTER_TURN_INTERVAL}턴마다 또는 층 이동 시 장 요약(5~8줄)과 인물 기억 쪽지를 저장해.</small>
+        <small class="ds-hint">약 ${CHAPTER_TURN_INTERVAL}턴마다 또는 층 이동 시 장 요약(5~8줄)과 인물 기억 쪽지(연인·약혼자·부부는 최대 6줄)를 저장해.</small>
       </div>
       <div class="settings-actions ds-btn-group" data-layout="hug">
         <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-act="chronicle-setting-toggle" data-id="enabled" aria-pressed="${enabled}" aria-label="자동 장 요약 · ${enabled ? '켜짐' : '꺼짐'}"${disabled}>자동 장 요약 · ${enabled ? '켜짐' : '꺼짐'}</button>
@@ -458,7 +463,7 @@ function chronicleSettingsSection(state, {busy, preview, modelStatus, summaryBus
     <div class="ds-setting-row">
       <div class="ds-setting-row__copy">
         <span class="ds-setting-row__label">기억 보관 현황</span>
-        <small class="ds-hint">장 요약 ${chapterCount}장 · 인물 쪽지 ${noteCount}명 · 프롬프트 캐시 자동 전송</small>
+        <small class="ds-hint">장 요약 ${chapterCount}장 · 인물 쪽지 ${noteCount}명${romanticStatusText} · 프롬프트 캐시 자동 전송</small>
       </div>
       <div class="settings-actions ds-btn-group" data-layout="hug">
         <button type="button" class="tower-btn secondary ds-btn ds-btn--secondary ds-btn--sm" data-act="summarize-chapter"${canManual ? '' : ' disabled'}>${h(manualLabel)}</button>

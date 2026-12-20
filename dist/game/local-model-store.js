@@ -1,4 +1,4 @@
-import {characterCount, GUIDE_ALLOWANCE, INSTRUCTION_LIMIT, INSTRUCTION_LIMIT_TEXT, modelOutputLimit, SCENE_LIMIT, SYSTEM_LIMIT, systemWithInstructions} from './model-limits.js';
+import {characterCount, effectiveSceneLimit, GUIDE_ALLOWANCE, INSTRUCTION_LIMIT, INSTRUCTION_LIMIT_TEXT, modelOutputLimit, SYSTEM_LIMIT, systemWithInstructions} from './model-limits.js';
 import {observeGeneration} from './provider-telemetry.js';
 import {applyPlainFormat,applyResponseSchema,decodeResponseText,rememberSchemaTooComplex,sceneOutputLimit,sceneResponseSchema,structuredOutputMode} from './scene-schema.js';
 import {applyLetterPlainFormat,applyLetterSchema,LETTER_MAX_OUTPUT,letterResponseSchema} from './letter-schema.js';
@@ -327,7 +327,7 @@ export function createLocalModelClient({
     }
   }
 
-  async function generate(path, {system, prompt, useGuide, targetProvider, targetModel} = {}, {signal,onTelemetry,onStage,onDelta} = {}) {
+  async function generate(path, {system, prompt, useGuide, targetProvider, targetModel, extendedMemory} = {}, {signal,onTelemetry,onStage,onDelta} = {}) {
     const guide = path === 'guide';
     const isLetter = path === 'letter';
     const isSummary = path === 'summary';
@@ -341,14 +341,15 @@ export function createLocalModelClient({
     const model = isLetter && targetModel ? targetModel : data.model;
     const key = keys[provider];
     if (!provider || !model || !key) throw new Error('게임 설정에서 모델과 API 키를 먼저 등록해 줘.');
+    const sceneLimit = effectiveSceneLimit(extendedMemory === true);
     if (typeof system !== 'string' || !system.trim() || system.length > SYSTEM_LIMIT ||
-        typeof prompt !== 'string' || !prompt.trim() || system.length + prompt.length > SCENE_LIMIT) {
+        typeof prompt !== 'string' || !prompt.trim() || system.length + prompt.length > sceneLimit) {
       throw new Error('모델 요청의 형식이나 길이를 확인해 줘.');
     }
     const includeGuide = path === 'scene' || (isLetter && useGuide === true);
     const activeGuide = includeGuide ? roleplayInstructions : '';
     const finalSystem = includeGuide ? systemWithInstructions(system, roleplayInstructions) : system;
-    if (characterCount(finalSystem) > SYSTEM_LIMIT + GUIDE_ALLOWANCE || characterCount(finalSystem) + prompt.length > SCENE_LIMIT + GUIDE_ALLOWANCE) {
+    if (characterCount(finalSystem) > SYSTEM_LIMIT + GUIDE_ALLOWANCE || characterCount(finalSystem) + prompt.length > sceneLimit + GUIDE_ALLOWANCE) {
       throw new Error('요청 길이가 모델 한도를 넘었어.');
     }
 

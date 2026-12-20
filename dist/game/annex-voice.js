@@ -15,6 +15,7 @@ import {playResource} from './play-resources.js';
 import {porchMemoryEvents,porchMemoryLinesForPerson} from './porch-memory.js';
 import {expeditionBonds} from './bond-records.js';
 import {characterMemoryLinesForPerson} from './chapter-memory.js';
+import {buildRomanticMemoryDossier, isRomanticPartner} from './romantic-memory.js';
 import {letterGist, letterText} from './mail-memory.js';
 import {recallScenes} from './scene-memory.js';
 import {adventureDay,isRainyWeather,isSnowyWeather,worldTime,worldWeather,worldWeekday} from './world-clock.js';
@@ -1294,10 +1295,12 @@ export function buildAnnexVoiceRequest(state, {companion, ctx, noteGiftLabel=''}
     if (plain.length) samples=plain;
   }
 
-  const sharedScenes=recallScenes(state, name, {limit:10, snippetLength:160, includeRecent:true})
+  const isRomantic = isRomanticPartner(state, name);
+  const romanticDossier = isRomantic ? buildRomanticMemoryDossier(state, name, {query: reply || '', maxArchiveLines: 8}) : null;
+  const sharedScenes=recallScenes(state, name, {limit:isRomantic ? 16 : 10, snippetLength:isRomantic ? 240 : 160, includeRecent:true})
     .filter(sc=>sc.people?.includes(name) || sc.entries.some(e=>e.speaker===name))
-    .slice(-3)
-    .map(sc=>`[${sc.turn}턴·${sc.placeName}] ${clip(sc.entries.filter(e=>e.audience!=='player').map(e=>`${e.speaker}:${e.text}`).join(' / '), 160)}`);
+    .slice(isRomantic ? -6 : -3)
+    .map(sc=>`[${sc.turn}턴·${sc.placeName}] ${clip(sc.entries.filter(e=>e.audience!=='player').map(e=>`${e.speaker}:${e.text}`).join(' / '), isRomantic ? 240 : 160)}`);
 
   const priorBonds=memoriesFor(state.player,[name]);
   const payload={
@@ -1344,6 +1347,7 @@ export function buildAnnexVoiceRequest(state, {companion, ctx, noteGiftLabel=''}
     },
     memories:{
       characterNotes:characterMemoryLinesForPerson(state, name, {query:reply, throughDay:(exchange?.day ?? today)-1}),
+      ...(romanticDossier ? {romanticMemories: romanticDossier} : {}),
       latestChapter:ctx.latestChapter,
       porchMemories:porchMemoryLinesForPerson(state, name, {limit:3, max:160}),
       latestMailGist:ctx.latestMailIn?.gist || null,
@@ -1365,6 +1369,7 @@ export function buildAnnexVoiceRequest(state, {companion, ctx, noteGiftLabel=''}
     useGuide:false,
     partnerName:name,
     day:today,
+    ...(isRomantic ? {extendedMemory: true} : {}),
   };
 }
 

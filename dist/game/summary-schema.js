@@ -5,6 +5,7 @@ import {appendSystemSuffix} from './prompt-cache.js';
 // 추론·생각 토큰이 maxOutputTokens / max_completion_tokens에 함께 잡히는 모델(Gemini 2.5, GPT-5 등)이
 // 장 요약 JSON을 끝까지 못 닫고 MAX_TOKENS/length로 끊기지 않도록 장면·편지 호출과 같은 4096 상한을 둔다.
 export const SUMMARY_MAX_OUTPUT = 4096;
+export const MAX_ROMANTIC_CHARACTER_NOTES = 6;
 
 const text = {type: 'string'};
 const list = items => ({type: 'array', items});
@@ -81,9 +82,9 @@ function cleanLine(value, maxLen) {
  * - 필수 키(version, title, summary, characterNotes), 모르는 키 없음
  * - title: 2~48자
  * - summary: 3~8줄 (짧은 층 돌파 장은 3~4줄도 허용, 일반 구간은 5~8줄), 각 220자 이내
- * - characterNotes: 인물당 1~3줄, 각 180자 이내. allowedPeople이 주어지면 현장에 있던 인물만 보존
+ * - characterNotes: 일반 인물 1~3줄(각 180자 이내), 연인 이상(romanticPeople) 인물 1~6줄(각 220자 이내). allowedPeople이 주어지면 현장에 있던 인물만 보존
  */
-export function validateSummaryResponse(rawText, {allowedPeople = null} = {}) {
+export function validateSummaryResponse(rawText, {allowedPeople = null, romanticPeople = null} = {}) {
   const fail = reason => ({ok: false, reason, summary: null});
   const obj = typeof rawText === 'string' ? extractSingleJsonObject(rawText) : rawText;
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return fail('JSON 객체 형식이 아닙니다');
@@ -111,21 +112,25 @@ export function validateSummaryResponse(rawText, {allowedPeople = null} = {}) {
 
   if (!Array.isArray(obj.characterNotes)) return fail('인물별 기억 쪽지 형식이 맞지 않습니다');
   const allowed = allowedPeople ? new Set(allowedPeople) : null;
+  const romanticSet = romanticPeople ? new Set(romanticPeople) : null;
   const characterNotes = {};
   for (const item of obj.characterNotes) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) return fail('인물 기억 항목 형식이 맞지 않습니다');
     if (typeof item.person !== 'string' || !Array.isArray(item.notes)) return fail('인물 이름 또는 기억 목록 형식이 맞지 않습니다');
     const person = cleanLine(item.person, 40);
     if (!person || (allowed && !allowed.has(person))) continue;
+    const isRomantic = Boolean(romanticSet?.has(person));
+    const maxNoteLines = isRomantic ? MAX_ROMANTIC_CHARACTER_NOTES : 3;
+    const maxNoteLen = isRomantic ? 220 : 180;
     const notes = [];
     const seenNotes = new Set();
     for (const rawNote of item.notes) {
       if (typeof rawNote !== 'string') continue;
-      const note = cleanLine(rawNote, 180);
+      const note = cleanLine(rawNote, maxNoteLen);
       if (!note || seenNotes.has(note)) continue;
       seenNotes.add(note);
       notes.push(note);
-      if (notes.length >= 3) break;
+      if (notes.length >= maxNoteLines) break;
     }
     if (notes.length) characterNotes[person] = notes;
     if (Object.keys(characterNotes).length >= 16) break;

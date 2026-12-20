@@ -1,4 +1,4 @@
-import {SCENE_LIMIT, SYSTEM_LIMIT} from './model-limits.js';
+import {effectiveSceneLimit, SYSTEM_LIMIT} from './model-limits.js';
 
 export const MAX_REGENERATION_INSTRUCTIONS = 2_000;
 
@@ -40,7 +40,8 @@ export function withRegenerationGuidance(request, instructions = '') {
   if (!scene || Array.isArray(scene) || typeof scene !== 'object') throw Error('리롤할 장면의 요청을 확인해 줘.');
   const system = request.system+'\n\n'+guidanceRules;
   const prompt = JSON.stringify({...scene,regenerationInstructions:text});
-  if (system.length > SYSTEM_LIMIT || system.length + prompt.length > SCENE_LIMIT) {
+  const sceneLimit = effectiveSceneLimit(request.extendedMemory === true);
+  if (system.length > SYSTEM_LIMIT || system.length + prompt.length > sceneLimit) {
     throw Error('현재 장면과 추가 지침이 요청 길이 한도를 넘었어. 지침을 줄이거나 비워서 다시 시도해 줘.');
   }
   return {...request,system,prompt};

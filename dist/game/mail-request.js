@@ -10,6 +10,7 @@ import {characterAffinities} from './affinity.js';
 import {asksForConfidence,privateConversation} from './personal-stories.js';
 import {recallScenes} from './scene-memory.js';
 import {characterMemoryLinesForPerson} from './chapter-memory.js';
+import {buildRomanticMemoryDossier, isRomanticPartner, romanticMemoryLinesForPerson} from './romantic-memory.js';
 import {letterGist, letterReference, letterText} from './mail-memory.js';
 import {porchMemoryLinesForPerson} from './porch-memory.js';
 import {adventureDay, worldTime, worldWeather} from './world-clock.js';
@@ -27,7 +28,7 @@ import {
 } from './mail-data.js';
 import {adoptedPetsFor, formatAppointmentDay, MAIL_TOPIC_LABELS, kuduniDescription, mailState, pickProactiveTopic, playerLetterForReply} from './mail.js';
 import {castAgeLabel, characterSpeechSamples} from './cast-library.js';
-import {SCENE_LIMIT} from './model-limits.js';
+import {effectiveSceneLimit, SCENE_LIMIT} from './model-limits.js';
 import {LETTER_MAX_CHARS} from './letter-schema.js';
 
 const CAST_BY_NAME = new Map(castCanon.map(c => [c.name, c]));
@@ -444,13 +445,24 @@ function buildBondBlock(state, entry, {adoptedPets = []} = {}) {
   const targetName = entry.fromKind === 'institution' ? INSTITUTION_MAIL_PROFILES[entry.instId]?.castName : entry.from;
   if (!targetName) return '기관과 등반자 사이의 공적 연락.';
   const aff = characterAffinities(state).get(targetName);
+  const romanticDossier = isRomanticPartner(state, targetName)
+    ? buildRomanticMemoryDossier(state, targetName, {maxArchiveLines: 0})
+    : null;
   const parts = [
     `관계 단계: ${aff?.stage || '얼굴만 아는 사이'}`,
+    romanticDossier?.ringStatus || '',
     aff?.canApologize ? '풀리지 않은 갈등이 남아 있음' : '',
   ];
-  const gifts = (state.log || []).filter(l => l.giftAction?.person === targetName).slice(-2).map(l => l.text);
-  if (gifts.length) parts.push(`최근 선물: ${gifts.join(' / ')}`);
-  return clip(parts.filter(Boolean).join(' · '), 300);
+  if (romanticDossier?.giftsExchanged?.length) {
+    parts.push(`주고받은 선물: ${romanticDossier.giftsExchanged.slice(-8).join(' / ')}`);
+  } else {
+    const gifts = (state.log || []).filter(l => l.giftAction?.person === targetName).slice(-2).map(l => l.text);
+    if (gifts.length) parts.push(`최근 선물: ${gifts.join(' / ')}`);
+  }
+  if (romanticDossier?.placesTraveledTogether?.citiesAndVillages?.length) {
+    parts.push(`함께 여행·방문한 곳: ${romanticDossier.placesTraveledTogether.citiesAndVillages.slice(-8).join(' / ')}`);
+  }
+  return clip(parts.filter(Boolean).join(' · '), romanticDossier ? 900 : 300);
 }
 
 function formatAdoptedPetsBlock(pets, {isFixed = false} = {}) {
@@ -526,8 +538,9 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
     secretRule = canaanSceneRule(fakeState);
   }
 
+  const isRomanticSender = Boolean(targetName && entry.fromKind === 'fixed' && isRomanticPartner(state, targetName));
   const isRecentStory = entry.topicId === 'recent_story' || (typeof entry.cause === 'string' && entry.cause.startsWith('story:'));
-  const maxShared = (adoptedPetLines.length && pastLetters.length >= 3) ? 4 : 5;
+  const maxShared = isRomanticSender ? 8 : ((adoptedPetLines.length && pastLetters.length >= 3) ? 4 : 5);
   // 직접 주고받은 편지의 질문만 사용한다. 발송 뒤의 일기와 기관 명의의 편지는 제외한다.
   const personalReply = Boolean(outboxEntry);
   const personalQuestion=entry.fromKind==='fixed' && personalReply && asksForConfidence(playerLetterText,targetName);
@@ -538,11 +551,26 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
         query: personalReply ? playerLetterText : '',
         queryDay: personalReply ? adventureDay(state.clock,outboxEntry.sentAt) : undefined,
         throughDay: adventureDay(state.clock,entry.sentAt),
-      }).filter(line => !currentLetter(line)).map(line => clip(`[기억 쪽지] ${line}`, 180))
+      }).filter(line => !currentLetter(line)).map(line => clip(`[기억 쪽지] ${line}`, 220))
     : [];
-  const porchMemories=targetName ? porchMemoryLinesForPerson(state,targetName,{limit:4,max:260,query:playerLetterText}) : [];
+  const romanticArchiveNotes = isRomanticSender
+    ? romanticMemoryLinesForPerson(state, targetName, {
+        query: playerLetterText,
+        maxArchiveLines: 8,
+      }).filter(line => !currentLetter(line)).map(line => clip(line, 260))
+    : [];
+  const porchMemories=targetName ? porchMemoryLinesForPerson(state,targetName,{limit:isRomanticSender ? 6 : 4,max:260,query:playerLetterText}) : [];
   const shared = targetName
-    ? [...memoryNotes, ...porchMemories, ...sharedSceneExcerpts(state, targetName, playerLetterText, {seedKey: entry.id, isRecentStory, maxCount: Math.max(1,maxShared-porchMemories.length)})]
+    ? [
+        ...memoryNotes,
+        ...romanticArchiveNotes,
+        ...porchMemories,
+        ...sharedSceneExcerpts(state, targetName, playerLetterText, {
+          seedKey: entry.id,
+          isRecentStory,
+          maxCount: Math.max(isRomanticSender ? 3 : 1, maxShared - porchMemories.length),
+        }),
+      ]
     : [];
 
   const pastLines = targetName ? senderPastLines(state, targetName) : [];
@@ -617,7 +645,8 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
   ].filter(Boolean).join('\n');
 
   let prompt = JSON.stringify(context);
-  const mailTooLong = () => system.length + prompt.length > SCENE_LIMIT;
+  const mailSceneLimit = effectiveSceneLimit(isRomanticSender);
+  const mailTooLong = () => system.length + prompt.length > mailSceneLimit;
   for (const list of [context.heard, context.pastLetters, context.senderPastLines, context.shared, context.adoptedPets]) {
     while (Array.isArray(list) && list.length && mailTooLong()) {
       list.pop();
@@ -635,5 +664,6 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
     context,
     useGuide: Boolean(mail.settings.useGuide),
     letterModel: mail.settings.letterModel || 'scene',
+    ...(isRomanticSender ? {extendedMemory: true} : {}),
   };
 }

@@ -1,5 +1,6 @@
 import {characterAffinities} from './affinity.js';
 import {storyChaptersForPrompt} from './chapter-memory.js';
+import {activeRomanticPartners, romanticMemoriesForPrompt, romanticMemoryLinesForPerson} from './romantic-memory.js';
 import {getComposerChoices} from './choices.js';
 import {formatMoney} from './currency.js';
 import {bankView} from './bank.js';
@@ -10,7 +11,7 @@ import {inDistrict} from './districts.js';
 import {fieldView} from './field-kit.js';
 import {activeEncounterDetails} from './floor-world.js';
 import {getJobView} from './job-system.js';
-import {SCENE_LIMIT} from './model-limits.js';
+import {effectiveSceneLimit, SCENE_LIMIT} from './model-limits.js';
 import {partyRoster} from './party.js';
 import {companionHealth} from './party-health.js';
 import {playerSheetInquiry} from './player-sheet-inquiry.js';
@@ -45,6 +46,10 @@ function currentRecords(state, words) {
   });
   const field = fieldView(state);
   const relations = namedFirst(characterAffinities(state).values(),words);
+  const romanticPartners = [...activeRomanticPartners(state).keys()];
+  const romanticMemories = romanticPartners.length
+    ? romanticMemoriesForPrompt(state, romanticPartners, {query: words, maxArchiveLines: 8})
+    : [];
   const quests = namedFirst(field.quests.filter(q => q.status==='active' || q.status==='ready'),words);
   const encounters = activeEncounterDetails(state);
   return {
@@ -55,6 +60,7 @@ function currentRecords(state, words) {
     manaSlots: mana.slots ? '마나 '+mana.slots.current+'/'+mana.slots.maximum+'칸' : undefined,
     money: formatMoney(field.coins),
     relations: relations.map(r => r.name+' · '+r.stage+(r.trust == null ? ' · 호감도 '+r.score : ' · 신뢰 '+r.trust+(r.score<0 ? ' (갈등 '+r.score+')' : ''))),
+    ...(romanticMemories.length ? {romanticMemories} : {}),
     quests: quests.map(q => q.name+' · '+(q.status==='ready' ? '보상 수령 가능' : q.progress)+' · '+q.objective+(q.location ? ' · '+q.location : '')),
     equipment: field.equipment.filter(slot => slot.item).map(slot => slot.label+' · '+slot.item.name),
     bag: namedFirst(field.bag,words).map(item => item.name+' ×'+item.quantity),
@@ -102,7 +108,14 @@ export function localOocAnswer(state, question) {
     if (/장비|장착|무기/u.test(question)) rows.push('장비 · '+list(data.equipment));
     if (/가방|인벤토리|아이템|소지품|물건/u.test(question)) rows.push('소지품 · '+list(data.bag));
     if (/의뢰|퀘스트|할 일/u.test(question)) rows.push('진행 중인 의뢰\n'+(data.quests.join('\n') || '없음'));
-    if (/관계|호감|신뢰|친밀|사이/u.test(question)) rows.push('관계 수첩\n'+(data.relations.join('\n') || '아직 기록이 없어.'));
+    if (/관계|호감|신뢰|친밀|사이|연인|약혼|결혼|부부|반지|선물|여행/u.test(question)) {
+      rows.push('관계 수첩\n'+(data.relations.join('\n') || '아직 기록이 없어.'));
+      for (const partner of activeRomanticPartners(state).keys()) {
+        if (!question.includes(partner) && activeRomanticPartners(state).size > 1 && !/연인|약혼|결혼|부부|반지|선물|여행/u.test(question)) continue;
+        const lines = romanticMemoryLinesForPerson(state, partner, {query: question, maxArchiveLines: 4});
+        if (lines.length) rows.push(`연인 장기 기억 · ${partner}\n${lines.join('\n')}`);
+      }
+    }
     if (/선택지|다음 행동|뭘 할 수/u.test(question)) rows.push('현재 선택지\n'+(data.availableChoices.join('\n') || '표시된 선택지가 없어.'));
     if (rows.length) return rows.join('\n\n');
     return '기본 답변으로는 이 질문을 확인하기 어려워. 위치, 상태, 소지품, 관계, 의뢰나 최근 장면을 물어봐. 자유롭게 질문하려면 AI 모델을 선택해 줘.\n\n'+data.scene+'\n'+data.party;
@@ -114,17 +127,20 @@ export function buildOocRequest(state, question, history = []) {
   return withDerivedCache(() => {
     const words = question+' '+(history.at(-1)?.question || '');
     const records = currentRecords(state,words);
+    const romanticNames = [...activeRomanticPartners(state).keys()];
+    const extendedMemory = romanticNames.length > 0;
+    const oocLimit = effectiveSceneLimit(extendedMemory);
     const payload = {
       question,
       history:history.slice(-3).map(row => ({question:clip(row.question,500),answer:clip(row.answer,1200)})),
       records,
       scenes:excerpts(state,words),
-      chapters:storyChaptersForPrompt(state,{query:words}).storyChapters,
+      chapters:storyChaptersForPrompt(state,{query:words,romanticNames}).storyChapters,
       commands:words.includes('/') || /명령|커맨드/u.test(words) ? RP_COMMANDS.map(commandHelp) : undefined,
     };
     // Drop whole, less relevant rows before shortening prose. Keep JSON valid and
     // the current question intact even with a long journal or a large inventory.
-    const fits = () => system.length+JSON.stringify(payload).length <= SCENE_LIMIT;
+    const fits = () => system.length+JSON.stringify(payload).length <= oocLimit;
     if (!fits()) {
       payload.partial = true;
       for (const rows of [payload.chapters,records.bag,records.relations,records.quests,payload.scenes]) {
@@ -139,8 +155,8 @@ export function buildOocRequest(state, question, history = []) {
       }
     }
     const prompt = JSON.stringify(payload);
-    if (system.length+prompt.length > SCENE_LIMIT) throw Error('참고할 기록이 너무 길어. 질문을 조금 더 짧게 적어 줘.');
-    return {system,prompt};
+    if (system.length+prompt.length > oocLimit) throw Error('참고할 기록이 너무 길어. 질문을 조금 더 짧게 적어 줘.');
+    return {system,prompt,...(extendedMemory ? {extendedMemory: true} : {})};
   });
 }
 

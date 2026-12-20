@@ -1253,6 +1253,7 @@ async function handleMailUnseal(id, mode) {
       system: req.system,
       prompt: req.prompt,
       useGuide: req.useGuide,
+      ...(req.extendedMemory ? {extendedMemory: true} : {}),
       ...(resolved.targetProvider ? {targetProvider: resolved.targetProvider, targetModel: resolved.targetModel} : {}),
     }, {
       context: {turn: state.turn, playerName: state.player.name},
@@ -1367,6 +1368,7 @@ async function handleMailRewrite(id, trigger) {
       system: req.system,
       prompt: req.prompt,
       useGuide: req.useGuide,
+      ...(req.extendedMemory ? {extendedMemory: true} : {}),
       ...(resolved.targetProvider ? {targetProvider: resolved.targetProvider, targetModel: resolved.targetModel} : {}),
     }, {
       context: {turn: state.turn, playerName: state.player.name},
@@ -1696,11 +1698,14 @@ async function runChapterSummary({beforePlace = null, afterPlace = null, force =
   refreshChronicleViews();
   try {
     const result = await modelClient.summary(
-      {system: req.system, prompt: req.prompt},
+      {system: req.system, prompt: req.prompt, ...(req.extendedMemory ? {extendedMemory: true} : {})},
       {context: {turn: span.toTurn, playerName: state.player.name}},
     );
     if (!playing() || state.id !== slot) return false;
-    const check = validateSummaryResponse(result.text, {allowedPeople: req.eligibleCharacters});
+    const check = validateSummaryResponse(result.text, {
+      allowedPeople: req.eligibleCharacters,
+      romanticPeople: req.romanticCharacters,
+    });
     if (!check.ok) {
       throw new Error(`장 요약 형식을 확인하지 못했어(${check.reason}).`);
     }
@@ -5898,6 +5903,7 @@ document.addEventListener('click',async event => {
         system: req.system,
         prompt: req.prompt,
         useGuide: false,
+        ...(req.extendedMemory ? {extendedMemory: true} : {}),
         ...(resolved.targetProvider ? {targetProvider: resolved.targetProvider, targetModel: resolved.targetModel} : {}),
       }, {context: {turn: state.turn, playerName: state.player?.name || ''}});
       if (state?.id !== slotBefore || session!==annexUi || req.day!==adventureDay(state.clock) || withDerivedCache(()=>annexViewData(state).companion?.name)!==wanted) return;

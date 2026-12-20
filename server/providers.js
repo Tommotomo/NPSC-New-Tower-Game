@@ -1,4 +1,4 @@
-import {characterCount, GUIDE_ALLOWANCE, modelOutputLimit, SCENE_LIMIT, SYSTEM_LIMIT, systemWithInstructions} from './model-limits.js';
+import {characterCount, effectiveSceneLimit, GUIDE_ALLOWANCE, modelOutputLimit, SYSTEM_LIMIT, systemWithInstructions} from './model-limits.js';
 import {observeGeneration} from './provider-telemetry.js';
 import {applyPlainFormat,applyResponseSchema,decodeResponseText,rememberSchemaTooComplex,sceneOutputLimit,sceneResponseSchema,structuredOutputMode} from './scene-schema.js';
 import {applyLetterPlainFormat,applyLetterSchema,LETTER_MAX_OUTPUT,letterResponseSchema} from './letter-schema.js';
@@ -161,10 +161,11 @@ export function getProviderModels({provider, key, signal}, fetcher = fetch) {
   return withDeadline(signal, 25_000, current => catalog(provider, key, current, fetcher));
 }
 
-function sceneRequest(provider, model, system, prompt, outputCap, {kind = 'scene', roleplayInstructions = '', allowCacheKey = true} = {}) {
+function sceneRequest(provider, model, system, prompt, outputCap, {kind = 'scene', roleplayInstructions = '', allowCacheKey = true, extendedMemory = false} = {}) {
   if (!validProviderModel(provider, model)) throw new ModelProviderError('invalid_model', 400, '모델 ID를 확인해 줘.');
   const fullSystem = roleplayInstructions?.trim() ? systemWithInstructions(system, roleplayInstructions) : system;
-  if (typeof system !== 'string' || !system.trim() || typeof prompt !== 'string' || !prompt.trim() || characterCount(fullSystem) > SYSTEM_LIMIT + GUIDE_ALLOWANCE || characterCount(fullSystem) + prompt.length > SCENE_LIMIT + GUIDE_ALLOWANCE) {
+  const sceneLimit = effectiveSceneLimit(extendedMemory);
+  if (typeof system !== 'string' || !system.trim() || typeof prompt !== 'string' || !prompt.trim() || characterCount(fullSystem) > SYSTEM_LIMIT + GUIDE_ALLOWANCE || characterCount(fullSystem) + prompt.length > sceneLimit + GUIDE_ALLOWANCE) {
     throw new ModelProviderError('invalid_input', 400, '게임의 장면 요청을 확인해 줘.');
   }
   let url, body;
@@ -253,7 +254,7 @@ async function readScene(provider, response, signal, observer, onDelta) {
   }
 }
 
-export async function generateModelScene({provider, key, model, system, roleplayInstructions = '', prompt, signal, onTelemetry, onDelta, kind = 'scene'}, fetcher = fetch) {
+export async function generateModelScene({provider, key, model, system, roleplayInstructions = '', prompt, signal, onTelemetry, onDelta, kind = 'scene', extendedMemory = false}, fetcher = fetch) {
   const headers = {...apiHeaders(provider, key), 'Content-Type':'application/json', Accept:'text/event-stream'};
   const isLetter = kind === 'letter';
   const isSummary = kind === 'summary';
@@ -266,7 +267,7 @@ export async function generateModelScene({provider, key, model, system, roleplay
   try {
     return await withDeadline(signal, 180_000, async current => {
       for (;;) {
-        const {url, body} = sceneRequest(provider, model, system, prompt, outputCap, {kind, roleplayInstructions, allowCacheKey});
+        const {url, body} = sceneRequest(provider, model, system, prompt, outputCap, {kind, roleplayInstructions, allowCacheKey, extendedMemory});
         if (isLetter) {
           if (mode === 'schema') applyLetterSchema(body, provider, responseSchema);
           else if (mode === 'plain') applyLetterPlainFormat(body, provider);

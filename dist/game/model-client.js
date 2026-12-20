@@ -1,4 +1,4 @@
-import {SCENE_LIMIT, SYSTEM_LIMIT} from './model-limits.js';
+import {effectiveSceneLimit, SYSTEM_LIMIT} from './model-limits.js';
 import {createLocalModelClient} from './local-model-store.js';
 import {outputWasTruncated} from './provider-telemetry.js';
 import {providerErrorMessage} from './provider-errors.js';
@@ -151,7 +151,7 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
     return pending;
   }
 
-  async function generate(path, {system,prompt,useGuide,targetProvider,targetModel} = {}, {signal, onTelemetry, onStage, onStart, onDelta} = {}) {
+  async function generate(path, {system,prompt,useGuide,targetProvider,targetModel,extendedMemory} = {}, {signal, onTelemetry, onStage, onStart, onDelta} = {}) {
     const guide = path === 'guide';
     const isLetter = path === 'letter';
     const isSummary = path === 'summary';
@@ -159,11 +159,13 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
       throw new Error(guide ? '이전 캐릭터 가이드의 응답을 기다리고 있어.' : isLetter ? '이전 편지 응답을 기다리고 있어.' : isSummary ? '이전 장 요약의 응답을 기다리고 있어.' : '이전 장면의 응답을 기다리고 있어.');
     }
     if (status.phase !== 'ready' && !(isLetter && targetProvider && targetModel)) throw new Error('게임 설정에서 모델과 API 키를 먼저 등록해 줘.');
+    const sceneLimit = effectiveSceneLimit(extendedMemory === true);
     if (typeof system !== 'string' || !system.trim() || system.length > SYSTEM_LIMIT ||
-        typeof prompt !== 'string' || !prompt.trim() || system.length + prompt.length > SCENE_LIMIT) throw new Error('모델 요청의 형식이나 길이를 확인해 줘.');
+        typeof prompt !== 'string' || !prompt.trim() || system.length + prompt.length > sceneLimit) throw new Error('모델 요청의 형식이나 길이를 확인해 줘.');
     const {provider:expectedProvider,model:expectedModel} = status;
     const payload = {
       system, prompt,
+      ...(extendedMemory === true ? {extendedMemory: true} : {}),
       ...(isLetter ? {useGuide: Boolean(useGuide)} : {}),
       ...(isLetter && targetProvider && targetModel
         ? {targetProvider, targetModel}

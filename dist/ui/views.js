@@ -31,6 +31,7 @@ import { renderClimberBook, bookDue } from './climber-book.js';
 import { BOOK_TABS, bookTab, residenceDue } from './climber-book-tabs.js';
 import { detectWriteMailIntent, mailState, visibleInbox } from '../game/mail.js';
 import { chronicleState, pendingChapterSpan } from '../game/chapter-memory.js';
+import { activeRomanticPartners, buildRomanticMemoryDossier } from '../game/romantic-memory.js';
 import {outerDungeonChronicle} from '../game/outer-dungeon-state.js';
 import { hudStatusData } from './status-data.js';
 import { cityActions, cityObjective } from '../game/city-exploration.js';
@@ -1179,6 +1180,45 @@ export function characterView({state, editDraft = null, editOrigin = null, busy 
   </section>`;
 }
 
+function romanticArchiveSection(state) {
+  const partners = [...activeRomanticPartners(state).keys()];
+  if (!partners.length) return '';
+  const cards = partners.map(person => {
+    const dossier = buildRomanticMemoryDossier(state, person, {maxArchiveLines: 8});
+    if (!dossier) return '';
+    const rows = [];
+    rows.push(`<li><strong>약혼·결혼 반지:</strong> ${h(dossier.ringStatus)}</li>`);
+    if (dossier.vowsAndMilestones?.length) {
+      rows.push(`<li><strong>서약·이정표:</strong> ${h(dossier.vowsAndMilestones.join(' / '))}</li>`);
+    }
+    if (dossier.giftsExchanged?.length) {
+      rows.push(`<li><strong>기억 중인 선물 (${dossier.giftsExchanged.length}종):</strong> ${h(dossier.giftsExchanged.join(' · '))}</li>`);
+    }
+    if (dossier.placesTraveledTogether) {
+      const t = dossier.placesTraveledTogether;
+      if (t.citiesAndVillages?.length) {
+        rows.push(`<li><strong>함께 여행·방문한 곳 (${t.citiesAndVillages.length}곳):</strong> ${h(t.citiesAndVillages.join(' · '))}</li>`);
+      }
+      if (t.towerJourney) {
+        rows.push(`<li><strong>함께 오른 탑:</strong> ${h(t.towerJourney)}</li>`);
+      }
+    }
+    if (dossier.chronicleArchive?.length) {
+      rows.push(`<li><strong>보존된 옛 장 기억 (${dossier.chronicleArchive.length}줄):</strong> ${h(dossier.chronicleArchive.join(' / '))}</li>`);
+    }
+    const giftCount = dossier.giftsExchanged?.length || 0;
+    const placeCount = dossier.placesTraveledTogether?.citiesAndVillages?.length || 0;
+    return renderDisclosure({
+      className: 'journal-exchange chronicle-note romantic-memory-dossier',
+      attrs: `data-romantic-memory-person="${h(person)}"`,
+      summaryHTML: `<strong>${h(person)} · ${h(dossier.stage)}</strong><span>${h(`선물 ${giftCount}종 · 동반 여행지 ${placeCount}곳 · 확장 문맥 활성`)}</span>`,
+      bodyHTML: `<div class="archive-prose"><ul class="chronicle-lines">${rows.join('')}</ul></div>`,
+    });
+  }).filter(Boolean).join('');
+  if (!cards) return '';
+  return archiveDisclosure(`연인 영구 기억 원장 (${partners.length}명)`, cards);
+}
+
 function chronicleArchive(state, {summaryBusy = false, modelReady = false} = {}) {
   const chronicle = chronicleState(state);
   const chapters = chronicle.chapters || [];
@@ -1189,6 +1229,7 @@ function chronicleArchive(state, {summaryBusy = false, modelReady = false} = {})
   const manualSpan = pendingChapterSpan(state, {force: true});
   const canManual = Boolean(manualSpan && modelReady && !summaryBusy && !state.pendingReply);
   const triggerLabels = {interval: '구간 요약', floor: '층 이동', manual: '수동 요약'};
+  const romanticHtml = romanticArchiveSection(state);
 
   const chaptersHtml = chapters.length
     ? chapters.slice().reverse().map(ch => {
@@ -1221,7 +1262,7 @@ function chronicleArchive(state, {summaryBusy = false, modelReady = false} = {})
     )}</div>`
     : '';
 
-  if (!chapters.length && !notesEntries.length && !actionBtn && !expeditions.length) return '<div data-journal-chronicle></div>';
+  if (!chapters.length && !notesEntries.length && !romanticHtml && !actionBtn && !expeditions.length) return '<div data-journal-chronicle></div>';
   const expeditionHtml = expeditions.map(entry => renderDisclosure({
     className: 'journal-exchange chronicle-chapter',
     attrs: `data-chronicle-expedition="${h(entry.id)}"`,
@@ -1230,6 +1271,7 @@ function chronicleArchive(state, {summaryBusy = false, modelReady = false} = {})
   })).join('');
 
   return `<div data-journal-chronicle>
+    ${romanticHtml}
     ${expeditionHtml ? archiveDisclosure('원정 연대기',expeditionHtml) : ''}
     ${archiveDisclosure(`장(章) 요약 (${chapters.length}장)`, `${actionBtn}${chaptersHtml}`)}
     ${archiveDisclosure(`인물별 기억 쪽지 (${notesEntries.length}명)`, notesHtml)}
