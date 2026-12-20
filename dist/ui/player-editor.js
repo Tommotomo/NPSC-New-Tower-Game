@@ -499,7 +499,7 @@ function creationDossierInner(player = {}) {
     </blockquote>
     <dl class="creation-dossier-facts">
       <div><dt>출발 · 거처</dt><dd>${h(homeText)}</dd></div>
-      ${partner ? `<div class="is-partner"><dt>첫 인연 · 동행</dt><dd><span class="creation-dossier-pal">${npcPortrait(partner, null, {size: 's'})}<b>${h(partner)}</b>${player.travelTogether ? '<small>동행 출발</small>' : '<small>첫 만남</small>'}</span></dd></div>` : ''}
+      ${partner ? `<div class="is-partner"><dt>첫 인연 · 동행</dt><dd><span class="creation-dossier-pal"><span class="creation-dossier-pal-face">${npcPortrait(partner, null, {size: 's'})}</span><b>${h(partner)}</b>${player.travelTogether ? '<small>동행 출발</small>' : '<small>첫 만남</small>'}</span></dd></div>` : ''}
     </dl>
     <div class="creation-dossier-stats" aria-label="능력치 요약">${statsHTML}</div>
     ${partnerOrn ? `<span class="creation-dossier-orn" aria-hidden="true"><img src="${h(partnerOrn)}" alt="" draggable="false"></span>` : ''}`;
