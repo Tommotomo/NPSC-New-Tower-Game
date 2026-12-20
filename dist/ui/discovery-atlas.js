@@ -11,6 +11,8 @@ import {townInn} from '../game/town-inns.js';
 import {settingRecords} from '../game/city-lore-data.js';
 import {homeCityId} from '../game/home-city.js';
 import {OUTER_DUNGEONS} from '../game/outer-dungeon-data.js';
+import {TOWER_ZONES} from '../game/tower-db.js';
+import {travellingParty} from '../game/party.js';
 
 const OVERSEAS_CONTINENTS = Object.freeze(CONTINENT_IDS.filter(id => id !== 'tower'));
 const ruinsByContinent = new Map(CONTINENT_IDS.map(id => [id, OUTER_DUNGEONS.filter(dungeon => continentOf(dungeon.town) === id)]));
@@ -239,19 +241,122 @@ export function atlasPanel(state) {
     <div data-atlas-body>${v.open ? contents(state,v) : ''}</div></details>`;
 }
 
+export function towerElevationView(state) {
+  const clearedSet = new Set(state?.tower?.clearedFloors || []);
+  const exploredSet = new Set(state?.tower?.exploredFloors || []);
+  const visited = new Set(state?.visited || []);
+  const herePlace = placeById[state?.place];
+  const currentFloor = Number.isInteger(herePlace?.towerFloor) ? herePlace.towerFloor : null;
+  const highestFloor = Math.max(
+    0,
+    Number(state?.tower?.highestFloor) || 0,
+    currentFloor ?? 0,
+    ...clearedSet,
+    ...exploredSet,
+  );
+  const party = state ? travellingParty(state) : [];
+  const zonesAsc = TOWER_ZONES.filter(z => z.ordinal >= 1).sort((a, b) => b.ordinal - a.ordinal);
+  const clearedBossZones = zonesAsc.filter(z => clearedSet.has(z.endFloor)).length;
+  const pct = Math.min(100, Math.round((highestFloor / 200) * 100));
+
+  const tierRows = zonesAsc.map(zone => {
+    const {startFloor, endFloor, ordinal} = zone;
+    let zoneVisited = highestFloor >= startFloor;
+    for (let f = startFloor; f <= endFloor && !zoneVisited; f++) {
+      if (visited.has('tower' + f) || clearedSet.has(f) || exploredSet.has(f)) zoneVisited = true;
+    }
+    const unchartedUpper = ordinal >= 11 && !zoneVisited && highestFloor < 100;
+    const isHereZone = currentFloor !== null && currentFloor >= startFloor && currentFloor <= endFloor;
+    const bossCleared = clearedSet.has(endFloor);
+    let clearedInZone = 0;
+    const pips = [];
+    for (let f = startFloor; f <= endFloor; f++) {
+      const done = clearedSet.has(f);
+      if (done) clearedInZone += 1;
+      const seen = done || exploredSet.has(f) || visited.has('tower' + f);
+      const here = currentFloor === f;
+      const boss = f === endFloor;
+      pips.push(`<i class="atlas-elev__pip${done ? ' is-cleared' : seen ? ' is-seen' : ''}${here ? ' is-here' : ''}${boss ? ' is-boss' : ''}" title="${unchartedUpper ? `${f}층 (미답 상층)` : `${f}층 · ${zone.name}${boss ? ' (구역 보스)' : ''}${done ? ' · 공략 완료' : here ? ' · 현재 위치' : ''}`}"></i>`);
+    }
+    const stratumDivider = endFloor === 200
+      ? '<div class="atlas-elev__stratum is-crown"><span>✦ 200층 · 첫비의 첨탑 정점</span></div>'
+      : endFloor === 100
+        ? '<div class="atlas-elev__stratum is-gate"><span>══ 100층 · 인류 기록 경계 성문 ══</span></div>'
+        : '';
+    const stateCls = isHereZone ? 'is-here' : bossCleared ? 'is-conquered' : zoneVisited ? 'is-reached' : 'is-unreached';
+    const title = unchartedUpper ? '미답 상층 구역' : zone.name;
+    const attr = unchartedUpper ? '성문 너머' : (zone.attribute || '');
+    const statusBadge = isHereZone
+      ? `<span class="ds-badge ds-badge--status atlas-elev__badge" data-tone="warning">${dsIcon('location-filled', {size: 'xs'})}지금 ${currentFloor}층${party.length > 1 ? ` · ${party.length}인` : ''}</span>`
+      : bossCleared
+        ? `<span class="ds-badge ds-badge--status atlas-elev__badge" data-tone="success">${dsIcon('crown', {size: 'xs'})}정복</span>`
+        : zoneVisited
+          ? `<span class="ds-badge ds-badge--status atlas-elev__badge" data-tone="info">${clearedInZone}/10층</span>`
+          : `<span class="ds-badge ds-badge--status atlas-elev__badge" data-tone="neutral">미도달</span>`;
+
+    return `${stratumDivider}<div class="atlas-elev__tier ${stateCls}${unchartedUpper ? ' is-shrouded' : ''}" data-zone="${h(zone.id)}">
+      <span class="atlas-elev__range dossier-mono">${startFloor}–${endFloor}F</span>
+      <div class="atlas-elev__core">
+        <div class="atlas-elev__top">
+          <strong class="atlas-elev__name">${h(title)}</strong>
+          ${attr ? `<small class="atlas-elev__attr">${h(attr)}</small>` : ''}
+          ${statusBadge}
+        </div>
+        <div class="atlas-elev__pips" aria-hidden="true">${pips.join('')}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const baseHere = currentFloor === 0;
+  const baseRow = `<div class="atlas-elev__stratum is-base"><span>── 기단 · 0층 문턱도시 ──</span></div>
+    <div class="atlas-elev__tier is-threshold${baseHere ? ' is-here' : ' is-reached'}" data-zone="Z00">
+      <span class="atlas-elev__range dossier-mono">0F</span>
+      <div class="atlas-elev__core">
+        <div class="atlas-elev__top">
+          <strong class="atlas-elev__name">문턱도시</strong>
+          <small class="atlas-elev__attr">원정 출발 기단 · 마른 우물 광장</small>
+          <span class="ds-badge ds-badge--status atlas-elev__badge" data-tone="${baseHere ? 'warning' : 'neutral'}">${baseHere ? '현재 체류' : '출발 거점'}</span>
+        </div>
+      </div>
+    </div>`;
+
+  return `<figure class="atlas-doc-figure atlas-elevation" aria-label="탑 200층 수직 단면도">
+    <figcaption class="atlas-elev__head">
+      <div>
+        <span class="atlas-elev__kicker dossier-mono">TOWER ELEVATION · 수직 측량 단면도</span>
+        <strong>최고 도달 <b>${highestFloor}</b>층 <small>/ 200층 (${pct}%)</small></strong>
+      </div>
+      <div class="atlas-elev__stats">
+        <span class="ds-badge ds-badge--status dossier-mono" data-tone="success">구역 정복 ${clearedBossZones} / 20</span>
+        <span class="ds-badge ds-badge--status dossier-mono" data-tone="${currentFloor !== null ? 'warning' : 'neutral'}">${currentFloor !== null ? `현재 탑 ${currentFloor}층` : `탑 바깥 (${placeById[state?.place]?.name || '마을'})`}</span>
+      </div>
+    </figcaption>
+    <div class="atlas-elev__bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
+    <div class="atlas-elev__monolith">
+      <div class="atlas-elev__spine" aria-hidden="true"></div>
+      <div class="atlas-elev__shaft">${tierRows}${baseRow}</div>
+    </div>
+  </figure>`;
+}
+
 export function atlasWindowView(state) {
   if (!state) return '';
   const v = current(state);
   const docs = [
     ['atlas', '발견 도감'],
     ['worldmap', '세계지도'],
+    ['elevation', '탑 단면도'],
   ];
   const validTab = docs.some(([id]) => id === v.docTab) ? v.docTab : 'atlas';
   v.docTab = validTab;
   const tabBar = `<div class="ds-tabs ds-tabs--panel atlas-doc-tabs" role="tablist" aria-label="자료 분류" data-layout="fixed">${docs.map(([id, label]) =>
     `<button type="button" role="tab" id="atlas-doc-tab-${id}" aria-controls="atlas-doc-panel" class="ds-tab atlas-doc-tab" data-atlas-doc-tab="${id}" aria-selected="${id === validTab}" tabindex="${id === validTab ? 0 : -1}"><span class="ds-tab__label">${h(label)}</span></button>`
   ).join('')}</div>`;
-  const body = validTab === 'worldmap' ? worldMapView(state, v.worldContinent) : contents(state, v);
+  const body = validTab === 'worldmap'
+    ? worldMapView(state, v.worldContinent)
+    : validTab === 'elevation'
+      ? towerElevationView(state)
+      : contents(state, v);
   const fan = validTab === 'atlas' ? posterFan(state) : '';
   return `<section class="discovery-atlas discovery-atlas-window${fan ? ' has-posters' : ''}" data-atlas-panel="window">${tabBar}<div class="atlas-window-body" role="tabpanel" id="atlas-doc-panel" aria-labelledby="atlas-doc-tab-${validTab}" data-atlas-body>${body}</div>${fan}</section>`;
 }

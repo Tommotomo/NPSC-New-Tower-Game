@@ -39,11 +39,33 @@ export function formatChapterDescription(text) {
 
 const safeBgUrl = value => String(value || '').replace(/['"\\()\r\n]/g, '');
 
+const VOYAGE_RE = /^(?:스발렌|발테라|아르데나|미르자르|사라와|네브라)\b/u;
+const HARBOUR_ZONES = new Set(['돛나루', '숨비곶', '구름닻', '비늘못', '반짝만', '해가림']);
+
+function voyageEmblem(zone, sub) {
+  const isOverseas = VOYAGE_RE.test(sub);
+  const isHarbour = !isOverseas && HARBOUR_ZONES.has(zone);
+  if (!isOverseas && !isHarbour) return '';
+  const tag = isOverseas ? '원양 입항 · VOYAGE PASS' : '관문 출항항 · HARBOUR';
+  return `<div class="d3-chapter-voyage" aria-hidden="true">
+    <svg class="d3-chapter-route" viewBox="0 0 340 46" focusable="false">
+      <path class="d3-route-arc" d="M 16 38 Q 170 4 324 38" fill="none" stroke="currentColor" stroke-width="1.25" stroke-dasharray="4 4"/>
+      <rect x="12" y="34" width="7" height="7" transform="rotate(45 15.5 37.5)" fill="none" stroke="currentColor" stroke-width="1.1"/>
+      <rect x="321" y="34" width="7" height="7" transform="rotate(45 324.5 37.5)" fill="currentColor"/>
+      <circle cx="170" cy="21" r="13" fill="none" stroke="currentColor" stroke-width=".9" stroke-dasharray="2.5 2"/>
+      <path d="M170 11 L172.2 18.8 L180 21 L172.2 23.2 L170 31 L167.8 23.2 L160 21 L167.8 18.8 Z" fill="currentColor" opacity=".82"/>
+    </svg>
+    <span class="d3-chapter-stamp">${esc(tag)}</span>
+  </div>`;
+}
+
 // The same artwork frames map arrivals and account loading; only copy changes.
 export function chapterContent({zone,sub='',description='',isFloor=false,titleId=''}) {
   const formatted = formatChapterDescription(description);
+  const voyage = !isFloor ? voyageEmblem(zone, sub) : '';
   return `<span class="d3-chapter-ring" aria-hidden="true"></span><span class="d3-chapter-orbit" aria-hidden="true"></span>
-    <div class="d3-chapter-body">
+    <div class="d3-chapter-body${voyage ? ' is-voyage' : ''}">
+      ${voyage}
       <span class="d3-chapter-dots" aria-hidden="true"><i></i><i></i><i></i></span>
       <h2${titleId ? ` id="${esc(titleId)}"` : ''}><span aria-hidden="true">·</span> ${esc(zone)} <span aria-hidden="true">·</span></h2>
       ${sub ? `<p class="d3-chapter-sub${isFloor ? '' : ' is-region'}">${esc(sub)}</p>` : ''}

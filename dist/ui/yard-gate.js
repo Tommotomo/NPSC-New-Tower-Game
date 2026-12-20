@@ -658,7 +658,7 @@ function bondsPanel(view, sel) {
         <span class="gate-person-stage">${h(p.stage)} · ${p.score}</span>
       </div>
       ${p.tasteLabel || p.rel ? `<div class="gate-person-meta">
-        ${p.tasteLabel ? `<span>♥ ${h(p.tasteLabel)}</span>` : ''}
+        ${p.tasteLabel ? `<span class="gate-taste-tag">${dsIcon('heart-filled', {size:'xs'})} ${h(p.tasteLabel)}</span>` : ''}
         ${p.rel ? `<span>인연 · ${h(p.rel.with)}</span>` : ''}
       </div>` : ''}
     </li>`).join('')}</ul>`

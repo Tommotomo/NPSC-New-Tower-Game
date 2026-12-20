@@ -14,7 +14,7 @@ import {travelExits} from '../game/travel-exits.js';
 import { sceneAction } from '../game/reply-turn.js';
 import { getComposerChoices } from '../game/choices.js';
 import { formatMoney, moneyParts } from '../game/currency.js';
-import { formatWorldClock, worldWeather, worldWeekday } from '../game/world-clock.js';
+import { formatWorldClock, worldTime, worldWeather, worldWeekday } from '../game/world-clock.js';
 import {formatCompactMoney, renderMoney} from './money.js';
 import { fieldView, fieldQuestView, fieldBagCount } from '../game/field-kit.js';
 import { gardenReadyCount, labBenches, labReadyCount } from '../game/yard.js';
@@ -168,10 +168,11 @@ function displayLine(entry, state, {editingLogId = null, confirmingRewind = null
     const speaker = sceneSpeaker(entry, state);
     const editable = isEditableLogEntry(entry);
     const editing = editable && editingLogId === entry.id;
+    const face = `<span class="stage-companion-avatar" aria-hidden="true">${npcPortrait(speaker, state, {size: 's'})}</span>`;
     if (editing) {
-      return `<div class="stage-companion-entry is-editable is-editing" data-log-id="${h(entry.id)}"><blockquote><span>${h(speaker)}</span>${logEditForm(entry, {label: speaker, surface: 'scene', busy, deletable: isDeletableLogEntry(entry, state)})}</blockquote></div>`;
+      return `<div class="stage-companion-entry is-editable is-editing" data-log-id="${h(entry.id)}">${face}<blockquote><span>${h(speaker)}</span>${logEditForm(entry, {label: speaker, surface: 'scene', busy, deletable: isDeletableLogEntry(entry, state)})}</blockquote></div>`;
     }
-    return `<div class="stage-companion-entry${editable ? ' is-editable' : ''}" data-log-id="${h(entry.id)}"><blockquote><span>${h(speaker)}</span>${editableLogParagraphs(entry,{label:speaker,busy})}</blockquote></div>`;
+    return `<div class="stage-companion-entry${editable ? ' is-editable' : ''}" data-log-id="${h(entry.id)}">${face}<blockquote><span>${h(speaker)}</span>${editableLogParagraphs(entry,{label:speaker,busy})}</blockquote></div>`;
   }
   if (entry.bondOffer) {
     const openQuest = actionButton('의뢰 보기', 'open-panel', '', 'ds-btn ds-btn--ghost ds-btn--xs sb-map-link',
@@ -651,10 +652,15 @@ export function scenePoster(state) {
   const placeName = floor !== null ? String(here.name).replace(/^\d+층\s*/u,'') : here.name;
   const clock = formatWorldClock(state);
   const weather = worldWeather(state).label;
+  const posterArt = sceneArtFor(state, here);
+  const vignette = posterArt
+    ? `<span class="scene-poster-vignette" aria-hidden="true"><img src="${h(posterArt)}" alt="" loading="lazy" decoding="async"></span>`
+    : '';
   if (floor !== null) {
     const ctx = floorSceneContext(state);
     const tag = ctx?.boss && !state.tower?.clearedFloors?.includes(floor) ? '<span class="scene-poster-tag">구역 보스</span>' : '';
-    return `<section class="scene-poster is-floor" aria-label="지금 있는 곳">
+    return `<section class="scene-poster is-floor${posterArt ? ' has-art' : ''}" aria-label="지금 있는 곳">
+      ${vignette}
       <div class="scene-poster-num"><span class="scene-poster-floor">${h(String(floor))}</span><span class="scene-poster-side"><span class="scene-poster-unit" role="img" aria-label="층">F</span>${tag}</span></div>
       <div class="scene-poster-rule" aria-hidden="true"></div>
       <h2 class="scene-poster-title">${h(zone || here.name)}${zone && placeName ? ` <span class="scene-poster-place">${h(placeName)}</span>` : ''}</h2>
@@ -664,12 +670,13 @@ export function scenePoster(state) {
   }
   // 마을에서는 지금까지 오른 가장 높은 층을 보여 준다(예전의 「0 층 아래」는 뜻이 전해지지 않았다).
   const best = Math.max(0, Number(state.tower?.highestFloor) || 0, ...(state.tower?.clearedFloors || []));
-  return `<section class="scene-poster is-place" aria-label="지금 있는 곳">
+  return `<section class="scene-poster is-place${posterArt ? ' has-art' : ''}" aria-label="지금 있는 곳">
+    ${vignette}
     <span class="scene-poster-kicker">${h(region || '탑 바깥')}</span>
     <h2 class="scene-poster-title">${h(here.name)}</h2>
     ${here.description ? `<p class="scene-poster-desc">${h(here.description)}</p>` : ''}
     <div class="scene-poster-rule" aria-hidden="true"></div>
-    <div class="scene-poster-row"><p class="scene-poster-meta">${h(clock.replace(' · ',' ('+worldWeekday(state)+') · '))} · ${h(weather)}</p>${best > 0 ? `<span class="scene-poster-depth" title="지금까지 오른 가장 높은 층"><span class="scene-poster-depth-k">최고</span> <b>${h(String(best))}</b> 층</span>` : ''}</div>
+    <div class="scene-poster-row"><p class="scene-poster-meta">${h(clock.replace(' · ',' ('+worldWeekday(state)+') · '))} · ${h(weather)}</p>${best > 0 ? `<button type="button" class="scene-poster-depth is-btn" data-act="open-panel" data-id="journal" data-journal-open="atlas" data-atlas-open-doc="elevation" aria-haspopup="dialog" title="지금까지 오른 가장 높은 층 · 눌러서 탑 단면도 보기"><span class="scene-poster-depth-k">최고</span> <b>${h(String(best))}</b> 층</button>` : ''}</div>
   </section>`;
 }
 
@@ -991,7 +998,10 @@ export function sceneView({state, companion, yard = false, statusTab = 'status',
   const art = artPath ? ` style="--scene-art:url('${h(artPath)}')"` : '';
   // .d3-grain: 바탕 그림 위의 노이즈 알갱이. 리뉴얼 결의 d3-theme.css만 켜고, 다른 결에서는 hidden으로 자리를 차지하지 않는다.
   const dungeon = inOuterDungeon(state);
-  return `<div class="play-desk is-reading-layout${notebookOpen ? ' notebook-open' : ''}${dungeon ? ' is-outer-dungeon' : ''}"${art}>
+  const hour = worldTime(state)?.hour ?? 12;
+  const timeBand = hour < 5 || hour >= 21 ? 'night' : hour < 8 ? 'dawn' : hour >= 17 ? 'sunset' : 'day';
+  const weatherId = worldWeather(state)?.id || 'clear';
+  return `<div class="play-desk is-reading-layout${notebookOpen ? ' notebook-open' : ''}${dungeon ? ' is-outer-dungeon' : ''}" data-time-band="${h(timeBand)}" data-weather="${h(weatherId)}"${art}>
     <div class="d3-grain" hidden aria-hidden="true"></div>
     ${d3Left(state, {yard, activeBookTab:notebookOpen ? bookTab(statusTab) : null})}
     ${renewalLayout() ? renderClimberBook(state,statusTab,{open:notebookOpen,relationFilter,relationSort,person:bookPerson,personLoreTab:bookPersonLoreTab,gearWearer:bookGearWearer,annex,mailUI,modelReady}) : renderStatusNotebook(state,statusTab,{activeOnly:true,bagCategory,bagItem,relationFilter,relationSort,annex,mailUI,modelReady,posterHTML:d3SheetHead(statusTab)})}

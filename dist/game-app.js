@@ -1207,6 +1207,7 @@ async function handleMailUnseal(id, mode) {
       sfx.play('letterOpen');
       await playMailUnsealBeat($('play-status-rail'));
       markMailUnfolded(id);
+      mailUI = {...mailUI, justUnsealedId: id};
       show();
       flushMailUnfold($('play-status-rail'));
       announce(`${entry.from}의 편지를 뜯어 읽었어.`);
@@ -1228,6 +1229,7 @@ async function handleMailUnseal(id, mode) {
       sfx.play('letterOpen');
       await playMailUnsealBeat($('play-status-rail'));
       markMailUnfolded(id);
+      mailUI = {...mailUI, justUnsealedId: id};
       show();
       flushMailUnfold($('play-status-rail'));
       if (entry.enclosed) showToast('동봉품 수령', `${entry.from}의 편지에서 동봉품을 꺼내 가방에 넣었습니다.`);
@@ -1321,6 +1323,7 @@ async function handleMailUnseal(id, mode) {
     if (ok) {
       sfx.play('letterOpen');
       markMailUnfolded(id);
+      mailUI = {...mailUI, justUnsealedId: id};
       if (entry.enclosed) showToast('동봉품 수령', `${entry.from}의 편지에서 동봉품을 꺼내 가방에 넣었습니다.`);
       else if (entry.appointment?.status === 'confirmed') showToast('약속 확정', `${entry.from}과(와)의 약속이 「알아둔 일정」에 올랐습니다.`);
       announce(`${entry.from}의 편지를 뜯어 읽었어.`);
@@ -2444,6 +2447,9 @@ function mapContent(wide = false) {
   const nextLabel = adjacent ? exitLabel(current,place.id,record) : nextStep ? routeButtonLabel(record,plan) : '';
   const atlasBtn = playing()
     ? '<div class="dest-atlas-group">' +
+      btn('','open-panel','stack','dest-atlas-btn is-icon',
+        renewalWindows() ? 'data-id="journal" data-journal-open="atlas" data-atlas-open-doc="elevation" aria-haspopup="dialog" aria-controls="window-journal" aria-label="탑 단면도 열기" title="탑 단면도"'
+          : 'data-id="atlas" data-atlas-open-doc="elevation" aria-haspopup="dialog" aria-controls="window-atlas" aria-label="탑 단면도 열기" title="탑 단면도"') +
       btn('','open-panel','world','dest-atlas-btn is-icon',
         renewalWindows() ? 'data-id="journal" data-journal-open="atlas" data-atlas-open-doc="worldmap" aria-haspopup="dialog" aria-controls="window-journal" aria-label="세계지도 열기" title="세계지도"'
           : 'data-id="atlas" data-atlas-open-doc="worldmap" aria-haspopup="dialog" aria-controls="window-atlas" aria-label="세계지도 열기" title="세계지도"') +
@@ -5168,7 +5174,7 @@ document.addEventListener('click',async event => {
   }
   if (action === 'mail-select') {
     sfx.play('click');
-    mailUI = {...mailUI, box: button.dataset.box === 'outbox' ? 'outbox' : 'inbox', mode: 'read', selectedId: id || null, mailError: null};
+    mailUI = {...mailUI, box: button.dataset.box === 'outbox' ? 'outbox' : 'inbox', mode: 'read', selectedId: id || null, mailError: null, justUnsealedId: null};
     showMailPanel();
     return;
   }

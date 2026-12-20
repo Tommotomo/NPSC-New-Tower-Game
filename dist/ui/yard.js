@@ -26,7 +26,23 @@ import {gateView} from './yard-gate.js';
 import {patchPorchSurface} from './porch-people.js';
 import {gateBadgeCount} from '../game/gate-notes.js';
 import {annexOpen,romanticPartners} from '../game/annex.js';
+import {worldTime,worldWeather} from '../game/world-clock.js';
 export {resetAnnexPetPreview} from './yard-annex.js';
+
+function dioramaGrade(state) {
+  if (!state?.clock) return 'day';
+  try {
+    const t=worldTime(state), wx=String(worldWeather(state)?.id || '');
+    if (t.period==='밤') return 'night';
+    if (t.period==='저녁') return 'sunset';
+    if (wx.includes('rain') || wx.includes('storm')) return 'rain';
+    if (wx.includes('snow')) return 'snow';
+    if (wx.includes('mist') || wx.includes('fog')) return 'mist';
+    return t.period==='아침' ? 'dawn' : 'day';
+  } catch {
+    return 'day';
+  }
+}
 
 const ART = './assets/yard/';
 // 텃밭 그림(276×168, Little Dreamyland 타일로 만든 뒤뜰)의 밭 자리. 2배로 그리고 창 안에 통째로 보인다.
@@ -508,7 +524,7 @@ function gardenView(state,selected,sub='seeds') {
     <div class="yard-pane is-pet-layout is-garden-layout" data-ds-split="stage-aside">
       ${block ? `<p class="ds-alert yard-notice" data-tone="accent" data-kind="blocked" role="status">${h(block)}</p>` : ''}
       <div class="yard-pet-left" data-ds-split-part="main">
-        <section class="cat-nest yard-field yard-garden-scene" aria-label="텃밭">
+        <section class="cat-nest yard-field yard-garden-scene" data-diorama-grade="${dioramaGrade(state)}" aria-label="텃밭">
           <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${ART}garden.png')">
             ${plots.map(plot=>bedMarkup(plot,pick)).join('')}${Array.from({length:Math.max(0,YARD_MAX_PLOTS-plots.length)},(_,i)=>lockedBedMarkup(plots.length+i)).join('')}
             ${dutyCats(state)}
@@ -583,6 +599,8 @@ export function patchYardSurface(surface,html) {
   for (const attr of next.el.attributes) {
     if (attr.name.startsWith('data-')) cur.el.setAttribute(attr.name,attr.value);
   }
+  if (next.nest.dataset?.dioramaGrade) cur.nest.dataset.dioramaGrade=next.nest.dataset.dioramaGrade;
+  else delete cur.nest.dataset.dioramaGrade;
   if (room==='.yard-ranch') syncRanchStage(cur.stage,next.stage);
   else {
     // 텃밭·주방·연구실·의상실에서 돌아다니는 동거인·말풍선·당번 동물의 움직임을 이어 간다.

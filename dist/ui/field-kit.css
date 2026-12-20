@@ -1111,17 +1111,65 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
   align-items: stretch;
 }
 .kit-bank .bank-statement {
+  position: relative;
   padding: 16px 18px;
-  background: var(--ds-bg-elevated);
-  border-block: 1px solid var(--ds-border-default);
+  background:
+    repeating-linear-gradient(180deg, transparent 0 27px, color-mix(in srgb, var(--ds-border-subtle) 45%, transparent) 27px 28px),
+    var(--ds-bg-surface);
+  border: 1px solid var(--ds-border-default);
+  border-top: 2px solid var(--ds-accent-default);
+  box-shadow: var(--ds-shadow-sm);
+}
+.bank-passbook-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bank-passbook-kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  color: var(--ds-ink-muted);
+}
+.bank-seal {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: color-mix(in srgb, var(--ds-accent-ink) 78%, var(--ds-status-danger));
+  opacity: .84;
+  transform: rotate(-4deg);
 }
 .kit-bank h4 { font: 700 14px/1.5 var(--ds-font-ui); color: var(--ds-ink-primary); }
-.bank-statement .bank-savings { margin: 5px 0 4px; }
+.bank-statement .bank-savings { margin: 6px 0 6px; }
 .bank-statement .bank-yield {
   display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
-  gap: 2px 6px; margin-bottom: 10px; font-size: 13px;
+  gap: 4px 6px; margin-bottom: 12px; padding: 8px 10px;
+  background: var(--ds-accent-soft); border: 1px solid var(--ds-border-subtle); font-size: 13px;
 }
 .bank-yield strong { color: var(--ds-accent-ink); }
+.bank-stamp-track {
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin: 4px 0 2px;
+}
+.bank-stamp-pip {
+  display: block;
+  height: 6px;
+  border: 1px solid var(--ds-border-strong);
+  background: transparent;
+}
+.bank-stamp-pip.is-filled {
+  border-color: var(--ds-accent-ink);
+  background: var(--ds-accent-ink);
+}
+.bank-stamp-pip.is-next {
+  border-style: dashed;
+  border-color: var(--ds-accent-ink);
+}
 .bank-yield small { flex-basis: 100%; color: var(--ds-ink-secondary); font-size: 12px; }
 .bank-savings .tower-money { flex-wrap: wrap; gap: 6px 12px; }
 .bank-savings .money-part b { font-size: 24px; font-weight: 700; line-height: 1.25; }
@@ -1138,8 +1186,13 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
   font-size: 13px; color: var(--ds-ink-secondary);
 }
 .kit-bank .bank-breakdown dd { font-weight: 500; }
-.kit-bank .bank-statement p { margin-top: 5px; }
-.kit-bank .bank-counter, .kit-bank .bank-entry { display: flex; flex-direction: column; min-width: 0; }
+.kit-bank .bank-statement p { margin-top: 8px; }
+.kit-bank .bank-limit-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; }
+.kit-bank .bank-counter {
+  display: flex; flex-direction: column; min-width: 0;
+  padding: 14px 16px 16px; border: 1px solid var(--ds-border-subtle); background: var(--ds-bg-surface);
+}
+.kit-bank .bank-entry { display: flex; flex-direction: column; min-width: 0; }
 .kit-bank .bank-modes { width: 100%; height: 38px; }
 .kit-bank .bank-modes button { padding-inline: 3px; font-size: 14px; }
 .kit-bank .bank-entry { flex: 1; padding-top: 16px; gap: 8px; }
@@ -1156,9 +1209,12 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
   font: 650 16px/1.25 var(--ds-font-ui); font-variant-numeric: tabular-nums;
 }
 .bank-amount-row .ds-btn { padding-inline: 10px; height: auto; min-height: 38px; }
-.kit-bank .bank-estimate { min-height: 3.2em; margin: 3px 0 auto; }
+.kit-bank .bank-estimate {
+  min-height: 3.2em; margin: 4px 0 auto; padding: 8px 10px;
+  border-inline-start: 2px solid var(--ds-border-strong); background: var(--ds-bg-elevated);
+}
 .bank-estimate strong { display: block; color: var(--ds-ink-primary); margin-top: 2px; }
-.bank-estimate.is-error { color: var(--ds-status-danger-ink); }
+.bank-estimate.is-error { color: var(--ds-status-danger); border-inline-start-color: var(--ds-status-danger); }
 .kit-bank .bank-submit { width: 100%; min-height: 40px; }
 .kit-bank .bank-history { padding-top: 21px; }
 .kit-bank .bank-history h4 { padding-block: 0 8px; border-bottom: 1px solid var(--ds-border-default); }

@@ -17,7 +17,7 @@ function roundInfo(view, trait, clue) {
     clue ? `<p><b>대응 단서</b>${h(clue)}</p>` : '',
   ].filter(Boolean).join('');
   return `<div class="encounter-round d3-only"><span class="encounter-round-no">${h(view.round)}공방</span>
-      <span class="encounter-round-intent">${view.phase === 2 ? '2페이즈 · ' : ''}적 의도 <b>${h(intent.label)}${target ? ' → ' + h(target) : ''}</b>${intent.preemptive ? ' <small>선제</small>' : ''}</span>
+      <span class="encounter-round-intent">${view.phase === 2 ? '<em class="encounter-phase-chip">2페이즈</em> · ' : ''}적 의도 <b>${h(intent.label)}${target ? ' → ' + h(target) : ''}</b>${intent.preemptive ? ' <small>선제</small>' : ''}</span>
       ${rows ? `<details class="encounter-more" name="d3-combat-pop"><summary>자세히</summary><div class="encounter-more-body">${rows}</div></details>` : ''}</div>`;
 }
 
@@ -34,19 +34,21 @@ function encounterTier(kind, hasHealth) {
   return {cls: 'is-side', sigil: SIGILS.side};
 }
 
-function encounterBar({name,kind,appearance,appearanceLabel='외관',clue,hp,maxHp,roundHTML=''}) {
+function encounterBar({name,kind,appearance,appearanceLabel='외관',clue,hp,maxHp,roundHTML='',phaseTwo=false,specialIntent=false}) {
   const hasHealth = Number.isFinite(hp) && maxHp > 0;
   const pct = hasHealth ? Math.max(0, Math.min(100, Math.round(100 * hp / maxHp))) : 0;
   const {cls, sigil} = encounterTier(kind, hasHealth);
+  const isPhaseTwo = Boolean(phaseTwo || (cls === 'is-zone-boss' && hasHealth && hp * 2 <= maxHp));
   const facts = [
     appearance ? `<div class="encounter-obs"><dt class="dossier-mono">${h(appearanceLabel)}</dt><dd>${h(appearance)}</dd></div>` : '',
     clue ? `<div class="encounter-clue">${icon('bulb')}<div class="encounter-clue-body"><dt class="dossier-mono">대응 단서</dt><dd>${h(clue)}</dd></div></div>` : '',
   ].filter(Boolean).join('');
 
   const key = 'enc:' + name;
+  const stateAttrs = (isPhaseTwo ? ' data-phase="2"' : '') + (specialIntent ? ' data-special-intent="1"' : '');
   const rangeAttr = hasHealth ? ` data-number-range-for="${h(key)}" data-number-range-max="${maxHp}"` : '';
 
-  return `<article class="encounter-bar ${cls}" data-encounter-tier="${cls.slice(3)}"${rangeAttr}>
+  return `<article class="encounter-bar ${cls}" data-encounter-tier="${cls.slice(3)}"${stateAttrs}${rangeAttr}>
     <div class="encounter-bar-top">
       <div class="encounter-sigil" aria-hidden="true">${sigil}</div>
       <div class="encounter-bar-main">
@@ -72,7 +74,13 @@ export function sceneEncounterBars(state) {
     const view = combatRoundView(state);
     if (view) {
       const trait = view.site || usesLegacyCombatRules(state) ? null : enemyCombatTrait(view.floor);
-      encounters = encounters.map(row => row.name === view.enemy ? {...row, roundHTML: roundInfo(view, trait, row.clue)} : row);
+      const specialIntent = Boolean(view.intent?.special || view.intent?.preemptive);
+      encounters = encounters.map(row => row.name === view.enemy ? {
+        ...row,
+        phaseTwo: view.phase === 2,
+        specialIntent,
+        roundHTML: roundInfo(view, trait, row.clue),
+      } : row);
     }
   }
   return encounters.length ? '<section class="stage-encounters" aria-label="현장 조우" tabindex="0">'+encounters.map(encounterBar).join('')+'</section>' : '';

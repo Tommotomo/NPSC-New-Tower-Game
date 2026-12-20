@@ -1,8 +1,16 @@
 import {BANK_ACTIONS, bankQuote, bankView} from '../game/bank.js';
 import {SAVINGS_DAYS, SAVINGS_PERCENT} from '../game/deposit-interest.js';
-import {escapeHTML as h} from './shared.js';
+import {dsIcon, escapeHTML as h} from './shared.js';
 import {formatCompactMoney, renderMoney} from './money.js';
 import {confirmDialog} from './confirm-dialog.js';
+
+const BANK_SEAL_SVG = `<svg class="bank-seal" data-ds-svg="artwork" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
+  <rect x="3" y="3" width="50" height="50" fill="none" stroke="currentColor" stroke-width="2"/>
+  <rect x="7" y="7" width="42" height="42" fill="none" stroke="currentColor" stroke-width=".9" stroke-dasharray="3 1.8"/>
+  <path d="M28 13c-5.5 0-9 4.2-9 9.8v6.2l-3 3.5h24l-3-3.5v-6.2c0-5.6-3.5-9.8-9-9.8z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  <circle cx="28" cy="36" r="2.2" fill="currentColor"/>
+  <text x="28" y="45.5" text-anchor="middle" font-size="7.5" font-weight="700" letter-spacing="1.4" fill="currentColor">종루은행</text>
+</svg>`;
 
 const copper = total => total.toLocaleString('ko-KR') + '동';
 const amountLabel = total => total >= 100 ? `${copper(total)} (${formatCompactMoney(total)})` : copper(total);
@@ -49,12 +57,19 @@ function bankEntry(view, mode, revision) {
 
 function savingsSummary(view) {
   const {left, expected, lastDay, lastAmount} = view.depositInterest;
+  const accrued = left > 0 ? Math.max(0, Math.min(SAVINGS_DAYS, SAVINGS_DAYS - left)) : 0;
   const estimate = left ? `${left}일 뒤 ${expected ? '+' + copper(expected) + ' 예상' : '1동 미만 이월'}`
     : view.savings === Number.MAX_SAFE_INTEGER ? '예금 한도 도달'
     : view.savings ? '대출 원금 초과분부터 적립' : '';
+  const stamps = Array.from({length: SAVINGS_DAYS}, (_, idx) => {
+    const filled = left > 0 && idx < accrued;
+    const next = left > 0 && idx === accrued;
+    return `<i class="bank-stamp-pip${filled ? ' is-filled' : ''}${next ? ' is-next' : ''}" title="복리 적립 ${idx + 1}일차"></i>`;
+  }).join('');
   return `<div class="bank-yield">
     <strong>${SAVINGS_DAYS}일마다 ${SAVINGS_PERCENT}% 복리</strong>
     ${estimate ? `<span>${estimate}</span>` : ''}
+    <div class="bank-stamp-track" aria-hidden="true">${stamps}</div>
     ${lastAmount ? `<small>최근 지급 · ${lastDay + 1}일차 +${copper(lastAmount)}</small>` : ''}
   </div>`;
 }
@@ -63,18 +78,25 @@ function bankPane(state, selected) {
   const view = bankView(state);
   const mode = Object.hasOwn(BANK_ACTIONS, selected) ? selected : 'deposit';
   const {savings, principal, interest, debt, level, limit} = view;
+  const isD3 = globalThis.document?.documentElement?.dataset?.visualTheme === 'd3';
   return `<section class="kit-bank" aria-label="종루은행 계좌">
     <div class="bank-main">
-      <section class="bank-statement">
-        <h4>예금 잔액</h4>
+      <section class="bank-statement"${isD3 ? ' data-surface="parchment"' : ''}>
+        <header class="bank-passbook-head">
+          <div>
+            <span class="bank-passbook-kicker">종루은행 예금원장</span>
+            <h4>예금 잔액</h4>
+          </div>
+          ${BANK_SEAL_SVG}
+        </header>
         <div class="bank-savings">${renderMoney(savings)}</div>
         ${savingsSummary(view)}
         <dl>
-          <div><dt>갚을 금액</dt><dd>${copper(debt)}</dd></div>
-          <div class="bank-breakdown"><dt>원금 ${copper(principal)}</dt><dd>대출 이자 ${copper(interest)}</dd></div>
-          <div><dt>추가 대출 가능</dt><dd>${copper(view.max.borrow)}</dd></div>
+          <div><dt>갚을 금액</dt><dd>${renderMoney(debt)}</dd></div>
+          <div class="bank-breakdown"><dt>원금 ${formatCompactMoney(principal)}</dt><dd>대출 이자 ${formatCompactMoney(interest)}</dd></div>
+          <div><dt>추가 대출 가능</dt><dd>${renderMoney(view.max.borrow)}</dd></div>
         </dl>
-        <p>레벨 ${level} · 한도 ${copper(limit)}<br><span>(레벨당 은 1)</span></p>
+        <p class="bank-limit-foot">${dsIcon('coins', {size: 'xs'})}<span>레벨 ${level} · 한도 ${formatCompactMoney(limit)}</span><br><span>(레벨당 은화 1닢)</span></p>
       </section>
       <section class="bank-counter" data-bank-view="${h(JSON.stringify(view))}">
         <div class="ds-segmented bank-modes" role="group" aria-label="은행 업무">

@@ -468,9 +468,10 @@ export function renderMap({ places, current, visited, selected, target = null, v
   const zones = regional ? mapZonesForPlaces(places) : [];
   const searchExpanded = Boolean(searchOpen || String(search ?? '').trim());
   const zoneSelect = zones.length > 1
-    ? '<wa-select class="scene-wa-select floor-map__zone-select" data-map-zone-jump label="구역 바로가기" aria-label="구역 바로가기" placeholder="구역 바로가기" placement="bottom-start">' +
-      zones.map(z => `<wa-option value="${escape(z.targetId)}">${escape(z.label)}</wa-option>`).join('') +
-      '<span class="scene-wa-expand" slot="expand-icon">' + icon('chevron-down') + '</span></wa-select>'
+    ? '<span class="ds-select-wrap floor-map__zone-select"><select class="ds-select ds-select--sm" data-map-zone-jump aria-label="구역 바로가기">' +
+      '<option value="" selected disabled>구역 바로가기</option>' +
+      zones.map(z => `<option value="${escape(z.targetId)}">${escape(z.label)}</option>`).join('') +
+      '</select></span>'
     : '';
   const searchToggle = renderButton({
     action: 'map-search-toggle',
@@ -500,7 +501,9 @@ export function renderMap({ places, current, visited, selected, target = null, v
     '" role="tabpanel" aria-labelledby="' + base + '-tab-' + key + '"' +
     (active ? '' : ' hidden') + '>' + content + '</div>';
   const homeCity = state ? homeCityId(state) : null;
+  const compassWatermark = '<svg class="floor-map__compass" data-ds-svg="artwork" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-width=".8" stroke-dasharray="2 2.5"/><circle cx="32" cy="32" r="14" fill="none" stroke="currentColor" stroke-width=".7"/><path d="M32 4 L35.5 28.5 L60 32 L35.5 35.5 L32 60 L28.5 35.5 L4 32 L28.5 28.5 Z" fill="none" stroke="currentColor" stroke-width=".9"/><path d="M32 6 L34.6 29.4 L32 32 Z" fill="currentColor" opacity=".45"/></svg>';
   const graphic = '<div class="floor-map__viewport" tabindex="0" aria-label="' + mapName + '. 지도를 끌어 이동하거나 지점을 눌러 선택할 수 있어.">' +
+    compassWatermark +
     '<div class="floor-map__world" style="--map-zoom:' + scale + ';--map-y-zoom:' + (scale * height / artSize.height) + '"><div class="floor-map__art">' +
     '<svg class="floor-map__routes" data-ds-svg="chart" viewBox="0 '+top+' '+artSize.width+' '+height+'" preserveAspectRatio="none" aria-hidden="true">' +
     floorGuides(places, points, overseasBoxes) + routes(places, current, visited, selected, points, state && mapTravelPlan(state,places,selected).path) + '</svg>' +

@@ -673,7 +673,16 @@ function renderOpenedLetter(state, mail, m, ui, itemLookup) {
     : (m.openedAt !== null ? `${formatDateTime(state, m.openedAt)} 뜯음 · 보관 원고` : '보관 원고');
 
   const stationery = mailStationeryId(m.stationery);
-  return `<section class="cb-sheet" data-surface="parchment" aria-label="읽은 편지"${stationerySurface(stationery)}><div class="cb-sheet-in">
+  const freshlyUnsealed = ui?.justUnsealedId === m.id;
+  const envLook = freshlyUnsealed ? envelopeLook(m, state) : null;
+  const unsealRibbon = envLook
+    ? `<span class="cb-unseal-ribbon" aria-hidden="true">
+        <span class="cb-unseal-band is-left"></span>
+        <span class="cb-unseal-wax" data-wax="${h(envLook.wax)}"><i class="is-left"></i><i class="is-right"></i></span>
+        <span class="cb-unseal-band is-right"></span>
+      </span>`
+    : '';
+  return `<section class="cb-sheet${freshlyUnsealed ? ' is-freshly-unsealed' : ''}" data-surface="parchment" aria-label="읽은 편지"${stationerySurface(stationery)}>${unsealRibbon}<div class="cb-sheet-in">
     <header class="cb-letter-head">
       <div class="cb-letter-who">
         ${senderAvatar(m.from, m.fromKind, 'cb-letter-face', state)}

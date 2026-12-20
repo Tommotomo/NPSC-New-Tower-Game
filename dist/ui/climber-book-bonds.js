@@ -31,6 +31,9 @@ import {sceneSpeaker} from '../game/scene-memory.js';
 import {holdersSummary, spareCountFor} from './equipment.js';
 import {plainText, slices} from './climber-book-growth.js';
 import {ARROW, questSettles} from './climber-book.js';
+import {diaryOrnamentUrl} from './residence-art.js';
+
+const FOLIO_CAST = Object.freeze('차무연 사현서 사현우 원새벽 사공묵 백해든 위재이 편도아 단우주 하늘 남라온 채이레 도의현 위새봄 해원결 천태율 권파도 연혜성 주연호 태사랑 명이한 탁나비 남궁헌 강서하 모세 미리암 카인 윤가람 마고 도톰'.split(' '));
 
 // 수첩에 표시할 때만 소제목 앞을 나눈다. 이미 있는 줄바꿈과 시각·주소 표기는 유지한다.
 function recordLines(text) {
@@ -146,7 +149,13 @@ function heroCard(state, model, name, actions, selected, {travelling = true} = {
       </div>`
     : `<div class="cb-hero-notrust">아직 쌓인 신뢰 기록이 없다</div>`;
 
-  return `<article class="cb-mate is-hero${selected ? ' is-selected' : ''}" data-party-member="${h(name)}">
+  const ornament = diaryOrnamentUrl(name);
+  const ornamentHTML = ornament
+    ? `<span class="cb-hero-ornament" aria-hidden="true"><img src="${h(ornament)}" alt="" loading="lazy" decoding="async" draggable="false"></span>`
+    : '';
+
+  return `<article class="cb-mate is-hero${selected ? ' is-selected' : ''}${ornament ? ' has-ornament' : ''}" data-party-member="${h(name)}">
+    ${ornamentHTML}
     <button type="button" class="cb-mate-face" data-act="book-person" data-id="${h(name)}" aria-pressed="${selected}" aria-label="${h(name)} 인물 기록 ${selected ? '접기' : '보기'}">
       ${npcPortrait(name, state, {size: 'm'})}
     </button>
@@ -758,9 +767,46 @@ function personRecord(state, model, name, {loreTab = 'profile', includeHero = fa
   </section>`;
 }
 
+function ornamentFolio(state, model, entries, selected) {
+  const entryByName = new Map(entries.map(e => [e.name, e]));
+  const partySet = new Set(partyRoster(state).travellers);
+  let unlocked = 0;
+  const cells = FOLIO_CAST.map(name => {
+    const entry = entryByName.get(name);
+    const inParty = partySet.has(name);
+    const met = Boolean(entry || inParty || storyIntroduction(state, name));
+    if (met) unlocked += 1;
+    const orn = diaryOrnamentUrl(name);
+    const rec = model.affinities.get(name) || characterAffinities(state).get(name) || null;
+    const trust = relationshipMetric(rec);
+    const stage = trust?.stage || (met ? '조우' : '미조우');
+    const isRomantic = Boolean(rec?.confirmed && /연인|약혼|혼인|부부/u.test(String(rec.confirmed)));
+    const isSel = selected === name;
+    if (!met) {
+      return `<span class="cb-folio-plate is-unmet" title="아직 만나지 않은 인물의 인장 자리" aria-label="미조우 인장">
+        <span class="cb-folio-art" aria-hidden="true">${orn ? `<img src="${h(orn)}" alt="" loading="lazy" draggable="false">` : ''}</span>
+        <span class="cb-folio-meta"><b>???</b><small>미조우</small></span>
+      </span>`;
+    }
+    return `<button type="button" class="cb-folio-plate is-met${isSel ? ' is-selected' : ''}${isRomantic ? ' is-romantic' : ''}" data-act="book-person" data-id="${h(name)}" aria-pressed="${isSel}" title="${h(name)} · ${h(stage)}${trust ? ` (${trust.value})` : ''} — 눌러서 인물 기록 보기">
+      <span class="cb-folio-art" aria-hidden="true">${orn ? `<img src="${h(orn)}" alt="" loading="lazy" draggable="false">` : ''}</span>
+      <span class="cb-folio-meta"><b>${h(name)}</b><small>${h(stage)}</small></span>
+    </button>`;
+  }).join('');
+  return `<details class="cb-ornament-folio" data-notebook-detail="bond-ornament-folio">
+    <summary class="cb-folio-summary">
+      <span><i class="cb-star">✦</i>인연 오너먼트 인장첩</span>
+      <span class="cb-folio-count ds-num"><b>${unlocked}</b> / ${FOLIO_CAST.length}</span>
+      ${ARROW}
+    </summary>
+    <div class="cb-folio-grid" role="group" aria-label="인연 오너먼트 인장첩">${cells}</div>
+  </details>`;
+}
+
 function bonds(state, model, {relationFilter, relationSort, person, loreTab}) {
   const roster = partyRoster(state);
-  const selected = roster.travellers.includes(person) || person === (state.encounter || state.companion) ? person : null;
+  const entries = buildRelationEntries(model);
+  const selected = person && (roster.travellers.includes(person) || person === (state.encounter || state.companion) || entries.some(e => e.name === person)) ? person : null;
   const selectedInParty = Boolean(selected && roster.travellers.includes(selected));
 
   let matesHTML = '';
@@ -778,7 +824,6 @@ function bonds(state, model, {relationFilter, relationSort, person, loreTab}) {
   const free = Math.max(0, MAX_PARTY_SIZE - 1 - roster.travellers.length);
   const slots = free ? `<p class="cb-free"><span aria-hidden="true">${'<i>+</i>'.repeat(Math.min(free, 4))}</span>빈자리 ${free} · 아래에서 사람을 골라 만나거나 동행을 정한다</p>` : '';
 
-  const entries = buildRelationEntries(model);
   // 일행은 위 카드에 있으므로 「지금 곁에」 목록에서는 뺀다(전체·이전 목록에는 그대로 나온다).
   const nearby = entry => entry.isCurrent && !entry.isParty;
   const here = entries.filter(nearby).length;
@@ -825,6 +870,7 @@ function bonds(state, model, {relationFilter, relationSort, person, loreTab}) {
     ${matesHTML}
     ${slots}
     ${selected ? personRecord(state, model, selected, {loreTab, includeHero: !selectedInParty}) : ''}
+    ${ornamentFolio(state, model, entries, selected)}
     <div class="cb-meet">${partyPickerHTML(state)}${state.pendingReply ? '<p class="cb-empty">진행 중인 장면이 끝나면 만남과 동행을 바꿀 수 있다.</p>' : ''}</div>
     <p class="cb-kicker cb-sub"><span><i class="cb-star">✦</i>만난 사람</span><span class="ds-chip-group cb-chips">${chip('current', `지금 곁에 ${here}`)}${chip('all', `전체 ${entries.length}`)}${chip('past', `이전 ${entries.filter(entry => !entry.isCurrent).length}`)}<button type="button" class="ds-chip ds-chip--sm cb-chip" data-act="relation-sort" data-id="${sort === 'score' ? 'recent' : 'score'}" aria-label="정렬 기준 바꾸기">${sort === 'score' ? '신뢰순' : '최근순'} ↓</button></span></p>
     ${rows || (filter !== 'past' && strangers) ? `<div class="cb-rels">${rows}${filter !== 'past' ? strangers : ''}</div>` : `<p class="cb-empty">${filter === 'current' ? '지금 곁에 있는 사람이 없다.' : filter === 'past' ? '이전에 만난 사람이 없다.' : '아직 만난 사람이 없다.'}</p>`}

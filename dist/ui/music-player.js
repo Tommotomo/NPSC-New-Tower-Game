@@ -140,11 +140,25 @@ export function musicBoxHTML() {
 
 // ------------------------------------------------------------------ 재생 창 (한 번 만들고 부분만 고친다: 음량을 끄는 중에 다시 그리지 않도록)
 
+const BRASS_ORGEL_SVG = `<svg class="mp-orgel-disc" data-ds-svg="artwork" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
+  <circle cx="18" cy="18" r="15.5" fill="none" stroke="currentColor" stroke-width="1.1"/>
+  <circle cx="18" cy="18" r="11" fill="none" stroke="currentColor" stroke-width=".75" stroke-dasharray="2.4 2"/>
+  <circle cx="18" cy="18" r="6.5" fill="none" stroke="currentColor" stroke-width=".75"/>
+  <path d="M18 2.5v3M18 30.5v3M2.5 18h3M30.5 18h3M7 7l2.2 2.2M26.8 26.8L29 29M29 7l-2.2 2.2M9.2 26.8L7 29" stroke="currentColor" stroke-width="1"/>
+  <rect x="15.6" y="15.6" width="4.8" height="4.8" transform="rotate(45 18 18)" fill="currentColor"/>
+</svg>`;
+
 function panelHTML(tracks) {
   const modes = MUSIC_MODES.map(m => `<button type="button" class="mp-mode-btn" data-music="mode" data-mode="${h(m.id)}" aria-pressed="false">${h(m.label)}</button>`).join('');
   const list = tracks.map((t, i) => `<li><button type="button" class="mp-trk" data-music="pick" data-index="${i}"><span class="mp-no">${String(i + 1).padStart(2, '0')}</span><span class="mp-name">${h(t.title)}</span><i class="mp-dot" aria-hidden="true"></i></button></li>`).join('');
   return `<div class="mp-mode" role="group" aria-label="배경 음악 재생 방식">${modes}</div>
-  <div class="mp-row"><span class="mp-title" data-mp="title"></span><span class="mp-time" data-mp="time">0:00 / 0:00</span></div>
+  <div class="mp-orgel">
+    <span class="mp-orgel-wheel" aria-hidden="true">${BRASS_ORGEL_SVG}</span>
+    <div class="mp-orgel-meta">
+      <span class="mp-orgel-kicker" data-mp="mood">마을 선율 · 황동 오르골</span>
+      <div class="mp-row"><span class="mp-title" data-mp="title"></span><span class="mp-time" data-mp="time">0:00 / 0:00</span></div>
+    </div>
+  </div>
   <div class="mp-line" data-music="seek" role="slider" tabindex="0" aria-label="재생 위치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-mp="line"><i data-mp="progress"></i></div>
   <div class="mp-ctrl">
     <button type="button" class="mp-ib mp-rep" data-music="repeat" aria-label="한 곡 반복" aria-pressed="false" title="한 곡 반복">${ICON.repeat(15)}<b aria-hidden="true">1</b></button>
@@ -872,7 +886,14 @@ export function createMusicPlayer({
     if (!panel) return;
     const playing = v.status === 'playing';
     panel.dataset.status = v.status;
+    if (v.muted) panel.dataset.muted = '1'; else delete panel.dataset.muted;
     panel.querySelector('[data-mp="title"]').textContent = v.status === 'error' ? '음악을 불러오지 못함' : v.title;
+    const moodEl = panel.querySelector('[data-mp="mood"]');
+    if (moodEl) {
+      moodEl.textContent = v.townTrack
+        ? `현장 선율 · ${v.gaplessLoop ? '무끊김 공명' : '지역 테마'}`
+        : `등반자 오르골 · ${v.repeatOne ? '한 곡 되감기' : '연속 연주'}`;
+    }
     updateTime();
     const toggleBtn = panel.querySelector('[data-mp="toggle"]');
     toggleBtn.innerHTML = playing ? ICON.pause(15) : ICON.play(15);

@@ -240,6 +240,7 @@ function selectValue(entry, nextValue) {
   if (changed) {
     select.dispatchEvent(new Event('input', {bubbles: true}));
     select.dispatchEvent(new Event('change', {bubbles: true}));
+    if (select.value !== nextValue) syncTrigger(entry);
   }
 }
 

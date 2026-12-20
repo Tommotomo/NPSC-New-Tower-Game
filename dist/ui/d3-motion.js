@@ -51,7 +51,7 @@ function paintLevelUp() {
   const ribbon = document.createElement('span');
   ribbon.className = 'd3-levelup';
   ribbon.setAttribute('aria-hidden', 'true');
-  ribbon.innerHTML = `<b>LEVEL UP</b><i>${levelUp.level}</i>`;
+  ribbon.innerHTML = `<b>경지 상승</b><i>Lv.${levelUp.level}</i>`;
   ribbon.style.setProperty('--d3-lv-skip', (left - 2400) + 'ms');
   wrap.classList.add('is-levelup');
   wrap.style.setProperty('--d3-lv-skip', (left - 2400) + 'ms');

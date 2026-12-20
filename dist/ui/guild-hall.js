@@ -30,6 +30,22 @@ import {
   guildLoungeCast, guildMeritView, guildNavSummary, guildNpcFocusSummary, guildRosterRadar,
   invitedTodayNames,
 } from '../game/guild-hall.js';
+import {worldTime, worldWeather} from '../game/world-clock.js';
+
+function dioramaGrade(state) {
+  if (!state?.clock) return 'day';
+  try {
+    const t = worldTime(state), wx = String(worldWeather(state)?.id || '');
+    if (t.period === '밤') return 'night';
+    if (t.period === '저녁') return 'sunset';
+    if (wx.includes('rain') || wx.includes('storm')) return 'rain';
+    if (wx.includes('snow')) return 'snow';
+    if (wx.includes('mist') || wx.includes('fog')) return 'mist';
+    return t.period === '아침' ? 'dawn' : 'day';
+  } catch {
+    return 'day';
+  }
+}
 
 const LOUNGE_SUBS = Object.freeze([
   ['party',  '출정 · 유니폼'],
@@ -361,8 +377,9 @@ export function renderGuildLeftColumn(state, ui, view, ctx, merit, nav, briefing
   const hall = guildHallState(state);
   const activeProps = activeGuildPropIds(state);
   const night = hall.theme === 'lantern-night';
+  const grade = night ? 'night' : dioramaGrade(state);
   return `<div class="guild-left-col">
-    <section class="cat-nest guild-stage-wrap" aria-label="${h(spec.label || '길드 회관')}">
+    <section class="cat-nest guild-stage-wrap" data-diorama-grade="${grade}" data-guild-outdoor="${ui.topTab === 'training' ? '1' : '0'}" aria-label="${h(spec.label || '길드 회관')}">
       <div class="cat-nest-scroll">
         <div class="guild-stage${night ? ' is-lantern-night' : ''}" data-guild-stage="${h(ui.topTab)}" data-guild-save="${h(state?.id || 'slot')}" data-selected-who="${h(ui.selectedWho)}" data-briefing-key="${h(briefingKey)}" style="background-image:url(&quot;${h(spec.bg)}&quot;)">
           ${renderStageHotspots(state, ui, view, merit, nav, hall, activeProps)}

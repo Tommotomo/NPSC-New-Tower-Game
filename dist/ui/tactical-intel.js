@@ -239,18 +239,103 @@ export function operatorPortraitSVG(presetId = '') {
   </svg>`;
 }
 
+const NPC_ARCHETYPES = [
+  {
+    id: 'merchant',
+    re: /상인|점원|보부상|중개|환전|은행|주인|여관|약초|수매|장수/u,
+    bg: '#231b16', coat: '#3c2d22', hair: '#2a2019', accent: '#c9974c',
+    head: '<path d="M18 22 C19 11, 29 8, 39 10 C45 12, 47 18, 45 23 L19 23 Z" fill="#4e3929"/><rect x="17" y="21" width="30" height="2.4" fill="#c9974c" opacity="0.65"/>',
+    collar: '<path d="M21 41 L32 54 L43 41" fill="none" stroke="#c9974c" stroke-width="1.8"/><circle cx="32" cy="48" r="2.2" fill="#c9974c"/>',
+    crest: '<circle cx="53" cy="11" r="4.2" fill="none" stroke="#c9974c" stroke-width="1.3"/><circle cx="53" cy="11" r="1.4" fill="#c9974c"/>',
+  },
+  {
+    id: 'guard',
+    re: /경비|병사|수비|문지기|기사|순찰|대장|무사|파수|호위/u,
+    bg: '#1e1b1a', coat: '#35312f', hair: '#23201f', accent: '#b78962',
+    head: '<path d="M20 24 C20 11, 26 8, 32 8 C38 8, 44 11, 44 24 L39 20 L32 22 L25 20 Z" fill="#46413e"/><line x1="32" y1="8" x2="32" y2="21" stroke="#b78962" stroke-width="1.4"/>',
+    collar: '<path d="M18 43 L32 50 L46 43" fill="none" stroke="#b78962" stroke-width="1.8"/><line x1="32" y1="43" x2="32" y2="60" stroke="#b78962" stroke-width="1.3" opacity="0.7"/>',
+    crest: '<path d="M49 7 H57 V12 C57 15, 53 17, 53 17 C53 17, 49 15, 49 12 Z" fill="none" stroke="#b78962" stroke-width="1.3"/>',
+  },
+  {
+    id: 'scholar',
+    re: /학자|서기|기록|사서|연구|박사|관측|조교|서기관|교수/u,
+    bg: '#201a17', coat: '#332a24', hair: '#2c231e', accent: '#b99b72',
+    head: '<path d="M19 20 C22 10, 34 9, 44 14 C46 16, 45 20, 42 22 C37 16, 26 16, 19 20 Z" fill="#3a2f28"/><circle cx="28" cy="24" r="3.1" fill="none" stroke="#b99b72" stroke-width="1.1"/><circle cx="36" cy="24" r="3.1" fill="none" stroke="#b99b72" stroke-width="1.1"/>',
+    collar: '<path d="M24 40 L32 55 L40 40" fill="none" stroke="#b99b72" stroke-width="1.6"/><line x1="29" y1="46" x2="35" y2="46" stroke="#b99b72" stroke-width="1.2"/>',
+    crest: '<path d="M48 14 L53 7 L58 9 L51 16 Z" fill="none" stroke="#b99b72" stroke-width="1.2"/>',
+  },
+  {
+    id: 'sailor',
+    re: /선원|항해|선장|사공|부두|해적|어부|갑판|뱃사공|도선/u,
+    bg: '#1b1e20', coat: '#2b353b', hair: '#21272b', accent: '#7fa7b8',
+    head: '<path d="M20 21 C22 12, 31 10, 42 13 C44 15, 44 19, 43 22 C37 17, 26 17, 20 21 Z" fill="#36444c"/><path d="M20 19 Q32 16 44 19" fill="none" stroke="#7fa7b8" stroke-width="2"/>',
+    collar: '<path d="M20 41 L32 53 L44 41" fill="none" stroke="#7fa7b8" stroke-width="1.8"/><line x1="24" y1="53" x2="40" y2="53" stroke="rgba(127,167,184,0.45)" stroke-width="1.2"/>',
+    crest: '<line x1="53" y1="7" x2="53" y2="16" stroke="#7fa7b8" stroke-width="1.3"/><path d="M49 13 C49 16, 57 16, 57 13" fill="none" stroke="#7fa7b8" stroke-width="1.3"/>',
+  },
+  {
+    id: 'smith',
+    re: /대장|공방|장인|주조|재단|석공|목수|기술|수리|화덕/u,
+    bg: '#231916', coat: '#3b2821', hair: '#261b17', accent: '#cf7c48',
+    head: '<path d="M21 23 C21 12, 29 9, 37 11 C42 12, 44 17, 43 24 C40 18, 35 16, 28 17 Z" fill="#2e211c"/>',
+    collar: '<rect x="24" y="44" width="16" height="18" fill="none" stroke="#cf7c48" stroke-width="1.6"/><line x1="26" y1="40" x2="26" y2="44" stroke="#cf7c48" stroke-width="1.6"/><line x1="38" y1="40" x2="38" y2="44" stroke="#cf7c48" stroke-width="1.6"/>',
+    crest: '<path d="M48 9 H58 L56 13 H50 Z M52 13 V17" fill="none" stroke="#cf7c48" stroke-width="1.3"/>',
+  },
+  {
+    id: 'cleric',
+    re: /사제|수녀|성직|수도|기도|신관|순례|치유|약사|성당/u,
+    bg: '#211d1a', coat: '#38322c', hair: '#2a2521', accent: '#d6BE8A',
+    head: '<path d="M17 38 C17 14, 24 8, 32 8 C40 8, 47 14, 47 38 L42 36 C42 19, 38 14, 32 14 C26 14, 22 19, 22 36 Z" fill="#474039"/>',
+    collar: '<line x1="32" y1="43" x2="32" y2="57" stroke="#d6be8a" stroke-width="1.6"/><line x1="27" y1="48" x2="37" y2="48" stroke="#d6be8a" stroke-width="1.6"/>',
+    crest: '<path d="M53 6 L54.5 10.5 L59 12 L54.5 13.5 L53 18 L51.5 13.5 L47 12 L51.5 10.5 Z" fill="#d6be8a" opacity="0.85"/>',
+  },
+  {
+    id: 'climber',
+    re: /등반|길잡이|정찰|탐사|사냥|용병|모험|선발|원정/u,
+    bg: '#201915', coat: '#362922', hair: '#251c17', accent: '#d4783c',
+    head: '<path d="M20 23 C21 11, 31 9, 41 12 C45 15, 45 21, 43 25 C40 18, 34 16, 26 17 Z" fill="#2c211b"/>',
+    collar: '<path d="M17 42 L32 49 L47 42 L44 37 L32 43 L20 37 Z" fill="#46342a" stroke="#d4783c" stroke-width="1.2"/>',
+    crest: '<path d="M53 6 L58 12 L53 18 L48 12 Z" fill="none" stroke="#d4783c" stroke-width="1.3"/>',
+  },
+];
+
 export function npcPortraitSVG(name = '') {
-  const hash = [...String(name)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
-  const hair = hash % 3 === 0 ? '#232830' : hash % 3 === 1 ? '#3b424c' : '#1c2128';
-  return `<svg data-ds-svg="artwork" viewBox="0 0 64 64" class="dossier-portrait-svg" aria-hidden="true">
-    <rect width="64" height="64" fill="#171c22"/>
-    <line x1="0" y1="20" x2="64" y2="20" stroke="rgba(126,168,190,0.08)" stroke-width="1"/>
-    <circle cx="32" cy="23" r="10" fill="#d4d0cc"/>
-    <path d="M20 22 C22 10, 32 8, 42 13 C45 16, 45 22, 43 26 C40 18, 34 16, 26 17 Z" fill="${hair}"/>
-    <rect x="27" y="23" width="3" height="1.8" fill="var(--sub)"/>
-    <rect x="34" y="23" width="3" height="1.8" fill="var(--sub)"/>
-    <path d="M12 64 C14 46, 22 40, 32 40 C42 40, 50 46, 52 64 Z" fill="#323740"/>
-    <path d="M22 42 L32 54 L42 42" fill="none" stroke="var(--sub)" stroke-width="1.8"/>
+  const label = String(name);
+  const hash = [...label].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+  const matched = NPC_ARCHETYPES.find(item => item.re.test(label));
+  if (matched) {
+    return `<svg data-ds-svg="artwork" data-npc-archetype="${matched.id}" viewBox="0 0 64 64" class="dossier-portrait-svg" aria-hidden="true">
+      <rect width="64" height="64" fill="${matched.bg}"/>
+      <path d="M0 12 H64 M0 28 H64 M0 44 H64" stroke="rgba(232,218,195,0.05)" stroke-width="1"/>
+      <circle cx="32" cy="24" r="17" fill="none" stroke="${matched.accent}" stroke-width="0.8" opacity="0.28"/>
+      <path d="M12 64 C14 45, 22 39, 32 39 C42 39, 50 45, 52 64 Z" fill="${matched.coat}"/>
+      <circle cx="32" cy="24" r="9.6" fill="#d9cfc0"/>
+      ${matched.head}
+      <rect x="27.2" y="23.4" width="2.8" height="1.6" fill="#2a211c"/>
+      <rect x="34" y="23.4" width="2.8" height="1.6" fill="#2a211c"/>
+      ${matched.collar}
+      ${matched.crest}
+    </svg>`;
+  }
+  const tones = [
+    {bg: '#211b18', coat: '#382e28', hair: '#27201c', accent: '#b38c62'},
+    {bg: '#1e1b18', coat: '#322d28', hair: '#3b332c', accent: '#9e8b74'},
+    {bg: '#231c18', coat: '#3d3028', hair: '#221b17', accent: '#c08457'},
+    {bg: '#1d1c1a', coat: '#302e2b', hair: '#2b2825', accent: '#a8967e'},
+  ][hash % 4];
+  const scarf = hash % 2 === 0
+    ? `<path d="M21 40 Q32 47 43 40 L41 46 Q32 52 23 46 Z" fill="${tones.accent}" opacity="0.55"/>`
+    : `<path d="M23 41 L32 53 L41 41" fill="none" stroke="${tones.accent}" stroke-width="1.6"/>`;
+  return `<svg data-ds-svg="artwork" data-npc-archetype="townsfolk" viewBox="0 0 64 64" class="dossier-portrait-svg" aria-hidden="true">
+    <rect width="64" height="64" fill="${tones.bg}"/>
+    <path d="M0 14 H64 M0 30 H64 M0 46 H64" stroke="rgba(232,218,195,0.05)" stroke-width="1"/>
+    <circle cx="32" cy="24" r="16.5" fill="none" stroke="${tones.accent}" stroke-width="0.75" opacity="0.24"/>
+    <path d="M12 64 C14 46, 22 40, 32 40 C42 40, 50 46, 52 64 Z" fill="${tones.coat}"/>
+    <circle cx="32" cy="23.5" r="9.6" fill="#d8cec0"/>
+    <path d="M20 22 C22 10, 32 8, 42 13 C45 16, 45 22, 43 26 C40 18, 34 16, 26 17 Z" fill="${tones.hair}"/>
+    <rect x="27.2" y="23.2" width="2.8" height="1.6" fill="#2a211c"/>
+    <rect x="34" y="23.2" width="2.8" height="1.6" fill="#2a211c"/>
+    ${scarf}
+    <circle cx="53" cy="11" r="2.2" fill="none" stroke="${tones.accent}" stroke-width="1.1" opacity="0.75"/>
   </svg>`;
 }
 
@@ -272,7 +357,7 @@ export function npcPortrait(name = '', state, {size = 'm', cutout = false} = {})
   const localSrc = src ? localNpcPortrait(src, {size, cutout}) : extraNpcPortrait(size);
   const resident = cityNpc(name);
   const focus = resident ? ` style="object-position:${towerNpcBannerFocus(resident.sourceId)}"` : '';
-  const image = `<img class="dossier-portrait-img" src="${h(localSrc)}"${focus}${src ? ` data-portrait-original="${h(src)}"` : ''} alt="${h(src ? name : name + ' 공용 실루엣 초상')}" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-portrait-img>`;
+  const image = `<img class="dossier-portrait-img" src="${h(localSrc)}"${focus}${src ? ` data-portrait-original="${h(src)}"` : ' data-portrait-fallback="1"'} alt="${h(src ? name : name + ' 공용 실루엣 초상')}" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-portrait-img>`;
   const level = state ? npcPortraitLevel(state, name) : null;
   if (level === null) return fallback + image;
   const label = level === '???' ? '레벨 미확인' : '레벨 ' + level;

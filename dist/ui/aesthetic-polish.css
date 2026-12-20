@@ -1,0 +1,1382 @@
+/* =============================================================================
+   NPSC Tower Game — PC Desktop Aesthetic Polish & Atmospheric Extensions
+   Covers P2 (Unsealing, Tower 200F Elevation, Bond Ornament Folio, Voyage Pass,
+   Culinary Platter Steam, Brass Orgel) and P1 (Account Pass, Live Dossier,
+   Poster Vignette & Weather Lighting, Editorial Prose, Tactical Engraving,
+   Diorama Ambient Grading).
+   All fonts strictly reference --ds-font-* / --d3-* tokens (tests/typeface.mjs).
+   ============================================================================= */
+
+/* -----------------------------------------------------------------------------
+   P2-A1. 우편 봉투 밀랍 개봉 & 편지지 펼침 마이크로 연출
+   ----------------------------------------------------------------------------- */
+.cb-env-stage.is-busy .cb-env-wax {
+  animation: npsc-wax-pulse 1.5s ease-in-out infinite;
+}
+@keyframes npsc-wax-pulse {
+  0%, 100% { filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)) brightness(1); transform: scale(1); }
+  50% { filter: drop-shadow(0 0 12px rgba(var(--d3-em-rgb, 255,110,32),.55)) brightness(1.12); transform: scale(1.05); }
+}
+
+.cb-sheet.is-freshly-unsealed {
+  position: relative;
+  animation: npsc-stationery-unfurl .46s cubic-bezier(.16, 1, .3, 1) both;
+  transform-origin: 50% 0%;
+}
+@keyframes npsc-stationery-unfurl {
+  0% { opacity: 0; transform: translateY(-10px) scaleY(.95); }
+  100% { opacity: 1; transform: translateY(0) scaleY(1); }
+}
+.cb-unseal-ribbon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 22px;
+  margin: -4px 0 10px;
+  pointer-events: none;
+  overflow: hidden;
+}
+.cb-unseal-band {
+  flex: 1;
+  max-width: 120px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ds-accent-on-parchment) 55%, transparent));
+}
+.cb-unseal-band.is-left {
+  animation: npsc-band-part-l .56s cubic-bezier(.16, 1, .3, 1) both;
+}
+.cb-unseal-band.is-right {
+  background: linear-gradient(270deg, transparent, color-mix(in srgb, var(--ds-accent-on-parchment) 55%, transparent));
+  animation: npsc-band-part-r .56s cubic-bezier(.16, 1, .3, 1) both;
+}
+.cb-unseal-wax {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.cb-unseal-wax > i {
+  display: block;
+  width: 8px;
+  height: 13px;
+  background: color-mix(in srgb, var(--ds-accent-on-parchment) 78%, var(--ds-status-danger));
+  opacity: .82;
+}
+.cb-unseal-wax > i.is-left {
+  clip-path: polygon(0 15%, 100% 0, 76% 52%, 100% 100%, 0 85%);
+  animation: npsc-wax-left .52s cubic-bezier(.16, 1, .3, 1) both;
+}
+.cb-unseal-wax > i.is-right {
+  clip-path: polygon(0 0, 100% 15%, 100% 85%, 0 100%, 24% 52%);
+  animation: npsc-wax-right .52s cubic-bezier(.16, 1, .3, 1) both;
+}
+@keyframes npsc-wax-left {
+  0% { transform: translateX(3px) rotate(0deg); }
+  100% { transform: translateX(-2px) rotate(-11deg); }
+}
+@keyframes npsc-wax-right {
+  0% { transform: translateX(-3px) rotate(0deg); }
+  100% { transform: translateX(2px) rotate(11deg); }
+}
+@keyframes npsc-band-part-l {
+  0% { transform: scaleX(.35); opacity: .2; }
+  100% { transform: scaleX(1); opacity: .85; }
+}
+@keyframes npsc-band-part-r {
+  0% { transform: scaleX(.35); opacity: .2; }
+  100% { transform: scaleX(1); opacity: .85; }
+}
+
+/* -----------------------------------------------------------------------------
+   P2-A2. 탑 1~200층 수직 측량 단면도 (Tower Elevation View)
+   ----------------------------------------------------------------------------- */
+.atlas-elevation {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: var(--ds-font-ui);
+  color: var(--ds-ink-primary);
+}
+.atlas-elev__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ds-border-default);
+}
+.atlas-elev__kicker {
+  display: block;
+  font-size: 11px;
+  letter-spacing: .08em;
+  color: var(--ds-ink-muted);
+  margin-bottom: 3px;
+}
+.atlas-elev__head strong {
+  font-family: var(--ds-font-display);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ds-ink-primary);
+}
+.atlas-elev__head strong b {
+  font-family: var(--ds-font-numeric);
+  font-size: 26px;
+  font-style: italic;
+  color: var(--ds-accent-default);
+}
+.atlas-elev__head strong small {
+  font-family: var(--ds-font-ui);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ds-ink-muted);
+}
+.atlas-elev__stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.atlas-elev__bar {
+  position: relative;
+  height: 4px;
+  background: var(--ds-bg-deep);
+  border: 1px solid var(--ds-border-subtle);
+}
+.atlas-elev__bar > i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--ds-accent-sub), var(--ds-accent-default));
+}
+.atlas-elev__monolith {
+  position: relative;
+  padding: 14px 16px;
+  border: 1px solid var(--ds-border-default);
+  background:
+    radial-gradient(ellipse 70% 24% at 50% 0%, color-mix(in srgb, var(--ds-accent-default) 11%, transparent), transparent 75%),
+    repeating-linear-gradient(90deg, transparent 0 39px, color-mix(in srgb, var(--ds-border-subtle) 35%, transparent) 39px 40px),
+    var(--ds-bg-deep);
+}
+.atlas-elev__spine {
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  left: 52px;
+  width: 1px;
+  background: linear-gradient(180deg, var(--ds-accent-default), var(--ds-border-strong) 45%, var(--ds-border-default));
+  opacity: .55;
+  pointer-events: none;
+}
+.atlas-elev__shaft {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.atlas-elev__stratum {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  margin: 4px 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  color: var(--ds-accent-sub);
+  border-block: 1px dashed var(--ds-border-default);
+  background: color-mix(in srgb, var(--ds-bg-surface) 74%, transparent);
+}
+.atlas-elev__stratum.is-crown {
+  color: var(--ds-accent-default);
+  border-top: 2px solid var(--ds-accent-default);
+  border-bottom-style: solid;
+}
+.atlas-elev__stratum.is-gate {
+  color: var(--ds-status-warning);
+  border-color: var(--ds-status-warning-border);
+  background: var(--ds-status-warning-soft);
+}
+.atlas-elev__tier {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--ds-border-subtle);
+  background: color-mix(in srgb, var(--ds-bg-surface) 88%, transparent);
+  transition: border-color .16s ease, background-color .16s ease;
+}
+.atlas-elev__tier.is-conquered {
+  border-color: color-mix(in srgb, var(--ds-status-success) 42%, var(--ds-border-default));
+  border-inline-start: 3px solid var(--ds-status-success);
+}
+.atlas-elev__tier.is-reached {
+  border-color: var(--ds-border-default);
+  border-inline-start: 3px solid var(--ds-accent-sub);
+}
+.atlas-elev__tier.is-here {
+  border-color: var(--ds-accent-default);
+  border-inline-start: 3px solid var(--ds-accent-default);
+  background: color-mix(in srgb, var(--ds-accent-default) 12%, var(--ds-bg-elevated));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ds-accent-default) 32%, transparent);
+}
+.atlas-elev__tier.is-unreached {
+  opacity: .68;
+}
+.atlas-elev__tier.is-shrouded {
+  opacity: .5;
+  border-style: dashed;
+}
+.atlas-elev__range {
+  font-family: var(--ds-font-numeric);
+  font-size: 13px;
+  font-style: italic;
+  color: var(--ds-ink-secondary);
+  text-align: right;
+  padding-right: 6px;
+}
+.atlas-elev__tier.is-here .atlas-elev__range {
+  color: var(--ds-accent-default);
+  font-weight: 700;
+}
+.atlas-elev__core {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.atlas-elev__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.atlas-elev__name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ds-ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.atlas-elev__attr {
+  font-size: 11.5px;
+  color: var(--ds-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.atlas-elev__badge {
+  margin-left: auto;
+  flex: none;
+}
+.atlas-elev__pips {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+}
+.atlas-elev__pip {
+  display: block;
+  height: 5px;
+  border: 1px solid var(--ds-border-default);
+  background: transparent;
+}
+.atlas-elev__pip.is-seen {
+  border-color: var(--ds-accent-sub);
+  background: color-mix(in srgb, var(--ds-accent-sub) 35%, transparent);
+}
+.atlas-elev__pip.is-cleared {
+  border-color: var(--ds-status-success);
+  background: var(--ds-status-success);
+}
+.atlas-elev__pip.is-boss {
+  height: 7px;
+  margin-top: -1px;
+}
+.atlas-elev__pip.is-here {
+  border-color: var(--ds-accent-default);
+  background: var(--ds-accent-default);
+  box-shadow: 0 0 8px var(--ds-accent-default);
+}
+
+/* -----------------------------------------------------------------------------
+   P2-A3. 등반자 수첩 30인 인연 오너먼트 워터마크 & 인장첩 (Stamp Folio)
+   ----------------------------------------------------------------------------- */
+.cb-mate.is-hero.has-ornament {
+  position: relative;
+  overflow: hidden;
+}
+.cb-hero-ornament {
+  position: absolute;
+  right: 4px;
+  bottom: -6px;
+  width: 92px;
+  height: 92px;
+  pointer-events: none;
+  opacity: .16;
+  filter: sepia(.25) contrast(1.05);
+  -webkit-mask-image: radial-gradient(circle at 60% 58%, #000 35%, transparent 92%);
+  mask-image: radial-gradient(circle at 60% 58%, #000 35%, transparent 92%);
+  z-index: 0;
+}
+.cb-hero-ornament img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.cb-mate.is-hero.has-ornament > :not(.cb-hero-ornament) {
+  position: relative;
+  z-index: 1;
+}
+
+.cb-ornament-folio {
+  margin: 14px 0;
+  border-block: 1px solid var(--ds-border-subtle);
+}
+.cb-folio-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 2px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ds-ink-secondary);
+}
+.cb-folio-summary::-webkit-details-marker { display: none; }
+.cb-folio-summary:hover { color: var(--ds-accent-default); }
+.cb-folio-count {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ds-ink-muted);
+}
+.cb-folio-count b {
+  color: var(--ds-accent-default);
+}
+.cb-folio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+  gap: 7px;
+  padding: 6px 0 14px;
+}
+.cb-folio-plate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-height: 86px;
+  padding: 7px 6px 6px;
+  border: 1px solid var(--ds-border-subtle);
+  background: color-mix(in srgb, var(--ds-bg-surface) 72%, transparent);
+  color: var(--ds-ink-primary);
+  font: inherit;
+  text-align: center;
+}
+button.cb-folio-plate {
+  cursor: pointer;
+  transition: border-color .16s ease, background-color .16s ease, transform .16s ease;
+}
+button.cb-folio-plate:hover {
+  border-color: var(--ds-accent-default);
+  background: var(--ds-accent-soft);
+  transform: translateY(-1px);
+}
+button.cb-folio-plate.is-selected {
+  border-color: var(--ds-accent-default);
+  background: var(--ds-accent-soft);
+  box-shadow: inset 0 -2px 0 var(--ds-accent-default);
+}
+button.cb-folio-plate.is-romantic {
+  border-color: color-mix(in srgb, var(--ds-accent-default) 62%, var(--ds-status-warning));
+}
+.cb-folio-plate.is-unmet {
+  border-style: dashed;
+  opacity: .42;
+}
+.cb-folio-art {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.cb-folio-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.cb-folio-plate.is-unmet .cb-folio-art img {
+  filter: brightness(0) invert(.68) opacity(.35);
+}
+.cb-folio-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  width: 100%;
+}
+.cb-folio-meta b {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cb-folio-meta small {
+  font-size: 10px;
+  color: var(--ds-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+button.cb-folio-plate.is-romantic .cb-folio-meta small {
+  color: var(--ds-accent-default);
+  font-weight: 600;
+}
+
+/* -----------------------------------------------------------------------------
+   P2-A4. 대륙 출항 · 항구 여정 승선권 & 항적 아크 트랜지션
+   ----------------------------------------------------------------------------- */
+.d3-chapter-voyage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 10px;
+  color: var(--d3-em, #FF6E20);
+}
+.d3-chapter-route {
+  width: min(320px, 76vw);
+  height: 42px;
+  overflow: visible;
+}
+.d3-chapter-route .d3-route-arc {
+  stroke-dashoffset: 36;
+  animation: npsc-voyage-arc 1.8s ease-out both;
+}
+@keyframes npsc-voyage-arc {
+  0% { stroke-dashoffset: 64; opacity: .2; }
+  100% { stroke-dashoffset: 0; opacity: .95; }
+}
+.d3-chapter-stamp {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid rgba(var(--d3-em-rgb, 255,110,32), .55);
+  font-family: var(--d3-ui);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .14em;
+  color: var(--d3-sub, #E9B98A);
+  background: rgba(var(--d3-em-rgb, 255,110,32), .09);
+}
+
+/* -----------------------------------------------------------------------------
+   P2-A5. 주방 요리 식탁 플레이팅 스틸라이프 & 모락모락 김 연출
+   ----------------------------------------------------------------------------- */
+.kx-hero-pic.is-plated {
+  position: relative;
+  overflow: visible;
+}
+.kx-platter-rim {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  border: 1px dashed color-mix(in srgb, var(--ds-accent-on-parchment) 38%, transparent);
+  background: radial-gradient(circle, rgba(255,255,255,.32) 0%, rgba(181,158,122,.16) 68%, transparent 72%);
+  pointer-events: none;
+}
+.kx-hero-pic.is-plated > img {
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 4px 5px rgba(36, 28, 23, .24));
+}
+.kx-steam {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  z-index: 2;
+  pointer-events: none;
+}
+.kx-steam > i {
+  display: block;
+  width: 2px;
+  height: 12px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, transparent, rgba(120, 96, 68, .45), transparent);
+  animation: npsc-dish-steam 2.2s ease-in-out infinite;
+}
+.kx-steam > i:nth-child(2) { height: 15px; animation-delay: -.7s; }
+.kx-steam > i:nth-child(3) { animation-delay: -1.4s; }
+@keyframes npsc-dish-steam {
+  0% { opacity: 0; transform: translateY(5px) scaleX(.9); }
+  45% { opacity: .75; transform: translateY(-2px) scaleX(1.15); }
+  100% { opacity: 0; transform: translateY(-10px) scaleX(.85); }
+}
+.kx-quality-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-right: 4px;
+}
+.kx-quality-pips > i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  border: 1px solid currentColor;
+  opacity: .4;
+}
+.kx-quality-pips > i.is-on {
+  background: currentColor;
+  opacity: 1;
+}
+.kx-hero-pic.is-plated .kx-hero-badge > span:last-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* -----------------------------------------------------------------------------
+   P2-A6. BGM 미니플레이어 황동 오르골 디스크 & 사운드스케이프 헤더
+   ----------------------------------------------------------------------------- */
+#game .mp-panel .mp-orgel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0 2px;
+}
+#game .mp-panel .mp-orgel-wheel {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  color: var(--mp-em);
+  opacity: .88;
+}
+#game .mp-panel .mp-orgel-disc {
+  width: 34px;
+  height: 34px;
+}
+#game .mp-panel[data-status="playing"]:not([data-muted]) .mp-orgel-disc {
+  animation: npsc-orgel-spin 14s linear infinite;
+}
+@keyframes npsc-orgel-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+#game .mp-panel .mp-orgel-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+#game .mp-panel .mp-orgel-kicker {
+  font-size: 10.5px;
+  letter-spacing: .04em;
+  color: var(--mp-t3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* inline check/dot spacing inside .kx-need and .kit-summary-kv */
+.kx-need > span,
+.yard-upg-done,
+.kit-summary-kv dd {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.gate-taste-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-env-stage.is-busy .cb-env-wax,
+  .cb-sheet.is-freshly-unsealed,
+  .cb-unseal-band.is-left,
+  .cb-unseal-band.is-right,
+  .cb-unseal-wax > i,
+  .d3-chapter-route .d3-route-arc,
+  .kx-steam > i,
+  #game .mp-panel .mp-orgel-disc {
+    animation: none !important;
+  }
+}
+
+/* -----------------------------------------------------------------------------
+   P1-1. 온보딩 로그인 · 등반자 등록패 카드 & 캐릭터 생성 실시간 신상서 프리뷰
+   ----------------------------------------------------------------------------- */
+.account-page.account-auth {
+  position: relative;
+  max-width: 500px;
+  padding-top: 12px;
+}
+.account-orbit {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -1;
+}
+.account-orbit > i {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--ds-border-strong) 34%, transparent);
+  transform: translate(-50%, -50%);
+}
+.account-orbit > i:first-child { width: 560px; height: 560px; }
+.account-orbit > i:last-child {
+  width: 780px;
+  height: 780px;
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--ds-accent-default) 22%, transparent);
+}
+.account-auth-card {
+  position: relative;
+  padding: 32px 34px 30px;
+  border: 1px solid var(--ds-border-strong);
+  border-top: 2px solid var(--ds-accent-default);
+  background:
+    radial-gradient(ellipse 90% 45% at 50% 0%, color-mix(in srgb, var(--ds-accent-default) 10%, transparent), transparent 72%),
+    color-mix(in srgb, var(--ds-bg-surface) 94%, transparent);
+  box-shadow: var(--ds-shadow-lg);
+}
+.account-brand-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 18px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--ds-border-subtle);
+}
+.account-brand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+.account-brand-mark.is-sm { width: 42px; height: 42px; margin-top: 4px; }
+.account-brand-mark svg { width: 100%; height: 100%; display: block; }
+.account-brand-mark .d3-mark-point { fill: var(--ds-accent-default); }
+.account-brand-mark .d3-mark-base { fill: var(--ds-ink-primary); }
+.account-brand-sub {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  color: var(--ds-ink-muted);
+}
+.account-heading-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.account-characters {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+.account-character.account-pass-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 20px;
+  border: 1px solid var(--ds-border-default);
+  border-inline-start: 3px solid var(--ds-accent-default);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--ds-accent-default) 7%, transparent), transparent 36%),
+    var(--ds-bg-surface);
+  transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.account-character.account-pass-card:hover {
+  border-color: var(--ds-border-accent);
+  box-shadow: var(--ds-shadow-md);
+  transform: translateY(-1px);
+}
+.account-pass-emblem {
+  width: 56px;
+  height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1px solid var(--ds-border-strong);
+  background: var(--ds-bg-deep);
+}
+.account-pass-emblem > span {
+  font-family: var(--ds-font-display);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ds-accent-default);
+}
+.account-pass-emblem > small {
+  font-family: var(--ds-font-numeric);
+  font-style: italic;
+  font-size: 11px;
+  color: var(--ds-ink-muted);
+}
+.account-pass-body { min-width: 0; }
+.account-pass-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin-bottom: 4px;
+}
+.account-pass-top h2 {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-size: 20px;
+}
+.account-pass-badge {
+  padding: 1px 7px;
+  border: 1px solid var(--ds-border-default);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ds-ink-secondary);
+  background: var(--ds-bg-elevated);
+}
+.account-pass-where {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0;
+  font-size: 13.5px;
+  color: var(--ds-ink-primary);
+}
+.account-pass-where b {
+  color: var(--ds-accent-default);
+  font-variant-numeric: tabular-nums;
+}
+.account-pass-stamp {
+  width: 58px;
+  height: auto;
+  opacity: .85;
+  transform: rotate(5deg);
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,.28));
+  pointer-events: none;
+}
+
+/* PC 캐릭터 생성 2열 실시간 등반자 신상서 */
+#create-form .creation-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+#create-form .creation-form-col {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+}
+@media (min-width: 1100px) {
+  .vx-create.dossier-panel {
+    max-width: 1240px !important;
+  }
+  #create-form .creation-desk {
+    grid-template-columns: minmax(0, 1fr) 316px;
+    column-gap: 28px;
+  }
+  #create-form .creation-dossier-card {
+    position: sticky;
+    top: 24px;
+  }
+}
+.creation-dossier-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--ds-border-strong);
+  border-top: 3px solid var(--ds-accent-default);
+  background:
+    repeating-linear-gradient(180deg, transparent 0 27px, color-mix(in srgb, var(--ds-border-subtle) 35%, transparent) 27px 28px),
+    var(--ds-bg-surface);
+  color: var(--ds-ink-primary);
+  box-shadow: var(--ds-shadow-md);
+  font-family: var(--ds-font-ui);
+}
+.creation-dossier-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ds-border-default);
+}
+.creation-dossier-kicker {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  color: var(--ds-ink-muted);
+}
+.creation-dossier-head strong {
+  font-family: var(--ds-font-display);
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--ds-ink-primary);
+}
+.creation-dossier-stamp {
+  flex: none;
+  width: 54px;
+  height: auto;
+  transform: rotate(4deg);
+  opacity: .9;
+}
+.creation-dossier-hero {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+.creation-dossier-face {
+  width: 68px;
+  height: 78px;
+  overflow: hidden;
+  border: 1px solid var(--ds-border-strong);
+  background: var(--ds-bg-elevated);
+}
+.creation-dossier-face :is(img, svg) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+  display: block;
+}
+.creation-dossier-id {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.creation-dossier-name-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+.creation-dossier-name {
+  font-family: var(--ds-font-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ds-ink-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.creation-dossier-lv {
+  flex: none;
+  font-family: var(--ds-font-numeric);
+  font-style: italic;
+  font-size: 13px;
+  color: var(--ds-ink-muted);
+}
+.creation-dossier-lv b {
+  font-size: 18px;
+  color: var(--ds-accent-ink);
+}
+.creation-dossier-role {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ds-ink-secondary);
+  line-height: 1.35;
+}
+.creation-dossier-motive {
+  margin: 0;
+  padding: 8px 11px;
+  border-inline-start: 2px solid var(--ds-accent-ink);
+  background: var(--ds-accent-soft);
+}
+.creation-dossier-motive > span {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ds-accent-ink);
+  margin-bottom: 2px;
+}
+.creation-dossier-motive > p {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ds-ink-primary);
+}
+.creation-dossier-facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.creation-dossier-facts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ds-border-subtle);
+  font-size: 12px;
+}
+.creation-dossier-facts dt { color: var(--ds-ink-muted); flex: none; }
+.creation-dossier-facts dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ds-ink-primary);
+  text-align: right;
+  min-width: 0;
+}
+.creation-dossier-pal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.creation-dossier-pal :is(img, svg) {
+  width: 22px;
+  height: 22px;
+  object-fit: cover;
+  object-position: 50% 18%;
+  border: 1px solid var(--ds-border-default);
+}
+.creation-dossier-pal small {
+  font-weight: 500;
+  color: var(--ds-accent-ink);
+}
+.creation-dossier-stats {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  padding-top: 4px;
+}
+.creation-dossier-stat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 7px;
+  border: 1px solid var(--ds-border-subtle);
+  background: color-mix(in srgb, var(--ds-bg-elevated) 65%, transparent);
+  font-size: 11.5px;
+}
+.creation-dossier-stat span { color: var(--ds-ink-muted); }
+.creation-dossier-stat b { font-variant-numeric: tabular-nums; color: var(--ds-ink-primary); }
+.creation-dossier-orn {
+  position: absolute;
+  right: -6px;
+  bottom: -10px;
+  width: 96px;
+  height: 96px;
+  opacity: .14;
+  pointer-events: none;
+}
+.creation-dossier-orn img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* -----------------------------------------------------------------------------
+   P1-2. PC 메인 서사 무대: 43종 구역·보스 헤더 포스터 비네트, 시간·날씨 앰비언트 광원,
+         에디토리얼 플뢰롱 구분선 & 동료 대화 화자 초상
+   ----------------------------------------------------------------------------- */
+.scene-poster-vignette,
+.stage-companion-avatar {
+  display: none;
+}
+
+@media (min-width: 961px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .scene-poster.has-art {
+    position: relative;
+    isolation: isolate;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .scene-poster-vignette {
+    display: block;
+    position: absolute;
+    inset: -14px -16px -18px -12px;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: .24;
+    -webkit-mask-image:
+      radial-gradient(ellipse 92% 86% at 62% 38%, #000 18%, rgba(0,0,0,.55) 56%, transparent 94%),
+      linear-gradient(180deg, #000 0%, #000 68%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      radial-gradient(ellipse 92% 86% at 62% 38%, #000 18%, rgba(0,0,0,.55) 56%, transparent 94%),
+      linear-gradient(180deg, #000 0%, #000 68%, transparent 100%);
+    mask-composite: intersect;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .scene-poster-vignette img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 34%;
+    filter: saturate(.55) contrast(1.08) brightness(.88);
+    display: block;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .scene-poster-depth.is-btn {
+    appearance: none;
+    margin: 0;
+    padding: 2px 7px;
+    border: 1px solid rgba(var(--d3-ln-rgb, 106,88,71), .55);
+    background: rgba(var(--d3-g0-rgb, 27,21,18), .52);
+    color: var(--d3-t2);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color .18s ease, color .18s ease, background-color .18s ease;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .scene-poster-depth.is-btn:hover {
+    border-color: var(--d3-em);
+    color: var(--d3-em);
+    background: rgba(var(--d3-g0-rgb, 27,21,18), .82);
+  }
+
+  /* 시간대 · 날씨 앰비언트 환경 광원 (#topbar 상단 엣지 & 좌측 공간) */
+  html[data-skin="field"][data-visual-theme="d3"] #game:has(.play-desk[data-time-band]) #topbar::after {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: 240px;
+    pointer-events: none;
+    z-index: -1;
+    opacity: .85;
+    transition: background .8s ease;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game:has(.play-desk[data-time-band="dawn"]) #topbar::after {
+    background: radial-gradient(ellipse 75% 95% at 24% 0%, rgba(196, 152, 184, .11), transparent 72%);
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game:has(.play-desk[data-time-band="sunset"]) #topbar::after {
+    background: radial-gradient(ellipse 78% 95% at 26% 0%, rgba(235, 118, 52, .14), transparent 74%);
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game:has(.play-desk[data-time-band="night"]) #topbar::after {
+    background: radial-gradient(ellipse 80% 100% at 28% 0%, rgba(44, 66, 116, .18), transparent 75%);
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game:has(.play-desk[data-weather*="rain"]) #topbar::before,
+  html[data-skin="field"][data-visual-theme="d3"] #game:has(.play-desk[data-weather*="snow"]) #topbar::before,
+  html[data-skin="field"][data-visual-theme="d3"] #game:has(.play-desk[data-weather*="mist"]) #topbar::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game:has(.play-desk[data-weather*="rain"]) #topbar::before {
+    background: repeating-linear-gradient(104deg, transparent 0 46px, rgba(168, 198, 224, .022) 46px 47px);
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game:has(.play-desk[data-weather*="mist"]) #topbar::before {
+    background: radial-gradient(ellipse 90% 45% at 50% 12%, rgba(198, 206, 214, .065), transparent 78%);
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game:has(.play-desk[data-weather*="snow"]) #topbar::before {
+    background: radial-gradient(ellipse 85% 40% at 50% 0%, rgba(232, 240, 250, .075), transparent 75%);
+  }
+
+  /* 양피지 본문: 플레이어 선언 → 장면 서술 사이 에디토리얼 플뢰롱 호흡 & 동료 화자 초상 */
+  html[data-skin="field"][data-visual-theme="d3"] #game .stage-prose .stage-player-line + .stage-gm-entry {
+    position: relative;
+    padding-top: 18px;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .stage-prose .stage-player-line + .stage-gm-entry::before {
+    content: "───  ✦  ───";
+    display: block;
+    margin: -4px 0 12px;
+    text-align: center;
+    font-size: 10px;
+    letter-spacing: .24em;
+    color: color-mix(in srgb, var(--d3-em-pp, #7D380D) 44%, transparent);
+    pointer-events: none;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .stage-prose .stage-companion-entry {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr);
+    column-gap: 10px;
+    align-items: start;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .stage-prose .stage-companion-avatar {
+    display: block;
+    width: 30px;
+    height: 30px;
+    margin-top: 3px;
+    overflow: hidden;
+    border: 1px solid rgba(var(--d3-em-pp-rgb, 150,64,10), .42);
+    background: rgba(36, 28, 23, .08);
+    box-shadow: 0 1px 3px rgba(36, 28, 23, .14);
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .stage-prose .stage-companion-avatar :is(img, svg) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 16%;
+    display: block;
+  }
+}
+
+
+/* -----------------------------------------------------------------------------
+   P1-3. 전투 판화 질감 조화 & 보스 2페이즈 · 연계 발동 · 타격 피드백 (#7, #8)
+   ----------------------------------------------------------------------------- */
+@keyframes d3-receipt-strike {
+  0% {
+    opacity: .68;
+    transform: translateY(3px);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-1px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes d3-phase-pulse {
+  0%, 100% { box-shadow: inset 3px 0 0 var(--ds-status-danger), 0 0 0 0 rgba(196, 56, 44, 0); }
+  50% { box-shadow: inset 4px 0 0 var(--ds-status-danger), 0 0 16px -4px rgba(196, 56, 44, .32); }
+}
+
+.combat-combo-ribbon {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 10px;
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--ds-accent-default) 55%, var(--ds-border-default));
+  border-inline-start: 3px solid var(--ds-accent-default);
+  background:
+    repeating-linear-gradient(135deg, color-mix(in srgb, var(--ds-accent-default) 9%, transparent) 0 1px, transparent 1px 7px),
+    color-mix(in srgb, var(--ds-accent-soft) 75%, transparent);
+  font-family: var(--ds-font-ui);
+  font-size: 12px;
+  color: var(--ds-ink-primary);
+}
+.combat-combo-ribbon .ds-icon {
+  color: var(--ds-accent-default);
+  flex: none;
+}
+.combat-combo-ribbon strong {
+  font-family: var(--ds-font-display);
+  font-weight: 600;
+  color: var(--ds-ink-primary);
+}
+.combat-combo-ribbon span {
+  margin-inline-start: auto;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--ds-accent-default) 42%, transparent);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ds-accent-ink, var(--ds-accent-default));
+}
+
+.encounter-phase-chip {
+  display: inline-block;
+  padding: 0 5px;
+  border: 1px solid var(--ds-status-danger);
+  background: color-mix(in srgb, var(--ds-status-danger) 14%, transparent);
+  color: var(--ds-status-danger);
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  line-height: 1.5;
+  vertical-align: 1px;
+}
+
+@media (min-width: 961px) {
+  /* 일반 층 전투 조우바 & 전술 행동 패드 판화 해칭 조화 (outer-dungeon .od-cut 계열) */
+  html[data-skin="field"][data-visual-theme="d3"] #game .stage-encounters {
+    border-top: 1px solid color-mix(in srgb, var(--ds-ink-primary) 26%, var(--ds-border-strong));
+    border-bottom: 1px solid color-mix(in srgb, var(--ds-ink-primary) 34%, var(--ds-border-strong));
+    background-image:
+      repeating-linear-gradient(135deg, color-mix(in srgb, var(--ds-ink-primary) 4.5%, transparent) 0 1px, transparent 1px 8px);
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .encounter-bar.is-zone-boss {
+    background-image:
+      linear-gradient(90deg, color-mix(in srgb, var(--ds-accent-default) 11%, transparent) 0%, transparent 56%),
+      repeating-linear-gradient(135deg, color-mix(in srgb, var(--ds-accent-default) 6%, transparent) 0 1px, transparent 1px 7px);
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .encounter-bar[data-phase="2"] {
+    --encounter-accent: var(--ds-status-danger);
+    border-inline-start-color: var(--ds-status-danger);
+    background-image:
+      linear-gradient(90deg, color-mix(in srgb, var(--ds-status-danger) 13%, transparent) 0%, color-mix(in srgb, var(--ds-accent-default) 5%, transparent) 48%, transparent 100%),
+      repeating-linear-gradient(135deg, color-mix(in srgb, var(--ds-status-danger) 8%, transparent) 0 1px, transparent 1px 6px);
+    animation: d3-phase-pulse 3.2s ease-in-out infinite;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .encounter-bar[data-phase="2"] .encounter-health-fill {
+    background-image:
+      repeating-linear-gradient(125deg, rgba(255, 255, 255, .18) 0 2px, transparent 2px 8px),
+      linear-gradient(90deg, var(--ds-status-danger), color-mix(in srgb, var(--ds-status-danger) 72%, var(--ds-accent-default)));
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .encounter-bar[data-special-intent="1"] .encounter-round-intent b {
+    color: var(--ds-status-danger);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--ds-status-danger) 48%, transparent);
+    text-underline-offset: 3px;
+  }
+
+  /* 라운드 정산 영수증: 타격 진입감 · 격퇴 금박 마감 */
+  html[data-skin="field"][data-visual-theme="d3"] #game .scene-result[data-heavy-strike="1"] {
+    animation: d3-receipt-strike .24s cubic-bezier(.2, .8, .25, 1) both;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .scene-result[data-round-victory="1"] {
+    border-top: 2px solid var(--ds-accent-default);
+    background-image:
+      linear-gradient(180deg, color-mix(in srgb, var(--ds-accent-default) 9%, transparent), transparent 44%),
+      repeating-linear-gradient(135deg, color-mix(in srgb, var(--ds-accent-default) 5%, transparent) 0 1px, transparent 1px 9px);
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .scene-result[data-round-victory="1"] .scene-result-badge {
+    border-color: var(--ds-accent-default);
+    color: var(--ds-accent-ink, var(--ds-accent-default));
+  }
+}
+
+/* -----------------------------------------------------------------------------
+   P1-4. 픽셀 디오라마 시간대·날씨 광원 동기화, 평상 착석 쿠션 보정 &
+         역할별 목판화 폴백 초상 (#12, #13)
+   ----------------------------------------------------------------------------- */
+:is(.yard-garden-scene, .yard-ranch-scene) .cat-nest-stage,
+.guild-stage-wrap .guild-stage {
+  position: relative;
+}
+:is(.yard-garden-scene, .yard-ranch-scene)[data-diorama-grade] .cat-nest-stage::after,
+.guild-stage-wrap[data-diorama-grade] .guild-stage:not(.is-lantern-night)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 360;
+  transition: opacity .45s ease, background .45s ease;
+}
+
+/* 야외 디오라마 (텃밭 · 목장 방목장 · 길드 연무장) 시간·날씨 색온도 */
+:is(.yard-garden-scene, .yard-ranch-scene)[data-diorama-grade="dawn"] .cat-nest-stage,
+.guild-stage-wrap[data-guild-outdoor="1"][data-diorama-grade="dawn"] .guild-stage:not(.is-lantern-night) {
+  filter: saturate(.96) brightness(.98);
+}
+:is(.yard-garden-scene, .yard-ranch-scene)[data-diorama-grade="dawn"] .cat-nest-stage::after,
+.guild-stage-wrap[data-guild-outdoor="1"][data-diorama-grade="dawn"] .guild-stage:not(.is-lantern-night)::after {
+  background: radial-gradient(ellipse 88% 65% at 76% 14%, rgba(232, 186, 198, .17), rgba(110, 134, 168, .06) 72%, transparent 100%);
+}
+
+:is(.yard-garden-scene, .yard-ranch-scene)[data-diorama-grade="sunset"] .cat-nest-stage,
+.guild-stage-wrap[data-guild-outdoor="1"][data-diorama-grade="sunset"] .guild-stage:not(.is-lantern-night) {
+  filter: sepia(.13) saturate(1.08) brightness(.96);
+}
+:is(.yard-garden-scene, .yard-ranch-scene)[data-diorama-grade="sunset"] .cat-nest-stage::after,
+.guild-stage-wrap[data-guild-outdoor="1"][data-diorama-grade="sunset"] .guild-stage:not(.is-lantern-night)::after {
+  background:
+    radial-gradient(ellipse 85% 60% at 18% 12%, rgba(244, 146, 66, .22), transparent 68%),
+    linear-gradient(180deg, rgba(214, 108, 44, .10), rgba(54, 32, 46, .12));
+}
+
+:is(.yard-garden-scene, .yard-ranch-scene)[data-diorama-grade="night"] .cat-nest-stage,
+.guild-stage-wrap[data-guild-outdoor="1"][data-diorama-grade="night"] .guild-stage:not(.is-lantern-night) {
+  filter: brightness(.88) contrast(1.04) saturate(.86);
+}
+:is(.yard-garden-scene, .yard-ranch-scene)[data-diorama-grade="night"] .cat-nest-stage::after,
+.guild-stage-wrap[data-guild-outdoor="1"][data-diorama-grade="night"] .guild-stage:not(.is-lantern-night)::after {
+  background:
+    radial-gradient(circle 140px at 18% 28%, rgba(255, 198, 110, .24), transparent 72%),
+    radial-gradient(circle 120px at 84% 32%, rgba(255, 192, 104, .16), transparent 70%),
+    linear-gradient(180deg, rgba(24, 36, 68, .24), rgba(16, 24, 46, .20));
+}
+
+:is(.yard-garden-scene, .yard-ranch-scene)[data-diorama-grade="rain"] .cat-nest-stage,
+.guild-stage-wrap[data-guild-outdoor="1"][data-diorama-grade="rain"] .guild-stage:not(.is-lantern-night) {
+  filter: saturate(.88) brightness(.94);
+}
+:is(.yard-garden-scene, .yard-ranch-scene)[data-diorama-grade="rain"] .cat-nest-stage::after,
+.guild-stage-wrap[data-guild-outdoor="1"][data-diorama-grade="rain"] .guild-stage:not(.is-lantern-night)::after {
+  background:
+    repeating-linear-gradient(106deg, transparent 0 22px, rgba(186, 212, 236, .055) 22px 23px),
+    linear-gradient(180deg, rgba(64, 88, 112, .16), rgba(34, 46, 58, .12));
+}
+
+:is(.yard-garden-scene, .yard-ranch-scene)[data-diorama-grade="snow"] .cat-nest-stage::after,
+.guild-stage-wrap[data-guild-outdoor="1"][data-diorama-grade="snow"] .guild-stage:not(.is-lantern-night)::after {
+  background: radial-gradient(ellipse 95% 55% at 50% 0%, rgba(236, 244, 255, .20), rgba(196, 214, 234, .06) 72%, transparent 100%);
+}
+
+:is(.yard-garden-scene, .yard-ranch-scene)[data-diorama-grade="mist"] .cat-nest-stage::after,
+.guild-stage-wrap[data-guild-outdoor="1"][data-diorama-grade="mist"] .guild-stage:not(.is-lantern-night)::after {
+  background: radial-gradient(ellipse 92% 62% at 50% 34%, rgba(218, 224, 228, .20), transparent 80%);
+}
+
+/* 실내 창가 홀 (길드 휴게실 · 작전실 · 회보실): 은은한 창빛 반영 */
+.guild-stage-wrap[data-guild-outdoor="0"][data-diorama-grade="sunset"] .guild-stage:not(.is-lantern-night)::after {
+  background: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(242, 148, 68, .13), transparent 72%);
+}
+.guild-stage-wrap[data-guild-outdoor="0"][data-diorama-grade="night"] .guild-stage:not(.is-lantern-night)::after {
+  background:
+    radial-gradient(circle 130px at 26% 36%, rgba(255, 200, 118, .14), transparent 72%),
+    linear-gradient(180deg, rgba(22, 32, 58, .14), rgba(14, 18, 32, .10));
+}
+
+/* 평상 의자(L · C · R) 착석 손님 하단 스탠딩 발끝 마스킹 및 방석 접지 그림자 */
+.gate-stage .gate-npc:is([data-porch-seat="L"], [data-porch-seat="C"], [data-porch-seat="R"]):not([data-porch-motion="walk"]):not([data-porch-phase="enter"]):not([data-porch-phase="leave"]) {
+  transform: translateY(2px);
+}
+.gate-stage .gate-npc:is([data-porch-seat="L"], [data-porch-seat="C"], [data-porch-seat="R"]):not([data-porch-motion="walk"]):not([data-porch-phase="enter"]):not([data-porch-phase="leave"]) > i {
+  -webkit-mask-image: linear-gradient(180deg, #000 0 77%, rgba(0, 0, 0, .38) 84%, transparent 90%);
+  mask-image: linear-gradient(180deg, #000 0 77%, rgba(0, 0, 0, .38) 84%, transparent 90%);
+}
+.gate-stage .gate-npc:is([data-porch-seat="L"], [data-porch-seat="C"], [data-porch-seat="R"]):not([data-porch-motion="walk"]):not([data-porch-phase="enter"]):not([data-porch-phase="leave"])::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 4px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(28, 18, 12, .42) 0%, rgba(28, 18, 12, 0) 75%);
+  pointer-events: none;
+}
+
+/* 미지정 일반 NPC 폴백 초상: 단조로운 단일 실루엣 대신 역할별 8종 목판화 카메오 SVG 투과 */
+html[data-skin="field"][data-visual-theme="d3"] img.dossier-portrait-img[data-portrait-fallback="1"] {
+  opacity: .16;
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin="field"][data-visual-theme="d3"] #game .encounter-bar[data-phase="2"],
+  html[data-skin="field"][data-visual-theme="d3"] #game .scene-result[data-heavy-strike="1"] {
+    animation: none !important;
+  }
+}

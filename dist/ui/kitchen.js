@@ -21,6 +21,8 @@ const CONT_ALL = '전체';
 const chip = (text,tone='')=>dsStatusChip(text,tone);
 const px = (cell,size,extra='')=>`<img class="kx-px x${size===72 ? 2 : 1}${extra ? ' '+extra : ''}" src="${h(kitchenIconPath(cell))}" width="${size}" height="${size}" alt="" draggable="false">`;
 const stars = q=>q>1 ? QUALITY_STARS[q] : '';
+const qualityDiamonds = q=>`<span class="kx-quality-pips" aria-hidden="true">${[1,2,3].map(i=>`<i class="${i<=q ? 'is-on' : ''}"></i>`).join('')}</span>`;
+const steamWisps = `<span class="kx-steam" aria-hidden="true"><i></i><i></i><i></i></span>`;
 const span = minutes => formatDuration(minutes);
 
 // 회복 문구. 품질이 있으면 그 배율을 쓴다. 연구실에서 옮겨 온 요리는 원래 설명을 쓴다.
@@ -182,7 +184,7 @@ function cookHero(state,row,qty,freeStove,block,local) {
   const place=dish.starter ? '' : (row.book?.city || '');
   return `<section class="yard-bench ds-inspector kx-hero" data-surface="parchment" aria-label="${h(dish.name)}">
     <div class="ds-inspector__top">
-      <div class="ds-inspector__media kx-hero-pic">${px(dish.icon,72)}${row.ok && q>1 ? `<span class="kx-hero-badge">${stars(q)}</span>` : ''}</div>
+      <div class="ds-inspector__media kx-hero-pic is-plated">${steamWisps}<span class="kx-platter-rim" aria-hidden="true"></span>${px(dish.icon,72)}${row.ok && q>1 ? `<span class="kx-hero-badge">${qualityDiamonds(q)}<span>${stars(q)}</span></span>` : ''}</div>
       <div class="ds-inspector__head">
         <div class="ds-inspector__title">
           <strong class="ds-inspector__name">${h(dish.name)}</strong>
@@ -234,7 +236,7 @@ function tableHero(state,table,sel,model) {
   const taste=kitchenTasteLabel(sel.dish.tasteTag);
   return `<section class="yard-bench ds-inspector kx-hero" data-surface="parchment" aria-label="${h(sel.dish.name)}">
     <div class="ds-inspector__top">
-      <div class="ds-inspector__media kx-hero-pic">${px(sel.dish.icon,72)}${sel.quality>1 ? `<span class="kx-hero-badge">${stars(sel.quality)}</span>` : ''}</div>
+      <div class="ds-inspector__media kx-hero-pic is-plated">${steamWisps}<span class="kx-platter-rim" aria-hidden="true"></span>${px(sel.dish.icon,72)}${sel.quality>1 ? `<span class="kx-hero-badge">${qualityDiamonds(sel.quality)}<span>${stars(sel.quality)}</span></span>` : ''}</div>
       <div class="ds-inspector__head">
         <div class="ds-inspector__title">
           <strong class="ds-inspector__name">${h(sel.dish.name)}${sel.quality>1 ? ` <span class="kx-hero-star">${stars(sel.quality)}</span>` : ''}</strong>

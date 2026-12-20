@@ -9,7 +9,8 @@ import {openingHook} from '../game/opening-hooks.js';
 import {CAMPAIGN_OPENING} from '../game/campaign-opening.js';
 import {startPartyControls, readPartyStart} from './party-controls.js';
 import {THRESHOLD_WISDOM_HELP} from '../game/threshold.js';
-import {operatorPortrait} from './tactical-intel.js';
+import {npcPortrait, operatorPortrait} from './tactical-intel.js';
+import {diaryOrnamentUrl, diaryStampUrl} from './residence-art.js';
 import {actionButton, escapeHTML as h, icon, renderButton, renderDisclosure, renderTabs, setActiveTab, sigil} from './shared.js';
 
 const groups = [
@@ -451,12 +452,66 @@ function worldTimelineField(player) {
     '<p class="affiliation-hint" data-world-timeline-hint>'+h(worldTimelineHintText(mode, preview))+'</p></fieldset>';
 }
 
+function creationDossierInner(player = {}) {
+  const name = String(player.name || '').trim() || '이름 미기재 등반자';
+  const gender = String(player.gender || '').trim();
+  const job = String(fieldValue(player, 'job') || '').trim() || '생업 미정';
+  const title = String(fieldValue(player, 'title') || '').trim();
+  const level = parseDirectNumber(fieldValue(player, 'level')) || 1;
+  const origin = String(fieldValue(player, 'origin') || '').trim() || '종문성 성문을 건너 탑으로 향한다.';
+  const ability = String(fieldValue(player, 'ability') || '').trim();
+  const cityId = typeof player.homeCity === 'string' && HOME_CITIES[player.homeCity] ? player.homeCity : '';
+  const citySpec = cityId ? HOME_CITIES[cityId] : null;
+  const dwelling = String(player.homeDwelling || '').trim() || (citySpec ? citySpec.dwelling : '정해 둔 거처 없음');
+  const homeText = citySpec ? `${citySpec.cityName} · ${dwelling}` : (player.homeDwelling ? dwelling : '떠돌이 여정 (종문성 출발)');
+  const stampUrl = diaryStampUrl(cityId || 'bellgate') || diaryStampUrl('tower0');
+  const affRaw = player.affiliation ? (typeof player.affiliation === 'string' ? player.affiliation : `${player.affiliation.group}:${player.affiliation.post}`) : '';
+  const canaanPost = affRaw.startsWith('canaan:') ? CANAAN_POSTS[affRaw.slice(7)] : null;
+  const partnerRaw = String(player.firstMeeting || player.partyChoice || '').trim();
+  const partner = partnerRaw && partnerRaw !== 'none' && partnerRaw !== 'custom' ? partnerRaw.replace(/^cast:/u, '') : (partnerRaw === 'custom' ? String(player.partyCustom || '').trim() : '');
+  const partnerOrn = partner ? diaryOrnamentUrl(partner) : '';
+  const statsHTML = STAT_FIELDS.map(f => {
+    const val = parseDirectNumber(fieldValue(player, f.key));
+    return `<div class="creation-dossier-stat"><span>${h(f.label)}</span><b>${val ?? 10}</b></div>`;
+  }).join('');
+
+  return `<header class="creation-dossier-head">
+      <div>
+        <span class="creation-dossier-kicker">종문성 등반자 등록원장</span>
+        <strong>신상 등록서</strong>
+      </div>
+      ${stampUrl ? `<img class="creation-dossier-stamp" src="${h(stampUrl)}" width="62" height="70" alt="" aria-hidden="true" draggable="false">` : ''}
+    </header>
+    <div class="creation-dossier-hero">
+      <div class="creation-dossier-face">${operatorPortrait(player)}</div>
+      <div class="creation-dossier-id">
+        <div class="creation-dossier-name-row">
+          <strong class="creation-dossier-name">${h(name)}</strong>
+          <span class="creation-dossier-lv">Lv.<b>${h(level)}</b></span>
+        </div>
+        <p class="creation-dossier-role">${h([gender, job, title].filter(Boolean).join(' · '))}</p>
+        ${canaanPost ? `<span class="ds-badge ds-badge--status" data-tone="warning">가나안 · ${h(canaanPost.name)}</span>` : ability ? `<span class="ds-badge ds-badge--status" data-tone="info">${h(ability)}</span>` : ''}
+      </div>
+    </div>
+    <blockquote class="creation-dossier-motive">
+      <span>등반 동기</span>
+      <p>“${h(origin)}”</p>
+    </blockquote>
+    <dl class="creation-dossier-facts">
+      <div><dt>출발 · 거처</dt><dd>${h(homeText)}</dd></div>
+      ${partner ? `<div class="is-partner"><dt>첫 인연 · 동행</dt><dd><span class="creation-dossier-pal">${npcPortrait(partner, null, {size: 's'})}<b>${h(partner)}</b>${player.travelTogether ? '<small>동행 출발</small>' : '<small>첫 만남</small>'}</span></dd></div>` : ''}
+    </dl>
+    <div class="creation-dossier-stats" aria-label="능력치 요약">${statsHTML}</div>
+    ${partnerOrn ? `<span class="creation-dossier-orn" aria-hidden="true"><img src="${h(partnerOrn)}" alt="" draggable="false"></span>` : ''}`;
+}
+
 function createForm(player) {
   const fields = keys => keys.map(key=>directField(player,key)).join('');
   const section = (summary,content) => renderDisclosure({summary,className:'player-answer-group',
     bodyHTML:'<div class="player-direct-fields">'+content+'</div>'});
   return '<form id="create-form" class="player-editor player-creation" data-player-editor data-edit-mode="direct"'+
     ' data-preset-id="'+h(player.presetId || '')+'" autocomplete="off">'+
+    '<div class="creation-desk"><div class="creation-form-col">'+
     fields(['name','gender'])+creationPresetStrip(player)+ideaField(player,'job')+ideaField(player,'origin')+openingPreview(player)+
     '<div class="creation-details">'+
       section('기술·숙련과 약점',ideaField(player,'skills')+ideaField(player,'limits'))+
@@ -466,7 +521,8 @@ function createForm(player) {
       section('레벨과 능력치',fields(['level','rank','title'])+numbers(player.sheet))+
     '</div>'+startPartyControls(player)+homeCityField(player)+affiliationField(player)+worldTimelineField(player)+
     '<p class="builder-feedback" role="status" aria-live="polite" hidden></p>'+
-    '<div class="player-editor-actions">'+'<span class="creation-go-cost d3-only" aria-hidden="true">프롤로그</span>'+renderButton({type:'submit',className:'tower-btn ds-btn ds-btn--primary ds-btn--lg',label:'종문성에서 시작'})+'</div></form>';
+    '<div class="player-editor-actions">'+'<span class="creation-go-cost d3-only" aria-hidden="true">프롤로그</span>'+renderButton({type:'submit',className:'tower-btn ds-btn ds-btn--primary ds-btn--lg',label:'종문성에서 시작'})+'</div>'+
+    '</div><aside class="creation-dossier-card" data-creation-dossier data-surface="parchment" aria-label="등반자 등록 신상서 미리보기">'+creationDossierInner(player)+'</aside></div></form>';
 }
 
 export function playerEditor({player={},mode='create',currentLevel,origin,activeTab='basic'}={}) {
@@ -652,6 +708,8 @@ function reflectCreation(form,draft) {
     const selected = fieldValue(draft,button.dataset.field) === button.dataset.value;
     button.setAttribute('aria-pressed',String(selected));
   }
+  const dossier = form.querySelector('[data-creation-dossier]');
+  if (dossier) dossier.innerHTML = creationDossierInner(draft);
 }
 
 function syncDirectEditStatus(form, draft) {

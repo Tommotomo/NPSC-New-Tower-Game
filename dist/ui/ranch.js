@@ -16,6 +16,22 @@ import {
 import {catDuties} from '../game/cats.js';
 import {facilityCapacity,ranchMounts,ranchViewData,breedingCheck} from '../game/ranch.js';
 import {yardItems} from '../game/yard-data.js';
+import {worldTime,worldWeather} from '../game/world-clock.js';
+
+function dioramaGrade(state) {
+  if (!state?.clock) return 'day';
+  try {
+    const t=worldTime(state), wx=String(worldWeather(state)?.id || '');
+    if (t.period==='밤') return 'night';
+    if (t.period==='저녁') return 'sunset';
+    if (wx.includes('rain') || wx.includes('storm')) return 'rain';
+    if (wx.includes('snow')) return 'snow';
+    if (wx.includes('mist') || wx.includes('fog')) return 'mist';
+    return t.period==='아침' ? 'dawn' : 'day';
+  } catch {
+    return 'day';
+  }
+}
 
 const RANCH_ART = './assets/ranch/';
 const YARD_ART = './assets/yard/';
@@ -464,7 +480,7 @@ function pastureScene(state,view,facility,list,pickUid) {
     </span>`;
   }).join('');
 
-  return `<section class="cat-nest yard-field yard-ranch-scene" aria-label="목장 방목장">
+  return `<section class="cat-nest yard-field yard-ranch-scene" data-diorama-grade="${dioramaGrade(state)}" aria-label="목장 방목장">
     <div class="cat-nest-scroll">
       <div class="cat-nest-stage ranch-pasture-stage" data-ranch-facility="${facility}" role="group" aria-label="${h(label)} 지도" style="background-image:url('${YARD_ART}${scene.image}')">
         ${animalNodes || '<span class="ranch-empty-note">아직 가축이 없다</span>'}

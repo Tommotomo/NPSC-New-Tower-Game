@@ -8,7 +8,7 @@ import {animalIcon} from './cats.js';
 import {escapeHTML as h, dsIcon, dsBadge} from './shared.js';
 
 const STAGES=['즉발','선제 의도','준비','공격','일반 의도','회복·종료'];
-const SLOT_CODE={attack:'ATK',defend:'DEF',role:'ROLE',ability:'SKILL'};
+const SLOT_CODE={attack:'공격',defend:'방어',role:'역할',ability:'이능'};
 const GLYPH_ICON={
   attack:'sword',
   defend:'shield',
@@ -145,7 +145,7 @@ function rosterCards(view,playerName,locked) {
     return `<li class="prc-rcard${member.alive?'':' is-down'}${member.unwilling?' is-unwilling':''}${member.manual?' is-manual':''}${openMember===member.name?' is-open':''}" data-role="${h(member.role)}" data-member="${h(member.name)}">
       <div class="prc-rart">${cutoutPortrait(member.name)?`<img src="${h(cutoutPortrait(member.name))}" alt="">`:''}<span class="prc-role dossier-mono">${h(member.roleLabel || '')}</span></div>
       <div class="prc-rbody">
-        <header class="prc-rhead"><b>${h(member.name)}</b><small class="prc-rrole d3-only">${h(member.roleLabel || '')}</small>${member.equippedCount>0 ? `<span class="prc-gear dossier-mono" data-tooltip="${h(member.gearNotes || '장착 장비 '+member.equippedCount+'파츠')}">장비 ${h(member.equippedCount)}</span>` : ''}${rosterTags(member,locked)}<span class="prc-speed dossier-mono" title="행동 순서">SPD ${h(speed)}</span></header>
+        <header class="prc-rhead"><b>${h(member.name)}</b><small class="prc-rrole d3-only">${h(member.roleLabel || '')}</small>${member.equippedCount>0 ? `<span class="prc-gear dossier-mono" data-tooltip="${h(member.gearNotes || '장착 장비 '+member.equippedCount+'파츠')}">장비 ${h(member.equippedCount)}</span>` : ''}${rosterTags(member,locked)}<span class="prc-speed dossier-mono" title="행동 순서">순서 ${h(speed)}</span></header>
         <div class="prc-hp ${hpTone(pct)}"><span class="prc-hp-bar"><i style="width:${pct}%"></i></span><small class="dossier-mono">${h(member.hp)}<span>/${h(member.maxHp)}</span></small></div>
         ${nowButton(member,locked)}
         <div class="prc-rpop" data-title="${h(member.name)}의 이번 행동">
