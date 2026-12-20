@@ -1,6 +1,5 @@
 import {historyList} from './history-pages.js';
-// 등반자 수첩 Ⅲ 인연 · 기록: 내력(프로필), 일행과 인물 도시에, 임무.
-// 1안(단일 스크롤 에디토리얼 도시에 · 무테두리 통합 헤더 · 5대 섹션) 규격을 따른다.
+// 등반자 수첩 Ⅲ 인연 · 기록: 내력(프로필), 일행과 인물 도시에(시안 C: 단일 누끼 히어로 → 양피지 인물 기록지 → 다크 전술 제원), 임무.
 import {actionButton, dsIcon, escapeHTML as h} from './shared.js';
 import {priorBond} from '../game/prior-bonds.js';
 import {npcPortrait, operatorPortrait} from './tactical-intel.js';
@@ -27,13 +26,10 @@ import {giftHistoryForPerson} from '../game/gift-system.js';
 import {gateDossierFor} from '../game/gate-notes.js';
 import {catRoster} from '../game/cats.js';
 import {expeditionBonds} from '../game/bond-records.js';
-import {sceneSpeaker} from '../game/scene-memory.js';
-import {holdersSummary, spareCountFor} from './equipment.js';
 import {plainText, slices} from './climber-book-growth.js';
 import {ARROW, questSettles} from './climber-book.js';
 import {diaryOrnamentUrl} from './residence-art.js';
 import {localNpcPortrait, npcPortraitUrl} from '../game/portraits.js';
-import {handwritingAttr} from './handwriting-map.js';
 
 const FOLIO_CAST = Object.freeze('차무연 사현서 사현우 원새벽 사공묵 백해든 위재이 편도아 단우주 하늘 남라온 채이레 도의현 위새봄 해원결 천태율 권파도 연혜성 주연호 태사랑 명이한 탁나비 남궁헌 강서하 모세 미리암 카인 윤가람 마고 도톰'.split(' '));
 
@@ -73,29 +69,11 @@ function profile(state, model) {
   </section>`;
 }
 
-// ---------------------------------------------------------------- 가운데: 인연 & 캐릭터 도시에 (1안 무테두리 리뉴얼)
+// ---------------------------------------------------------------- 가운데: 인연 & 캐릭터 도시에 (시안 C 확정안)
 const STAT_LABEL_MAP = new Map(STAT_FIELDS.map(f => [f.key, f.label]));
-const STAT_CODE_RE = /\b(STR|DEX|INT|VIT|WIS|LUK)\b/g;
-const plainStats = text => plainText(text).replace(STAT_CODE_RE, code => STAT_LABEL_MAP.get(code) || code);
 
 function paragraphsHTML(text) {
   return String(text || '').trim().split(/\n\s*\n/).filter(Boolean).map(p => `<p>${h(p)}</p>`).join('');
-}
-
-function rarityForTier(tier) {
-  const s = String(tier || '');
-  if (/전설|신화/u.test(s)) return 'legendary';
-  if (/영웅|최상/u.test(s)) return 'epic';
-  if (/희귀|중급|상급/u.test(s)) return 'rare';
-  if (/고급/u.test(s)) return 'uncommon';
-  return 'common';
-}
-
-function slotEmptyIcon(slotId) {
-  if (slotId === 'weapon') return dsIcon('sword', {size: 'sm'});
-  if (slotId === 'armor') return dsIcon('shield', {size: 'sm'});
-  if (/^stone\d$/.test(slotId)) return dsIcon('diamond', {size: 'sm'});
-  return dsIcon('ring', {size: 'sm'});
 }
 
 function gearTagFor(name, gearEntry) {
@@ -109,8 +87,26 @@ function gearTagFor(name, gearEntry) {
   return `<span class="ds-badge ds-badge--status ds-num" data-tone="neutral" title="${h(gearEntry.reason)}">장비 60+</span>`;
 }
 
-// 상단 통합 히어로 (무테두리 · 무그라데이션 · 중복 정보 제로)
-function heroCard(state, model, name, actions, selected, {travelling = true} = {}) {
+function resolveHeroCutout(name, state) {
+  const sourceUrl = npcPortraitUrl(name);
+  const cutoutRaw = sourceUrl ? localNpcPortrait(sourceUrl, {size: 'l', cutout: true}) : '';
+  const cutoutUrl = cutoutRaw && cutoutRaw.includes('/portraits-cutout/') ? cutoutRaw : '';
+  if (cutoutUrl) {
+    return {
+      hasArt: true,
+      isCutout: true,
+      html: `<img src="${h(cutoutUrl)}" alt="" loading="lazy" decoding="async" draggable="false">`,
+    };
+  }
+  const fallback = npcPortrait(name, state, {size: 'l'});
+  if (fallback && fallback.includes('<img')) {
+    return {hasArt: true, isCutout: false, html: fallback};
+  }
+  return {hasArt: false, isCutout: false, html: ''};
+}
+
+// 상단 통합 단일 누끼 히어로 (전체 스크롤 통틀어 초상화 단 1회 노출 · 대사/착용장비 미노출)
+function heroCard(state, model, name, actions, {travelling = true, whereLabel = ''} = {}) {
   const person = partyPerson(name, state);
   const record = model.affinities.get(name) || characterAffinities(state).get(name) || null;
   const trust = relationshipMetric(record);
@@ -120,16 +116,15 @@ function heroCard(state, model, name, actions, selected, {travelling = true} = {
   const progress = travelling ? npcProgress(state, name) : null;
   const introduced = storyIntroduction(state, name);
   const careerLabel = person?.progression ? castCareerLabel(person.progression) : '';
-  const levelTag = progress ? `Lv.${progress.level}` : person?.progression?.level ? `Lv.${person.progression.level}` : '';
+  const levelTag = progress ? `Lv.${progress.level}` : '';
+  const lineageText = [levelTag, careerLabel].filter(Boolean).join(' ');
   const roleBits = [
     person?.gender,
     person?.age,
     introduced ? '장면에서 만난 인물' : person?.role,
-    [careerLabel, levelTag].filter(Boolean).join(' '),
   ].filter(Boolean).join(' · ');
-  const gearEntry = (model.companionEquipment || []).find(entry => entry.name === name) || null;
-  const gearTag = gearTagFor(name, gearEntry);
-  const toggleBtn = `<button type="button" class="ds-btn ds-btn--ghost ds-btn--xs cb-hero-toggle" data-act="book-person" data-id="${h(name)}" aria-expanded="${selected}">${selected ? '접기' : '상세 보기'}${dsIcon(selected ? 'chevron-up' : 'chevron-down', {size: 'xs'})}</button>`;
+  const locText = whereLabel || model.place.location;
+  const heroArt = resolveHeroCutout(name, state);
 
   const hpMetric = health
     ? `<div class="ds-metric${hpPct <= 25 ? ' is-low' : ''}" data-tone="hp">
@@ -151,50 +146,52 @@ function heroCard(state, model, name, actions, selected, {travelling = true} = {
       </div>`
     : `<div class="cb-hero-notrust">아직 쌓인 신뢰 기록이 없다</div>`;
 
-  const ornament = diaryOrnamentUrl(name);
-  const ornamentHTML = ornament
-    ? `<span class="cb-hero-ornament" aria-hidden="true"><img src="${h(ornament)}" alt="" loading="lazy" decoding="async" draggable="false"></span>`
-    : '';
+  const foldBtn = `<button type="button" class="ds-btn ds-btn--ghost ds-btn--sm cb-hero-toggle" data-act="book-person" data-id="${h(name)}" aria-expanded="true">목록으로 접기</button>`;
 
-  return `<article class="cb-mate is-hero${selected ? ' is-selected' : ''}" data-party-member="${h(name)}"${ornament ? ' data-has-ornament="1"' : ''}>
-    ${ornamentHTML}
-    <button type="button" class="cb-mate-face" data-act="book-person" data-id="${h(name)}" aria-pressed="${selected}" aria-label="${h(name)} 인물 기록 ${selected ? '접기' : '보기'}">
-      ${npcPortrait(name, state, {size: 'm'})}
-    </button>
+  return `<header class="cb-mate is-hero is-selected" data-party-member="${h(name)}" data-has-cutout="${heroArt.hasArt ? '1' : '0'}">
+    ${heroArt.hasArt ? `<div class="cb-hero-cutout${heroArt.isCutout ? '' : ' is-bust'}" aria-hidden="true">${heroArt.html}</div>` : ''}
     <div class="cb-hero-main">
+      <div class="cb-hero-kicker">
+        ${trust?.stage ? `<span class="ds-badge ds-badge--status" data-tone="${trust.isNegative ? 'danger' : 'accent'}">${h(trust.stage)}</span>` : ''}
+        ${trust?.confirmed ? '<span class="cb-hero-confirmed">✦ 확정된 관계</span>' : ''}
+        ${lineageText ? `<span class="cb-hero-lineage">· ${h(lineageText)}</span>` : ''}
+      </div>
       <div class="cb-hero-top">
         <h3 class="cb-hero-name">${h(name)}</h3>
-        ${trust?.stage ? `<span class="ds-badge ds-badge--status" data-tone="${trust.isNegative ? 'danger' : 'accent'}">${h(trust.stage)}</span>` : ''}
-        ${gearTag}
-        <span class="cb-hero-top-r">${toggleBtn}</span>
+        ${roleBits ? `<span class="cb-hero-role">${h(roleBits)}</span>` : ''}
       </div>
-      <div class="cb-hero-meta">
-        ${roleBits ? `<span>${h(roleBits)}</span>` : ''}
-        <span class="cb-hero-loc">${dsIcon('map-pin', {size: 'xs'})}${h(model.place.location)}${trust?.confirmed ? ' · 확정된 관계' : ''}</span>
-      </div>
+      ${locText ? `<div class="cb-hero-meta"><span class="cb-hero-loc">${dsIcon('map-pin', {size: 'xs'})}${h(locText)}</span></div>` : ''}
       <div class="cb-hero-metrics${hpMetric ? '' : ' is-single'}">${hpMetric}${trustMetric}</div>
-      ${actions ? `<div class="ds-btn-group cb-mate-acts" data-layout="hug">${actions}</div>` : ''}
+      <div class="ds-btn-group cb-mate-acts" data-layout="hug">${actions || ''}${foldBtn}</div>
     </div>
-  </article>`;
+  </header>`;
 }
 
-// 다인 일행: 인물 미선택 시 컴팩트 목록 행, 선택 시 상단 전환 스트립
-function partyStrip(state, model, travellers, selected) {
+// 인물 상세 열람 중 상단 일행 전환 인덱스 바 (썸네일 중복 제거 + 빈자리 칩 자연 흡수)
+function partyIndexBar(state, model, travellers, selected, free) {
+  if (!travellers.length && !free) return '';
   const pills = travellers.map(name => {
     const trust = relationshipMetric(model.affinities.get(name));
     const health = companionHealth(state, name);
     const down = health && health.current <= 0;
     const isSel = name === selected;
-    const sub = [trust?.stage, health ? (down ? '전투 불능' : `체력 ${health.current}/${health.maximum}`) : ''].filter(Boolean).join(' · ');
+    const metaParts = [trust?.stage, trust ? String(trust.value) : '', down ? '불능' : ''].filter(Boolean);
     return `<button type="button" class="cb-party-pill${isSel ? ' is-selected' : ''}" data-act="book-person" data-id="${h(name)}" aria-pressed="${isSel}">
-      <span class="ds-thumb ds-thumb--sm ds-thumb--portrait" aria-hidden="true">${npcPortrait(name, state, {size: 's'})}</span>
-      <span class="cb-party-pill-body">
-        <span class="cb-party-pill-top"><b>${h(name)}</b><span class="ds-num">${trust ? h(trust.value) : '–'}</span></span>
-        ${sub ? `<span class="cb-party-pill-sub">${h(sub)}</span>` : ''}
-      </span>
+      <i class="cb-party-dot" aria-hidden="true"></i>
+      <b>${h(name)}</b>
+      ${metaParts.length ? `<span class="cb-party-pill-meta ds-num">${h(metaParts.join(' '))}</span>` : ''}
     </button>`;
   }).join('');
-  return `<div class="cb-party-strip" role="group" aria-label="동행 중인 일행 선택">${pills}</div>`;
+  const freeChip = free > 0
+    ? `<button type="button" class="cb-free-chip" data-act="book-person" data-id="${h(selected)}" title="전체 인연 목록으로 돌아가 동행을 정합니다"><span aria-hidden="true">${Array.from({length: Math.min(free, 3)}, () => '+').join(' ')}</span><span>빈자리 ${free}</span></button>`
+    : '';
+  return `<div class="cb-party-index" role="group" aria-label="동행 일행 전환">
+    <div class="cb-party-strip">
+      <span class="cb-party-index-label"><i class="cb-star" aria-hidden="true">✦</i>일행 <b class="ds-num">${travellers.length + 1}/${MAX_PARTY_SIZE}</b></span>
+      ${pills}
+    </div>
+    ${freeChip}
+  </div>`;
 }
 
 function compactMateRow(state, model, name, actions) {
@@ -222,8 +219,200 @@ function compactMateRow(state, model, name, actions) {
   </article>`;
 }
 
-// ---------------------------------------------------------------- 섹션 ①: 동행 패시브 혜택 & 로드맵
-function perksSection(state, name, affinity, {travelling, alive}) {
+// ---------------------------------------------------------------- [Zone 1 · 양피지 인물 기록지] 교류 · 취향 · 동료 후원 (Ⅰ) & 인물지 (Ⅱ)
+function socialSection(state, model, name, {numeral = 'I'} = {}) {
+  const giftHistory = giftHistoryForPerson(state, name);
+  const gateInfo = gateDossierFor(state, name);
+  const patronage = companionPatronageBlock(state, name, {
+    affinities: model.affinities,
+    revision: model.fieldRevision,
+    busy: Boolean(state.pendingReply),
+    scope: 'person',
+    surface: 'parchment',
+  });
+
+  const tokensHTML = giftHistory.tokens.length
+    ? `<div class="cb-token-row">${giftHistory.tokens.map(t =>
+        `<span class="ds-badge ds-badge--status" data-tone="warning">${dsIcon('star-filled', {size: 'xs'})}${h(t.label)} · ${h(t.itemName)} (${h(t.day)}일차 ${h(t.place)})</span>`
+      ).join('')}</div>`
+    : '';
+
+  const loves = [
+    ...(gateInfo?.taste ? [`${gateInfo.taste.label} · 쪽지`] : []),
+    ...giftHistory.discovered.filter(d => d.reaction === 'love').map(d => d.itemName),
+  ];
+  const likes = giftHistory.discovered.filter(d => d.reaction === 'like').map(d => d.itemName);
+  const dislikes = giftHistory.discovered.filter(d => d.reaction === 'dislike').map(d => d.itemName);
+  const neutrals = giftHistory.discovered.filter(d => !['love', 'like', 'dislike'].includes(d.reaction)).map(d => d.itemName);
+  const hasTastes = loves.length || likes.length || dislikes.length || neutrals.length;
+
+  const tasteRow = (label, items, tone, icoName) => items.length
+    ? `<div class="cb-taste-row"><span class="cb-taste-label" data-tone="${tone}">${h(label)}</span><div class="cb-taste-chips">${items.map(it =>
+        `<span class="ds-badge ds-badge--status" data-tone="${tone}">${icoName ? dsIcon(icoName, {size: 'xs'}) : ''}${h(it)}</span>`
+      ).join('')}</div></div>`
+    : '';
+
+  const tastesHTML = hasTastes
+    ? `<div class="cb-taste-rows">
+        ${tasteRow('매우 선호', loves, 'success', 'heart-filled')}
+        ${tasteRow('선호', likes, 'info', 'check')}
+        ${tasteRow('보통', neutrals, 'neutral', '')}
+        ${tasteRow('기피', dislikes, 'danger', 'x')}
+      </div>`
+    : '<p class="cb-muted-note">직접 선물을 건네거나 평상 쪽지를 주고받으며 취향을 알아갈 수 있습니다.</p>';
+
+  const gateNoteHTML = gateInfo && (gateInfo.rel || gateInfo.replyExcerpt)
+    ? `<div class="cb-gate-note">
+        <span class="cb-gate-note-kicker">${dsIcon('notes', {size: 'xs'})}평상 쪽지 · 알아낸 인연</span>
+        ${gateInfo.rel ? `<p><b>${h(gateInfo.rel.with)}</b> — ${h(gateInfo.rel.note)}</p>` : ''}
+        ${gateInfo.replyExcerpt ? `<p class="is-quote">“${h(gateInfo.replyExcerpt)}”</p>` : ''}
+      </div>`
+    : '';
+
+  const adoptedPets = castPerson(name)
+    ? catRoster(state).filter(row => !row.owned && row.recipient?.name === name)
+    : [];
+  const adoptedPetsHTML = adoptedPets.length
+    ? `<div class="cb-gate-note">
+        <span class="cb-gate-note-kicker">${dsIcon('heart-filled', {size: 'xs'})}함께 돌보는 반려동물</span>
+        ${adoptedPets.map(pet => {
+          const bits = [
+            pet.adoptedDateLabel ? `입양일 ${pet.adoptedDateLabel}` : '',
+            pet.birthdayLabel ? `생일 ${pet.birthdayLabel}${pet.birthdayToday ? ' · 오늘 생일!' : ''}` : '',
+          ].filter(Boolean).join(' · ');
+          return `<p><b>${h(pet.name)}</b> (${h(pet.speciesLabel)})${bits ? ` — ${h(bits)}` : ''}</p>`;
+        }).join('')}
+      </div>`
+    : '';
+
+  const notesGridHTML = (gateNoteHTML || adoptedPetsHTML)
+    ? `<div class="cb-social-notes${gateNoteHTML && adoptedPetsHTML ? ' is-pair' : ''}">${gateNoteHTML}${adoptedPetsHTML}</div>`
+    : '';
+
+  return `<section class="cb-dsec cb-psec" aria-label="교류와 동료 후원">
+    <div class="cb-dsec-head">
+      <h4 class="cb-dsec-title"><i class="cb-dsec-num" aria-hidden="true">${h(numeral)}</i>교류 · 선물 취향 · 동료 후원</h4>
+      <div class="cb-dsec-meta">
+        <span class="ds-num">오늘 선물 ${h(giftHistory.giftedToday)}/${h(giftHistory.limit)}</span>
+        <span class="ds-badge ds-badge--status" data-tone="${giftHistory.canGiftToday ? 'success' : 'neutral'}">${giftHistory.canGiftToday ? '선물 가능' : '오늘 완료'}</span>
+      </div>
+    </div>
+    ${tokensHTML}
+    ${tastesHTML}
+    ${notesGridHTML}
+    ${patronage}
+  </section>`;
+}
+
+// 인물지 · 원정 인연록 (최근 대사 중복 출력 완전 제거 · 등반 전 인연 초상 중복 제거)
+function recordSection(state, person, loreTab, {numeral = 'II'} = {}) {
+  const name = person.name;
+  const introduced = storyIntroduction(state, name);
+  const bonds = expeditionBonds(state).filter(record => record.people.includes(name));
+
+  const summaryCols = [];
+  if (person.progression?.note) {
+    summaryCols.push(`<div class="cb-summary-col"><p class="cb-subhead">${dsIcon('compass', {size: 'xs'})}원정에서 맡는 일</p><p class="cb-prose-p">${h(person.progression.note)}</p></div>`);
+  }
+  if (introduced?.evidence) {
+    summaryCols.push(`<div class="cb-summary-col"><p class="cb-subhead">${dsIcon('spark', {size: 'xs'})}첫 만남</p><div class="cb-prose">${paragraphsHTML(introduced.evidence)}</div></div>`);
+  }
+  if (bonds.length) {
+    summaryCols.push(`<div class="cb-summary-col"><p class="cb-subhead">${dsIcon('users', {size: 'xs'})}이번 원정 인연 <span class="ds-badge ds-badge--count">${bonds.length}</span></p>${bonds.map(b => `<p class="cb-prose-p"><b>${h(b.people.join(' · '))}</b> — ${h(b.note)}</p>`).join('')}</div>`);
+  }
+
+  // L3 세그먼트 탭 동적 구성 (내용이 있는 항목만 표시)
+  const hasBg = Boolean(person.craft && (!introduced || person.expedition || castIdentityKnown(state, name)));
+  const hasApp = Boolean(!introduced && person.appearance);
+  const hasManner = Boolean(!introduced && person.manner);
+  const hasSpeech = Boolean(!introduced && person.speech?.length);
+  const preRels = introduced ? [] : [...(person.relationships || [])];
+  const shared = priorBond(state.player, name);
+  if (shared) preRels.unshift({player: true, name: state.player.name, note: shared.relation, paragraphs: shared.story ? [shared.story] : []});
+
+  const tabs = [];
+  if (hasBg || hasApp) {
+    const content = [
+      hasBg ? `<div class="cb-lore-part"><p class="cb-subhead">${dsIcon('book', {size: 'xs'})}인물 배경</p><div class="cb-prose">${paragraphsHTML(person.craft)}</div></div>` : '',
+      hasApp ? `<div class="cb-lore-part"><p class="cb-subhead">${dsIcon('users', {size: 'xs'})}외견</p><div class="cb-prose">${paragraphsHTML(person.appearance)}</div></div>` : '',
+    ].filter(Boolean).join('');
+    tabs.push({id: 'profile', label: hasBg && hasApp ? '배경 · 외견' : hasBg ? '인물 배경' : '외견', body: content});
+  }
+  if (hasManner || hasSpeech) {
+    const speechHTML = hasSpeech
+      ? `<div class="cb-lore-part"><p class="cb-subhead">${dsIcon('chat', {size: 'xs'})}말투 샘플</p>${person.voice ? `<div class="cb-prose">${paragraphsHTML(person.voice)}</div>` : ''}<div class="cb-speech-list">${person.speech.map(line => `<div class="cb-speech-item">${dsIcon('blockquote', {size: 'xs'})}<span>${h(cleanSpeechSample(line))}</span></div>`).join('')}</div></div>`
+      : '';
+    const content = [
+      hasManner ? `<div class="cb-lore-part"><p class="cb-subhead">${dsIcon('notebook', {size: 'xs'})}행동 양식</p><div class="cb-prose">${paragraphsHTML(person.manner)}</div></div>` : '',
+      speechHTML,
+    ].filter(Boolean).join('');
+    tabs.push({id: 'manner', label: hasManner && hasSpeech ? '행동 · 말투' : hasManner ? '행동 양식' : '말투 샘플', body: content});
+  }
+  if (preRels.length) {
+    const canonRelNotes = new Map((castPerson(name)?.relationships || []).map(r => [r.name, r.note || '']));
+    const relsHTML = `<div class="cb-prerel-list">${preRels.map((rel, idx) => {
+      const note = rel.note || canonRelNotes.get(rel.name) || '';
+      const glyph = Array.from(String(rel.name || '').trim())[0] || '✦';
+      return `<details class="cb-prerel-row" data-notebook-detail="pre-rel:${h(name)}:${h(rel.name)}"${idx === 0 ? ' open' : ''}>
+        <summary>
+          <span class="cb-prerel-seal" aria-hidden="true">${h(glyph)}</span>
+          <span class="cb-prerel-info"><b>${h(rel.name)}</b>${note ? `<small>${h(note)}</small>` : ''}</span>
+          ${dsIcon('chevron-down', {size: 'xs', className: 'cb-disclosure-chev'})}
+        </summary>
+        <div class="cb-prerel-body">${(rel.paragraphs || []).map(paragraphsHTML).join('')}</div>
+      </details>`;
+    }).join('')}</div>`;
+    tabs.push({id: 'rels', label: '등반 전 인연', count: preRels.length, body: relsHTML});
+  }
+
+  const activeTab = tabs.find(t => t.id === loreTab) || tabs[0] || null;
+  const loreSwitch = tabs.length > 1
+    ? `<div class="ds-tabs ds-tabs--segmented cb-lore-tabs" role="tablist" aria-label="${h(name)} 인물 기록 분류">${tabs.map(t =>
+        `<button type="button" id="cb-lore-tab-${h(t.id)}" aria-controls="cb-lore-panel" class="ds-tab" role="tab" data-act="book-person-lore" data-id="${h(t.id)}" aria-selected="${t.id === activeTab.id}" tabindex="${t.id === activeTab.id ? 0 : -1}"><span class="ds-tab__label">${h(t.label)}</span>${t.count ? `<span class="ds-badge ds-badge--count">${h(t.count)}</span>` : ''}</button>`
+      ).join('')}</div>`
+    : '';
+
+  const atlasLink = person.canon || person.expedition
+    ? `<a class="ds-btn ds-btn--ghost ds-btn--xs cb-atlas-link" href="https://tommotomo.github.io/NPSC-Tower-Atlas/#people/${encodeURIComponent(name)}" target="_blank" rel="noopener noreferrer">${dsIcon('book', {size: 'xs'})}도시록 전문 열기${dsIcon('arrow-up-right', {size: 'xs'})}</a>`
+    : '';
+
+  if (!summaryCols.length && !activeTab && !atlasLink) return '';
+
+  return `<section class="cb-dsec cb-psec" aria-label="인물지 및 원정 인연록">
+    <div class="cb-dsec-head">
+      <h4 class="cb-dsec-title"><i class="cb-dsec-num" aria-hidden="true">${h(numeral)}</i>인물지 · 원정 인연록</h4>
+      ${atlasLink}
+    </div>
+    ${summaryCols.length ? `<div class="cb-summary-cols${summaryCols.length === 1 ? ' is-single' : ''}">${summaryCols.join('')}</div>` : ''}
+    ${loreSwitch}
+    ${activeTab ? `<div class="cb-lore-body"${loreSwitch ? ` role="tabpanel" id="cb-lore-panel" aria-labelledby="cb-lore-tab-${h(activeTab.id)}"` : ''}>${activeTab.body}</div>` : ''}
+  </section>`;
+}
+
+function chronicleSheet(state, model, person, affinity, loreTab) {
+  const name = person.name;
+  const ornament = diaryOrnamentUrl(name);
+  const secretHTML = person.canon ? personalStoryReading(name, affinity, 'book', state) : '';
+  const socialHTML = socialSection(state, model, name, {numeral: 'I'});
+  const loreHTML = recordSection(state, person, loreTab, {numeral: 'II'});
+
+  return `<article class="cb-chronicle-sheet" data-surface="parchment" aria-label="${h(name)} 수첩 인물 기록지">
+    <header class="cb-chronicle-top">
+      <div class="cb-chronicle-copy">
+        <span class="cb-chronicle-kicker">✦ PERSONAL CHRONICLE · 수첩 인물 기록지</span>
+        <h4 class="cb-chronicle-title">${h(name)} — 교류와 인물지</h4>
+        <p class="cb-chronicle-sub">선물 취향 · 동료 후원 원장 · 배경 및 인연 기록</p>
+      </div>
+      ${ornament ? `<span class="cb-chronicle-seal" aria-hidden="true"><img src="${h(ornament)}" alt="" loading="lazy" decoding="async" draggable="false"></span>` : ''}
+    </header>
+    ${secretHTML ? `<div class="cb-chronicle-secrets">${secretHTML}</div>` : ''}
+    ${socialHTML}
+    ${loreHTML}
+  </article>`;
+}
+
+// ---------------------------------------------------------------- [Zone 2 · 하단 다크 전술 영역] 동행 결속 혜택 (Ⅲ) & 성장 제원 · 현장 수련 (Ⅳ)
+function perksSection(state, name, affinity, {travelling, alive, numeral = 'III'}) {
   if (!affinity) return '';
   const spec = perkSpecForRecord(affinity);
   const manaSlotMode = usesManaSlots(state);
@@ -292,9 +481,9 @@ function perksSection(state, name, affinity, {travelling, alive}) {
     <div class="cb-rule-cell"><b>갱신 · 확정 관계</b><p>게임 시각 00:00 갱신 · ${isTrust ? '신뢰 100 만점 · 연인·약혼은 장면에서 확정 기록' : '90점 절친 · 100점 만점 · 연인은 장면에서 확정 기록'}</p></div>
   </div>`;
 
-  return `<section class="cb-dsec" aria-label="동행 패시브 혜택">
+  return `<section class="cb-dsec" aria-label="동행 결속 혜택">
     <div class="cb-dsec-head">
-      <h4 class="cb-dsec-title">${dsIcon('spark', {size: 'sm'})}동행 패시브 혜택</h4>
+      <h4 class="cb-dsec-title"><i class="cb-dsec-num" aria-hidden="true">${h(numeral)}</i>동행 결속 혜택</h4>
       <span class="ds-badge ds-badge--status" data-tone="${statusTone}">${h(statusText)}</span>
     </div>
     ${spec.isNegative
@@ -312,7 +501,7 @@ function perksSection(state, name, affinity, {travelling, alive}) {
     ${nextLine}
     <details class="ds-disclosure cb-disclosure" data-notebook-detail="perk-roadmap:${h(name)}">
       <summary>
-        <span>단계별 혜택 로드맵 (${unlockedCount}/${tiers.length} 해금) · 관계 변화 규칙</span>
+        <span>단계별 신뢰 로드맵 (${unlockedCount}/${tiers.length} 해금) · 관계 변화 규칙</span>
         ${dsIcon('chevron-down', {size: 'xs', className: 'cb-disclosure-chev'})}
       </summary>
       <div class="cb-disclosure-body">
@@ -323,139 +512,8 @@ function perksSection(state, name, affinity, {travelling, alive}) {
   </section>`;
 }
 
-// ---------------------------------------------------------------- 섹션 ②: 착용 장비 (착용 강조 + 빈 칸 2×2 컴팩트)
-function equipmentSection(state, name, compEquip, revision) {
-  if (!compEquip) return '';
-  const busy = Boolean(state.pendingReply);
-  const slots = compEquip.slots || [];
-  const equippedSlots = slots.filter(s => Boolean(s.item));
-  const emptySlots = slots.filter(s => !s.item);
-  const summaryBits = [compEquip.summary?.statSummary, compEquip.summary?.effectsSummary].filter(Boolean).join(' · ');
-
-  const wearBtn = (item, slot, worn, extraCls = '') => {
-    const label = worn ? '해제' : '장착';
-    const variant = worn ? 'ds-btn--ghost' : 'ds-btn--primary';
-    const targetLabel = `${name} · ${item.name} · ${slot.label} ${label}`;
-    return actionButton(label, 'field-action', '', `ds-btn ${variant} ds-btn--xs equipment-button ${extraCls}`.trim(),
-      `data-command="${worn ? 'unequip' : 'equip'}" data-id="${h(item.id)}" data-slot="${h(slot.id)}" data-person="${h(name)}" data-revision="${h(revision)}" aria-label="${h(targetLabel)}"${busy ? ' disabled title="진행 중인 장면을 먼저 마쳐 주세요."' : ''}`);
-  };
-
-  const candidateDrawer = (slot, available, occupied) => {
-    const rows = [
-      ...available.map(cand => {
-        const spare = spareCountFor(cand);
-        const qtyTag = cand.quantity > 1 ? `<span class="cb-eq-spare ds-num">여분 ${h(spare)}/${h(cand.quantity)}</span>` : '';
-        const candStats = [cand.baseStatsSummary && `기본 ${cand.baseStatsSummary}`, cand.enhancement?.summary && `강화 ${cand.enhancement.summary}`].filter(Boolean).join(' · ');
-        return `<li class="cb-eq-cand">
-          <span class="ds-thumb ds-thumb--sm ds-thumb--pixel"><img src="${h(cand.icon)}" width="16" height="16" alt="" loading="lazy" draggable="false"></span>
-          <div class="cb-eq-cand-meta">
-            <strong>${h(cand.name)}${cand.gearTier ? `<span class="ds-badge ds-badge--rarity" data-rarity="${rarityForTier(cand.gearTier)}">${h(cand.gearTier)}</span>` : ''}${cand.enhancement ? `<span class="ds-badge ds-badge--status" data-tone="warning">+${h(cand.enhancement.level)}</span>` : ''}${qtyTag}</strong>
-            ${candStats ? `<small class="is-stat ds-num">${h(plainStats(candStats))}</small>` : (cand.condition || cand.description ? `<small>${h(cand.condition || cand.description)}</small>` : '')}
-          </div>
-          ${wearBtn(cand, slot, false)}
-        </li>`;
-      }),
-      ...occupied.map(cand => {
-        const who = holdersSummary(cand);
-        const candStats = [cand.baseStatsSummary && `기본 ${cand.baseStatsSummary}`, cand.enhancement?.summary && `강화 ${cand.enhancement.summary}`].filter(Boolean).join(' · ');
-        return `<li class="cb-eq-cand is-occupied">
-          <span class="ds-thumb ds-thumb--sm ds-thumb--pixel"><img src="${h(cand.icon)}" width="16" height="16" alt="" loading="lazy" draggable="false"></span>
-          <div class="cb-eq-cand-meta">
-            <strong>${h(cand.name)}${who ? `<span class="cb-eq-holder">${h(who)} 착용 중</span>` : ''}</strong>
-            ${candStats ? `<small class="ds-num">${h(plainStats(candStats))}</small>` : ''}
-          </div>
-          <span class="ds-badge ds-badge--status" data-tone="neutral">여분 없음</span>
-        </li>`;
-      }),
-    ].join('');
-    return `<div class="cb-eq-drawer"><ul class="cb-eq-cand-list">${rows}</ul></div>`;
-  };
-
-  const candidatesOf = slot => {
-    const elsewhere = new Set(slots.filter(o => o.kind === slot.kind && o.id !== slot.id && o.item).map(o => o.item.id));
-    const eligible = (slot.candidates || []).filter(c => c.id !== slot.item?.id && !elsewhere.has(c.id));
-    return {
-      available: eligible.filter(c => spareCountFor(c) > 0),
-      occupied: eligible.filter(c => spareCountFor(c) <= 0),
-    };
-  };
-
-  const equippedHTML = equippedSlots.map(slot => {
-    const {item} = slot;
-    const {available, occupied} = candidatesOf(slot);
-    const hasDrawer = compEquip.canEquip && (available.length > 0 || occupied.length > 0);
-    const isWarn = Boolean(item.condition && /마모|손상|주의|파손|금/.test(item.condition));
-    const itemStats = [item.baseStatsSummary && `기본 ${item.baseStatsSummary}`, item.enhancement?.summary && `강화 ${item.enhancement.summary}`].filter(Boolean).join(' · ');
-    return `<section class="cb-eq-featured" data-equipment-slot="${h(slot.id)}" aria-label="${h(name + ' ' + slot.label)}">
-      <div class="cb-eq-featured-row">
-        <span class="ds-thumb ds-thumb--md ds-thumb--pixel"><img src="${h(item.icon)}" width="32" height="32" alt="" draggable="false"></span>
-        <div class="cb-eq-featured-meta">
-          <div class="cb-eq-kicker">
-            <h5 tabindex="-1" data-equipment-heading>${h(slot.label)}</h5>
-            ${item.condition ? `<span class="ds-badge ds-badge--status" data-tone="${isWarn ? 'warning' : 'success'}">${h(item.condition)}</span>` : ''}
-          </div>
-          <div class="cb-eq-name-row">
-            <strong>${h(item.name)}</strong>
-            ${item.gearTier ? `<span class="ds-badge ds-badge--rarity" data-rarity="${rarityForTier(item.gearTier)}">${h(item.gearTier)}</span>` : ''}
-            ${item.enhancement ? `<span class="ds-badge ds-badge--status" data-tone="warning">+${h(item.enhancement.level)}</span>` : ''}
-          </div>
-          ${itemStats ? `<p class="cb-eq-stats ds-num">${h(plainStats(itemStats))}</p>` : ''}
-          ${item.description ? `<p class="cb-eq-desc">${h(item.description)}</p>` : ''}
-        </div>
-        <div class="ds-btn-group cb-eq-btns" data-layout="hug">
-          ${wearBtn(item, slot, true)}
-        </div>
-      </div>
-      ${hasDrawer ? `<details class="cb-eq-details" data-notebook-detail="ceq-${h(name)}-${h(slot.id)}">
-        <summary class="ds-btn ds-btn--secondary ds-btn--xs cb-eq-summary">교체 (${available.length})</summary>
-        ${candidateDrawer(slot, available, occupied)}
-      </details>` : ''}
-    </section>`;
-  }).join('');
-
-  const emptyHTML = emptySlots.length ? `<div class="cb-eq-empty-grid">${emptySlots.map(slot => {
-    const {available, occupied} = candidatesOf(slot);
-    const hasDrawer = compEquip.canEquip && (available.length > 0 || occupied.length > 0);
-    const subText = !compEquip.canEquip ? '장착 조건 미충족'
-      : available.length ? `장착 가능 ${available.length}종`
-      : occupied.length ? '보유 장비 착용 중'
-      : '보유 장비 없음';
-    return `<section class="cb-eq-empty-tile" data-equipment-slot="${h(slot.id)}" aria-label="${h(name + ' ' + slot.label)}">
-      <div class="cb-eq-empty-main">
-        <span class="cb-eq-empty-glyph" aria-hidden="true">${slotEmptyIcon(slot.id)}</span>
-        <div class="cb-eq-empty-info">
-          <h5 tabindex="-1" data-equipment-heading>${h(slot.label)}</h5>
-          <small>${h(subText)}</small>
-        </div>
-        ${!hasDrawer ? '<span class="ds-badge ds-badge--status" data-tone="neutral">비어 있음</span>' : ''}
-      </div>
-      ${hasDrawer ? `<details class="cb-eq-details" data-notebook-detail="ceq-${h(name)}-${h(slot.id)}">
-        <summary class="ds-btn ${available.length > 0 ? 'ds-btn--primary' : 'ds-btn--secondary'} ds-btn--xs cb-eq-summary">장착 (${available.length})</summary>
-        ${candidateDrawer(slot, available, occupied)}
-      </details>` : ''}
-    </section>`;
-  }).join('')}</div>` : '';
-
-  const lockNote = !compEquip.canEquip && compEquip.reason
-    ? `<p class="cb-lock-note">${dsIcon('lock', {size: 'xs'})}<span>${h(compEquip.reason)}${compEquip.equippedCount > 0 ? ' 기존에 착용한 장비는 언제든 해제할 수 있습니다.' : ''}</span></p>`
-    : '';
-
-  return `<section class="cb-dsec cb-equip-sec" data-companion-equipment="${h(name)}" aria-label="${h(name)} 착용 장비">
-    <div class="cb-dsec-head">
-      <h4 class="cb-dsec-title">${dsIcon('shield', {size: 'sm'})}착용 장비</h4>
-      <div class="cb-dsec-meta">
-        <span class="ds-num"><b>${h(compEquip.equippedCount)}</b> / ${h(slots.length)} 장착</span>
-      </div>
-    </div>
-    ${summaryBits ? `<p class="cb-eq-summary-line"><span>장비 합계</span><b class="ds-num">${h(plainStats(summaryBits))}</b></p>` : ''}
-    ${lockNote}
-    ${equippedHTML}
-    ${emptyHTML}
-  </section>`;
-}
-
-// ---------------------------------------------------------------- 섹션 ③: 성장과 수련 (대시보드)
-function growthSection(state, name) {
+// 성장 제원 · 현장 수련 (중복 대형 Lv 제거 + 1줄 6칸 컴팩트 능력치 스트립 + 현장 수련 바)
+function growthSection(state, name, {numeral = 'IV'} = {}) {
   const progress = npcProgress(state, name);
   if (!progress) return '';
   const {ready, profile: gProfile, requirements} = npcTrainingRequirements(state, name);
@@ -473,7 +531,7 @@ function growthSection(state, name) {
     const eq = eff.equip?.[key] || 0;
     const isMain = plan?.roleStat === key;
     return `<div class="cb-stat-cell${isMain ? ' is-main' : ''}">
-      <span class="cb-stat-cell-k">${isMain ? dsIcon('star-filled', {size: 'xs'}) : ''}${h(label)}</span>
+      <span class="cb-stat-cell-k"><span>${h(label)}</span>${isMain ? dsIcon('star-filled', {size: 'xs'}) : ''}</span>
       <span class="cb-stat-cell-v ds-num">${h(val)}${grow > 0 ? `<em class="is-grow" title="레벨 성장">+${grow}</em>` : ''}${eq > 0 ? `<em class="is-eq" title="착용 장비 보정">+${eq}</em>` : ''}</span>
     </div>`;
   }).join('');
@@ -486,10 +544,9 @@ function growthSection(state, name) {
     power.armor ? `피격 방어 +${power.armor}` : '',
   ].filter(Boolean);
 
-  const uniqueOrder = plan ? [...new Set(plan.order)].map(statLabel) : [];
-  const orderHTML = plan
-    ? `<span class="cb-build-order">${plan.order.slice(0, 4).map(k => `<span>${h(statLabel(k))}</span>`).join(dsIcon('chevron-right', {size: 'xs'}))}</span>`
-    : `<span class="cb-muted-note">${h(progress.statPoints)}포인트 전문 분야 배분</span>`;
+  const orderText = plan
+    ? `자동 투자 (${plan.order.slice(0, 4).map(statLabel).join(' › ')})`
+    : `${progress.statPoints}포인트 전문 분야 배분`;
 
   const ruleText = plan
     ? `오른 1점마다 ${statLabel(plan.attack)} 피해 +2% · 지혜 회복 +2% · 체력 최대 체력 +3 · ${statLabel(plan.roleStat)} 기술 효과 +0.5%p (성장 각 ${GROWTH_CAP}점 상한 · 장비 능력치 별도 합산)`
@@ -512,32 +569,25 @@ function growthSection(state, name) {
       `data-id="${h(action.id)}" data-turn="${h(state.turn)}"${state.pendingReply ? ' disabled' : ''}`)
   ).join('');
 
-  return `<section class="cb-dsec" aria-label="성장과 수련">
+  return `<section class="cb-dsec" aria-label="성장 제원과 현장 수련">
     <div class="cb-dsec-head">
-      <h4 class="cb-dsec-title">${dsIcon('bolt', {size: 'sm'})}성장과 수련</h4>
-      <span class="cb-dsec-meta ds-num">출발 Lv.${h(progress.baseLevel)} → 현재 <b>Lv.${h(progress.level)}</b></span>
+      <h4 class="cb-dsec-title"><i class="cb-dsec-num" aria-hidden="true">${h(numeral)}</i>성장 제원 · 현장 수련</h4>
+      <span class="cb-dsec-meta ds-num">출발 Lv.${h(progress.baseLevel)} → 현재 <b>Lv.${h(progress.level)}</b> · ${h(gProfile.growthType)}</span>
     </div>
 
-    <div class="cb-npcg-head">
-      <span class="cb-npcg-lv"><small>Lv.</small><b>${h(progress.level)}</b></span>
-      <div class="ds-metric" data-tone="accent">
-        <div class="ds-metric__head">
-          <span class="ds-metric__label">${h(gProfile.growthType)}</span>
-          <span class="ds-metric__value">${progress.nextXp ? `${h(progress.xp)}<span class="ds-metric__max"> / ${h(progress.nextXp)} 경험치 (다음까지 ${h(progress.nextXp - progress.xp)})</span>` : '최고 레벨'}</span>
-        </div>
-        <div class="ds-metric__track"><span class="ds-metric__fill" style="--ds-metric-pct:${xpPct}%"></span></div>
+    <div class="ds-metric cb-npcg-xp" data-tone="accent">
+      <div class="ds-metric__head">
+        <span class="ds-metric__label">동행 경험치 · ${h(orderText)}</span>
+        <span class="ds-metric__value">${progress.nextXp ? `${h(progress.xp)}<span class="ds-metric__max"> / ${h(progress.nextXp)} 경험치 (다음까지 ${h(progress.nextXp - progress.xp)})</span>` : '최고 레벨'}</span>
       </div>
+      <div class="ds-metric__track"><span class="ds-metric__fill" style="--ds-metric-pct:${xpPct}%"></span></div>
     </div>
 
-    <div class="ds-kv ds-kv--grid-3 cb-stat-grid" role="list" aria-label="기본 능력치">${statCells}</div>
+    <div class="cb-stat-grid" role="list" aria-label="기본 능력치">${statCells}</div>
 
     <div class="cb-build-rows">
       <div class="cb-build-row">
-        <span class="cb-build-k">자동 투자${plan ? ` (${h(plan.roleLabel)} · ${h(statLabel(plan.roleStat))} 중심)` : ''}</span>
-        ${orderHTML}
-      </div>
-      <div class="cb-build-row">
-        <span class="cb-build-k">성장·장비 통합 전투 보정</span>
+        <span class="cb-build-k">통합 전투 보정</span>
         <div class="cb-bonus-chips">
           ${combatEffects.length
             ? combatEffects.map(effText => `<span class="ds-badge ds-badge--status ds-num" data-tone="accent">${h(effText)}</span>`).join('')
@@ -551,223 +601,29 @@ function growthSection(state, name) {
     </div>
 
     <div class="cb-train-block">
-      <div class="cb-train-head">
-        <strong class="cb-train-title">${dsIcon('target', {size: 'sm'})}${h(gProfile.trainingLabel)}</strong>
-        <div class="cb-train-meta">
-          <span class="ds-badge ds-badge--status" data-tone="info">숙련 ${h(progress.mastery)}회 완료</span>
-          <span class="cb-train-pips" aria-label="사건 진행 ${h(doneEvents)}/${h(ready.required)}">${pips}<b class="ds-num">${h(doneEvents)}/${h(ready.required)}</b></span>
+      <div class="cb-train-bar">
+        <div class="cb-train-copy">
+          <div class="cb-train-head">
+            <strong class="cb-train-title">${dsIcon('target', {size: 'sm'})}${h(gProfile.trainingLabel)}</strong>
+            <div class="cb-train-meta">
+              <span class="ds-badge ds-badge--status" data-tone="info">숙련 ${h(progress.mastery)}회</span>
+              <span class="cb-train-pips" aria-label="사건 진행 ${h(doneEvents)}/${h(ready.required)}">${pips}<b class="ds-num">${h(doneEvents)}/${h(ready.required)}</b></span>
+            </div>
+          </div>
+          <ul class="cb-train-checks">${checkItems}</ul>
+          <p class="cb-train-limit">${h(gProfile.limits.join(' '))}</p>
+        </div>
+        <div class="cb-train-act">
+          ${trainButtons ? `<div class="ds-btn-group" data-layout="hug">${trainButtons}</div>`
+            : `<span class="ds-badge ds-badge--status" data-tone="neutral">${ready.ready ? '장소·동석 조건 대기' : '사건 조건 대기'}</span>`}
         </div>
       </div>
-      <ul class="cb-train-checks">${checkItems}</ul>
-      <div class="cb-train-foot">
-        <p class="cb-train-limit">${h(gProfile.limits.join(' '))}</p>
-        ${trainButtons ? `<div class="ds-btn-group" data-layout="hug">${trainButtons}</div>`
-          : `<span class="cb-muted-note">${h(ready.ready ? '참가자와 장소·관계 조건을 갖추면 수련할 수 있습니다.' : '관련 현장 사건을 더 겪은 뒤 수련할 수 있습니다.')}</span>`}
-      </div>
     </div>
   </section>`;
 }
 
-// ---------------------------------------------------------------- 섹션 ④: 교류 · 취향 & 동료 후원
-function socialSection(state, model, name) {
-  const giftHistory = giftHistoryForPerson(state, name);
-  const gateInfo = gateDossierFor(state, name);
-  const patronage = companionPatronageBlock(state, name, {
-    affinities: model.affinities,
-    revision: model.fieldRevision,
-    busy: Boolean(state.pendingReply),
-    scope: 'person',
-    surface: 'dark',
-  });
-
-  const tokensHTML = giftHistory.tokens.length
-    ? `<div class="cb-token-row">${giftHistory.tokens.map(t =>
-        `<span class="ds-badge ds-badge--status" data-tone="warning">${dsIcon('star-filled', {size: 'xs'})}${h(t.label)} · ${h(t.itemName)} (${h(t.day)}일차 ${h(t.place)})</span>`
-      ).join('')}</div>`
-    : '';
-
-  const loves = [
-    ...(gateInfo?.taste ? [`${gateInfo.taste.label} · 쪽지`] : []),
-    ...giftHistory.discovered.filter(d => d.reaction === 'love').map(d => d.itemName),
-  ];
-  const likes = giftHistory.discovered.filter(d => d.reaction === 'like').map(d => d.itemName);
-  const dislikes = giftHistory.discovered.filter(d => d.reaction === 'dislike').map(d => d.itemName);
-  const neutrals = giftHistory.discovered.filter(d => !['love', 'like', 'dislike'].includes(d.reaction)).map(d => d.itemName);
-  const hasTastes = loves.length || likes.length || dislikes.length || neutrals.length;
-
-  const tasteRow = (label, items, tone, icoName) => items.length
-    ? `<div class="cb-taste-row"><span class="cb-taste-label">${h(label)}</span><div class="cb-taste-chips">${items.map(it =>
-        `<span class="ds-badge ds-badge--status" data-tone="${tone}">${icoName ? dsIcon(icoName, {size: 'xs'}) : ''}${h(it)}</span>`
-      ).join('')}</div></div>`
-    : '';
-
-  const tastesHTML = hasTastes
-    ? `<div class="cb-taste-rows">
-        ${tasteRow('매우 좋아함', loves, 'success', 'heart-filled')}
-        ${tasteRow('좋아함', likes, 'info', 'check')}
-        ${tasteRow('보통', neutrals, 'neutral', '')}
-        ${tasteRow('별로', dislikes, 'danger', 'x')}
-      </div>`
-    : '<p class="cb-muted-note">직접 선물을 건네거나 평상 쪽지를 주고받으며 취향을 알아갈 수 있습니다.</p>';
-
-  const gateNoteHTML = gateInfo && (gateInfo.rel || gateInfo.replyExcerpt)
-    ? `<div class="cb-gate-note">
-        <span class="cb-gate-note-head">${dsIcon('notes', {size: 'xs'})}평상 쪽지 · 알아낸 인연</span>
-        ${gateInfo.rel ? `<p><b>${h(gateInfo.rel.with)}</b> — ${h(gateInfo.rel.note)}</p>` : ''}
-        ${gateInfo.replyExcerpt ? `<p class="is-quote">“${h(gateInfo.replyExcerpt)}”</p>` : ''}
-      </div>`
-    : '';
-
-  const adoptedPets = castPerson(name)
-    ? catRoster(state).filter(row => !row.owned && row.recipient?.name === name)
-    : [];
-  const adoptedPetsHTML = adoptedPets.length
-    ? `<div class="cb-gate-note">
-        <span class="cb-gate-note-head">${dsIcon('heart-filled', {size: 'xs'})}입양해 키우는 반려동물</span>
-        ${adoptedPets.map(pet => {
-          const bits = [
-            pet.adoptedDateLabel ? `입양일 ${pet.adoptedDateLabel}` : '',
-            pet.birthdayLabel ? `생일 ${pet.birthdayLabel}${pet.birthdayToday ? ' · 오늘 생일!' : ''}` : '',
-          ].filter(Boolean).join(' · ');
-          return `<p><b>${h(pet.name)}</b> (${h(pet.speciesLabel)})${bits ? ` — ${h(bits)}` : ''}</p>`;
-        }).join('')}
-      </div>`
-    : '';
-
-  return `<section class="cb-dsec" aria-label="교류와 동료 후원">
-    <div class="cb-dsec-head">
-      <h4 class="cb-dsec-title">${dsIcon('gift', {size: 'sm'})}교류 · 취향 &amp; 동료 후원</h4>
-      <div class="cb-dsec-meta">
-        <span class="ds-num">오늘 선물 ${h(giftHistory.giftedToday)}/${h(giftHistory.limit)}</span>
-        <span class="ds-badge ds-badge--status" data-tone="${giftHistory.canGiftToday ? 'success' : 'neutral'}">${giftHistory.canGiftToday ? '선물 가능' : '오늘 완료'}</span>
-      </div>
-    </div>
-    ${tokensHTML}
-    ${tastesHTML}
-    ${gateNoteHTML}
-    ${adoptedPetsHTML}
-    ${patronage}
-  </section>`;
-}
-
-// ---------------------------------------------------------------- 섹션 ⑤: 최근 대사 & 인물 기록 (L3 세그먼트)
-function recordSection(state, person, loreTab) {
-  const name = person.name;
-  const introduced = storyIntroduction(state, name);
-  const latest = state.log.findLast(entry => entry.role === 'companion' && sceneSpeaker(entry, state) === name &&
-    (!state.pendingReply || entry.turn !== state.pendingReply.turn));
-  const bonds = expeditionBonds(state).filter(record => record.people.includes(name));
-
-  const quoteHTML = latest
-    ? `<div class="cb-quote-block">
-        <div class="cb-quote-head"><span>${dsIcon('blockquote', {size: 'xs'})}최근 장면 속 대사</span>${latest.turn ? `<small class="ds-num">${h(latest.turn)}턴</small>` : ''}</div>
-        <blockquote>${h(latest.text)}</blockquote>
-      </div>`
-    : '';
-
-  const summaryCols = [];
-  if (person.progression?.note) {
-    summaryCols.push(`<div class="cb-summary-col"><p class="cb-subhead">${dsIcon('compass', {size: 'xs'})}원정에서 맡는 일</p><p class="cb-prose-p">${h(person.progression.note)}</p></div>`);
-  }
-  if (introduced?.evidence) {
-    summaryCols.push(`<div class="cb-summary-col"><p class="cb-subhead">${dsIcon('spark', {size: 'xs'})}첫 만남</p><div class="cb-prose">${paragraphsHTML(introduced.evidence)}</div></div>`);
-  }
-  if (bonds.length) {
-    summaryCols.push(`<div class="cb-summary-col"><p class="cb-subhead">${dsIcon('users', {size: 'xs'})}이번 원정 인연 <span class="ds-badge ds-badge--count">${bonds.length}</span></p>${bonds.map(b => `<p class="cb-prose-p"><b>${h(b.people.join(' · '))}</b> · ${h(b.note)}</p>`).join('')}</div>`);
-  }
-
-  // L3 세그먼트 탭 동적 구성 (내용이 있는 항목만 표시)
-  const hasBg = Boolean(person.craft && (!introduced || person.expedition || castIdentityKnown(state, name)));
-  const hasApp = Boolean(!introduced && person.appearance);
-  const hasManner = Boolean(!introduced && person.manner);
-  const hasSpeech = Boolean(!introduced && person.speech?.length);
-  const preRels = introduced ? [] : [...(person.relationships || [])];
-  const shared=priorBond(state.player,name);
-  if (shared) preRels.unshift({player:true,name:state.player.name,note:shared.relation,paragraphs:shared.story ? [shared.story] : []});
-
-  const tabs = [];
-  if (hasBg || hasApp) {
-    const content = [
-      hasBg ? `<div class="cb-lore-part"><p class="cb-subhead">${dsIcon('book', {size: 'xs'})}인물 배경</p><div class="cb-prose">${paragraphsHTML(person.craft)}</div></div>` : '',
-      hasApp ? `<div class="cb-lore-part"><p class="cb-subhead">${dsIcon('users', {size: 'xs'})}외견</p><div class="cb-prose">${paragraphsHTML(person.appearance)}</div></div>` : '',
-    ].filter(Boolean).join('');
-    tabs.push({id: 'profile', label: hasBg && hasApp ? '배경 · 외견' : hasBg ? '인물 배경' : '외견', body: content});
-  }
-  if (hasManner || hasSpeech) {
-    const speechHTML = hasSpeech
-      ? `<div class="cb-lore-part"><p class="cb-subhead">${dsIcon('chat', {size: 'xs'})}말투 샘플</p>${person.voice ? `<div class="cb-prose">${paragraphsHTML(person.voice)}</div>` : ''}<div class="cb-speech-list">${person.speech.map(line => `<div class="cb-speech-item">${dsIcon('blockquote', {size: 'xs'})}<span>${h(cleanSpeechSample(line))}</span></div>`).join('')}</div></div>`
-      : '';
-    const content = [
-      hasManner ? `<div class="cb-lore-part"><p class="cb-subhead">${dsIcon('notebook', {size: 'xs'})}행동 양식</p><div class="cb-prose">${paragraphsHTML(person.manner)}</div></div>` : '',
-      speechHTML,
-    ].filter(Boolean).join('');
-    tabs.push({id: 'manner', label: hasManner && hasSpeech ? '행동 · 말투' : hasManner ? '행동 양식' : '말투 샘플', body: content});
-  }
-  if (preRels.length) {
-    const canonRelNotes = new Map((castPerson(name)?.relationships || []).map(r => [r.name, r.note || '']));
-    const relsHTML = `<div class="cb-prerel-list">${preRels.map((rel, idx) => {
-      const note = rel.note || canonRelNotes.get(rel.name) || '';
-      return `<details class="cb-prerel-row" data-notebook-detail="pre-rel:${h(name)}:${h(rel.name)}"${idx === 0 ? ' open' : ''}>
-        <summary>
-          <span class="ds-thumb ds-thumb--sm ds-thumb--portrait" aria-hidden="true">${rel.player ? operatorPortrait(state.player) : npcPortrait(rel.name, null, {size: 's'})}</span>
-          <span class="cb-prerel-info"><b>${h(rel.name)}</b>${note ? `<small>${h(note)}</small>` : ''}</span>
-          ${dsIcon('chevron-down', {size: 'xs', className: 'cb-disclosure-chev'})}
-        </summary>
-        <div class="cb-prerel-body">${(rel.paragraphs || []).map(paragraphsHTML).join('')}</div>
-      </details>`;
-    }).join('')}</div>`;
-    tabs.push({id: 'rels', label: '등반 전 인연', count: preRels.length, body: relsHTML});
-  }
-
-  const activeTab = tabs.find(t => t.id === loreTab) || tabs[0] || null;
-  const loreSwitch = tabs.length > 1
-    ? `<div class="ds-tabs ds-tabs--segmented cb-lore-tabs" role="tablist" aria-label="${h(name)} 인물 기록 분류">${tabs.map(t =>
-        `<button type="button" id="cb-lore-tab-${h(t.id)}" aria-controls="cb-lore-panel" class="ds-tab" role="tab" data-act="book-person-lore" data-id="${h(t.id)}" aria-selected="${t.id === activeTab.id}" tabindex="${t.id === activeTab.id ? 0 : -1}"><span class="ds-tab__label">${h(t.label)}</span>${t.count ? `<span class="ds-badge ds-badge--count">${h(t.count)}</span>` : ''}</button>`
-      ).join('')}</div>`
-    : '';
-
-  const atlasLink = person.canon || person.expedition
-    ? `<a class="ds-btn ds-btn--ghost ds-btn--xs cb-atlas-link" href="https://tommotomo.github.io/NPSC-Tower-Atlas/#people/${encodeURIComponent(name)}" target="_blank" rel="noopener noreferrer">${dsIcon('book', {size: 'xs'})}도시록 전문 열기${dsIcon('arrow-up-right', {size: 'xs'})}</a>`
-    : '';
-
-  if (!quoteHTML && !summaryCols.length && !activeTab && !atlasLink) return '';
-
-  return `<section class="cb-dsec" aria-label="최근 대사 및 인물 기록">
-    <div class="cb-dsec-head">
-      <h4 class="cb-dsec-title">${dsIcon('notebook', {size: 'sm'})}최근 대사 &amp; 인물 기록</h4>
-      ${atlasLink}
-    </div>
-    ${quoteHTML}
-    ${summaryCols.length ? `<div class="cb-summary-cols${summaryCols.length === 1 ? ' is-single' : ''}">${summaryCols.join('')}</div>` : ''}
-    ${loreSwitch}
-    ${activeTab ? `<div class="cb-lore-body"${loreSwitch ? ` role="tabpanel" id="cb-lore-panel" aria-labelledby="cb-lore-tab-${h(activeTab.id)}"` : ''}>${activeTab.body}</div>` : ''}
-  </section>`;
-}
-
-function personVignetteBanner(state, person, name) {
-  const sourceUrl = npcPortraitUrl(name);
-  const cutoutRaw = sourceUrl ? localNpcPortrait(sourceUrl, {size: 'l', cutout: true}) : '';
-  const cutoutUrl = cutoutRaw && cutoutRaw.includes('/portraits-cutout/') ? cutoutRaw : '';
-  const latest = (state?.log || []).findLast(entry => entry.role === 'companion' && sceneSpeaker(entry, state) === name &&
-    (!state.pendingReply || entry.turn !== state.pendingReply.turn));
-  const rawQuote = latest?.text
-    ? String(latest.text).trim().replace(/^["“”'‘’]+|["“”'‘’]+$/gu, '')
-    : person?.speech?.[0] ? cleanSpeechSample(person.speech[0]) : '';
-  const quoteText = rawQuote.length > 96 ? rawQuote.slice(0, 95).trimEnd() + '…' : rawQuote;
-  if (!cutoutUrl && !quoteText) return '';
-  const handAttr = handwritingAttr(name);
-  const sourceTag = latest ? '최근 장면의 한마디' : '인물 필체 메모';
-  return `<div class="cb-person-vignette" data-has-cutout="${cutoutUrl ? '1' : '0'}">
-    ${cutoutUrl ? `<span class="cb-person-cutout" aria-hidden="true"><img src="${h(cutoutUrl)}" alt="" loading="lazy" decoding="async" draggable="false"></span>` : ''}
-    ${quoteText ? `<figure class="cb-person-handquote" data-surface="parchment">
-      <figcaption class="cb-person-handquote-kicker dossier-mono">✦ ${h(name)} · ${sourceTag}</figcaption>
-      <p class="cb-person-handquote-text"${handAttr}>“${h(quoteText)}”</p>
-    </figure>` : ''}
-  </div>`;
-}
-
-// 고른 사람의 인물 도시에 (무테두리 · 무그라데이션 · 5대 섹션)
-function personRecord(state, model, name, {loreTab = 'profile', includeHero = false} = {}) {
+// 고른 사람의 인물 도시에 (시안 C: 단일 누끼 히어로 → 양피지 기록지[교류·인물지] → 다크 전술[결속·성장])
+function personRecord(state, model, name, {loreTab = 'profile', totalPeople = 0, whereLabel = ''} = {}) {
   const person = partyPerson(name, state);
   if (!person) return '';
   const roster = partyRoster(state);
@@ -775,21 +631,16 @@ function personRecord(state, model, name, {loreTab = 'profile', includeHero = fa
   const affinity = model.affinities.get(name) || characterAffinities(state).get(name) || null;
   const compHealth = travelling ? companionHealth(state, name) : null;
   const alive = !travelling || (compHealth?.current ?? 0) > 0;
-  const compEquip = (model.companionEquipment || []).find(entry => entry.name === name)
-    || (person.canon ? fieldView(state).companionEquipment?.find(entry => entry.name === name) : null)
-    || null;
-  const showEquip = Boolean(compEquip && (travelling || compEquip.equippedCount > 0));
-  const vignette = personVignetteBanner(state, person, name);
 
   return `<section class="cb-person" data-companion-profile="${h(name)}" aria-label="${h(name)} 인물 기록">
-    ${includeHero ? heroCard(state, model, name, partyMemberActionsHTML(state, name), true, {travelling}) : ''}
-    ${vignette}
-    ${perksSection(state, name, affinity, {travelling, alive})}
-    ${person.canon ? personalStoryReading(name,affinity,'book',state) : ''}
-    ${showEquip ? equipmentSection(state, name, compEquip, model.fieldRevision) : ''}
-    ${travelling ? growthSection(state, name) : ''}
-    ${socialSection(state, model, name)}
-    ${recordSection(state, person, loreTab)}
+    ${heroCard(state, model, name, partyMemberActionsHTML(state, name), {travelling, whereLabel})}
+    ${chronicleSheet(state, model, person, affinity, loreTab)}
+    ${perksSection(state, name, affinity, {travelling, alive, numeral: 'III'})}
+    ${travelling ? growthSection(state, name, {numeral: 'IV'}) : ''}
+    <footer class="cb-person-foot">
+      <span>✦ ${h(name)} 인물 기록 끝</span>
+      <button type="button" class="ds-btn ds-btn--link cb-link" data-act="book-person" data-id="${h(name)}">← 전체 만난 사람 (${h(totalPeople)}명) · 오너먼트 인장첩 보기</button>
+    </footer>
   </section>`;
 }
 
@@ -833,24 +684,36 @@ function bonds(state, model, {relationFilter, relationSort, person, loreTab}) {
   const roster = partyRoster(state);
   const entries = buildRelationEntries(model);
   const selected = person && (roster.travellers.includes(person) || person === (state.encounter || state.companion) || entries.some(e => e.name === person)) ? person : null;
-  const selectedInParty = Boolean(selected && roster.travellers.includes(selected));
+  const free = Math.max(0, MAX_PARTY_SIZE - 1 - roster.travellers.length);
+  const lastSeen = new Map(model.pastPeople.map(p => [p.name, p]));
+  const whereOf = entry => {
+    if (entry.isCurrent) return `${model.place.location}에 있음`;
+    const past = lastSeen.get(entry.name);
+    return [past?.place && `${past.place}에서`, past?.travelled ? '이전 동행' : past?.helped ? '이전 협력' : ''].filter(Boolean).join(' · ');
+  };
 
-  let matesHTML = '';
-  if (!roster.travellers.length) {
-    matesHTML = '<p class="cb-empty">지금은 혼자 걷고 있다. 장면에서 만난 사람이 여기에 적힌다.</p>';
-  } else if (roster.travellers.length === 1) {
-    const only = roster.travellers[0];
-    matesHTML = `<div class="cb-mates is-solo">${heroCard(state, model, only, partyMemberActionsHTML(state, only), only === selected)}</div>`;
-  } else if (selectedInParty) {
-    matesHTML = `${partyStrip(state, model, roster.travellers, selected)}<div class="cb-mates is-solo">${heroCard(state, model, selected, partyMemberActionsHTML(state, selected), true)}</div>`;
-  } else {
-    matesHTML = `<div class="cb-mates">${roster.travellers.map(name => compactMateRow(state, model, name, partyMemberActionsHTML(state, name))).join('')}</div>`;
+  // 인물 상세 모드: 하단 전체 목록(초상화 중복 및 스크롤 폭증)을 분리하고 전용 도시에에 집중한다.
+  if (selected) {
+    const selEntry = entries.find(e => e.name === selected);
+    const selWhere = roster.travellers.includes(selected) || roster.present.includes(selected)
+      ? model.place.location
+      : (selEntry ? whereOf(selEntry) : model.place.location);
+    return `<section class="cb-col cb-bonds is-person-open" aria-label="인연과 일행">
+      <div class="cb-sec cb-sec-dossier">
+        <h3>인연</h3><span class="cb-en">Bonds</span>
+        <button type="button" class="ds-btn ds-btn--ghost ds-btn--xs cb-dir-back" data-act="book-person" data-id="${h(selected)}">← 전체 인연 · 인장첩 목록 <b class="ds-num">${entries.length}명</b></button>
+      </div>
+      ${partyIndexBar(state, model, roster.travellers, selected, free)}
+      ${personRecord(state, model, selected, {loreTab, totalPeople: entries.length, whereLabel: selWhere})}
+    </section>`;
   }
 
-  const free = Math.max(0, MAX_PARTY_SIZE - 1 - roster.travellers.length);
+  // 전체 인연 목록(디렉터리) 모드
+  const matesHTML = roster.travellers.length
+    ? `<div class="cb-mates">${roster.travellers.map(name => compactMateRow(state, model, name, partyMemberActionsHTML(state, name))).join('')}</div>`
+    : '<p class="cb-empty">지금은 혼자 걷고 있다. 장면에서 만난 사람이 여기에 적힌다.</p>';
   const slots = free ? `<p class="cb-free"><span aria-hidden="true">${'<i>+</i>'.repeat(Math.min(free, 4))}</span>빈자리 ${free} · 아래에서 사람을 골라 만나거나 동행을 정한다</p>` : '';
 
-  // 일행은 위 카드에 있으므로 「지금 곁에」 목록에서는 뺀다(전체·이전 목록에는 그대로 나온다).
   const nearby = entry => entry.isCurrent && !entry.isParty;
   const here = entries.filter(nearby).length;
   const filter = ['all', 'current', 'past'].includes(relationFilter) ? relationFilter : 'all';
@@ -862,26 +725,21 @@ function bonds(state, model, {relationFilter, relationSort, person, loreTab}) {
       : (Number(b.isCurrent) - Number(a.isCurrent)) || (b.recency - a.recency) || (b.score - a.score) || (a.index - b.index));
   const chip = (key, label) => `<button type="button" class="ds-chip ds-chip--sm cb-chip" data-act="relation-filter" data-id="${key}" aria-pressed="${filter === key}">${label}</button>`;
   const listed = new Set(entries.map(entry => entry.name));
-  // 어디서 만났는지(지금 곁에 있으면 이곳, 아니면 마지막으로 본 곳)를 단계 옆에 붙인다.
-  const lastSeen = new Map(model.pastPeople.map(p => [p.name, p]));
-  const whereOf = entry => {
-    if (entry.isCurrent) return `${model.place.location}에 있음`;
-    const past = lastSeen.get(entry.name);
-    return [past?.place && `${past.place}에서`, past?.travelled ? '이전 동행' : past?.helped ? '이전 협력' : ''].filter(Boolean).join(' · ');
-  };
   const focus = state.encounter || state.companion;
   const rows = list.map(entry => {
-    const acts = !entry.isParty && partyMemberActionsHTML(state, entry.name);
+    const partyActs = !entry.isParty ? partyMemberActionsHTML(state, entry.name) : '';
+    const openBtn = `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-act="book-person" data-id="${h(entry.name)}">인물 기록 열기</button>`;
+    const acts = [partyActs, openBtn].filter(Boolean).join('');
     const where = whereOf(entry);
     return plainText(relationRowHTML(entry, state))
       .replace(/(<span class="sb-rel-stage"[^>]*>)([^<]*)(<\/span>)/u, (all, open, text, close) => `${open}${text}${where ? ' · ' + h(where) : ''}${close}`)
       .replace('<summary class="sb-rel-head">', `<summary class="sb-rel-head"><span class="cb-rel-face" aria-hidden="true">${npcPortrait(entry.name, null, {size: 's'})}</span><b class="cb-rel-num${entry.score >= 30 ? ' is-high' : ''}">${entry.hasAffinity ? h(entry.score) : '–'}</b>${entry.name === focus ? '<i class="cb-rel-talk">대화 상대</i>' : ''}`)
-      .replace('<div class="sb-rel-body">', `<div class="sb-rel-body">${acts ? `<div class="party-actions">${acts}</div>` : ''}`);
+      .replace('<div class="sb-rel-body">', `<div class="sb-rel-body"><div class="party-actions">${acts}</div>`);
   }).join('');
   // 신뢰 기록이 아직 없는 현장 인물도 빠뜨리지 않는다.
   const strangers = roster.present.filter(name => !roster.travellers.includes(name) && !listed.has(name))
     .map(name => wrapRemovableRelationRow(
-      `<details class="sb-rel-row" data-notebook-detail="rel:${h(name)}" data-rel-person="${h(name)}"><summary class="sb-rel-head"><span class="cb-rel-face" aria-hidden="true">${npcPortrait(name, null, {size: 's'})}</span><b class="cb-rel-num">–</b><span class="sb-rel-name">${h(name)}</span><span class="sb-rel-stage">처음 보는 사람 · ${h(model.place.location)}에 있음</span></summary><div class="sb-rel-body"><div class="party-actions">${partyMemberActionsHTML(state, name)}</div></div></details>`,
+      `<details class="sb-rel-row" data-notebook-detail="rel:${h(name)}" data-rel-person="${h(name)}"><summary class="sb-rel-head"><span class="cb-rel-face" aria-hidden="true">${npcPortrait(name, null, {size: 's'})}</span><b class="cb-rel-num">–</b><span class="sb-rel-name">${h(name)}</span><span class="sb-rel-stage">처음 보는 사람 · ${h(model.place.location)}에 있음</span></summary><div class="sb-rel-body"><div class="party-actions">${partyMemberActionsHTML(state, name)}<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-act="book-person" data-id="${h(name)}">인물 기록 열기</button></div></div></details>`,
       name,
       state,
     )).join('');
@@ -895,8 +753,7 @@ function bonds(state, model, {relationFilter, relationSort, person, loreTab}) {
     <p class="cb-kicker cb-sub"><span><i class="cb-star">✦</i>일행</span><span><b>${roster.travellers.length + 1}</b> / ${MAX_PARTY_SIZE} · 등반자 포함</span></p>
     ${matesHTML}
     ${slots}
-    ${selected ? personRecord(state, model, selected, {loreTab, includeHero: !selectedInParty}) : ''}
-    ${ornamentFolio(state, model, entries, selected)}
+    ${ornamentFolio(state, model, entries, null)}
     <div class="cb-meet">${partyPickerHTML(state)}${state.pendingReply ? '<p class="cb-empty">진행 중인 장면이 끝나면 만남과 동행을 바꿀 수 있다.</p>' : ''}</div>
     <p class="cb-kicker cb-sub"><span><i class="cb-star">✦</i>만난 사람</span><span class="ds-chip-group cb-chips">${chip('current', `지금 곁에 ${here}`)}${chip('all', `전체 ${entries.length}`)}${chip('past', `이전 ${entries.filter(entry => !entry.isCurrent).length}`)}<button type="button" class="ds-chip ds-chip--sm cb-chip" data-act="relation-sort" data-id="${sort === 'score' ? 'recent' : 'score'}" aria-label="정렬 기준 바꾸기">${sort === 'score' ? '신뢰순' : '최근순'} ↓</button></span></p>
     ${rows || (filter !== 'past' && strangers) ? `<div class="cb-rels">${rows}${filter !== 'past' ? strangers : ''}</div>` : `<p class="cb-empty">${filter === 'current' ? '지금 곁에 있는 사람이 없다.' : filter === 'past' ? '이전에 만난 사람이 없다.' : '아직 만난 사람이 없다.'}</p>`}

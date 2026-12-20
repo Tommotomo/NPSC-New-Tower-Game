@@ -5078,13 +5078,17 @@ document.addEventListener('click',async event => {
   // 수첩 Ⅲ: 일행의 얼굴을 누르면 그 사람의 인물 기록을 펼치거나 접는다.
   if (action === 'book-person') {
     sfx.play('click');
-    const nextPerson = bookPerson === id ? null : id;
+    const nextPerson = !id || bookPerson === id ? null : id;
     if (nextPerson !== bookPerson) bookPersonLoreTab = 'profile';
     bookPerson = nextPerson;
     showBook();
     const rail = $('play-status-rail');
-    (rail?.querySelector('.cb-person') || rail?.querySelector(`.cb-mate-face[data-id="${CSS.escape(id)}"]`))?.scrollIntoView({block:'nearest'});
-    (rail?.querySelector(`.cb-mate-face[data-id="${CSS.escape(id)}"]`) || rail?.querySelector(`.cb-party-pill[data-id="${CSS.escape(id)}"]`))?.focus({preventScroll:true});
+    const esc = id ? CSS.escape(id) : '';
+    (rail?.querySelector('.cb-person') || (esc && rail?.querySelector(`.cb-mate[data-party-member="${esc}"]`)))?.scrollIntoView({block:'nearest'});
+    ((esc && rail?.querySelector(`.cb-party-pill[data-id="${esc}"]`))
+      || rail?.querySelector('.cb-dir-back')
+      || (esc && rail?.querySelector(`.cb-mate-face[data-id="${esc}"]`))
+      || (esc && rail?.querySelector(`.cb-mate-row-name[data-id="${esc}"]`)))?.focus({preventScroll:true});
     return;
   }
   if (action === 'book-person-lore') {

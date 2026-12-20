@@ -238,11 +238,13 @@ test('AI 프롬프트는 현재 장면 인물만 1줄 주입하고 수첩 Ⅲ UI
   const souvenirs = patronageSouvenirs(state);
   assert.equal(souvenirs.length, 2);
 
-  // 등반자 수첩 Ⅲ: 좌측 프로필 기념품 선반 + 만난 사람 행 접이식 후원 블록
+  // 등반자 수첩 Ⅲ: 좌측 프로필 기념품 선반 + 인물 상세 기록지(양피지) 후원 블록 + 목록 모드 행 후원 블록
   const html = renderClimberBook(state, 'quest', {open: true, person: '사현서'});
   assert.match(html, /동료 후원 기념품/);
   assert.match(html, /황동 호위 호루라기/);
-  assert.match(html, /<details class="cb-patron" data-notebook-detail="patron:rel:사현서"/);
+  assert.match(html, /<details class="cb-patron" data-notebook-detail="patron:person:사현서"/);
+  const dirHtml = renderClimberBook(state, 'quest', {open: true});
+  assert.match(dirHtml, /<details class="cb-patron" data-notebook-detail="patron:rel:사현서"/);
 
   // 인물 기록용 접이식 후원 블록 직접 렌더링 확인 (기본 접힘 · open 속성 없음)
   const blockHtml = companionPatronageBlock(state, '사현서', {revision: state.field.revision, scope: 'person'});

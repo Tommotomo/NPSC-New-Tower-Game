@@ -128,7 +128,7 @@ test('abbreviations carried over from older panels are written out', () => {
   assert.equal(plainText('HP 195/195'), '체력 195/195');
 });
 
-test('the renewed bonds person dossier renders all five sections without duplicate affinity blocks or leaked met-people list', () => renewal(() => {
+test('the renewed bonds person dossier (Plan C) renders single cutout hero, top parchment chronicle, and bottom dark tactical sections without quote/gear or portrait duplication', () => renewal(() => {
   const state = createGame({name: '여진'}, {firstMeeting: '사현서', travelTogether: true});
   state.affinityCheckpoint = {throughTurn: state.turn, scores: {'사현서': 92}};
   state.career.relationshipTrust = {
@@ -137,26 +137,51 @@ test('the renewed bonds person dossier renders all five sections without duplica
     anchorId: state.log.at(-1)?.id ?? null,
     baselines: [{name: '사현서', trust: 92}],
   };
+  state.log.push({id: 'c-quote', role: 'companion', speaker: '사현서', place: state.place, turn: state.turn, text: '발밑 조심해.'});
 
   const html = renderClimberBook(state, 'quest', {open: true, person: '사현서', personLoreTab: 'rels'});
-  assert.match(html, /class="cb-mate is-hero is-selected" data-party-member="사현서"/);
-  assert.match(html, /class="cb-person" data-companion-profile="사현서"/);
-  assert.match(html, /class="cb-perk-cols"/);
-  assert.match(html, /data-companion-equipment="사현서"/);
-  assert.match(html, /class="cb-npcg-head"/);
-  assert.match(html, /class="ds-kv ds-kv--grid-3 cb-stat-grid"/);
-  assert.match(html, /class="cb-patron is-dark" data-notebook-detail="patron:person:사현서"/);
-  assert.match(html, /data-surface="dark"/);
-  assert.match(html, /class="ds-tabs ds-tabs--segmented cb-lore-tabs" role="tablist"/);
-  assert.match(html, /data-act="book-person-lore" data-id="rels" aria-selected="true"/);
-  assert.match(html, /class="cb-prerel-row"/);
-  // 등반 전 인연 1줄 요약이 정본 데이터에서 채워져야 한다.
-  assert.match(html, /<span class="cb-prerel-info"><b>[^<]+<\/b><small>[^<]+<\/small><\/span>/);
-  // 인물 상세 블록 내부에 중복 .affinity-reading 또는 누수된 원정 인물 목록이 없어야 한다.
-  const personStart = html.indexOf('data-companion-profile="사현서"');
-  const personEnd = html.indexOf('<div class="cb-meet">', personStart);
-  const personSlice = html.slice(personStart, personEnd);
-  assert.ok(!personSlice.includes('class="affinity-reading"'), 'no duplicate affinity reading block inside person dossier');
-  assert.ok(!personSlice.includes('원정에서 만난 인물'), 'no leaked met-people archive inside person dossier');
-  assert.ok(!personSlice.includes('스킬 MP'), 'abbreviations in perk roadmap are localized');
+  const bondsStart = html.indexOf('<section class="cb-col cb-bonds is-person-open"');
+  const bondsEnd = html.indexOf('<section class="cb-sheet cb-quests"', bondsStart);
+  const bondsSlice = html.slice(bondsStart, bondsEnd);
+
+  // 1) 상단 단일 누끼 히어로 + 초상화 단 1회만 등장 (일행 전환 알약·등반 전 인연·하단 목록 중복 초상 0건)
+  assert.match(bondsSlice, /class="cb-mate is-hero is-selected" data-party-member="사현서" data-has-cutout="1"/);
+  assert.match(bondsSlice, /class="cb-hero-cutout"[\s\S]*?portraits-cutout\/npc-02\.webp/);
+  assert.equal((bondsSlice.match(/npc-02\.webp/g) || []).length, 1, 'character portrait appears strictly once across the entire dossier scroll');
+  assert.equal((bondsSlice.match(/diary-사현서\.png/g) || []).length, 1, 'character ornament seal appears strictly once on parchment chronicle');
+  const pills = bondsSlice.match(/<button[^>]*class="cb-party-pill[^"]*"[^>]*>[\s\S]*?<\/button>/g) || [];
+  assert.ok(pills.length >= 1, 'party switcher renders active party pill');
+  for (const pill of pills) assert.doesNotMatch(pill, /<img/, 'party switcher pills contain no thumbnail images');
+  assert.doesNotMatch(bondsSlice, /class="cb-rels"|class="cb-meet"|class="cb-ornament-folio"/, 'met-people directory is separated while a person dossier is open');
+  assert.match(bondsSlice, /class="[^"]*cb-dir-back"[^>]*data-act="book-person" data-id="사현서"/);
+
+  // 2) 시안 C 순서: 히어로 → 양피지 인물 기록지(비밀 키워드·교류/후원·인물지) → 다크 전술(결속 혜택·성장/수련)
+  const heroIdx = bondsSlice.indexOf('class="cb-mate is-hero is-selected"');
+  const chronicleIdx = bondsSlice.indexOf('class="cb-chronicle-sheet" data-surface="parchment"');
+  const socialIdx = bondsSlice.indexOf('aria-label="교류와 동료 후원"');
+  const loreIdx = bondsSlice.indexOf('aria-label="인물지 및 원정 인연록"');
+  const perksIdx = bondsSlice.indexOf('aria-label="동행 결속 혜택"');
+  const growthIdx = bondsSlice.indexOf('aria-label="성장 제원과 현장 수련"');
+  assert.ok(heroIdx >= 0 && heroIdx < chronicleIdx, 'hero precedes parchment chronicle');
+  assert.ok(chronicleIdx < socialIdx && socialIdx < loreIdx, 'communion & lore live inside top parchment chronicle');
+  assert.ok(loreIdx < perksIdx && perksIdx < growthIdx, 'dark tactical perks & growth follow below parchment chronicle');
+
+  // 3) 마지막 대사(최근 장면 한마디/대사) 및 착용장비란 완전 제거 검증
+  assert.doesNotMatch(bondsSlice, /최근 장면의 한마디|최근 장면 속 대사|cb-quote-block|cb-person-vignette|cb-person-handquote/);
+  assert.doesNotMatch(bondsSlice, /data-companion-equipment=/, 'equipped gear section is removed from Tab III dossier');
+
+  // 4) 후원(양피지 표면), 비밀 키워드, L3 인물지 세그먼트, 능력치 그리드, 약어 한글화 검증
+  assert.match(bondsSlice, /class="cb-chronicle-secrets"[\s\S]*?class="story-keywords"/);
+  assert.match(bondsSlice, /class="cb-patron" data-notebook-detail="patron:person:사현서"/);
+  assert.match(bondsSlice, /class="cb-patron-body" data-surface="parchment"/);
+  assert.match(bondsSlice, /class="ds-tabs ds-tabs--segmented cb-lore-tabs" role="tablist"/);
+  assert.match(bondsSlice, /data-act="book-person-lore" data-id="rels" aria-selected="true"/);
+  assert.match(bondsSlice, /class="cb-prerel-row"/);
+  assert.match(bondsSlice, /<span class="cb-prerel-seal" aria-hidden="true">[^<]+<\/span>/);
+  assert.match(bondsSlice, /<span class="cb-prerel-info"><b>[^<]+<\/b><small>[^<]+<\/small><\/span>/);
+  assert.match(bondsSlice, /class="cb-perk-cols"/);
+  assert.match(bondsSlice, /class="cb-stat-grid"/);
+  assert.ok(!bondsSlice.includes('class="affinity-reading"'), 'no duplicate affinity reading block inside person dossier');
+  assert.ok(!bondsSlice.includes('원정에서 만난 인물'), 'no leaked met-people archive inside person dossier');
+  assert.ok(!bondsSlice.includes('스킬 MP'), 'abbreviations in perk roadmap are localized');
 }));

@@ -603,28 +603,68 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-sub>span:last-child>b { font-family:var(--num); font-weight:500; font-size:16px; color:var(--t1); }
   & .cb-chips { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
 
-  /* 일행 · 통합 히어로 (무테두리 · 무그라데이션 · 1안 리뉴얼) */
-  & .cb-party-strip { display:grid; grid-template-columns:repeat(auto-fit, minmax(144px, 1fr)); gap:8px; margin-top:10px; }
+  /* 일행 전환 인덱스 바 & 단일 누끼 통합 히어로 (시안 C 확정안) */
+  & .cb-sec-dossier { align-items:center; }
+  & .cb-dir-back { margin-left:auto; }
+  & .cb-party-index {
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px;
+    margin-top:8px; padding:6px 0 10px; border-bottom:1px solid var(--ds-border-subtle);
+  }
+  & .cb-party-index-label {
+    display:inline-flex; align-items:center; gap:5px; margin-right:4px;
+    font-size:11px; color:var(--ds-ink-muted); white-space:nowrap;
+  }
+  & .cb-party-index-label b { color:var(--ds-ink-primary); font-weight:700; }
+  & .cb-party-strip { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0; }
   & .cb-party-pill {
-    display:flex; align-items:center; gap:9px; padding:7px 9px; text-align:left;
-    border:1px solid var(--ds-border-subtle); background:transparent; color:var(--ds-ink-primary);
-    transition:border-color 140ms ease, background-color 140ms ease;
+    height:30px; padding:0 11px; display:inline-flex; align-items:center; gap:7px; text-align:left;
+    border:1px solid var(--ds-border-subtle); background:transparent; color:var(--ds-ink-secondary);
+    font-size:12px; white-space:nowrap;
+    transition:border-color 140ms ease, background-color 140ms ease, color 140ms ease;
   }
   & :is(.cb-party-pill,.cb-prerel-row) .sb-lv-badge { display:none; }
-  & .cb-party-pill:hover { border-color:var(--ds-border-strong); }
-  & .cb-party-pill.is-selected { border-color:var(--ds-accent-default); background:var(--ds-accent-soft); }
-  & .cb-party-pill-body { min-width:0; flex:1; display:flex; flex-direction:column; gap:1px; }
-  & .cb-party-pill-top { display:flex; align-items:baseline; justify-content:space-between; gap:6px; }
-  & .cb-party-pill-top>b { font-size:12px; font-weight:700; color:var(--ds-ink-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  & .cb-party-pill-top>span { font-size:11px; font-weight:700; color:var(--ds-accent-ink); }
-  & .cb-party-pill-sub { font-size:11px; color:var(--ds-ink-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  & .cb-party-pill:hover { border-color:var(--ds-border-strong); color:var(--ds-ink-primary); }
+  & .cb-party-pill.is-selected { border-color:var(--ds-accent-default); background:var(--ds-accent-soft); color:var(--ds-ink-primary); }
+  & .cb-party-dot { width:6px; height:6px; border-radius:var(--ds-radius-pill); background:var(--ds-border-strong); flex:none; }
+  & .cb-party-pill.is-selected .cb-party-dot { background:var(--ds-accent-default); }
+  & .cb-party-pill>b { font-size:12px; font-weight:700; color:var(--ds-ink-primary); }
+  & .cb-party-pill-meta { font-size:11px; font-weight:600; color:var(--ds-ink-muted); }
+  & .cb-party-pill.is-selected .cb-party-pill-meta { color:var(--ds-accent-ink); }
+  & .cb-free-chip {
+    height:28px; padding:0 10px; display:inline-flex; align-items:center; gap:6px;
+    border:1px dashed var(--ds-border-default); background:transparent; color:var(--ds-ink-muted);
+    font-size:11px; white-space:nowrap; transition:border-color 140ms ease, color 140ms ease;
+  }
+  & .cb-free-chip:hover { border-color:var(--ds-border-strong); color:var(--ds-ink-secondary); }
 
   & .cb-mates { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
   & .cb-mate { min-width:0; }
   & .cb-mate.is-hero {
-    display:grid; grid-template-columns:92px minmax(0,1fr); gap:16px;
-    padding:4px 0 14px; border:0; border-bottom:1px solid var(--ds-border-subtle); background:transparent;
+    position:relative; overflow:hidden; display:block;
+    padding:12px 0 18px; border:0; border-bottom:1px solid var(--ds-border-subtle); background:transparent;
   }
+  & .cb-mate.is-hero[data-has-cutout="1"] .cb-hero-main { padding-right:196px; }
+  & .cb-hero-cutout {
+    position:absolute; top:0; right:0; bottom:0; width:208px; z-index:0;
+    display:flex; align-items:flex-end; justify-content:flex-end; overflow:hidden; pointer-events:none;
+    -webkit-mask-image:
+      linear-gradient(180deg, rgb(0 0 0) 0%, rgb(0 0 0) 68%, rgb(0 0 0 / .42) 86%, transparent 100%),
+      linear-gradient(90deg, transparent 0%, rgb(0 0 0 / .72) 22%, rgb(0 0 0) 44%, rgb(0 0 0) 95%, transparent 100%);
+    -webkit-mask-composite:source-in;
+    mask-image:
+      linear-gradient(180deg, rgb(0 0 0) 0%, rgb(0 0 0) 68%, rgb(0 0 0 / .42) 86%, transparent 100%),
+      linear-gradient(90deg, transparent 0%, rgb(0 0 0 / .72) 22%, rgb(0 0 0) 44%, rgb(0 0 0) 95%, transparent 100%);
+    mask-composite:intersect;
+  }
+  & .cb-hero-cutout>img,
+  & .cb-hero-cutout .dossier-portrait-img {
+    position:relative !important; inset:auto !important; display:block;
+    height:106% !important; width:auto !important; max-width:none !important;
+    object-fit:contain !important; object-position:top right !important;
+    border:0; border-radius:0; background:none; opacity:.95;
+  }
+  & .cb-hero-cutout.is-bust :is(img,svg) { width:100% !important; height:100% !important; object-fit:cover !important; object-position:50% 14% !important; opacity:.72; }
+  & .cb-hero-cutout .sb-lv-badge { display:none; }
   & .cb-mate.is-row {
     display:grid; grid-template-columns:44px minmax(0,1fr) auto; align-items:center; gap:12px;
     padding:9px 0; border-bottom:1px solid var(--ds-border-subtle);
@@ -638,13 +678,16 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-mate-face:hover, & .cb-mate.is-selected .cb-mate-face { border-color:var(--ds-accent-default); }
   & .cb-mate-face>:is(svg,img) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 16%; border:0; border-radius:0; }
   & .cb-mate-face .sb-lv-badge { display:none; }
-  & .cb-hero-main { min-width:0; display:flex; flex-direction:column; gap:8px; }
-  & .cb-hero-top { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; }
-  & .cb-hero-name { margin:0; font-family:var(--serif); font-size:21px; font-weight:600; line-height:1.15; color:var(--ds-ink-primary); }
-  & .cb-hero-top-r { margin-left:auto; display:inline-flex; align-items:center; gap:6px; }
-  & .cb-hero-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; font-size:12px; color:var(--ds-ink-secondary); }
+  & .cb-hero-main { position:relative; z-index:1; min-width:0; display:flex; flex-direction:column; gap:10px; }
+  & .cb-hero-kicker { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; font-size:11px; color:var(--ds-ink-muted); }
+  & .cb-hero-confirmed { color:var(--d3-sub, var(--ds-accent-ink)); font-weight:600; }
+  & .cb-hero-lineage { color:var(--ds-ink-muted); }
+  & .cb-hero-top { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 12px; }
+  & .cb-hero-name { margin:0; font-family:var(--serif); font-size:28px; font-weight:600; line-height:1.15; color:var(--ds-ink-primary); }
+  & .cb-hero-role { font-size:12px; color:var(--ds-ink-secondary); }
+  & .cb-hero-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; font-size:11px; color:var(--ds-ink-muted); }
   & .cb-hero-loc { display:inline-flex; align-items:center; gap:4px; color:var(--ds-ink-muted); }
-  & .cb-hero-metrics { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; }
+  & .cb-hero-metrics { max-width:440px; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px; }
   & .cb-hero-metrics.is-single { grid-template-columns:minmax(0,1fr); }
   & .cb-hero-notrust { font-size:12px; color:var(--ds-ink-muted); }
   & .cb-mate-row-info { min-width:0; display:flex; flex-direction:column; gap:2px; }
@@ -686,10 +729,10 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-meet .vx-entry-field>span { font-size:11px; color:var(--t3); font-weight:400; }
   & .cb-meet .vx-entry-field input { height:32px; padding:0 10px; border:1px solid var(--ln); border-radius:0; background:var(--ds-bg-deep); color:var(--t1); font-size:12px; }
 
-  /* 인물 도시에 (1안: 외곽·좌측 보더 및 그라데이션 제거 · 투명 5대 섹션 · DS v2.1 통일) */
+  /* 인물 도시에 (시안 C: 단일 누끼 히어로 → 상단 양피지 인물 기록지 → 하단 다크 전술 영역) */
   & .cb-person {
-    margin-top:16px; padding:0; border:0; background:transparent;
-    display:flex; flex-direction:column; gap:20px;
+    margin-top:4px; padding:0; border:0; background:transparent;
+    display:flex; flex-direction:column; gap:18px;
     font-size:12px; color:var(--ds-ink-secondary);
   }
   & .cb-dsec {
@@ -699,8 +742,12 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-dsec:first-child { padding-top:0; border-top:0; }
   & .cb-dsec-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
   & .cb-dsec-title {
-    margin:0; display:inline-flex; align-items:center; gap:7px;
+    margin:0; display:inline-flex; align-items:center; gap:8px;
     font-family:var(--ds-font-ui); font-size:14px; font-weight:700; line-height:1.3; color:var(--ds-ink-primary);
+  }
+  & .cb-dsec-num {
+    font-family:var(--num); font-style:italic; font-weight:500; font-size:16px; line-height:1;
+    color:var(--ds-accent-ink);
   }
   & .cb-dsec-title .ds-icon { color:var(--ds-accent-ink); }
   & .cb-dsec-meta { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px 8px; font-size:11px; color:var(--ds-ink-muted); }
@@ -713,19 +760,76 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-subhead .ds-icon { color:var(--ds-accent-ink); }
   & .cb-muted-note { margin:0; font-size:12px; line-height:1.55; color:var(--ds-ink-muted); word-break:keep-all; }
 
-  /* ① 동행 패시브 혜택 (열린 2열 리스트 · 중첩 보더 제거) */
-  & .cb-perk-cols { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px 20px; }
+  /* [Zone 1 · 양피지 수첩 인물 기록지] 우측 임무 시트와 대칭되는 고대비 양피지 표면 */
+  & .cb-chronicle-sheet {
+    position:relative; padding:18px 20px;
+    border:1px solid var(--ds-border-default);
+    background-color:var(--ds-bg-surface);
+    background-image:
+      linear-gradient(180deg, color-mix(in srgb, var(--ds-bg-deep) 44%, transparent), color-mix(in srgb, var(--ds-bg-elevated) 30%, transparent)),
+      repeating-linear-gradient(180deg, transparent 0 27px, color-mix(in srgb, var(--ds-border-default) 28%, transparent) 27px 28px);
+    box-shadow:var(--ds-shadow-md);
+    color:var(--ds-ink-primary);
+    display:flex; flex-direction:column; gap:14px;
+  }
+  & .cb-chronicle-top {
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding-bottom:12px; border-bottom:1px solid var(--ds-border-default);
+  }
+  & .cb-chronicle-copy { min-width:0; display:flex; flex-direction:column; gap:2px; }
+  & .cb-chronicle-kicker { font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--ds-currency-copper); }
+  & .cb-chronicle-title { margin:0; font-family:var(--serif); font-size:18px; font-weight:700; line-height:1.3; color:var(--ds-ink-primary); }
+  & .cb-chronicle-sub { margin:0; font-size:11px; color:var(--ds-ink-muted); }
+  & .cb-chronicle-seal { width:48px; height:48px; flex:none; opacity:.78; display:grid; place-items:center; }
+  & .cb-chronicle-seal>img { width:100%; height:100%; object-fit:contain; display:block; }
+  & .cb-chronicle-sheet>.cb-psec:first-of-type { padding-top:2px; border-top:0; }
+  & .cb-chronicle-sheet>.cb-psec+.cb-psec { border-top-color:var(--ds-border-default); }
+
+  /* 양피지 내부 비밀 키워드 & 둘만의 이야기 대비 보정 */
+  & .cb-chronicle-secrets {
+    padding-bottom:12px; border-bottom:1px solid var(--ds-border-default);
+    display:flex; flex-direction:column; gap:8px;
+  }
+  & .cb-chronicle-secrets .story-keywords {
+    --cue-ink:var(--ds-ink-primary);
+    --cue-sub:var(--ds-ink-secondary);
+    --cue-edge:var(--ds-border-subtle);
+    --cue-mark:var(--ds-accent-ink);
+    margin-block:0;
+  }
+  & .cb-chronicle-secrets .story-keywords button.story-cue:enabled {
+    background:color-mix(in srgb, var(--ds-bg-deep) 58%, transparent);
+    border:1px solid var(--ds-border-accent);
+  }
+  & .cb-chronicle-secrets .story-keywords .story-cue.is-locked {
+    border:1px dashed var(--ds-border-default);
+    color:var(--ds-ink-muted);
+  }
+  & .cb-chronicle-secrets details.disclosure { border-top:1px solid var(--ds-border-subtle); padding-top:6px; }
+  & .cb-chronicle-secrets details.disclosure>summary { font-size:12px; font-weight:600; color:var(--ds-ink-primary); cursor:pointer; }
+  & .cb-chronicle-secrets details.disclosure>summary:hover { color:var(--ds-accent-ink); }
+  & .cb-chronicle-secrets .archive-prose {
+    margin-top:8px; padding:8px 12px; border-left:2px solid var(--ds-currency-copper);
+    background:color-mix(in srgb, var(--ds-bg-deep) 46%, transparent);
+    font-size:12px; line-height:1.68; color:var(--ds-ink-secondary);
+    display:flex; flex-direction:column; gap:6px;
+  }
+  & .cb-chronicle-secrets .archive-prose strong { color:var(--ds-ink-primary); }
+
+  /* Ⅲ. 동행 결속 혜택 (점선 리더 2열 리스트) */
+  & .cb-perk-cols { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px 24px; }
   & .cb-perk-cols.is-standby { opacity:.76; }
   & .cb-perk-col { display:flex; flex-direction:column; gap:6px; min-width:0; }
   & .cb-perk-list { display:flex; flex-direction:column; gap:5px; }
   & .cb-perk-row {
-    display:flex; align-items:baseline; justify-content:space-between; gap:8px;
-    padding-bottom:4px; border-bottom:1px solid color-mix(in srgb, var(--ds-border-subtle) 55%, transparent);
-    font-size:12px;
+    display:flex; align-items:baseline; gap:8px; font-size:12px; line-height:1.5;
   }
-  & .cb-perk-row:last-child { padding-bottom:0; border-bottom:0; }
-  & .cb-perk-row>span { color:var(--ds-ink-secondary); }
-  & .cb-perk-row>b { font-weight:700; color:var(--ds-accent-ink); text-align:right; }
+  & .cb-perk-row::after {
+    content:""; flex:1 1 auto; min-width:12px; order:1;
+    border-bottom:1px dotted var(--ds-border-default); transform:translateY(-3px);
+  }
+  & .cb-perk-row>span { order:0; color:var(--ds-ink-secondary); }
+  & .cb-perk-row>b { order:2; font-weight:700; color:var(--ds-accent-ink); text-align:right; }
   & .cb-perk-next-line { display:flex; align-items:flex-start; gap:6px; font-size:12px; line-height:1.5; color:var(--ds-ink-secondary); word-break:keep-all; }
   & .cb-perk-next-line .ds-icon { color:var(--ds-accent-ink); margin-top:2px; }
   & .cb-perk-next-line b { color:var(--ds-ink-primary); font-weight:600; }
@@ -752,110 +856,60 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-rule-cell>b { font-size:11px; font-weight:700; color:var(--ds-ink-primary); }
   & .cb-rule-cell>p { font-size:11px; line-height:1.5; color:var(--ds-ink-secondary); word-break:keep-all; }
 
-  /* ② 착용 장비 (착용 강조 + 빈 칸 2×2 컴팩트 · 무그라데이션 · 단일 보더) */
-  & .cb-eq-summary-line { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; font-size:11px; line-height:1.5; color:var(--ds-ink-muted); word-break:keep-all; }
-  & .cb-eq-summary-line>span { flex:none; font-weight:600; color:var(--ds-ink-secondary); }
-  & .cb-eq-summary-line>b { font-weight:600; color:var(--ds-status-info); }
-  & .cb-lock-note { display:flex; align-items:flex-start; gap:7px; padding:8px 0; border-bottom:1px solid var(--ds-border-subtle); font-size:12px; line-height:1.5; color:var(--ds-ink-secondary); }
-  & .cb-lock-note .ds-icon { color:var(--ds-accent-ink); margin-top:2px; }
-  & .cb-eq-featured {
-    position:relative; padding:11px 12px;
-    border:1px solid var(--ds-border-accent); background:transparent;
-    display:flex; flex-direction:column; gap:8px;
+  /* Ⅳ. 성장 제원 · 현장 수련 (슬림 경험치 + 1줄 6칸 컴팩트 능력치 스트립 + 현장 수련 바) */
+  & .cb-stat-grid {
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(84px, 1fr)); gap:6px;
   }
-  & .cb-eq-featured-row { display:grid; grid-template-columns:44px minmax(0,1fr) auto; align-items:start; gap:12px; }
-  & .cb-eq-featured-meta { min-width:0; display:flex; flex-direction:column; gap:3px; }
-  & .cb-eq-kicker { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-  & .cb-eq-kicker h5 { margin:0; font-size:11px; font-weight:600; color:var(--ds-ink-muted); }
-  & .cb-eq-name-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-  & .cb-eq-name-row>strong { font-family:var(--ds-font-ui); font-size:13px; font-weight:700; color:var(--ds-ink-primary); }
-  & .cb-eq-stats { font-size:12px; font-weight:600; color:var(--ds-accent-ink); }
-  & .cb-eq-desc { font-size:11px; line-height:1.48; color:var(--ds-ink-secondary); word-break:keep-all; }
-  & .cb-eq-btns { justify-self:end; }
-  & .cb-eq-featured:has(.cb-eq-details) .cb-eq-btns { padding-right:82px; }
-  & .cb-eq-featured>.cb-eq-details>.cb-eq-summary { position:absolute; right:12px; top:11px; }
-  & .cb-eq-empty-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
-  & .cb-eq-empty-tile {
-    position:relative; padding:9px 11px;
-    border:1px solid var(--ds-border-subtle); background:transparent;
-    display:flex; flex-direction:column; gap:8px; min-width:0;
-  }
-  & .cb-eq-empty-tile:has(>details[open]) { grid-column:1 / -1; border-color:var(--ds-border-accent); }
-  & .cb-eq-empty-main { display:grid; grid-template-columns:20px minmax(0,1fr) auto; align-items:center; gap:9px; min-width:0; }
-  & .cb-eq-empty-tile:has(.cb-eq-details) .cb-eq-empty-main { padding-right:72px; }
-  & .cb-eq-empty-glyph { display:inline-flex; align-items:center; justify-content:center; color:var(--ds-ink-muted); }
-  & .cb-eq-empty-info { min-width:0; display:flex; flex-direction:column; gap:1px; }
-  & .cb-eq-empty-info h5 { margin:0; font-size:12px; font-weight:700; color:var(--ds-ink-secondary); }
-  & .cb-eq-empty-info small { font-size:11px; color:var(--ds-ink-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  & .cb-eq-empty-tile>.cb-eq-details>.cb-eq-summary { position:absolute; right:10px; top:9px; }
-  & .cb-eq-details { margin:0; padding:0; border:0; }
-  & .cb-eq-summary { list-style:none; }
-  & .cb-eq-drawer { padding-top:8px; border-top:1px solid var(--ds-border-subtle); }
-  & .cb-eq-cand-list { display:flex; flex-direction:column; }
-  & .cb-eq-cand { display:grid; grid-template-columns:32px minmax(0,1fr) auto; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid color-mix(in srgb, var(--ds-border-subtle) 60%, transparent); }
-  & .cb-eq-cand:last-child { border-bottom:0; padding-bottom:0; }
-  & .cb-eq-cand.is-occupied { opacity:.56; }
-  & .cb-eq-cand-meta { min-width:0; display:flex; flex-direction:column; gap:2px; }
-  & .cb-eq-cand-meta>strong { display:flex; flex-wrap:wrap; align-items:center; gap:5px; font-size:12px; font-weight:600; color:var(--ds-ink-primary); }
-  & .cb-eq-cand-meta>small { font-size:11px; color:var(--ds-ink-muted); }
-  & .cb-eq-cand-meta>small.is-stat { color:var(--ds-accent-ink); }
-  & .cb-eq-spare, & .cb-eq-holder { font-size:11px; font-weight:400; color:var(--ds-ink-muted); }
-
-  /* ③ 성장과 수련 (무테두리 레벨/XP + 6능력치 그리드 + 통합 보정) */
-  & .cb-npcg-head { display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:center; gap:14px; }
-  & .cb-npcg-lv { display:inline-flex; flex-direction:row; align-items:baseline; gap:4px; padding-right:14px; border-right:1px solid var(--ds-border-subtle); white-space:nowrap; }
-  & .cb-npcg-lv>small { font-family:var(--num); font-style:italic; font-size:13px; color:var(--ds-ink-muted); }
-  & .cb-npcg-lv>b { font-family:var(--num); font-size:24px; font-weight:500; line-height:1; color:var(--ds-accent-ink); }
-  & .cb-stat-grid { gap:6px; }
   & .cb-stat-cell {
-    display:flex; align-items:baseline; justify-content:space-between; gap:6px;
-    padding:7px 10px; border:1px solid var(--ds-border-subtle); background:transparent;
+    display:flex; flex-direction:column; gap:3px;
+    padding:7px 9px; border:1px solid var(--ds-border-subtle); background:transparent;
   }
-  & .cb-stat-cell.is-main { border-color:var(--ds-border-accent); }
-  & .cb-stat-cell-k { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; color:var(--ds-ink-secondary); }
-  & .cb-stat-cell.is-main .cb-stat-cell-k { color:var(--ds-accent-ink); }
-  & .cb-stat-cell-v { display:inline-flex; align-items:baseline; gap:4px; font-size:14px; font-weight:700; color:var(--ds-ink-primary); }
-  & .cb-stat-cell-v em { font-size:11px; font-weight:700; }
-  & .cb-stat-cell-v em.is-grow { color:var(--ds-accent-ink); }
+  & .cb-stat-cell.is-main { border-color:var(--ds-border-accent); background:var(--ds-accent-soft); }
+  & .cb-stat-cell-k { display:flex; align-items:center; justify-content:space-between; gap:4px; font-size:11px; font-weight:600; color:var(--ds-ink-muted); }
+  & .cb-stat-cell.is-main .cb-stat-cell-k { color:var(--ds-accent-ink); font-weight:700; }
+  & .cb-stat-cell-v { display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:3px; font-size:14px; font-weight:700; color:var(--ds-ink-primary); }
+  & .cb-stat-cell-v em { font-size:11px; font-weight:700; font-style:normal; }
+  & .cb-stat-cell-v em.is-grow { color:var(--d3-sub, var(--ds-accent-ink)); }
   & .cb-stat-cell-v em.is-eq { color:var(--ds-status-info); }
-  & .cb-build-rows { display:flex; flex-direction:column; gap:7px; padding-top:4px; }
-  & .cb-build-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 10px; font-size:12px; }
+  & .cb-build-rows { display:flex; flex-direction:column; gap:6px; }
+  & .cb-build-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; font-size:12px; }
   & .cb-build-k { font-size:11px; color:var(--ds-ink-muted); }
-  & .cb-build-order { display:inline-flex; align-items:center; gap:3px; font-weight:600; color:var(--ds-ink-primary); }
-  & .cb-build-order .ds-icon { color:var(--ds-ink-muted); }
   & .cb-bonus-chips { display:flex; flex-wrap:wrap; gap:5px; }
   & .cb-train-block {
     padding-top:12px; border:0; border-top:1px solid var(--ds-border-subtle); background:transparent;
-    display:flex; flex-direction:column; gap:8px;
   }
-  & .cb-train-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+  & .cb-train-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 14px; }
+  & .cb-train-copy { flex:1 1 260px; min-width:0; display:flex; flex-direction:column; gap:6px; }
+  & .cb-train-act { flex:none; }
+  & .cb-train-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
   & .cb-train-title { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:700; color:var(--ds-ink-primary); }
   & .cb-train-title .ds-icon { color:var(--ds-accent-ink); }
   & .cb-train-meta { display:inline-flex; align-items:center; gap:8px; }
   & .cb-train-pips { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--ds-ink-primary); }
-  & .cb-train-checks { display:flex; flex-direction:column; gap:5px; font-size:12px; color:var(--ds-ink-secondary); }
-  & .cb-train-checks li { display:flex; align-items:flex-start; gap:7px; line-height:1.5; word-break:keep-all; }
+  & .cb-train-checks { display:flex; flex-direction:column; gap:4px; font-size:11px; color:var(--ds-ink-secondary); }
+  & .cb-train-checks li { display:flex; align-items:flex-start; gap:6px; line-height:1.5; word-break:keep-all; }
   & .cb-train-checks li .ds-icon { margin-top:2px; }
   & .cb-train-checks li.is-ok .ds-icon { color:var(--ds-status-success); }
   & .cb-train-checks li.is-wait .ds-icon { color:var(--ds-ink-muted); }
-  & .cb-train-foot { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; padding-top:8px; border-top:1px solid var(--ds-border-subtle); }
-  & .cb-train-limit { flex:1 1 220px; font-size:11px; line-height:1.5; color:var(--ds-ink-muted); word-break:keep-all; }
+  & .cb-train-limit { margin:0; font-size:11px; line-height:1.5; color:var(--ds-ink-muted); word-break:keep-all; }
 
-  /* ④ 교류 · 취향 & 평상 쪽지 (무테두리 플러시 · 배지 원형 유지) */
+  /* Ⅰ. 교류 · 선물 취향 · 평상 쪽지 */
   & .cb-token-row { display:flex; flex-wrap:wrap; gap:6px; }
   & .cb-taste-rows { display:flex; flex-direction:column; gap:7px; }
   & .cb-taste-row { display:grid; grid-template-columns:68px minmax(0,1fr); align-items:start; gap:8px; }
-  & .cb-taste-label { font-size:11px; font-weight:600; color:var(--ds-ink-muted); padding-top:3px; }
+  & .cb-taste-label { font-size:11px; font-weight:700; color:var(--ds-ink-secondary); padding-top:3px; }
+  & .cb-taste-label[data-tone="success"] { color:var(--ds-status-success); }
+  & .cb-taste-label[data-tone="info"] { color:var(--ds-status-info); }
+  & .cb-taste-label[data-tone="danger"] { color:var(--ds-status-danger); }
   & .cb-taste-chips { display:flex; flex-wrap:wrap; gap:5px; }
-  & .cb-gate-note { padding:6px 0 6px 11px; border-left:2px solid var(--ds-border-strong); display:flex; flex-direction:column; gap:3px; font-size:12px; line-height:1.55; color:var(--ds-ink-secondary); word-break:keep-all; }
-  & .cb-gate-note-head { display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700; color:var(--ds-ink-muted); }
+  & .cb-social-notes { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+  & .cb-social-notes.is-pair { grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); }
+  & .cb-gate-note { padding:4px 0 4px 11px; border-left:2px solid var(--ds-border-strong); display:flex; flex-direction:column; gap:3px; font-size:12px; line-height:1.55; color:var(--ds-ink-secondary); word-break:keep-all; }
+  & .cb-gate-note-kicker { display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700; color:var(--ds-ink-muted); }
   & .cb-gate-note b { color:var(--ds-ink-primary); }
-  & .cb-gate-note p.is-quote { color:var(--ds-ink-primary); }
+  & .cb-gate-note p.is-quote { color:var(--ds-ink-primary); font-style:italic; }
 
-  /* ⑤ 최근 대사 & 인물 기록 (L3 세그먼트 · 무테두리 본문 · 인연 행) */
-  & .cb-quote-block { display:flex; flex-direction:column; gap:4px; }
-  & .cb-quote-head { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11px; color:var(--ds-ink-muted); }
-  & .cb-quote-head>span { display:inline-flex; align-items:center; gap:5px; font-weight:600; color:var(--ds-accent-ink); }
+  /* Ⅱ. 인물지 · 원정 인연록 (L3 세그먼트 · 이니셜 인장 아코디언) */
   & .cb-person blockquote:not(.cb-patron-quote) { margin:2px 0 0; padding:6px 0 6px 12px; border-left:2px solid var(--ds-accent-default); background:transparent; font-family:var(--ds-font-ui); font-size:13px; line-height:1.72; color:var(--ds-ink-primary); word-break:keep-all; }
   & .cb-summary-cols { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px 20px; }
   & .cb-summary-cols.is-single { grid-template-columns:minmax(0,1fr); }
@@ -867,17 +921,28 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-lore-part { display:flex; flex-direction:column; gap:8px; }
   & .cb-prose { display:flex; flex-direction:column; gap:9px; font-size:12px; line-height:1.72; color:var(--ds-ink-secondary); word-break:keep-all; }
   & .cb-speech-list { display:flex; flex-direction:column; gap:6px; }
-  & .cb-speech-item { display:flex; align-items:flex-start; gap:8px; padding:6px 0 6px 10px; border-left:2px solid var(--ds-border-default); font-size:12px; line-height:1.6; color:var(--ds-ink-primary); word-break:keep-all; }
+  & .cb-speech-item { display:flex; align-items:flex-start; gap:8px; padding:5px 0 5px 10px; border-left:2px solid var(--ds-accent-default); font-size:12px; line-height:1.6; color:var(--ds-ink-primary); word-break:keep-all; }
   & .cb-speech-item .ds-icon { color:var(--ds-accent-ink); margin-top:2px; }
   & .cb-prerel-list { display:flex; flex-direction:column; border-top:1px solid var(--ds-border-subtle); }
   & .cb-prerel-row { border-bottom:1px solid var(--ds-border-subtle); }
-  & .cb-prerel-row>summary { display:grid; grid-template-columns:32px minmax(0,1fr) auto; align-items:center; gap:10px; padding:9px 2px; }
+  & .cb-prerel-row>summary { display:grid; grid-template-columns:26px minmax(0,1fr) auto; align-items:center; gap:10px; padding:9px 2px; }
   & .cb-prerel-row>summary:hover .cb-prerel-info>b { color:var(--ds-accent-ink); }
+  & .cb-prerel-seal {
+    width:26px; height:26px; display:grid; place-items:center;
+    border:1px solid var(--ds-border-default);
+    background:color-mix(in srgb, var(--ds-bg-deep) 55%, transparent);
+    font-family:var(--serif); font-size:12px; font-weight:700; color:var(--ds-currency-copper);
+  }
   & .cb-prerel-info { min-width:0; display:flex; flex-direction:column; gap:2px; }
   & .cb-prerel-info>b { font-size:13px; font-weight:700; color:var(--ds-ink-primary); }
   & .cb-prerel-info>small { font-size:11px; line-height:1.45; color:var(--ds-ink-secondary); word-break:keep-all; }
-  & .cb-prerel-body { padding:2px 0 12px 42px; display:flex; flex-direction:column; gap:8px; font-size:12px; line-height:1.7; color:var(--ds-ink-secondary); word-break:keep-all; }
+  & .cb-prerel-body { padding:2px 0 12px 36px; display:flex; flex-direction:column; gap:8px; font-size:12px; line-height:1.7; color:var(--ds-ink-secondary); word-break:keep-all; }
   & .cb-atlas-link { flex:none; }
+  & .cb-person-foot {
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px;
+    padding-top:10px; border-top:1px solid var(--ds-border-subtle);
+    font-size:11px; color:var(--ds-ink-muted);
+  }
 
   /* 비동행자 장비 보관 회수 (만난 사람 행) */
   & .sb-rel-gear-hold { margin-top:10px; padding-top:8px; border-top:1px solid var(--ls); }
@@ -1103,10 +1168,12 @@ html[data-visual-theme="d3"] #game .scene-dock-dot { position:absolute; right:5p
     & .cb-stat { grid-template-columns:48px 66px minmax(0,1fr) 42px; }
     & .cb-stat-next { font-size:11px; }
     & .cb-grow { grid-template-columns:64px minmax(0,1fr) 40px auto; column-gap:8px; }
-    & .cb-mate.is-hero { grid-template-columns:72px minmax(0,1fr); gap:12px; }
+    & .cb-mate.is-hero[data-has-cutout="1"] .cb-hero-main { padding-right:0; }
+    & .cb-hero-cutout { display:none; }
+    & .cb-chronicle-sheet { padding:14px; }
     & .cb-hero-metrics { grid-template-columns:minmax(0,1fr); gap:8px; }
-    & .cb-perk-cols, & .cb-eq-empty-grid, & .cb-rules-grid, & .cb-summary-cols, & .cb-patron-pills { grid-template-columns:minmax(0,1fr); }
-    & .cb-stat-grid { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    & .cb-perk-cols, & .cb-rules-grid, & .cb-summary-cols, & .cb-patron-pills { grid-template-columns:minmax(0,1fr); }
+    & .cb-stat-grid { grid-template-columns:repeat(3, minmax(0,1fr)); }
     & .cb-mate.is-row { grid-template-columns:36px minmax(0,1fr); }
     & .cb-mate.is-row .cb-mate-acts { grid-column:1 / -1; }
     & .sb-rel-head { grid-template-columns:36px minmax(0,1fr) 64px 30px; column-gap:8px; }
@@ -1907,6 +1974,23 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
 html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-book .cb-patron:not(.is-dark) .cb-patron-quote {
   background:var(--ds-p-parchment-200, rgb(226 215 190));
   color:var(--ds-p-ink-900, rgb(36 28 23));
+}
+
+/* 수첩 Ⅲ 양피지 인물 기록지 내부 플러시 후원 (어두운 외곽 헤더 제거 · 양피지 원장 일체화) */
+.cb-chronicle-sheet > .cb-psec > .cb-patron {
+  margin-top:4px; border:0; border-top:1px solid var(--ds-border-default); background:transparent;
+}
+.cb-chronicle-sheet > .cb-psec > .cb-patron > .cb-patron-head {
+  padding:10px 0 4px; background:transparent; color:var(--ds-ink-primary);
+}
+.cb-chronicle-sheet > .cb-psec > .cb-patron > .cb-patron-head:hover {
+  background:transparent; color:var(--ds-accent-ink);
+}
+.cb-chronicle-sheet > .cb-psec > .cb-patron .cb-patron-title .ds-icon {
+  color:var(--ds-currency-copper);
+}
+.cb-chronicle-sheet > .cb-psec > .cb-patron > .cb-patron-body {
+  padding:10px 0 2px; border-top:1px solid var(--ds-border-subtle); background:transparent;
 }
 
 /* 수첩 Ⅲ 인물 도시에 전용 다크 플러시 후원 (무외곽 박스 · 다크 크롬 통일) */
