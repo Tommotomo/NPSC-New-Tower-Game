@@ -928,3 +928,113 @@ test('12. appointment dates stay exact across dailyClockCorrections, manual cale
   assert.equal(mailAppointmentSchedules(s3)[0].dayLabel, '3월 1일');
   assert.equal(importGameBackup(exportGameBackup(s3)).field.mail.appointments[0].calendarDay, mar1.calendarDay);
 }));
+
+test('21. 편지함 받은·보낸 편지 최신순 정렬과 필터·검색·선택 편지 동기화가 정확히 동작한다', () => {
+  const s = makeState({place: 'bellgate', meeting: '사현서', travelTogether: false});
+  const mail = mailState(s);
+  const DAY = 24 * 60;
+  s.clock.elapsedMinutes = 20 * DAY;
+
+  // 일부러 도착 시각(arriveAt)이 뒤섞인 삽입 순서로 편지를 배치한다(미래 예약 답장이 먼저 unshift된 상황 재현)
+  mail.inbox = [
+    {
+      id: 'm-day12-greeting', kind: 'greeting', from: '남라온', fromKind: 'fixed', fromPlace: '종문성',
+      cause: 'greeting:1', sentAt: 12 * DAY, arriveAt: 12 * DAY + 60, must: [], enclosed: null, appointment: null,
+      openedAt: 12 * DAY + 120, envelopeDesc: '안부 봉투', tone: '편함',
+    },
+    {
+      id: 'm-day14-random', kind: 'random', from: '0층 구내 식당', fromKind: 'random', fromPlace: '0층 문턱도시',
+      cause: 'random:1', sentAt: 14 * DAY, arriveAt: 14 * DAY + 180, must: [], enclosed: null, appointment: null,
+      openedAt: null, envelopeDesc: '전단 봉투', tone: '친근', cat: 'flyer', subject: '오늘의 국밥 특가 전단',
+    },
+    {
+      id: 'm-day15-notice', kind: 'notice', from: '종루은행', fromKind: 'institution', fromPlace: '종문성',
+      cause: 'inst:bank:1', instId: 'bank', sentAt: 15 * DAY, arriveAt: 15 * DAY + 300, must: [], enclosed: null, appointment: null,
+      openedAt: null, envelopeDesc: '은행 통지', tone: '공문',
+      formal: {sender: '종루은행', recipient: '등반자 여울', subject: '예금 이자 500동 입금 안내', date: '4월 16일'},
+    },
+    {
+      id: 'm-day15-reply', kind: 'reply', from: '사현서', fromKind: 'fixed', fromPlace: '돛나루',
+      cause: 'reply:1', sentAt: 15 * DAY + 60, arriveAt: 15 * DAY + 300, must: [], enclosed: null, appointment: null,
+      openedAt: 15 * DAY + 360, envelopeDesc: '답장 봉투', tone: '친밀', kept: true,
+    },
+  ];
+  mail.bodies['m-day15-reply'] = {
+    greeting: '여울에게,', paragraphs: ['돛나루 등대 아래에서 보낸 은빛 오르골 잘 들었어.'], closing: '곧 보자.',
+    signature: '사현서', postscript: '', gist: '은빛 오르골 답장', source: 'model', provider: 'test', model: 'test', writtenAt: 15 * DAY + 360,
+  };
+  mail.bodies['m-day12-greeting'] = {
+    greeting: '안녕,', paragraphs: ['비밀 암호문은 아직 안 읽은 편지에선 검색되면 안 된다.'], closing: '그럼.',
+    signature: '남라온', postscript: '', gist: '종문성 안부', source: 'model', provider: 'test', model: 'test', writtenAt: 12 * DAY + 120,
+  };
+  // 안 뜯은 편지 본문(통지 원고)이 있어도 안 뜯은 상태에서는 본문 스포일러 검색 제외, formal.subject만 검색 가능 확인
+  mail.bodies['m-day15-notice'] = {
+    greeting: '등반자 귀하,', paragraphs: ['숨겨진내부본문키워드'], closing: '', signature: '종루은행', postscript: '',
+    gist: '예금 이자 입금', source: 'template', provider: '', model: '', writtenAt: 15 * DAY,
+  };
+
+  // 1) visibleInbox와 편지함 목록이 [인물·기관 편지(도착 최신순) → 잡우편(도착 최신순)]으로 정렬됨
+  //    (같은 도착 시각이면 발송 시각 최신순, 도착일 15일이 삽입 순서와 무관하게 12일보다 위에 배치)
+  mail.inbox.push({
+    id: 'm-day16-random-kept', kind: 'random', from: '구름닻 우체국', fromKind: 'random', fromPlace: '구름닻',
+    cause: 'random:2', sentAt: 16 * DAY, arriveAt: 16 * DAY + 90, must: [], enclosed: null, appointment: null,
+    openedAt: 16 * DAY + 120, envelopeDesc: '엽서 봉투', tone: '친근', cat: 'postcard', subject: '구름닻 비둘기 엽서', kept: true,
+  });
+  assert.deepEqual(
+    visibleInbox(s).map(m => m.id),
+    ['m-day15-reply', 'm-day15-notice', 'm-day12-greeting', 'm-day16-random-kept', 'm-day14-random'],
+    '인물·기관 편지 최신 도착순 → 잡우편 최신 도착순 정렬 확인'
+  );
+  const allHtml = bookPageFour(s, {mailUI: {box: 'inbox', filter: 'all', mode: 'read'}});
+  const rowIds = [...allHtml.matchAll(/data-act="mail-select" data-box="inbox" data-id="([^"]+)"/gu)].map(m => m[1]);
+  assert.deepEqual(rowIds, ['m-day15-reply', 'm-day15-notice', 'm-day12-greeting', 'm-day16-random-kept', 'm-day14-random']);
+
+  // 간직함 필터에서는 갈래(잡우편 여부)와 무관하게 순수 최신 도착순으로 정렬됨
+  const keptHtml = bookPageFour(s, {mailUI: {box: 'inbox', filter: 'kept', mode: 'read'}});
+  const keptRowIds = [...keptHtml.matchAll(/data-act="mail-select" data-box="inbox" data-id="([^"]+)"/gu)].map(m => m[1]);
+  assert.deepEqual(keptRowIds, ['m-day16-random-kept', 'm-day15-reply'], '간직함은 잡우편 여부와 무관하게 최신 도착순');
+  assert.match(keptHtml, /간직함 2/u);
+
+  // 2) 필터 변경 시 selectedId가 필터 밖의 이전 편지에 머무르지 않고 필터 첫 편지로 동기화됨
+  const instHtml = bookPageFour(s, {mailUI: {box: 'inbox', filter: 'institution', mode: 'read', selectedId: 'm-day15-reply'}});
+  const instRowIds = [...instHtml.matchAll(/data-act="mail-select" data-box="inbox" data-id="([^"]+)"/gu)].map(m => m[1]);
+  assert.deepEqual(instRowIds, ['m-day15-notice']);
+  assert.match(instHtml, /cb-mail-row[^>]*is-selected[^>]*data-id="m-day15-notice"/u);
+  assert.doesNotMatch(instHtml, /은빛 오르골 잘 들었어/u, '필터 밖 이전 편지가 오른쪽 스테이지에 남지 않는다');
+
+  // 2-b) 「안 뜯음」 필터에서 방금 뜯은 편지(unsealedRibbonId)는 읽는 도중 다른 편지로 튕기지 않고 유지됨
+  const justOpenedHtml = bookPageFour(s, {mailUI: {box: 'inbox', filter: 'unread', mode: 'read', selectedId: 'm-day15-reply', unsealedRibbonId: 'm-day15-reply'}});
+  assert.match(justOpenedHtml, /은빛 오르골 잘 들었어/u, '안 뜯음 필터에서 방금 뜯은 편지가 화면에 유지된다');
+
+  // 3) 필터 결과가 0건일 때 다른 편지로 폴백하지 않고 빈 상태 안내를 표시함
+  const emptyFilterHtml = bookPageFour(s, {mailUI: {box: 'inbox', filter: 'resident', mode: 'read', selectedId: 'm-day15-reply'}});
+  assert.match(emptyFilterHtml, /현재 조건에 맞는 편지가 없다/u);
+  assert.doesNotMatch(emptyFilterHtml, /은빛 오르골 잘 들었어/u);
+
+  // 4) 확장 검색: 기관 공문 제목(formal.subject), 뜯은 편지 본문/요지, 잡우편 갈래명 검색 지원 + 안 뜯은 편지 본문 스포일러 방지
+  const byFormal = bookPageFour(s, {mailUI: {box: 'inbox', filter: 'all', search: '예금 이자', mode: 'read'}});
+  assert.deepEqual([...byFormal.matchAll(/data-act="mail-select" data-box="inbox" data-id="([^"]+)"/gu)].map(m => m[1]), ['m-day15-notice']);
+  const byOpenedBody = bookPageFour(s, {mailUI: {box: 'inbox', filter: 'all', search: '은빛 오르골', mode: 'read'}});
+  assert.deepEqual([...byOpenedBody.matchAll(/data-act="mail-select" data-box="inbox" data-id="([^"]+)"/gu)].map(m => m[1]), ['m-day15-reply']);
+  const byUnreadSpoiler = bookPageFour(s, {mailUI: {box: 'inbox', filter: 'all', search: '숨겨진내부본문키워드', mode: 'read'}});
+  assert.deepEqual([...byUnreadSpoiler.matchAll(/data-act="mail-select" data-box="inbox" data-id="([^"]+)"/gu)].map(m => m[1]), []);
+
+  // 5) 보낸 편지함: 보관 초안 우선 + 최신 발송순 정렬 + 검색 지원 + 도착한 답장 보기 필터 해제 속성
+  mail.inbox.find(m => m.id === 'm-day15-reply').replyToOutboxId = 'o-old';
+  mail.outbox = [
+    {id: 'o-old', to: '남라온', toKind: 'fixed', fromPlace: 'bellgate', text: '옛날에 보낸 안부', sentAt: 10 * DAY, arriveAt: 11 * DAY, status: 'replied', express: false, fee: 10},
+    {id: 'o-new', to: '사현서', toKind: 'fixed', fromPlace: 'bellgate', text: '방금 보낸 오르골 편지', sentAt: 18 * DAY, arriveAt: 19 * DAY, status: 'transit', express: false, fee: 10},
+    {id: 'o-draft', to: '해원결', toKind: 'fixed', fromPlace: 'tower1', text: '탑에서 써 둔 초안', sentAt: null, arriveAt: null, status: 'draft', express: false, fee: 0},
+  ];
+  const outHtml = bookPageFour(s, {mailUI: {box: 'outbox', mode: 'read'}});
+  assert.deepEqual(
+    [...outHtml.matchAll(/data-act="mail-select" data-box="outbox" data-id="([^"]+)"/gu)].map(m => m[1]),
+    ['o-draft', 'o-new', 'o-old'],
+    '보낸 편지함은 보관 초안 → 최신 발송순으로 정렬'
+  );
+  const outRepliedHtml = bookPageFour(s, {mailUI: {box: 'outbox', mode: 'read', selectedId: 'o-old'}});
+  assert.match(outRepliedHtml, /data-act="mail-select" data-box="inbox" data-id="m-day15-reply" data-clear-filter="1"/u);
+  const outSearchHtml = bookPageFour(s, {mailUI: {box: 'outbox', search: '오르골', mode: 'read', selectedId: 'o-old'}});
+  assert.deepEqual([...outSearchHtml.matchAll(/data-act="mail-select" data-box="outbox" data-id="([^"]+)"/gu)].map(m => m[1]), ['o-new']);
+  assert.match(outSearchHtml, /방금 보낸 오르골 편지/u);
+});

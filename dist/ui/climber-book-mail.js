@@ -121,21 +121,77 @@ function defaultMailUI() {
   };
 }
 
-function filteredInbox(state, ui) {
-  const list = visibleInbox(state);
-  const q = String(ui.search || '').trim().toLowerCase();
-  return list.filter(m => {
-    if (ui.filter === 'unread' && m.openedAt !== null) return false;
+function normalizeSearch(value) {
+  return String(value ?? '').normalize('NFKC').toLowerCase().trim();
+}
+
+function inboxKindLabel(m) {
+  return m.kind === 'random'
+    ? randomKindLabel(m)
+    : m.fromKind === 'special' && m.kind === 'reply'
+      ? '탑 안 답장'
+      : (KIND_LABELS[m.kind] || '편지');
+}
+
+function filteredInbox(state, mail, ui, inboxAll = visibleInbox(state)) {
+  const q = normalizeSearch(ui.search);
+  const list = inboxAll.filter(m => {
+    if (ui.filter === 'unread' && m.openedAt != null) return false;
     if (ui.filter === 'reply' && m.kind !== 'reply') return false;
     if (ui.filter === 'greeting' && m.kind !== 'greeting') return false;
     if (ui.filter === 'event' && m.kind !== 'event') return false;
-    if (ui.filter === 'resident' && m.kind !== 'resident') return false;
-    if (ui.filter === 'institution' && !['institution_letter', 'notice'].includes(m.kind)) return false;
+    if (ui.filter === 'resident' && m.kind !== 'resident' && m.fromKind !== 'resident') return false;
+    if (ui.filter === 'institution' && m.fromKind !== 'institution' && !['institution_letter', 'notice'].includes(m.kind)) return false;
     if (ui.filter === 'random' && m.kind !== 'random') return false;
     if (ui.filter === 'kept' && !m.kept) return false;
-    if (q && !m.from.toLowerCase().includes(q) && !String(m.fromPlace || '').toLowerCase().includes(q) && !String(m.subject || '').toLowerCase().includes(q)) return false;
+    if (q) {
+      const body = m.openedAt != null ? mail.bodies?.[m.id] : null;
+      const haystack = normalizeSearch([
+        m.from,
+        m.fromPlace,
+        m.subject,
+        m.formal?.subject,
+        inboxKindLabel(m),
+        m.kind === 'random' ? '잡우편' : '',
+        body?.gist,
+        body?.greeting,
+        ...(Array.isArray(body?.paragraphs) ? body.paragraphs : []),
+        body?.postscript,
+      ].filter(Boolean).join(' '));
+      if (!haystack.includes(q)) return false;
+    }
     return true;
-  }).sort((a, b) => (a.kind === 'random') - (b.kind === 'random'));
+  });
+  // 간직함은 직접 별표를 눌러 모은 편지들이므로 갈래를 가르지 않고 최신 도착순으로 정렬한다.
+  if (ui.filter === 'kept') {
+    list.sort((a, b) =>
+      (b.arriveAt ?? 0) - (a.arriveAt ?? 0)
+      || (b.sentAt ?? 0) - (a.sentAt ?? 0)
+      || ((a.kind === 'random') - (b.kind === 'random'))
+    );
+  }
+  return list;
+}
+
+function filteredOutbox(mail, ui) {
+  const q = normalizeSearch(ui.search);
+  const sorted = [...mail.outbox].sort((a, b) => {
+    const aDraft = a.status === 'draft' ? 0 : 1;
+    const bDraft = b.status === 'draft' ? 0 : 1;
+    if (aDraft !== bDraft) return aDraft - bDraft;
+    return (b.sentAt ?? 0) - (a.sentAt ?? 0) || (b.arriveAt ?? 0) - (a.arriveAt ?? 0);
+  });
+  if (!q) return sorted;
+  return sorted.filter(o => {
+    const haystack = normalizeSearch([
+      o.to,
+      placeById[o.fromPlace]?.name || o.fromPlace,
+      outboxStatus(o),
+      o.text,
+      o.returnedReason,
+    ].filter(Boolean).join(' '));
+    return haystack.includes(q);
+  });
 }
 
 // 간직 단추: 목록 줄(별표)과 봉투·편지지(글자 단추)가 함께 쓴다.
@@ -153,10 +209,11 @@ function randomKindLabel(m) {
   return RANDOM_MAIL_CATEGORIES[m.cat]?.label || '잡우편';
 }
 
-function renderLeftColumn(state, mail, ctx, ui, inboxAll) {
-  const unreadCount = inboxAll.filter(m => m.openedAt === null).length;
+function renderLeftColumn(state, mail, ctx, ui, inboxAll, inboxList, outboxList) {
+  const unreadCount = inboxAll.filter(m => m.openedAt == null).length;
   const draftCount = mail.outbox.filter(o => o.status === 'draft').length;
-  const unreadRandom = inboxAll.filter(m => m.kind === 'random' && m.openedAt === null).length;
+  const unreadRandom = inboxAll.filter(m => m.kind === 'random' && m.openedAt == null).length;
+  const keptCount = inboxAll.filter(m => m.kept).length;
   const filters = [
     ['all', '전체'],
     ['unread', `안 뜯음 ${unreadCount}`],
@@ -166,15 +223,15 @@ function renderLeftColumn(state, mail, ctx, ui, inboxAll) {
     ['resident', '주민'],
     ['institution', '기관'],
     ['random', unreadRandom ? `잡우편 ${unreadRandom}` : '잡우편'],
-    ['kept', '간직함'],
+    ['kept', keptCount ? `간직함 ${keptCount}` : '간직함'],
   ];
 
   const rowsHTML = ui.box === 'inbox'
-    ? filteredInbox(state, ui).map(m => {
+    ? inboxList.map(m => {
         const selected = ui.mode === 'read' && ui.selectedId === m.id;
-        const unread = m.openedAt === null;
+        const unread = m.openedAt == null;
         const body = mail.bodies[m.id];
-        const kindLabel = m.kind === 'random' ? randomKindLabel(m) : m.fromKind === 'special' && m.kind === 'reply' ? '탑 안 답장' : (KIND_LABELS[m.kind] || '편지');
+        const kindLabel = inboxKindLabel(m);
         const kindCls = unread && m.kind !== 'random' ? 'is-accent' : (['institution_letter', 'notice'].includes(m.kind) ? 'is-inst' : m.kind === 'random' ? 'is-random' : '');
         const flags = [];
         if (unread) flags.push('<span class="cb-mail-flag"><i class="cb-dia is-on"></i>봉인</span>');
@@ -187,14 +244,14 @@ function renderLeftColumn(state, mail, ctx, ui, inboxAll) {
           <span class="cb-mail-row-body">
             <span class="cb-mail-row-top">
               <span class="cb-mail-row-who"><b>${h(m.from)}</b><span class="cb-mail-kind ${kindCls}">${h(kindLabel)}</span></span>
-              <span class="cb-mail-row-date">${h(formatShortDate(state, m.sentAt))}</span>
+              <span class="cb-mail-row-date">${h(formatShortDate(state, m.arriveAt ?? m.sentAt))}</span>
             </span>
             <span class="cb-mail-row-preview">${h(preview)}</span>
             <span class="cb-mail-row-meta"><span>${h(m.fromPlace)}</span>${flags.join('')}</span>
           </span>
         </button>${keepToggle(state, m, 'cb-mail-keep')}</div>`;
       }).join('') || '<p class="cb-empty">조건에 맞는 편지가 없다.</p>'
-    : mail.outbox.map(o => {
+    : outboxList.map(o => {
         const selected = ui.mode === 'read' && ui.selectedId === o.id;
         const kindCls = o.status === 'returned' ? 'is-returned' : o.status === 'draft' ? 'is-accent' : '';
         const dateLabel = o.sentAt !== null ? formatShortDate(state, o.sentAt) : '보관 중';
@@ -210,7 +267,7 @@ function renderLeftColumn(state, mail, ctx, ui, inboxAll) {
             <span class="cb-mail-row-meta"><span>${h(o.returnedReason || (o.arriveAt !== null ? `${formatShortDate(state, o.arriveAt)} 도착` : '탑 밖에서 부칠 수 있음'))}</span></span>
           </span>
         </button>`;
-      }).join('') || '<p class="cb-empty">아직 보낸 편지가 없다.</p>';
+      }).join('') || `<p class="cb-empty">${mail.outbox.length ? '조건에 맞는 보낸 편지가 없다.' : '아직 보낸 편지가 없다.'}</p>`;
 
   const writeBlocked = state.pendingReply ? '진행 중인 장면을 마친 뒤 편지를 쓸 수 있다.'
     : combatEngaged(state) ? '교전 중에는 편지를 쓸 수 없다.' : '';
@@ -235,15 +292,15 @@ function renderLeftColumn(state, mail, ctx, ui, inboxAll) {
       </button>
     </div>
 
-    ${ui.box === 'inbox' ? `<div class="cb-mail-filters">
-      <div class="ds-chip-group cb-chips">
+    <div class="cb-mail-filters">
+      ${ui.box === 'inbox' ? `<div class="ds-chip-group cb-chips">
         ${filters.map(([k, lbl]) => `<button type="button" class="ds-chip ds-chip--sm cb-chip" data-act="mail-filter" data-id="${k}" aria-pressed="${ui.filter === k}">${h(lbl)}</button>`).join('')}
-      </div>
+      </div>` : ''}
       <div class="cb-mail-search-wrap">
-        <input type="search" class="ds-input ds-input--sm cb-mail-search" data-mail-search value="${h(ui.search || '')}" placeholder="보낸 이 · 부친 곳 찾기…" aria-label="보낸 이 검색">
+        <input type="search" class="ds-input ds-input--sm cb-mail-search" data-mail-search value="${h(ui.search || '')}" placeholder="${ui.box === 'inbox' ? '보낸 이 · 부친 곳 · 내용 찾기…' : '받는 이 · 보낸 내용 찾기…'}" aria-label="${ui.box === 'inbox' ? '받은 편지 검색' : '보낸 편지 검색'}">
         ${ui.search ? `<button type="button" class="ds-btn ds-btn--icon ds-btn--xs cb-mail-search-clear" data-act="mail-search-clear" aria-label="검색 지우기">${dsIcon('x', {size: 'xs'})}</button>` : ''}
       </div>
-    </div>` : ''}
+    </div>
 
     ${ui.box === 'inbox' && unreadRandom && ['all', 'unread', 'random'].includes(ui.filter) ? `<div class="cb-mail-random-bar">
       <span>안 뜯은 잡우편 <b>${unreadRandom}</b>통</span>
@@ -801,7 +858,7 @@ function renderOutboxLetter(state, mail, ctx, o) {
                ${direct ? `<button type="button" class="ds-btn ds-btn--primary ds-btn--sm cb-btn is-sm is-primary" data-act="mail-hand-draft" data-id="${h(o.id)}"${handBlock ? ` disabled title="${h(handBlock)}"` : ''}>손으로 전하기 · ${handCost(direct.fee)}</button>` : ''}
                ${recipient?.handOnly ? '' : `<button type="button" class="ds-btn ds-btn--primary ds-btn--sm cb-btn is-sm is-primary" data-act="mail-send-draft" data-id="${h(o.id)}"${canSend ? '' : ` disabled title="${h(draftBlock)}"`}>지금 부치기 · ${h(formatCompactMoney(deliv.fee))}</button>`}`
             : replyMail
-              ? `<button type="button" class="ds-btn ds-btn--primary ds-btn--sm cb-btn is-sm is-primary" data-act="mail-select" data-box="inbox" data-id="${h(replyMail.id)}">도착한 답장 보기</button>`
+              ? `<button type="button" class="ds-btn ds-btn--primary ds-btn--sm cb-btn is-sm is-primary" data-act="mail-select" data-box="inbox" data-id="${h(replyMail.id)}" data-clear-filter="1">도착한 답장 보기</button>`
               : ''}
         </div>
         <span class="cb-letter-src">보낸 편지 원문은 일지에도 남는다</span>
@@ -1066,7 +1123,7 @@ function renderRightColumn(state, mail, ctx, exp) {
               ? `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cb-btn is-sm" data-act="mail-appt-reply" data-id="${h(a.id)}" data-decision="declined"${apptBlocked ? ' disabled' : ''}>어렵다</button>
                  <button type="button" class="ds-btn ds-btn--primary ds-btn--sm cb-btn is-sm is-primary" data-act="mail-appt-reply" data-id="${h(a.id)}" data-decision="confirmed"${apptBlocked ? ' disabled' : ''}>가겠다</button>`
               : ''}
-            ${a.mailId ? `<button type="button" class="ds-btn ds-btn--link cb-link" style="margin-left:auto;align-self:center;" data-act="mail-select" data-box="inbox" data-id="${h(a.mailId)}">편지 보기</button>` : ''}
+            ${a.mailId ? `<button type="button" class="ds-btn ds-btn--link cb-link" style="margin-left:auto;align-self:center;" data-act="mail-select" data-box="inbox" data-id="${h(a.mailId)}" data-clear-filter="1">편지 보기</button>` : ''}
           </div>
         </article>`;
       }).join('') : '<p class="cb-empty">진행 중인 약속이 없다.</p>'}
@@ -1107,37 +1164,43 @@ export function bookPageFour(state, {mailUI = null, modelReady = false} = {}) {
   const itemLookup = id => itemMap.get(id) || null;
   const ui = {...defaultMailUI(), ...(mailUI || {}), compose: {...defaultMailUI().compose, ...(mailUI?.compose || {})}};
   const inboxAll = visibleInbox(state);
+  const inboxList = filteredInbox(state, mail, ui, inboxAll);
+  const outboxList = filteredOutbox(mail, ui);
 
-  // 선택된 편지 보정
+  // 선택된 편지를 현재 필터·검색 결과와 정확히 동기화한다.
+  // 단, 「안 뜯음」 필터에서 방금 막 뜯어 읽은 편지는 읽는 도중 화면이 튕기지 않도록 유지한다.
+  const keepJustOpened = ui.box === 'inbox' && ui.filter === 'unread'
+    && Boolean(ui.selectedId)
+    && (ui.selectedId === ui.justUnsealedId || ui.selectedId === ui.unsealedRibbonId)
+    && inboxAll.some(m => m.id === ui.selectedId);
   if (ui.mode === 'read') {
     if (ui.box === 'inbox') {
-      const list = filteredInbox(state, ui);
-      if (!ui.selectedId || !inboxAll.some(m => m.id === ui.selectedId)) {
-        ui.selectedId = list[0]?.id || inboxAll[0]?.id || null;
+      if (!keepJustOpened && (!ui.selectedId || !inboxList.some(m => m.id === ui.selectedId))) {
+        ui.selectedId = inboxList[0]?.id || null;
       }
-    } else if (!ui.selectedId || !mail.outbox.some(o => o.id === ui.selectedId)) {
-      ui.selectedId = mail.outbox[0]?.id || null;
+    } else if (!ui.selectedId || !outboxList.some(o => o.id === ui.selectedId)) {
+      ui.selectedId = outboxList[0]?.id || null;
     }
   }
 
   const fields = ui.mode === 'compose' ? composeFields(state, ui.compose, bagItems) : null;
-  const o = !fields && ui.box === 'outbox' ? mail.outbox.find(x => x.id === ui.selectedId) : null;
-  const m = !fields && ui.box === 'inbox' ? inboxAll.find(x => x.id === ui.selectedId) : null;
+  const o = !fields && ui.box === 'outbox' ? outboxList.find(x => x.id === ui.selectedId) : null;
+  const m = !fields && ui.box === 'inbox' ? (keepJustOpened ? inboxAll : inboxList).find(x => x.id === ui.selectedId) : null;
   const exp = canUseExpress(state, fields?.recip?.id ?? o?.to ?? m?.from);
   let center = '';
   if (fields) {
     center = renderCompose(state, mail, ctx, ui, fields);
   } else if (ui.box === 'outbox') {
     center = o ? renderOutboxLetter(state, mail, ctx, o)
-      : '<div class="cb-env-stage"><p class="cb-empty">아직 보낸 편지가 없다. 왼쪽 위 「+ 새 편지」로 소식을 전할 수 있다.</p></div>';
+      : `<div class="cb-env-stage"><p class="cb-empty">${mail.outbox.length ? '조건에 맞는 보낸 편지가 없다.' : '아직 보낸 편지가 없다. 왼쪽 위 「+ 새 편지」로 소식을 전할 수 있다.'}</p></div>`;
   } else {
     center = !m
-      ? `<div class="cb-env-stage"><p class="cb-empty">${waitingAtGuildCount(state) ? `도착한 편지 ${waitingAtGuildCount(state)}통이 0층 길드 우편함에서 기다리고 있다.` : '아직 도착한 편지가 없다. 왼쪽 위 「+ 새 편지」로 먼저 안부를 보내 보자.'}</p></div>`
-      : m.openedAt !== null ? renderOpenedLetter(state, mail, m, ui, itemLookup)
+      ? `<div class="cb-env-stage"><p class="cb-empty">${inboxAll.length ? '현재 조건에 맞는 편지가 없다.' : waitingAtGuildCount(state) ? `도착한 편지 ${waitingAtGuildCount(state)}통이 0층 길드 우편함에서 기다리고 있다.` : '아직 도착한 편지가 없다. 왼쪽 위 「+ 새 편지」로 먼저 안부를 보내 보자.'}</p></div>`
+      : m.openedAt != null ? renderOpenedLetter(state, mail, m, ui, itemLookup)
       : renderEnvelope(state, mail, m, ui, {modelReady});
   }
 
-  return renderLeftColumn(state, mail, ctx, ui, inboxAll) +
+  return renderLeftColumn(state, mail, ctx, ui, inboxAll, inboxList, outboxList) +
     `<div class="cb-mail-stage">${center}</div>` +
     renderRightColumn(state, mail, ctx, exp);
 }

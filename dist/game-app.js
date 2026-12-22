@@ -1000,7 +1000,7 @@ function mailModelReady(s) {
 
 // UI-only mail changes do not alter the scene, map or the other notebook pages.
 // Keep those mounted and share the existing derived-data cache for this page.
-function showMailPanel() {
+function showMailPanel({resetListScroll = false} = {}) {
   const page = $('play-status-rail')?.querySelector('[data-sb-page="mail"]');
   if (!page || !playing()) return showPlay();
   if (mailBodyComposing?.isConnected && page.contains(mailBodyComposing)) {
@@ -1028,7 +1028,8 @@ function showMailPanel() {
   page.scrollTop = scrollTop;
   for (const [selector, position] of scrollPositions) {
     const region = page.querySelector(selector);
-    if (region) region.scrollTop = position;
+    if (!region) continue;
+    region.scrollTop = resetListScroll && (selector === '.cb-mail-rows' || selector === '.cb-mail-list') ? 0 : position;
   }
   const nextField = fieldName ? page.querySelector(`[data-mail-field="${CSS.escape(fieldName)}"]`)
     : wasSearch ? page.querySelector('[data-mail-search]') : null;
@@ -1249,7 +1250,7 @@ let unsealingMailId = null;
 
 function revealOpenedMail(id) {
   markMailUnfolded(id);
-  mailUI = {...mailUI, justUnsealedId: id, unsealedRibbonId: id};
+  mailUI = {...mailUI, selectedId: id, justUnsealedId: id, unsealedRibbonId: id};
   show();
   flushMailUnfold($('play-status-rail'));
   // 1회 개봉 애니메이션 마크업은 첫 렌더에만 소비하고, 이후 재렌더(간직하기·필터·탭 복귀 등)에서는
@@ -1263,7 +1264,7 @@ async function handleMailUnseal(id, mode) {
   if (!playing() || !id || mailUI.busyMailId || unsealingMailId || state.pendingReply) return;
   const slot = state.id;
   const entry = mailState(state).inbox.find(m => m.id === id);
-  if (!entry || entry.openedAt !== null) return;
+  if (!entry || entry.openedAt != null) return;
 
   // 13.1절: 턴 되감기 등으로 이미 저장해 둔 원고가 있으면 모델을 다시 부르지 않는다.
   const cached = cachedMailBody(state, id);
@@ -2388,7 +2389,7 @@ function noticeMailArrivals() {
   if (!playing()) return;
   let ids;
   try {
-    ids = visibleInbox(state).filter(m => m.openedAt === null).map(m => m.id);
+    ids = visibleInbox(state).filter(m => m.openedAt == null).map(m => m.id);
   } catch {
     return;
   }
@@ -2488,7 +2489,7 @@ document.addEventListener('compositionend',event => {
   if (event.target.matches?.('[data-mail-search]')) {
     const val = event.target.value;
     mailUI = {...mailUI, search: val};
-    showMailPanel();
+    showMailPanel({resetListScroll: true});
     const nextInput = $('play-status-rail')?.querySelector('[data-mail-search]');
     if (nextInput) { nextInput.focus({preventScroll:true}); try { nextInput.setSelectionRange(val.length, val.length); } catch {} }
     return;
@@ -5253,27 +5254,37 @@ document.addEventListener('click',async event => {
   if (action === 'mail-box') {
     const nextBox = id === 'outbox' ? 'outbox' : 'inbox';
     sfx.play('click');
-    mailUI = {...mailUI, box: nextBox, mode: 'read', selectedId: null, justUnsealedId: null, unsealedRibbonId: null};
-    showMailPanel();
+    mailUI = {...mailUI, box: nextBox, search: '', mode: 'read', selectedId: null, justUnsealedId: null, unsealedRibbonId: null};
+    showMailPanel({resetListScroll: true});
     return;
   }
   if (action === 'mail-filter') {
     sfx.play('click');
-    mailUI = {...mailUI, filter: id || 'all', mode: 'read'};
-    showMailPanel();
+    mailUI = {...mailUI, filter: id || 'all', mode: 'read', selectedId: null, justUnsealedId: null, unsealedRibbonId: null};
+    showMailPanel({resetListScroll: true});
     return;
   }
   if (action === 'mail-search-clear') {
     sfx.play('click');
     mailUI = {...mailUI, search: ''};
-    showMailPanel();
+    showMailPanel({resetListScroll: true});
     $('play-status-rail')?.querySelector('[data-mail-search]')?.focus({preventScroll:true});
     return;
   }
   if (action === 'mail-select') {
     sfx.play('click');
-    mailUI = {...mailUI, box: button.dataset.box === 'outbox' ? 'outbox' : 'inbox', mode: 'read', selectedId: id || null, mailError: null, justUnsealedId: null, unsealedRibbonId: null};
-    showMailPanel();
+    const clearFilter = button.dataset.clearFilter === '1';
+    mailUI = {
+      ...mailUI,
+      box: button.dataset.box === 'outbox' ? 'outbox' : 'inbox',
+      ...(clearFilter ? {filter: 'all', search: ''} : {}),
+      mode: 'read',
+      selectedId: id || null,
+      mailError: null,
+      justUnsealedId: null,
+      unsealedRibbonId: null,
+    };
+    showMailPanel({resetListScroll: clearFilter});
     return;
   }
   if (action === 'mail-compose-open') {
@@ -5421,7 +5432,7 @@ document.addEventListener('click',async event => {
     const ok = await update(next => { count = openAllRandomMail(next, m => visibleIds.has(m.id)); });
     if (ok && count) {
       sfx.play('letterOpen');
-      mailUI = {...mailUI, filter: 'random', mode: 'read', selectedId: null};
+      mailUI = {...mailUI, mode: 'read', selectedId: null, justUnsealedId: null, unsealedRibbonId: null};
       show();
       showToast('잡우편', `잡우편 ${count}통을 한꺼번에 읽었습니다.`);
       announce(`잡우편 ${count}통을 읽었어.`);
@@ -6683,7 +6694,7 @@ document.addEventListener('input',event => {
     const val = event.target.value;
     const pos = event.target.selectionStart ?? val.length;
     mailUI = {...mailUI, search: val};
-    showMailPanel();
+    showMailPanel({resetListScroll: true});
     const nextInput = $('play-status-rail')?.querySelector('[data-mail-search]');
     if (nextInput) { nextInput.focus({preventScroll:true}); try { nextInput.setSelectionRange(pos, pos); } catch {} }
   }

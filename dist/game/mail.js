@@ -1103,7 +1103,15 @@ function sendPreparedLetter(state, mail, entry, deliv, itemResolver) {
   entry.fee = deliv.fee;
   entry.stationeryFee = deliv.stationeryFee;
   entry.status = 'transit';
-  if (!draft) mail.outbox.unshift(entry);
+  if (draft) {
+    const draftIdx = mail.outbox.indexOf(entry);
+    if (draftIdx > 0) {
+      mail.outbox.splice(draftIdx, 1);
+      mail.outbox.unshift(entry);
+    }
+  } else {
+    mail.outbox.unshift(entry);
+  }
   state.field.revision++;
   const message = hand
     ? `편지 전달 · ${entry.to}에게 편지를 손으로 전했다${deliv.fee ? ' (고급 편지지 ' + deliv.fee + '닢)' : ''}.`
@@ -1967,16 +1975,24 @@ export function syncMailState(state, itemResolver = null) {
 
 // ------------------------------------------------------------------ 도착한 편지 조회 · 봉투 뜯기 · 기본 서술 · 약속 응답
 
+function compareInboxOrder(a, b) {
+  return ((a.kind === 'random') - (b.kind === 'random'))
+    || (b.arriveAt ?? 0) - (a.arriveAt ?? 0)
+    || (b.sentAt ?? 0) - (a.sentAt ?? 0);
+}
+
 export function visibleInbox(state) {
   const mail = mailState(state);
   const now = state?.clock?.elapsedMinutes ?? 0;
   const ctx = postalContext(state);
-  return mail.inbox.filter(m => {
-    if (m.arriveAt > now) return false;
-    // 이미 뜯은 편지는 어디서나 다시 읽을 수 있다. 안 뜯은 새 봉투는 받을 수 있는 곳에서만 들어온다.
-    if (m.openedAt !== null) return true;
-    return ctx.canReceive || m.handDelivered;
-  });
+  return mail.inbox
+    .filter(m => {
+      if (m.arriveAt > now) return false;
+      // 이미 뜯은 편지는 어디서나 다시 읽을 수 있다. 안 뜯은 새 봉투는 받을 수 있는 곳에서만 들어온다.
+      if (m.openedAt != null) return true;
+      return ctx.canReceive || m.handDelivered;
+    })
+    .sort(compareInboxOrder);
 }
 
 export function waitingAtGuildCount(state) {
@@ -1984,21 +2000,21 @@ export function waitingAtGuildCount(state) {
   const now = state?.clock?.elapsedMinutes ?? 0;
   const ctx = postalContext(state);
   if (ctx.canReceive) return 0;
-  return mail.inbox.filter(m => m.arriveAt <= now && m.openedAt === null && !m.handDelivered).length;
+  return mail.inbox.filter(m => m.arriveAt <= now && m.openedAt == null && !m.handDelivered).length;
 }
 
 export function mailHasDue(state) {
   if (!state?.field) return false;
   const inbox = visibleInbox(state);
   // 잡우편은 수첩 갈피의 점을 켜지 않는다(인물·기관 편지만).
-  if (inbox.some(m => m.openedAt === null && m.kind !== 'random')) return true;
+  if (inbox.some(m => m.openedAt == null && m.kind !== 'random')) return true;
   const mail = mailState(state);
   return mail.appointments.some(a => a.status === 'proposed');
 }
 
 export function unreadArrivalNotice(state) {
   const ctx = postalContext(state);
-  const unread = visibleInbox(state).filter(m => m.openedAt === null);
+  const unread = visibleInbox(state).filter(m => m.openedAt == null);
   if (!unread.length) return null;
   const countWord = unread.length === 1 ? '한 통' : unread.length === 2 ? '두 통' : `${unread.length}통`;
   if (unread.every(m => m.handDelivered)) return `손으로 받은 답장이 ${countWord} 있다.`;
