@@ -24,6 +24,7 @@ import {journalView} from '../dist/ui/views.js';
 import {gameSettingsView} from '../dist/ui/game-settings.js';
 import {handleModelRequest} from '../server/model-routes.js';
 import {saveSettings} from '../server/model-vault.js';
+import {applySystemWithCache} from '../dist/game/prompt-cache.js';
 import {AUTH_SECRET, signedRequest} from './support/signed-request.mjs';
 import {createTestD1} from './support/game-test-d1.mjs';
 
@@ -162,39 +163,43 @@ test('1. 950-turn late-game save preserves engagement ring, all menu & RP gifts,
 
   // 941턴: 플레이어가 옛 선물·반지·여행지를 묻는다!
   const req = stageAct(s, '현서야, 내가 선물했던 물건들이랑 우리 약혼 반지, 같이 여행 갔던 바닷가 마을 기억나?');
+  assert.equal(ROMANTIC_SCENE_LIMIT, 38_000, '연인 확장 상한은 속도·기억 균형점인 38,000자');
   assert.equal(req.extendedMemory, true, '연인 이상 캐릭터 동행 시 확장 기억 예산 활성화');
   assert.ok(req.system.length <= SYSTEM_LIMIT, 'system은 SYSTEM_LIMIT 이내');
-  assert.ok(req.system.length + req.prompt.length <= ROMANTIC_SCENE_LIMIT, '전체 프롬프트는 ROMANTIC_SCENE_LIMIT(52,000자) 이내');
+  assert.ok(req.system.length + req.prompt.length <= ROMANTIC_SCENE_LIMIT, '전체 프롬프트는 ROMANTIC_SCENE_LIMIT(38,000자) 이내');
 
   // 1) 약혼 반지·관계 단계·호감도가 잘리지 않고 온전히 보존됨
   assert.ok(req.scene.confirmedRelationships?.some(r => r.person === partner && r.relationship === '약혼자'), '메뉴 약혼도 confirmedRelationships에 유지됨');
   assert.ok(req.scene.playerAffinities?.some(a => a.person === partner && a.stage === '약혼자'), 'playerAffinities 약혼자 유지');
   assert.ok(req.scene.relationshipTokens?.some(t => t.person === partner && t.tokens.some(tok => tok.includes('성운석 약혼 반지'))), 'relationshipTokens 약혼 반지 유지');
 
-  // 2) 연인 영구 기억 원장(romanticMemories)에 반지·모든 선물·모든 여행지·초기 장 기억이 모두 살아 있음!
+  // 2) 연인 초압축 영구 앵커(romanticMemories)에 반지·모든 선물·모든 여행지가 1,500자 이내로 온전히 살아 있음!
   const dossier = req.scene.romanticMemories?.find(m => m.person === partner);
-  assert.ok(dossier, '사현서의 romanticMemories 원장이 포함됨');
+  assert.ok(dossier, '사현서의 romanticMemories 앵커가 포함됨');
+  assert.ok(JSON.stringify(req.scene.romanticMemories).length <= 1_500, '초압축 불변 앵커는 1,500자 이내 유지');
   assert.equal(dossier.stage, '약혼자');
   assert.match(dossier.ringStatus, /반지 있음.*성운석 약혼 반지.*돛나루/);
 
-  const giftsJoined = dossier.giftsExchanged.join(' | ');
-  assert.match(giftsJoined, /별빛 유리 만년필/, '초반 일반 취향 선물 기억 보존');
-  assert.match(giftsJoined, /수공예 유리 오르골/, '자유 RP로 건넨 가방 선물 기억 보존');
-  assert.match(giftsJoined, /은빛 초승달 목걸이/, '고백 선물 기억 보존');
-  assert.match(giftsJoined, /성운석 약혼 반지/, '약혼 반지 선물 기억 보존');
-  assert.match(giftsJoined, /둘만의 별자리 랜턴/, '기념일(date) 선물 기억 보존');
+  assert.match(dossier.gifts, /별빛 유리 만년필/, '초반 일반 취향 선물 기억 보존');
+  assert.match(dossier.gifts, /수공예 유리 오르골/, '자유 RP로 건넨 가방 선물 기억 보존');
+  assert.match(dossier.gifts, /은빛 초승달 목걸이/, '고백 선물 기억 보존');
+  assert.match(dossier.gifts, /성운석 약혼 반지/, '약혼 반지 선물 기억 보존');
+  assert.match(dossier.gifts, /둘만의 별자리 랜턴/, '기념일(date) 선물 기억 보존');
 
-  const placesJoined = dossier.placesTraveledTogether.citiesAndVillages.join(' | ');
   for (const town of ['종문성', '노을쇠', '돛나루', '구름닻', '해가림', '윤슬개']) {
-    assert.ok(placesJoined.includes(town), `함께 여행한 ${town} 방문 기록 보존`);
+    assert.ok(dossier.places.includes(town), `함께 여행한 ${town} 방문 기록 보존`);
   }
-  assert.match(dossier.placesTraveledTogether.towerJourney, /1~3층/, '함께 오른 탑 층계 보존');
+  assert.match(dossier.places, /1~3층/, '함께 오른 탑 층계 보존');
 
-  const archiveJoined = dossier.chronicleArchive.join(' | ');
-  assert.match(archiveJoined, /수공예 유리 오르골/, '37장에 덮어써진 제1장 초기 기억 쪽지도 아카이브로 복원됨');
-  assert.match(archiveJoined, /윤슬개/, '제2장 여행 기억 쪽지도 아카이브로 복원됨');
+  // 3) 대화와 맞닿은 옛 장·기억은 volatile tail(recalledRomanticArchive · recalledChapters)로 정확히 호출됨!
+  const archiveEntry = req.scene.recalledRomanticArchive?.find(m => m.person === partner);
+  assert.ok(archiveEntry, '회상 턴에 recalledRomanticArchive가 활성화됨');
+  const archiveJoined = archiveEntry.notes.join(' | ');
+  assert.match(archiveJoined, /수공예 유리 오르골/, '37장에 덮어써진 제1장 초기 기억 쪽지도 온디맨드 아카이브로 복원됨');
+  assert.match(archiveJoined, /윤슬개/, '제2장 여행 기억 쪽지도 온디맨드 아카이브로 복원됨');
+  assert.ok(req.scene.recalledChapters?.some(ch => ch.chapter === 2 && ch.recalled === true), '키워드 일치 옛 장이 recalledChapters로 올라옴');
 
-  // 3) 다시 받기 추가 지침(2,000자) 결합 시에도 52,000자 한도 안에서 안전 동작
+  // 4) 다시 받기 추가 지침(2,000자) 결합 시에도 38,000자 한도 안에서 안전 동작
   const maxGuidance = '현서는 약혼 반지를 만지며 차분하게 회상한다. '.repeat(120).slice(0, MAX_REGENERATION_INSTRUCTIONS).trim();
   const reserve = regenerationGuidanceReserve(maxGuidance);
   const prepared = buildSceneRequest(s, s.pendingReply.id, {reserveTotal: reserve.total, reserveSystem: reserve.system});
@@ -203,14 +208,14 @@ test('1. 950-turn late-game save preserves engagement ring, all menu & RP gifts,
   assert.ok(guided.system.length + guided.prompt.length <= ROMANTIC_SCENE_LIMIT);
   finishScene(s, s.pendingReply.id);
 
-  // 4) 일지(journalView) · 설정(gameSettingsView) · OOC에서도 연인 장기 기억이 즉시 조회됨
+  // 5) 일지(journalView) · 설정(gameSettingsView) · OOC에서도 연인 장기 기억이 즉시 조회됨
   const jHtml = journalView({state: s, places: PLACES, search: {}, summaryBusy: false, modelReady: true});
   assert.match(jHtml, /연인 영구 기억 원장 \(1명\)/);
   assert.match(jHtml, /성운석 약혼 반지/);
   assert.match(jHtml, /윤슬개/);
 
   const sHtml = gameSettingsView({state: s, activeTab: 'ai', modelStatus: {phase: 'ready', registeredModels: [], configuredProviders: ['openai']}});
-  assert.match(sHtml, /연인 강화 기억 1명 활성/);
+  assert.match(sHtml, /연인 강화 기억 1명 활성.*38,000자/);
 
   const oocLocal = localOocAnswer(s, '사현서한테 준 선물이랑 같이 여행 간 곳 알려줘');
   assert.match(oocLocal, /성운석 약혼 반지/);
@@ -263,7 +268,7 @@ test('2. accurately distinguishes verbal engagement without a ring vs pure-RP ri
   finishScene(s, s.pendingReply.id);
 });
 
-test('3. chapter summary 6-line capacity, romantic letter memory injection, and Worker 52,000-char extendedMemory transport validation', async t => {
+test('3. chapter summary 6-line capacity, romantic letter memory injection, and Worker 38,000-char extendedMemory transport validation', async t => {
   const partner = '해원결';
   const s = createGame({name: '여울'}, {firstMeeting: partner, travelTogether: true});
   s.field.coins = 50_000;
@@ -330,7 +335,7 @@ test('3. chapter summary 6-line capacity, romantic letter memory injection, and 
   assert.match(mailReq.context.bond, /눈마루/);
   assert.ok(mailReq.context.shared.some(line => line.includes('비늘못 차밭')), '6번째 기억 쪽지 줄까지 편지 문맥에 전달됨');
 
-  // Worker 서버 엔드포인트: extendedMemory가 없으면 >32,000자 거절, extendedMemory:true면 45,000자도 정상 통과!
+  // Worker 서버 엔드포인트: extendedMemory가 없으면 >32,000자 거절, extendedMemory:true면 35,000자 정상 통과, 40,000자는 거절!
   const DB = createTestD1();
   t.after(() => DB.raw.close());
   const env = {
@@ -347,7 +352,7 @@ test('3. chapter summary 6-line capacity, romantic letter memory injection, and 
     return new Response(stream, {headers: {'Content-Type': 'text/event-stream'}});
   });
 
-  const bigPrompt = JSON.stringify({memory: '기'.repeat(42_000)});
+  const bigPrompt = JSON.stringify({memory: '기'.repeat(35_000)});
   const rejectedReq = await signedRequest(new Request('https://game.test/api/game-model/scene', {
     method: 'POST',
     headers: {'oai-authenticated-user-id': user, 'Content-Type': 'application/json', Accept: 'application/json'},
@@ -362,5 +367,114 @@ test('3. chapter summary 6-line capacity, romantic letter memory injection, and 
     body: JSON.stringify({system: '규칙', prompt: bigPrompt, extendedMemory: true, expectedProvider: 'openai', expectedModel: 'gpt-5'}),
   }), user);
   const allowedRes = await handleModelRequest(allowedReq, env);
-  assert.equal(allowedRes.status, 200, 'extendedMemory:true일 때는 52,000자 이내 대용량 기억 프롬프트 정상 승인');
+  assert.equal(allowedRes.status, 200, 'extendedMemory:true일 때는 38,000자 이내 연인 기억 프롬프트 정상 승인');
+
+  const tooBigPrompt = JSON.stringify({memory: '기'.repeat(40_000)});
+  const overCapReq = await signedRequest(new Request('https://game.test/api/game-model/scene', {
+    method: 'POST',
+    headers: {'oai-authenticated-user-id': user, 'Content-Type': 'application/json', Accept: 'application/json'},
+    body: JSON.stringify({system: '규칙', prompt: tooBigPrompt, extendedMemory: true, expectedProvider: 'openai', expectedModel: 'gpt-5'}),
+  }), user);
+  const overCapRes = await handleModelRequest(overCapReq, env);
+  assert.equal(overCapRes.status, 400, 'extendedMemory:true라도 38,000자 초과 요청은 거절');
+});
+
+test('4. prompt prefix stays 100% byte-identical across casual and memory-recall turns at Turn 940+ while keeping ordinary turns lean', () => {
+  const partner = '사현서';
+  const s = createGame({name: '여울', homeCity: 'bellgate'}, {firstMeeting: partner, travelTogether: true});
+  s.field.coins = 50_000;
+  s.affinityCheckpoint = {throughTurn: 0, scores: {[partner]: 95}};
+
+  // 선물·약혼 반지·후원 애장품·여러 마을 여행 기록을 모두 보유한 장기 세이브 구성
+  s.items['item.gift.star-pen'] = 1;
+  performFieldAction(s, {type: 'gift', id: 'item.gift.star-pen', person: partner, expectedRevision: s.field.revision});
+  advanceWorldClock(s, 24 * 60);
+  moveTo(s, 'redforge');
+  s.items['item.gift.crescent-necklace'] = 1;
+  performFieldAction(s, {type: 'gift', id: 'item.gift.crescent-necklace', person: partner, expectedRevision: s.field.revision});
+  advanceWorldClock(s, 24 * 60);
+  moveTo(s, 'sailport');
+  advanceScene(s, {kind: 'act', text: '돛나루 부두에서 바다를 바라본다.', expectedTurn: s.turn}, false);
+  s.items['item.gift.nebula-ring'] = 1;
+  performFieldAction(s, {type: 'gift', id: 'item.gift.nebula-ring', person: partner, expectedRevision: s.field.revision});
+  moveTo(s, 'cloudanchor');
+  moveTo(s, 'sunveil');
+  moveTo(s, 'glimmercove');
+  advanceScene(s, {kind: 'act', text: '윤슬개 바닷가 모래밭을 함께 걷는다.', expectedTurn: s.turn}, false);
+  s.place = s.ui.target = 'bellgate';
+  s.field.patronage = {
+    keepsakes: {[partner]: 2},
+    engraved: {[partner]: {text: '별이 식어도 함께 걷는다'}},
+  };
+
+  while (s.turn < 940) {
+    s.turn += 1;
+    const t = s.turn;
+    s.log.push(
+      {id: `p-${t}`, role: 'player', place: 'bellgate', turn: t, text: `종문성 일상 ${t}턴 대화를 이어간다.`},
+      {id: `g-${t}`, role: 'gm', place: 'bellgate', turn: t, text: '저녁 바람이 잔잔하게 불었다.'},
+      {id: `c-${t}`, role: 'companion', speaker: partner, place: 'bellgate', turn: t, text: '별일 없군.'},
+    );
+  }
+  for (let ch = 1; ch <= 37; ch++) {
+    commitChapterSummary(s, {fromTurn: (ch - 1) * 25 + 1, toTurn: ch * 25, trigger: 'interval'}, {
+      title: ch === 2 ? '돛나루의 약혼과 윤슬개 바닷가' : `제${ch}장 종문성 일상`,
+      lines: [`${ch}장 사건 1`, `${ch}장 사건 2`, `${ch}장 사건 3`],
+      characterNotes: {
+        [partner]: ch === 1
+          ? ['여울에게 별빛 유리 만년필을 선물받아 소중히 챙겼다.']
+          : ch === 2
+            ? ['돛나루에서 성운석 약혼 반지를 받고 윤슬개 바닷가를 함께 여행했다.']
+            : [`제${ch}장 종문성 순찰을 함께 마쳤다.`],
+      },
+    }, {places: ch === 2 ? ['돛나루', '윤슬개'] : ['종문성']});
+  }
+
+  // Turn 941: 평범한 일상 대화
+  const casual1 = stageAct(s, '현서야, 오늘 저녁 뭐 먹을까?');
+  assert.equal(casual1.scene.recalledRomanticArchive, undefined, '일상 턴에는 온디맨드 옛 장 아카이브 0줄');
+  assert.equal(casual1.scene.recalledChapters, undefined, '일상 턴에는 온디맨드 옛 장 요약 0건');
+  assert.equal(casual1.scene.storyChapters.length, 4, '최근 장 요약은 4장으로 고정');
+  assert.ok(casual1.scene.recalledScenes.length <= 4, '일상 턴 회상 장면은 4건 이내');
+  assert.ok(JSON.stringify(casual1.scene.romanticMemories).length <= 1_200, '초압축 연인 앵커는 1,200자 이내');
+  finishScene(s, s.pendingReply.id);
+
+  // Turn 942: 연속 일상 대화
+  const casual2 = stageAct(s, '현서야, 오늘 바람이 참 시원하네.');
+  assert.equal(casual2.scene.recalledRomanticArchive, undefined);
+  assert.equal(casual2.scene.recalledChapters, undefined);
+  finishScene(s, s.pendingReply.id);
+
+  // Turn 943: 과거 반지·추억 회상 대화 (상점/도시전설 비촉발 → system과 prompt prefix 모두 100% 바이트 일치!)
+  const recallTurn = stageAct(s, '현서야, 우리 약혼 반지 끼던 날이랑 예전 추억 기억나?');
+  assert.ok(recallTurn.scene.recalledRomanticArchive?.some(e => e.person === partner && e.notes.some(n => n.includes('만년필') || n.includes('약혼 반지'))), '회상 턴에는 옛 장 아카이브가 꼬리에 온디맨드 주입됨');
+  assert.ok(recallTurn.scene.recalledChapters?.some(ch => ch.chapter === 2), '회상 턴에는 키워드 일치 옛 장이 꼬리에 온디맨드 주입됨');
+  finishScene(s, s.pendingReply.id);
+
+  // Turn 944: 타 도시 여행지(윤슬개) 회상 대화 (cityLore가 volatile tail에 붙더라도 worldTime 앞 캐시 prefix는 100% 바이트 일치!)
+  const travelRecallTurn = stageAct(s, '현서야, 같이 여행 갔던 윤슬개 바닷가 기억나?');
+  assert.ok(travelRecallTurn.scene.recalledRomanticArchive?.some(e => e.person === partner && e.notes.some(n => n.includes('윤슬개'))), '여행지 회상 시 윤슬개 옛 장 아카이브 복원');
+  assert.ok(travelRecallTurn.scene.recalledChapters?.some(ch => ch.chapter === 2), '여행지 회상 시 제2장 요약 복원');
+  finishScene(s, s.pendingReply.id);
+
+  // 핵심 검증: 941턴(일상) · 942턴(일상) · 943턴(반지/만년필 회상) 모두 system 100% 바이트 일치!
+  assert.equal(casual1.system, casual2.system, '연속 일상 턴에서 system 100% 바이트 일치');
+  assert.equal(casual2.system, recallTurn.system, '일상 턴 → 회상 턴 전환에서도 system 100% 바이트 일치');
+
+  const prefixBeforeWorldTime = req => {
+    const cut = req.prompt.indexOf(',"worldTime":');
+    assert.ok(cut > 2000, '충분히 긴 캐시 prefix가 worldTime 앞에 위치');
+    return req.prompt.slice(0, cut);
+  };
+  assert.equal(prefixBeforeWorldTime(casual1), prefixBeforeWorldTime(casual2), '연속 턴에서 romanticMemories·storyChapters 포함 전체 prefix 100% 바이트 일치');
+  assert.equal(prefixBeforeWorldTime(casual2), prefixBeforeWorldTime(recallTurn), '회상 턴에서도 앞부분 캐시 prefix 100% 바이트 일치(온디맨드 회상은 worldTime 뒤에만 위치)');
+  assert.equal(prefixBeforeWorldTime(casual2), prefixBeforeWorldTime(travelRecallTurn), '여행지 회상 턴에서도 앞부분 캐시 prefix 100% 바이트 일치');
+
+  // Anthropic Opus 배경 캐시 분할(cacheOpusBackground)까지 실제 바이트 일치 확인!
+  const opusBody1 = {messages: [{role: 'user', content: casual2.prompt}]};
+  const opusBody2 = {messages: [{role: 'user', content: recallTurn.prompt}]};
+  applySystemWithCache(opusBody1, 'anthropic', 'claude-opus-4-6', {system: casual2.system, kind: 'scene'});
+  applySystemWithCache(opusBody2, 'anthropic', 'claude-opus-4-6', {system: recallTurn.system, kind: 'scene'});
+  assert.ok(Array.isArray(opusBody1.messages[0].content) && opusBody1.messages[0].content[0].cache_control?.type === 'ephemeral');
+  assert.equal(opusBody1.messages[0].content[0].text, opusBody2.messages[0].content[0].text, 'Opus 캐시 브레이크포인트 prefix 100% 바이트 일치');
 });

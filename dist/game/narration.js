@@ -58,7 +58,7 @@ import {cityNpc,cityNpcHere,kuduniRecognition,metCityNpc} from './city-npcs.js';
 import { castCanon } from './cast-canon-data.js';
 import { isPlayerPrivateEntry, recallScenes, sceneSpeaker, turnWitnessesByTurn } from './scene-memory.js';
 import {storyChaptersForPrompt, characterMemoriesForPrompt} from './chapter-memory.js';
-import {activeRomanticPartners, romanticMemoriesForPrompt} from './romantic-memory.js';
+import {activeRomanticPartners, isMemoryRecallQuery, recallRomanticArchiveForPrompt, romanticMemoriesForPrompt} from './romantic-memory.js';
 import { profileModelLimit, PROFILE_FIELDS, SHEET_FIELDS, STAT_FIELDS, RESOURCE_FIELDS } from './player-profile.js';
 import { cityLoreForScene, cityName } from './city-lore.js';
 import { localSceneRule } from './town-climate.js';
@@ -144,9 +144,14 @@ function recentHistory(state, end, witnessMap, presentRomanticSet = null) {
   // available through attributed recall. Recurring automated prose needs only
   // its most recent occurrence, with the original speaker and audience.
   const earlier=[];
+  let romanticCrossPlace = 0;
   for (const turn of turns.slice(0,-2).reverse()) {
-    const keepForRomantic = presentRomanticSet?.size > 0 && turn.witnesses.some(name => presentRomanticSet.has(name));
-    if (turn.place!==currentPlace && !keepForRomantic) continue;
+    const crossPlace = turn.place !== currentPlace;
+    const keepForRomantic = crossPlace && presentRomanticSet?.size > 0
+      && romanticCrossPlace < 4
+      && turn.witnesses.some(name => presentRomanticSet.has(name));
+    if (crossPlace && !keepForRomantic) continue;
+    if (keepForRomantic) romanticCrossPlace++;
     const entries=turn.entries.filter(entry=>{
       const key=JSON.stringify([entry.role,entry.speaker,entry.text,entry.audience]);
       if (seen.has(key)) return false;
@@ -164,9 +169,10 @@ function recalledExchanges(state, words, previousTurns, thisTurn, witnessMap, pr
   const beforeTurn=previousTurns.at(-2)?.turn ?? previousTurns.at(-1)?.turn ?? thisTurn;
   const included=new Map(previousTurns.map(turn=>[turn.turn,turn.entries]));
   const hasRomantic = presentRomanticNames.length > 0;
-  const recallCap = hasRomantic ? 8 : 4;
-  const snippetLength = hasRomantic ? 420 : 240;
-  const maxEntries = hasRomantic ? 4 : 3;
+  const deepRecall = hasRomantic && isMemoryRecallQuery(words);
+  const recallCap = deepRecall ? 6 : 4;
+  const snippetLength = deepRecall ? 320 : (hasRomantic ? 260 : 240);
+  const maxEntries = 3;
   return recallScenes(state,words,{
     beforeTurn,
     limit:recallCap+included.size,
@@ -491,9 +497,14 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
   const dossier={fullNames:dossierSubjects(state,current,addressed),subjects:new Set(roster.present),words};
   const freeAction=!current.player.sceneAction || current.player.sceneAction==='act';
   const recalledScenes=freeAction ? recalledExchanges(state,words,previousTurns,current.player.turn,witnessMap,presentRomanticNames) : [];
-  const {storyChapters, earlierChapterIndex} = !sheetInquiry && !chosenOpening
-    ? storyChaptersForPrompt(state, {beforeTurn: current.player.turn, query: freeAction ? words : '', romanticNames: presentRomanticNames})
-    : {storyChapters: [], earlierChapterIndex: []};
+  const {storyChapters, recalledChapters, earlierChapterIndex} = !sheetInquiry && !chosenOpening
+    ? storyChaptersForPrompt(state, {
+        beforeTurn: current.player.turn,
+        query: freeAction ? words : '',
+        romanticNames: presentRomanticNames,
+        separateRecalled: true,
+      })
+    : {storyChapters: [], recalledChapters: [], earlierChapterIndex: []};
   const characterMemories = !sheetInquiry && !chosenOpening
     ? characterMemoriesForPrompt(state, presentForMemory, {
         beforeTurn: current.player.turn, addressed,
@@ -501,11 +512,21 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
         query: freeAction && !current.aftermath.some(line=>line.topic==='cast.record') ? words : '',
       })
     : [];
+  // 캐시 가능한 초압축 불변 연인 앵커(query·턴 수에 무관하게 바이트 단위 고정)
   const romanticMemories = !sheetInquiry && !chosenOpening && presentRomanticNames.length
     ? romanticMemoriesForPrompt(state, presentRomanticNames, {
         beforeTurn: current.player.turn,
-        query: freeAction ? words : '',
         sameTurnCommand: relationshipCommand,
+        compact: true,
+      })
+    : [];
+  // 대화 키워드나 회상 단서가 닿을 때만 뒷부분(volatile tail)에 실리는 온디맨드 옛 장 아카이브
+  const recalledRomanticArchive = !sheetInquiry && !chosenOpening && freeAction && presentRomanticNames.length
+    ? recallRomanticArchiveForPrompt(state, presentRomanticNames, {
+        beforeTurn: current.player.turn,
+        query: words,
+        sameTurnCommand: relationshipCommand,
+        maxLines: 4,
       })
     : [];
   const weather = state.clock ? worldWeather(state) : null;
@@ -756,6 +777,8 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
       campaignStart:current.player.sceneAction==='start-campaign',recalledTurns:new Set(recalledScenes.map(record=>record.turn)),present:roster.present,witnessMap,
     }),
     recalledScenes,
+    ...(recalledChapters.length ? {recalledChapters} : {}),
+    ...(recalledRomanticArchive.length ? {recalledRomanticArchive} : {}),
     ...(gateVisitObj ? {gateVisit:gateVisitObj} : {}),
     ...(annexVisitObj ? {annexVisit:annexVisitObj} : {}),
     ...(recentPatronage ? {recentPatronage} : {}),
@@ -1090,14 +1113,29 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     }
     if (tooLong() && !scene.fieldKit.quests.length) refresh(true);
   }
-  if (tooLong() && scene.romanticMemories?.length) {
-    for (const mem of scene.romanticMemories) {
-      while (mem.chronicleArchive?.length > 4 && tooLong()) {
-        mem.chronicleArchive.shift();
+  if (tooLong() && scene.recalledRomanticArchive?.length) {
+    for (const entry of scene.recalledRomanticArchive) {
+      while (entry.notes?.length > 2 && tooLong()) {
+        entry.notes.pop();
         refresh();
       }
-      while (mem.giftsExchanged?.length > 12 && tooLong()) {
-        mem.giftsExchanged.shift();
+    }
+    if (tooLong()) {
+      delete scene.recalledRomanticArchive;
+      refresh();
+    }
+  }
+  if (tooLong() && scene.recalledChapters?.length) {
+    while (scene.recalledChapters.length && tooLong()) {
+      scene.recalledChapters.pop();
+      refresh();
+    }
+    if (!scene.recalledChapters.length) delete scene.recalledChapters;
+  }
+  if (tooLong() && scene.romanticMemories?.length) {
+    for (const mem of scene.romanticMemories) {
+      if (mem.roomMemos?.length && tooLong()) {
+        delete mem.roomMemos;
         refresh();
       }
     }

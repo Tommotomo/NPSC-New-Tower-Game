@@ -27,6 +27,15 @@ const NARRATIVE_RING_RE = /(?:반지|가락지)/u;
 const NARRATIVE_RING_ACTION_RE = /(?:끼워\s*주|끼웠|약지에\s*끼|손가락에\s*끼|네\s*번째\s*손가락에|나눠\s*끼|맞춰\s*끼|건네받아\s*끼|반지를\s*건네며\s*(?:청혼|고백|약속|서약)|가락지를\s*나누며)/u;
 const NEGATED_OR_UNCERTAIN_RE = /(?:않았|못했|없었|거절|사양|무산|취소|돌려주었|돌려보냈|빼\s*버렸|만지작거리기만|[?？])/u;
 const SALIENT_NOTE_RE = /(?:약속|맹세|서약|고백|연인|약혼|결혼|청혼|부부|반지|가락지|선물|건네|받았|여행|함께|바다|온천|축제|기념일|거처|우리\s*방|처음|소중)/u;
+const MEMORY_RECALL_CUE_RE = /(?:기억|예전|전에|옛날|그때|처음|추억|선물|건네|받았|반지|가락지|약혼|청혼|결혼|고백|서약|증표|여행|다녀온|갔던|가\s*봤던|약속|맹세|편지|일기|화첩|각인)/u;
+
+/**
+ * 플레이어 발화가 과거 추억·선물·반지·여행·약속 등을 직접 회상·질문하는 턴인지 판별한다.
+ * 일상 잡담 턴에서는 불필요한 과거 아카이브/장면 과적재를 피하고, 회상 턴에만 깊은 기억을 온디맨드로 끌어올린다.
+ */
+export function isMemoryRecallQuery(text) {
+  return typeof text === 'string' && MEMORY_RECALL_CUE_RE.test(text);
+}
 
 function clip(text, max = 160) {
   const clean = String(text ?? '').replace(/\s+/gu, ' ').trim();
@@ -499,7 +508,7 @@ function collectMailGiftsAndAppointments(state, person, beforeTurn) {
   return {mailGifts, mailAppointments};
 }
 
-function summarizeRingAndVows(stage, milestones, vowTokens, mailGifts, patronageStored, person) {
+function summarizeRingAndVows(stage, milestones, vowTokens, mailGifts, patronageStored, person, compact = false) {
   const ringEntries = [
     ...vowTokens.filter(v => v.isRing),
     ...mailGifts.filter(g => g.isRing).map(g => ({
@@ -515,6 +524,11 @@ function summarizeRingAndVows(stage, milestones, vowTokens, mailGifts, patronage
   let ringStatus;
   if (ringEntries.length) {
     const formatted = ringEntries.map(r => {
+      if (compact) {
+        const where = r.place ? `(${r.place})` : '';
+        if (r.itemName) return `${r.label || '서약 반지'}: 「${r.itemName}」${where}`;
+        return `${r.label || '서약 반지'}: ${clip(r.excerpt, 80)}${where}`;
+      }
       const whenWhere = [
         r.turn > 0 ? `${r.turn}턴` : '',
         Number.isInteger(r.day) ? `${r.day}일차` : '',
@@ -523,22 +537,29 @@ function summarizeRingAndVows(stage, milestones, vowTokens, mailGifts, patronage
       if (r.itemName) return `${r.label || '서약 반지'}: 「${r.itemName}」${whenWhere ? ` (${whenWhere})` : ''}`;
       return `${r.label || '서약 반지'}: ${r.excerpt}${whenWhere ? ` (${whenWhere})` : ''}`;
     });
-    ringStatus = `반지 있음 — ${[...new Set(formatted)].slice(-4).join(' / ')}`;
+    ringStatus = `반지 있음 — ${[...new Set(formatted)].slice(compact ? -2 : -4).join(' / ')}`;
   } else if (stage === '약혼자' || stage === '부부') {
-    ringStatus = `반지 전달 기록 없음 — 현재 확정 관계는 「${stage}」이나 아직 반지·가락지를 주고받은 확정 기록은 없음(새로 건네기 전까지 이미 반지를 끼고 있다고 임의로 단정하지 않는다)`;
+    ringStatus = compact
+      ? `반지 전달 기록 없음 — 현재 확정 관계는 「${stage}」이나 반지 기록 없음(새로 건네기 전까지 착용 단정 금지)`
+      : `반지 전달 기록 없음 — 현재 확정 관계는 「${stage}」이나 아직 반지·가락지를 주고받은 확정 기록은 없음(새로 건네기 전까지 이미 반지를 끼고 있다고 임의로 단정하지 않는다)`;
   } else {
-    ringStatus = '약혼·결혼 반지 없음(현재 연인 단계)';
+    ringStatus = compact ? '약혼·결혼 반지 없음(연인)' : '약혼·결혼 반지 없음(현재 연인 단계)';
   }
 
   const vowLines = [];
   const seenStageKeys = new Set();
   for (const m of milestones) {
     if (!m.stage) continue;
-    const key = `${m.stage}:${m.turn}`;
+    const key = compact ? `${m.kind === 'prior' ? 'prior:' : ''}${m.stage}` : `${m.stage}:${m.turn}`;
     if (seenStageKeys.has(key)) continue;
     seenStageKeys.add(key);
     if (m.kind === 'prior') {
       vowLines.push(m.summary);
+      continue;
+    }
+    if (compact) {
+      const detail = [m.place || '', m.itemName || ''].filter(Boolean).join(', ');
+      vowLines.push(`${m.stage} 확정${detail ? `(${detail})` : ''}`);
       continue;
     }
     const meta = [
@@ -552,24 +573,28 @@ function summarizeRingAndVows(stage, milestones, vowTokens, mailGifts, patronage
 
   for (const token of vowTokens) {
     if (token.isRing) continue;
+    if (!token.itemName) continue;
+    if (compact) {
+      if (vowLines.some(line => line.includes(token.itemName))) continue;
+      vowLines.push(`${token.label}: 「${token.itemName}」${token.place ? `(${token.place})` : ''}`);
+      continue;
+    }
     const meta = [
       token.turn > 0 ? `${token.turn}턴` : '',
       Number.isInteger(token.day) ? `${token.day}일차` : '',
       token.place || '',
     ].filter(Boolean).join(' · ');
-    if (token.itemName) {
-      vowLines.push(`${token.label}: 「${token.itemName}」${meta ? ` (${meta})` : ''}`);
-    }
+    vowLines.push(`${token.label}: 「${token.itemName}」${meta ? ` (${meta})` : ''}`);
   }
 
   const engraved = patronageStored?.engraved?.[person];
   if (engraved?.text) {
-    vowLines.push(`맞춤 각인 증표 문구: “${clip(engraved.text, 80)}”`);
+    vowLines.push(`각인: “${clip(engraved.text, compact ? 50 : 80)}”`);
   }
 
   return {
     ringStatus,
-    vowsAndMilestones: [...new Set(vowLines)].slice(-10),
+    vowsAndMilestones: [...new Set(vowLines)].slice(compact ? -6 : -10),
   };
 }
 
@@ -594,7 +619,7 @@ const REACTION_LABEL = {
   neutral: '수령',
 };
 
-function summarizeGifts(state, person, rawGifts, mailGifts, beforeTurn, patronageStored, hasPorchActivity = false) {
+function summarizeGifts(state, person, rawGifts, mailGifts, beforeTurn, patronageStored, hasPorchActivity = false, compact = false) {
   const aggregated = new Map();
 
   const recordGift = entry => {
@@ -665,24 +690,24 @@ function summarizeGifts(state, person, rawGifts, mailGifts, beforeTurn, patronag
     }
   }
 
-  // 동료 후원(생활 애장품 · 숙원 기념품 · 여정 화첩)
+  // 동료 후원(생활 애장품 · 숙원 기념품 · 여정 화첩) — beforeTurn에 종속되지 않도록 고정 turn: 0 사용(프롬프트 캐시 안정성 보장)
   const spec = COMPANION_PATRONAGE_DATA[person];
   if (spec && patronageStored) {
     const kTier = patronageStored.keepsakes?.[person] || 0;
     if (kTier > 0) {
       const kName = spec.keepsake.tiers[kTier - 1];
-      recordGift({turn: beforeTurn - 1, direction: 'given', kind: 'confess', itemName: kName, note: `맞춤 생활 애장품 ${kTier}단계`});
+      recordGift({turn: 0, direction: 'given', kind: 'confess', itemName: kName, note: `맞춤 생활 애장품 ${kTier}단계`});
     }
     const pDone = patronageStored.projects?.includes(spec.project.id) || (patronageStored.projectStages?.[person] || 0) >= 3;
     const pStage = patronageStored.projectStages?.[person] || 0;
     if (pDone) {
-      recordGift({turn: beforeTurn - 1, direction: 'given', kind: 'confess', itemName: `${spec.project.title} 후원 완공 (${spec.project.rewardName})`, note: '숙원 후원'});
+      recordGift({turn: 0, direction: 'given', kind: 'confess', itemName: `${spec.project.title} 후원 완공 (${spec.project.rewardName})`, note: '숙원 후원'});
     } else if (pStage > 0) {
-      recordGift({turn: beforeTurn - 1, direction: 'given', kind: 'friendship', itemName: `${spec.project.title} ${pStage}/3단계 후원`, note: '숙원 후원'});
+      recordGift({turn: 0, direction: 'given', kind: 'friendship', itemName: `${spec.project.title} ${pStage}/3단계 후원`, note: '숙원 후원'});
     }
     const album = (patronageStored.albums || []).find(a => a.person === person);
     if (album) {
-      recordGift({turn: beforeTurn - 1, direction: 'given', kind: 'date', itemName: album.title, note: '여정 양장 화첩'});
+      recordGift({turn: 0, direction: 'given', kind: 'date', itemName: album.title, note: '여정 양장 화첩'});
     }
   }
 
@@ -700,7 +725,15 @@ function summarizeGifts(state, person, rawGifts, mailGifts, beforeTurn, patronag
   );
 
   // 우선순위가 높은 선물(반지·의식·RP·편지·후원·최애/호감)을 먼저 확보하되 최대 24개까지 시간순 정렬해 반환
-  const picked = sorted.slice(0, 24).sort((a, b) => (a.firstTurn - b.firstTurn) || (b.priority - a.priority));
+  const picked = sorted.slice(0, 24).sort((a, b) => (a.firstTurn - b.firstTurn) || (b.priority - a.priority) || a.itemName.localeCompare(b.itemName, 'ko'));
+
+  if (compact) {
+    return picked.map(g => {
+      const qty = g.count > 1 ? `×${g.count}` : '';
+      const prefix = g.direction === 'received' ? '받음:' : '';
+      return `${prefix}${g.itemName}${qty}`;
+    }).join(', ');
+  }
 
   return picked.map(g => {
     const qty = g.count > 1 ? ` ×${g.count}` : '';
@@ -720,7 +753,7 @@ function summarizeGifts(state, person, rawGifts, mailGifts, beforeTurn, patronag
   });
 }
 
-function summarizeSharedTravel(bucket, milestones, rawGifts, mailAppointments) {
+function summarizeSharedTravel(bucket, milestones, rawGifts, mailAppointments, compact = false) {
   const byPlace = new Map();
   const routeOrder = [];
   let lastRoutePlace = '';
@@ -742,6 +775,7 @@ function summarizeSharedTravel(bucket, milestones, rawGifts, mailAppointments) {
         prevTurnSeen: v.turn,
         districts: new Set(),
         dungeons: new Set(),
+        milestoneTags: [],
         notes: [],
       };
       byPlace.set(v.placeId, rec);
@@ -766,8 +800,9 @@ function summarizeSharedTravel(bucket, milestones, rawGifts, mailAppointments) {
   for (const m of milestones) {
     if (!m.place || m.kind === 'prior') continue;
     const match = [...byPlace.values()].find(r => r.placeName === m.place);
-    if (match && match.notes.length < 3) {
-      match.notes.push(`${m.stage} 추억`);
+    if (match) {
+      if (!match.milestoneTags.includes(m.stage)) match.milestoneTags.push(m.stage);
+      if (match.notes.length < 3) match.notes.push(`${m.stage} 추억`);
     }
   }
   for (const g of rawGifts) {
@@ -785,24 +820,12 @@ function summarizeSharedTravel(bucket, milestones, rawGifts, mailAppointments) {
     }
   }
 
-  const citiesAndVillages = [...byPlace.values()]
-    .sort((a, b) => a.firstTurn - b.firstTurn)
-    .map(rec => {
-      const span = rec.firstTurn === rec.lastTurn ? `${rec.firstTurn}턴` : `${rec.firstTurn}~${rec.lastTurn}턴`;
-      const details = [
-        `${span} · 함께 ${rec.turns}턴`,
-        rec.districts.size ? `구역: ${[...rec.districts].slice(0, 4).join(', ')}` : '',
-        rec.dungeons.size ? `던전: ${[...rec.dungeons].slice(0, 2).join(', ')}` : '',
-        ...[...new Set(rec.notes)].slice(0, 2),
-      ].filter(Boolean).join(' · ');
-      return `${rec.placeName} (${details})`;
-    });
+  const orderedPlaces = [...byPlace.values()].sort((a, b) => a.firstTurn - b.firstTurn);
 
   // 탑 동반 등반 집계
   const floorNums = [...new Set(bucket.floorVisits.map(f => f.floor))].sort((a, b) => a - b);
-  let towerJourney = '';
+  const ranges = [];
   if (floorNums.length) {
-    const ranges = [];
     let start = floorNums[0], prev = floorNums[0];
     for (let i = 1; i < floorNums.length; i++) {
       if (floorNums[i] === prev + 1) {
@@ -813,9 +836,42 @@ function summarizeSharedTravel(bucket, milestones, rawGifts, mailAppointments) {
       }
     }
     ranges.push(start === prev ? `${start}층` : `${start}~${prev}층`);
-    const bossLabels = [...new Set(bucket.bossClears.filter(b => b.isZoneBoss).map(b => b.label))].slice(-6);
-    towerJourney = `함께 오른 탑 총 ${floorNums.length}개 층 (${ranges.slice(0, 10).join(', ')})${bossLabels.length ? ` · 함께 넘은 보스: ${bossLabels.join(', ')}` : ''}`;
   }
+  const bossLabels = [...new Set(bucket.bossClears.filter(b => b.isZoneBoss).map(b => b.label))].slice(-6);
+
+  // 장면 프롬프트용 초압축 불변 앵커: 턴 수·방문 횟수 같은 매 턴 변하는 숫자를 제거해 프롬프트 캐시를 100% 유지한다.
+  if (compact) {
+    const towns = orderedPlaces.map(rec => {
+      const tags = [
+        ...rec.milestoneTags.slice(0, 2),
+        ...[...rec.districts].slice(0, 2),
+        ...[...rec.dungeons].slice(0, 1),
+      ];
+      return tags.length ? `${rec.placeName}(${tags.join('·')})` : rec.placeName;
+    });
+    const parts = [];
+    if (towns.length) parts.push(towns.join(', '));
+    if (ranges.length) {
+      const bossSuffix = bossLabels.length ? ` [보스: ${bossLabels.slice(-4).join(', ')}]` : '';
+      parts.push(`탑 ${ranges.slice(0, 8).join(', ')}${bossSuffix}`);
+    }
+    return parts.join(' / ');
+  }
+
+  const citiesAndVillages = orderedPlaces.map(rec => {
+    const span = rec.firstTurn === rec.lastTurn ? `${rec.firstTurn}턴` : `${rec.firstTurn}~${rec.lastTurn}턴`;
+    const details = [
+      `${span} · 함께 ${rec.turns}턴`,
+      rec.districts.size ? `구역: ${[...rec.districts].slice(0, 4).join(', ')}` : '',
+      rec.dungeons.size ? `던전: ${[...rec.dungeons].slice(0, 2).join(', ')}` : '',
+      ...[...new Set(rec.notes)].slice(0, 2),
+    ].filter(Boolean).join(' · ');
+    return `${rec.placeName} (${details})`;
+  });
+
+  const towerJourney = ranges.length
+    ? `함께 오른 탑 총 ${floorNums.length}개 층 (${ranges.slice(0, 10).join(', ')})${bossLabels.length ? ` · 함께 넘은 보스: ${bossLabels.join(', ')}` : ''}`
+    : '';
 
   // 왕복 노이즈를 줄인 주요 여행 발자취
   const distinctRoute = [];
@@ -839,14 +895,21 @@ function summarizeSharedTravel(bucket, milestones, rawGifts, mailAppointments) {
   };
 }
 
-function collectHistoricalChronicleNotes(state, person, {beforeTurn = Infinity, query = '', maxLines = 12} = {}) {
+function collectHistoricalChronicleNotes(state, person, {beforeTurn = Infinity, query = '', maxLines = 12, onDemand = false} = {}) {
   const chapters = (state?.field?.chronicle?.chapters || [])
     .filter(ch => ch && ch.toTurn < beforeTurn && Array.isArray(ch.characterNotes?.[person]) && ch.characterNotes[person].length);
-  if (!chapters.length) return [];
+  if (chapters.length < 2) return [];
 
   const latestChapter = chapters.at(-1);
   const latestCondensed = new Set((latestChapter.characterNotes[person] || []).map(condensedText));
-  const terms = [...new Set(recallWords(String(query ?? '').normalize('NFKC').toLowerCase()))].slice(0, 14);
+  const rawTerms = [...new Set(recallWords(String(query ?? '').normalize('NFKC').toLowerCase()))].slice(0, 14);
+  const ignoreNames = onDemand ? new Set([
+    person.normalize('NFKC').toLowerCase(),
+    ...(person.length === 3 && /^[가-힣]{3}$/u.test(person) ? [person.slice(1).normalize('NFKC').toLowerCase()] : []),
+    ...(state?.player?.name ? [state.player.name.normalize('NFKC').toLowerCase()] : []),
+  ]) : null;
+  const terms = ignoreNames ? rawTerms.filter(t => !ignoreNames.has(t)) : rawTerms;
+  const recallCue = onDemand ? isMemoryRecallQuery(query) : true;
 
   const candidates = [];
   for (let cIdx = 0; cIdx < chapters.length - 1; cIdx++) {
@@ -875,12 +938,21 @@ function collectHistoricalChronicleNotes(state, person, {beforeTurn = Infinity, 
         queryHits,
         salient,
         norm,
-        formatted: `[제${ch.index}장 · ${ch.fromTurn}~${ch.toTurn}턴${placeTag}] ${clip(rawLine, 200)}`,
+        formatted: onDemand
+          ? `[제${ch.index}장${placeTag}] ${clip(rawLine, 180)}`
+          : `[제${ch.index}장 · ${ch.fromTurn}~${ch.toTurn}턴${placeTag}] ${clip(rawLine, 200)}`,
       });
     }
   }
 
   if (!candidates.length) return [];
+
+  const matched = candidates
+    .filter(c => c.queryHits > 0)
+    .sort((a, b) => b.queryHits - a.queryHits || b.salient - a.salient || a.fromTurn - b.fromTurn);
+
+  // 온디맨드 회상 모드: 현재 대화가 과거 키워드에도 안 걸리고 회상 단서도 없으면 0줄 반환(일상 턴 지연 0)
+  if (onDemand && !matched.length && !recallCue) return [];
 
   const chosen = [];
   const seenNormPrefixes = new Set();
@@ -894,9 +966,15 @@ function collectHistoricalChronicleNotes(state, person, {beforeTurn = Infinity, 
   };
 
   // 1순위: 현재 대화 키워드와 맞닿은 옛 장 기억
-  for (const item of [...candidates].filter(c => c.queryHits > 0).sort((a, b) => b.queryHits - a.queryHits || b.salient - a.salient || a.fromTurn - b.fromTurn)) {
+  const queryQuota = onDemand ? (recallCue ? Math.max(2, maxLines - 1) : maxLines) : Math.ceil(maxLines / 2);
+  for (const item of matched) {
     tryPick(item);
-    if (chosen.length >= Math.ceil(maxLines / 2)) break;
+    if (chosen.length >= queryQuota) break;
+  }
+
+  if (onDemand && !recallCue) {
+    chosen.sort((a, b) => a.fromTurn - b.fromTurn || a.chapterIndex - b.chapterIndex);
+    return chosen.map(c => c.formatted);
   }
 
   // 2순위: 초기·중기·후기 전 구간에서 약속·반지·선물·여행 등 핵심 기억을 시대별로 고르게 보존
@@ -927,12 +1005,15 @@ function collectHistoricalChronicleNotes(state, person, {beforeTurn = Infinity, 
   return chosen.map(c => c.formatted);
 }
 
-function collectAnnexSharedMemories(state, person) {
+function collectAnnexSharedMemories(state, person, compact = false) {
   const memories = state?.tower?.yard?.annex?.memories;
   if (!Array.isArray(memories) || !memories.length) return [];
   const mine = memories.filter(m => m?.partner === person && typeof m.text === 'string' && m.text.trim());
   if (!mine.length) return [];
   const memos = mine.filter(m => m.kind === 'memo');
+  if (compact) {
+    return memos.slice(-3).map(m => clip(m.text, 90));
+  }
   const others = mine.filter(m => m.kind !== 'memo');
   const picked = [...memos.slice(-4), ...others.slice(-3)].slice(-6);
   return picked.map(m => `[우리 방 D+${m.day ?? 1}] ${clip(m.text, 130)}`);
@@ -940,12 +1021,14 @@ function collectAnnexSharedMemories(state, person) {
 
 /**
  * 특정 연인·약혼자·부부 인물 1명의 구조화 장기 기억 원장을 조립한다.
+ * compact: true는 매 턴 장면 프롬프트의 캐시 prefix 전용(턴 수·쿼리에 따라 변하지 않는 초압축 불변 앵커).
  */
 export function buildRomanticMemoryDossier(state, person, {
   beforeTurn = Infinity,
   query = '',
   sameTurnCommand = null,
   maxArchiveLines = 12,
+  compact = false,
 } = {}) {
   const partners = activeRomanticPartners(state, {sameTurnCommand});
   const partnerMeta = partners.get(person);
@@ -995,11 +1078,25 @@ export function buildRomanticMemoryDossier(state, person, {
     mailGifts,
     patronageStored,
     person,
+    compact,
   );
-  const giftsExchanged = summarizeGifts(state, person, gifts, mailGifts, beforeTurn, patronageStored, Boolean(raw.hasPorchActivity));
-  const placesTraveledTogether = summarizeSharedTravel(filteredBucket, milestones, gifts, mailAppointments);
+  const giftsExchanged = summarizeGifts(state, person, gifts, mailGifts, beforeTurn, patronageStored, Boolean(raw.hasPorchActivity), compact);
+  const placesTraveledTogether = summarizeSharedTravel(filteredBucket, milestones, gifts, mailAppointments, compact);
+  const sharedRoomMemories = collectAnnexSharedMemories(state, person, compact);
+
+  if (compact) {
+    return {
+      person,
+      stage: partnerMeta.stage,
+      ringStatus,
+      ...(vowsAndMilestones.length ? {vows: vowsAndMilestones} : {}),
+      ...(giftsExchanged ? {gifts: giftsExchanged} : {}),
+      ...(placesTraveledTogether ? {places: placesTraveledTogether} : {}),
+      ...(sharedRoomMemories.length ? {roomMemos: sharedRoomMemories} : {}),
+    };
+  }
+
   const chronicleArchive = collectHistoricalChronicleNotes(state, person, {beforeTurn, query, maxLines: maxArchiveLines});
-  const sharedRoomMemories = collectAnnexSharedMemories(state, person);
 
   return {
     person,
@@ -1013,6 +1110,37 @@ export function buildRomanticMemoryDossier(state, person, {
     ...(sharedRoomMemories.length ? {sharedRoomMemories} : {}),
     ...(chronicleArchive.length ? {chronicleArchive} : {}),
   };
+}
+
+/**
+ * 장면(narration.js) 프롬프트 꼬리(volatile tail) 전용 온디맨드 옛 장 아카이브 회상.
+ * 현재 대화가 과거 키워드나 회상 단서에 닿을 때만 필요한 옛 장 기억 쪽지를 반환해,
+ * 프롬프트 앞부분 캐시를 깨뜨리지 않고 일상 턴의 응답 지연도 없앤다.
+ */
+export function recallRomanticArchiveForPrompt(state, candidateNames = [], {
+  beforeTurn = Infinity,
+  query = '',
+  sameTurnCommand = null,
+  maxLines = 4,
+} = {}) {
+  if (!Array.isArray(candidateNames) || !candidateNames.length || typeof query !== 'string' || !query.trim()) return [];
+  const partners = activeRomanticPartners(state, {sameTurnCommand});
+  if (!partners.size) return [];
+  const seen = new Set();
+  const out = [];
+  for (const name of candidateNames) {
+    if (typeof name !== 'string' || !name || seen.has(name) || !partners.has(name)) continue;
+    seen.add(name);
+    const notes = collectHistoricalChronicleNotes(state, name, {
+      beforeTurn,
+      query,
+      maxLines,
+      onDemand: true,
+    });
+    if (notes.length) out.push({person: name, notes});
+    if (out.length >= 4) break;
+  }
+  return out;
 }
 
 /**

@@ -17,15 +17,15 @@ export const CHAPTER_MIN_FLOOR_CLEAR_TURNS = 2;
 export const MAX_CHAPTER_SPAN = 30;
 export const MAX_CHAPTERS = 120;
 export const MAX_PROMPT_CHAPTERS = 4;
-export const MAX_ROMANTIC_PROMPT_CHAPTERS = 6;
-export const MAX_ROMANTIC_RECALLED_CHAPTERS = 3;
+export const MAX_ROMANTIC_PROMPT_CHAPTERS = 4;
+export const MAX_ROMANTIC_RECALLED_CHAPTERS = 2;
 export const MAX_EARLIER_CHAPTER_INDEX = 8;
-export const MAX_ROMANTIC_EARLIER_CHAPTER_INDEX = 24;
+export const MAX_ROMANTIC_EARLIER_CHAPTER_INDEX = 12;
 export const MAX_ELIGIBLE_CHARACTERS = 12;
 export const MAX_PRESENT_MEMORY_CHARACTERS = 8;
 
 const SUMMARY_TOTAL_BUDGET = 28_000;
-const SUMMARY_ROMANTIC_TOTAL_BUDGET = 46_000;
+const SUMMARY_ROMANTIC_TOTAL_BUDGET = 35_000;
 const STRATA_PLACES = new Set(['bellgate', 'redforge', 'sailport', 'floodgarden', 'forestEntrance']);
 
 const plain = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -666,10 +666,10 @@ export function buildChapterSummaryRequest(state, span) {
 
   const system = SUMMARY_SYSTEM_PROMPT;
   const targetBudget = extendedMemory ? SUMMARY_ROMANTIC_TOTAL_BUDGET : SUMMARY_TOTAL_BUDGET;
-  const hardCap = extendedMemory ? 51_500 : 31_500;
+  const hardCap = extendedMemory ? 37_500 : 31_500;
   let prompt = '';
   for (const [narrativeCap, eventCap, letterCap] of [
-    ...(extendedMemory ? [[960, 200, 480]] : []),
+    ...(extendedMemory ? [[800, 180, 400]] : []),
     [700, 160, 360],
     [520, 140, 300],
     [360, 120, 240],
@@ -757,9 +757,13 @@ function queryKeywords(text) {
   )].slice(0, 12);
 }
 
-export function storyChaptersForPrompt(state, {beforeTurn = Infinity, query = '', romanticNames = []} = {}) {
+export function storyChaptersForPrompt(state, {beforeTurn = Infinity, query = '', romanticNames = [], separateRecalled = false} = {}) {
   const chapters = (state?.field?.chronicle?.chapters || []).filter(ch => ch && ch.toTurn < beforeTurn);
-  if (!chapters.length) return {storyChapters: [], earlierChapterIndex: []};
+  if (!chapters.length) {
+    return separateRecalled
+      ? {storyChapters: [], recalledChapters: [], earlierChapterIndex: []}
+      : {storyChapters: [], earlierChapterIndex: []};
+  }
 
   const hasRomantic = Array.isArray(romanticNames) && romanticNames.length > 0;
   const recentCap = hasRomantic ? MAX_ROMANTIC_PROMPT_CHAPTERS : MAX_PROMPT_CHAPTERS;
@@ -772,7 +776,18 @@ export function storyChaptersForPrompt(state, {beforeTurn = Infinity, query = ''
   const recalledSet = new Set();
 
   if (older.length) {
-    const terms = query ? queryKeywords(query) : [];
+    const rawTerms = query ? queryKeywords(query) : [];
+    let terms = rawTerms;
+    if (separateRecalled && rawTerms.length) {
+      const ignoreNames = new Set();
+      if (state?.player?.name) ignoreNames.add(state.player.name.normalize('NFKC').toLowerCase());
+      for (const name of romanticNames || []) {
+        if (typeof name !== 'string' || !name) continue;
+        ignoreNames.add(name.normalize('NFKC').toLowerCase());
+        if (name.length === 3 && /^[가-힣]{3}$/u.test(name)) ignoreNames.add(name.slice(1).normalize('NFKC').toLowerCase());
+      }
+      terms = rawTerms.filter(term => !ignoreNames.has(term));
+    }
     if (terms.length) {
       const scored = [];
       for (const ch of older) {
@@ -791,7 +806,8 @@ export function storyChaptersForPrompt(state, {beforeTurn = Infinity, query = ''
         recalledSet.add(item.ch);
       }
     }
-    if (hasRomantic && recalledSet.size < recallCap) {
+    // separateRecalled 모드(장면 프롬프트)에서는 키워드 일치 없이 임의 옛 장을 매 턴 강제 주입하지 않는다.
+    if (!separateRecalled && hasRomantic && recalledSet.size < recallCap) {
       const sharedOlder = older.filter(ch =>
         !recalledSet.has(ch) && romanticNames.some(name => Array.isArray(ch.characterNotes?.[name]) && ch.characterNotes[name].length > 0)
       );
@@ -813,16 +829,29 @@ export function storyChaptersForPrompt(state, {beforeTurn = Infinity, query = ''
     ...extra,
   });
 
+  const formatIndex = ch => (hasRomantic && ch.places?.length
+    ? `제${ch.index}장(${ch.fromTurn}~${ch.toTurn}턴 · ${ch.places.slice(0, 3).join('→')}) ${ch.title}`
+    : `제${ch.index}장(${ch.fromTurn}~${ch.toTurn}턴) ${ch.title}`);
+
   const recalledOrdered = older.filter(ch => recalledSet.has(ch));
+
+  if (separateRecalled) {
+    // 프롬프트 앞부분(storyChapters · earlierChapterIndex)은 매 턴 쿼리에 무관하게 바이트 단위로 고정하고,
+    // 키워드로 호출된 옛 장(recalledChapters)만 뒷부분 volatile tail에 실어 캐시 적중률을 100% 보존한다.
+    return {
+      storyChapters: recent.map(ch => formatChapter(ch)),
+      recalledChapters: recalledOrdered.map(ch => formatChapter(ch, {recalled: true})),
+      earlierChapterIndex: older.slice(-indexCap).map(formatIndex),
+    };
+  }
+
   for (const ch of recalledOrdered) selected.push(formatChapter(ch, {recalled: true}));
   for (const ch of recent) selected.push(formatChapter(ch));
 
   const remainingOlder = older.filter(ch => !recalledSet.has(ch));
   const earlierChapterIndex = remainingOlder
     .slice(-indexCap)
-    .map(ch => hasRomantic && ch.places?.length
-      ? `제${ch.index}장(${ch.fromTurn}~${ch.toTurn}턴 · ${ch.places.slice(0, 3).join('→')}) ${ch.title}`
-      : `제${ch.index}장(${ch.fromTurn}~${ch.toTurn}턴) ${ch.title}`);
+    .map(formatIndex);
 
   return {storyChapters: selected, earlierChapterIndex};
 }
