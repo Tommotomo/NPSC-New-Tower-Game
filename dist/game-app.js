@@ -585,26 +585,28 @@ function refreshModelSettings() {
 
 // Blocked actions and failed requests share the HUD toast: it overlays the page,
 // closes itself, and only a save failure with a recovery backup stays until handled.
-function notice(message, {recovery = false} = {}) {
+function notice(message, {recovery = false, detail = ''} = {}) {
   sfx.play('fail');
   if (recovery && recoveryBackup) {
-    showToast('저장 실패', message, {id:'save-failure', tone:'error', sticky:true, actionLabel:'JSON 백업',
+    showToast('저장 실패', message, {id:'save-failure', tone:'error', detail, sticky:true, actionLabel:'JSON 백업',
       onAction:() => { if (recoveryBackup) downloadBackup(recoveryBackup,'저장실패_복구'); }});
     return;
   }
-  showToast('안내', message, {id:'notice', tone:'notice', duration:4500});
+  showToast('안내', message, {id:'notice', tone:'notice', detail, duration:4500});
 }
 
 function saveFailure(error, onError=notice) {
+  const detail = typeof error?.detail === 'string' ? error.detail : '';
+  if (detail) console.warn('저장 실패:', error.message, detail);
   if (!error.recoveryBackup) {
     if (onError !== notice) onError(error.message);
     sfx.play('fail');
-    showToast('저장 실패',error.message,{id:'save-failure',tone:'error',duration:9000});
+    showToast('저장 실패',error.message,{id:'save-failure',tone:'error',detail,duration:9000});
     return;
   }
   recoveryBackup = error.recoveryBackup;
   if (onError !== notice) onError(error.message);
-  notice(error.message,{recovery:true});
+  notice(error.message,{recovery:true, detail});
 }
 
 function downloadBackup(json, name='모험') {

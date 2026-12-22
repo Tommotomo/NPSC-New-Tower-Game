@@ -26,8 +26,8 @@ const request=req=>new Promise((resolve,reject)=>{
   req.onerror=()=>reject(req.error);
 });
 function ioError(error) {
-  if (error?.name==='QuotaExceededError' || error?.cause?.name==='QuotaExceededError') return Object.assign(Error('기기 저장 공간이 가득 찼어. 이전 기록은 보존됐어. 기록 관리에서 JSON 백업을 내려받고 불필요한 슬롯을 삭제해 줘.'),{code:'storage_quota',cause:error});
-  if (error instanceof DOMException) return Error('기기 저장소를 열거나 기록하지 못했어. 브라우저의 저장 권한을 확인한 뒤 다시 시도해 줘.');
+  if (error?.name==='QuotaExceededError' || error?.cause?.name==='QuotaExceededError') return Object.assign(Error('기기 저장 공간이 가득 찼어. 이전 기록은 보존됐어. 기록 관리에서 JSON 백업을 내려받고 불필요한 슬롯을 삭제해 줘.'),{code:'storage_quota',detail:'원인: 브라우저 저장 용량 초과 (QuotaExceededError)',cause:error});
+  if (error instanceof DOMException) return Object.assign(Error('기기 저장소를 열거나 기록하지 못했어. 브라우저의 저장 권한을 확인한 뒤 다시 시도해 줘.'),{detail:`원인: 브라우저 저장소 접근 오류 (${error.name})`});
   return error;
 }
 function saveError(error,state) {

@@ -13,6 +13,7 @@ export function createAccountFlow({config,preview=false,getState,getStore,setSto
   }});
   const paint=()=>{if (initialized) show();};
   const recordList=()=>getStore()?.cloud ? getStore().list() : [];
+  const failureText=failure=>failure?.detail ? `${failure.message} (${failure.detail})` : (failure?.message || '');
   function clearResume() {resuming=false;resumePreview=null;loadProgress=null;}
   function savedStatus(status) {
     for (const node of globalThis.document?.querySelectorAll('[data-account-status]') || []) node.textContent=status.message;
@@ -69,7 +70,7 @@ export function createAccountFlow({config,preview=false,getState,getStore,setSto
     getStore()?.close();setStore(null);setGame(null);closePanels();onIdentity(scopeId);
     paint();
     try {if (user) await connect(token,{resume:true});}
-    catch (failure) {if (token===epoch) error=failure.message;}
+    catch (failure) {if (token===epoch) error=failureText(failure);}
     finally {if (token===epoch) {busy=false;clearResume();paint();}}
   }
   async function ready(readOnly=false) {
@@ -80,7 +81,7 @@ export function createAccountFlow({config,preview=false,getState,getStore,setSto
     if (busy) return;
     const token=epoch;busy=true;error='';message='';paint();
     try {await work(token);}
-    catch (failure) {if (token===epoch) {error=failure.message;if (failure.recoveryBackup || !screen) onError(failure);}}
+    catch (failure) {if (token===epoch) {error=failureText(failure);if (failure.recoveryBackup || !screen) onError(failure);}}
     finally {if (token===epoch) {busy=false;clearResume();paint();}}
   }
   return {
@@ -96,7 +97,7 @@ export function createAccountFlow({config,preview=false,getState,getStore,setSto
       if (!client) return false;
       initialized=true;screen=true;busy=true;
       try {await client.initialize();authReady=true;await changeAccount(client.user);}
-      catch (failure) {authReady=true;error=failure.message;busy=false;clearResume();paint();}
+      catch (failure) {authReady=true;error=failureText(failure);busy=false;clearResume();paint();}
       return true;
     },
     async setRememberLogin(value) {

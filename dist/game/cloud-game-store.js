@@ -13,24 +13,89 @@ import {
 } from './account-world.js';
 
 const PAGE_SIZE=48;
+const SAFE_CODE_RE=/^(?:PGRST\d{3}|[0-9A-Z]{5})$/;
+const RPC_LABELS={
+  npsc_patch_character_v2:'변경분 저장',
+  npsc_patch_character:'변경분 저장',
+  npsc_save_character:'기록 저장',
+  npsc_list_characters:'캐릭터 목록 조회',
+  npsc_load_character:'기록 불러오기',
+  npsc_character_manifest:'동기화 확인',
+  npsc_character_parts:'기록 조각 수신',
+  npsc_delete_character:'슬롯 삭제',
+  npsc_claim_reply:'장면 잠금 요청',
+  npsc_release_reply:'장면 잠금 해제',
+};
 const summary=state=>({id:state.id,name:state.player.name,place:state.place,turn:state.turn,revision:state.revision,updatedAt:state.updatedAt});
-const conflict=()=>Object.assign(Error('다른 기기에서 더 최근 기록을 저장했어. 현재 내용을 JSON으로 보관한 뒤 계정에서 최신 기록을 열어 줘.'),{code:'cloud_conflict'});
-function cloudError(error) {
-  if (error?.code==='40001') return conflict();
-  if (error?.code==='57014') return Object.assign(Error('긴 기록을 저장하거나 불러오는 중 서버 처리 시간이 초과됐어. 이전 저장은 보존되어 있어. 잠시 뒤 다시 시도해 줘.'),{code:'cloud_timeout'});
-  if (error?.code==='55P03' && error.message==='reply_lease_expired') return Object.assign(Error('이 장면의 저장 잠금이 만료됐어. 계정에서 최신 기록을 확인해 줘.'),{code:'cloud_reply_expired'});
-  if (error?.code==='55P03') return Object.assign(Error('다른 기기나 탭에서 이 장면을 진행 중일 수 있어. 장면이 끝난 뒤 최신 기록을 열어 줘.'),{code:'cloud_reply_busy'});
-  if (error?.code==='28000' || error?.code==='PGRST301' || error?.status===401) return Object.assign(Error('로그인이 만료됐어. 다시 로그인해 줘.'),{code:'login_required'});
-  if (error?.code==='PGRST202' || error?.code==='42P01') return Error('계정 저장소가 아직 준비되지 않았어. 운영자에게 알려 줘.');
-  if (error?.code==='22023') return Error('이 기록을 계정에 저장할 수 없어. JSON 백업으로 보관해 줘.');
-  return Object.assign(Error('계정에 저장하지 못했어. 연결을 확인해 줘. 이전 저장은 보존되어 있고, 현재 내용은 JSON으로 내려받을 수 있어.'),{code:'cloud_unavailable'});
+const safeStatusOf=(error,status)=>{
+  const value=Number.isInteger(status) ? status : (Number.isInteger(error?.status) ? error.status : (Number.isInteger(error?.statusCode) ? error.statusCode : null));
+  return value && value>=400 && value<=599 ? value : null;
+};
+const safeCodeOf=error=>{
+  const code=typeof error?.code==='string' ? error.code.trim() : '';
+  return SAFE_CODE_RE.test(code) ? code : '';
+};
+const isTimeoutError=(error,httpStatus)=>
+  error?.code==='57014' || httpStatus===504 || httpStatus===408 || error?.name==='TimeoutError' || /^TimeoutError:/u.test(error?.message || '');
+const isAuthError=(error,httpStatus)=>
+  error?.code==='28000' || error?.code==='PGRST301' || error?.code==='PGRST303' || httpStatus===401;
+
+function formatCloudErrorDetail(error,status=error?.status,{operation='',reason=''}={}) {
+  const httpStatus=safeStatusOf(error,status);
+  const code=safeCodeOf(error);
+  const opLabel=RPC_LABELS[operation] || operation;
+  let cause=reason;
+  if (!cause) {
+    if (code==='40001') cause='다른 기기·탭에서 먼저 저장됨';
+    else if (isTimeoutError(error,httpStatus)) cause='응답 시간 초과';
+    else if (code==='55P03' && error?.message==='reply_lease_expired') cause='장면 저장 잠금 만료';
+    else if (code==='55P03') cause='다른 기기·탭에서 장면 진행 중';
+    else if (isAuthError(error,httpStatus)) cause='로그인 세션 만료';
+    else if (code==='PGRST202' || code==='42P01' || code==='42883') cause='서버 저장 함수 미준비';
+    else if (code==='22023') cause='기록 형식 검증 실패';
+    else if (code==='42501' || httpStatus===403) cause='접근 권한 거부';
+    else if (code==='54000' || httpStatus===413) cause='전송 크기 초과';
+    else if (httpStatus===429) cause='요청 한도 초과';
+    else if (httpStatus && httpStatus>=500) cause='서버 일시 오류';
+    else if (httpStatus && httpStatus>=400) cause='요청 처리 오류';
+    else if (error?.name==='AbortError') cause='요청 중단됨';
+    else if (globalThis.navigator?.onLine===false) cause='오프라인 상태';
+    else if (error instanceof TypeError) cause='네트워크 연결 실패';
+    else cause='서버 통신 오류';
+  }
+  const tags=[];
+  if (httpStatus) tags.push('HTTP '+httpStatus);
+  if (code) tags.push(code);
+  else if (error?.name==='TimeoutError') tags.push('TimeoutError');
+  const head=[opLabel,cause].filter(Boolean).join(' · ');
+  return '원인: '+head+(tags.length ? ' ('+tags.join(' · ')+')' : '');
 }
 
-function historyError(error,status=error?.status) {
-  if (error?.code==='54000' || status===413) return Object.assign(Error('기록 조각 나누기'),{code:'cloud_sync_parts_too_large'});
-  if (status===504 || status===408 || error?.name==='TimeoutError' || /^TimeoutError:/u.test(error?.message)) return cloudError({code:'57014'});
-  if (status===401) return cloudError({status});
-  return cloudError(error);
+const conflict=(detail='원인: 다른 기기·탭에서 먼저 저장됨 (40001)')=>
+  Object.assign(Error('다른 기기에서 더 최근 기록을 저장했어. 현재 내용을 JSON으로 보관한 뒤 계정에서 최신 기록을 열어 줘.'),{code:'cloud_conflict',detail});
+
+function cloudError(error,status=error?.status,context={}) {
+  const httpStatus=safeStatusOf(error,status);
+  const detail=formatCloudErrorDetail(error,httpStatus,context);
+  if (error?.code==='40001') return conflict(detail);
+  if (isTimeoutError(error,httpStatus)) return Object.assign(Error('긴 기록을 저장하거나 불러오는 중 서버 처리 시간이 초과됐어. 이전 저장은 보존되어 있어. 잠시 뒤 다시 시도해 줘.'),{code:'cloud_timeout',detail});
+  if (error?.code==='55P03' && error.message==='reply_lease_expired') return Object.assign(Error('이 장면의 저장 잠금이 만료됐어. 계정에서 최신 기록을 확인해 줘.'),{code:'cloud_reply_expired',detail});
+  if (error?.code==='55P03') return Object.assign(Error('다른 기기나 탭에서 이 장면을 진행 중일 수 있어. 장면이 끝난 뒤 최신 기록을 열어 줘.'),{code:'cloud_reply_busy',detail});
+  if (isAuthError(error,httpStatus)) return Object.assign(Error('로그인이 만료됐어. 다시 로그인해 줘.'),{code:'login_required',detail});
+  if (error?.code==='PGRST202' || error?.code==='42P01') return Object.assign(Error('계정 저장소가 아직 준비되지 않았어. 운영자에게 알려 줘.'),{detail});
+  if (error?.code==='22023') return Object.assign(Error('이 기록을 계정에 저장할 수 없어. JSON 백업으로 보관해 줘.'),{detail});
+  if (error?.code==='54000' || httpStatus===413) return Object.assign(Error('저장할 기록 크기가 서버 한도를 넘었어. 이전 저장은 보존되어 있고, 현재 내용은 JSON으로 내려받을 수 있어.'),{code:'cloud_unavailable',detail});
+  if (httpStatus===429) return Object.assign(Error('잠시 요청이 몰려 계정에 저장하지 못했어. 잠시 뒤 다시 시도해 줘. 이전 저장은 보존되어 있어.'),{code:'cloud_unavailable',detail});
+  if (httpStatus && httpStatus>=500) return Object.assign(Error('계정 저장 서버에 일시적인 오류가 생겼어. 잠시 뒤 다시 시도해 줘. 이전 저장은 보존되어 있고, 현재 내용은 JSON으로 내려받을 수 있어.'),{code:'cloud_unavailable',detail});
+  return Object.assign(Error('계정에 저장하지 못했어. 연결을 확인해 줘. 이전 저장은 보존되어 있고, 현재 내용은 JSON으로 내려받을 수 있어.'),{code:'cloud_unavailable',detail});
+}
+
+function historyError(error,status=error?.status,context={}) {
+  const httpStatus=safeStatusOf(error,status);
+  if (error?.code==='54000' || httpStatus===413) return Object.assign(Error('기록 조각 나누기'),{code:'cloud_sync_parts_too_large'});
+  if (isTimeoutError(error,httpStatus)) return cloudError({code:'57014',name:error?.name},httpStatus,context);
+  if (isAuthError(error,httpStatus)) return cloudError(error,httpStatus,context);
+  return cloudError(error,httpStatus,context);
 }
 
 // One store belongs to one signed-in account for its entire lifetime.
@@ -44,9 +109,22 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
   const replies=new Map(), writes=new Map();
   let loadMetrics=null;
   const now=()=>globalThis.performance?.now() ?? Date.now();
-  let closed=false,patchSupported=true,patchV2Supported=true,status={phase:'saved',message:'계정에 저장됨'};
-  function guard() {if (closed || account.user?.id!==owner) throw Object.assign(Error('계정이 바뀌었어. 다시 로그인해 줘.'),{code:'login_required'});}
+  let closed=false,patchSupported=true,patchV2Supported=true,refreshing=null,status={phase:'saved',message:'계정에 저장됨'};
+  function guard() {if (closed || account.user?.id!==owner) throw Object.assign(Error('계정이 바뀌었어. 다시 로그인해 줘.'),{code:'login_required',detail:'원인: 활성 계정 변경'});}
   const announce=(phase,message)=>{status={phase,message};onStatus(status);};
+  // 만료 직전의 액세스 토큰으로 자동 저장이 먼저 실행된 경우 세션을 한 번 갱신해 무중단 재시도한다.
+  async function refreshAuthSession() {
+    if (typeof client.auth?.refreshSession!=='function') return false;
+    if (!refreshing) {
+      refreshing=Promise.resolve().then(()=>client.auth.refreshSession())
+        .then(res=>Boolean(!res?.error && res?.data?.session?.user?.id===owner))
+        .catch(()=>false)
+        .finally(()=>{refreshing=null;});
+    }
+    const ok=await refreshing;
+    guard();
+    return ok;
+  }
   // A release must not overtake a save that already carries its lease. A
   // later save must wait for release before it chooses a lease. Only order
   // mutations for the same character, never the model call that awaits them.
@@ -60,20 +138,25 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
   function orderedSave(persist) {
     return (state,options)=>inOrder(state.id,()=>persist(state,options));
   }
-  async function rpc(name,args) {
+  async function rpc(name,args,{retriedAuth=false,operation=name}={}) {
     guard();
     const reading=name==='npsc_character_manifest' || name==='npsc_character_parts';
     let result;
-    try {result=await client.rpc(name,args);} catch (error) {throw reading ? historyError(error) : cloudError(error);}
+    try {result=await client.rpc(name,args);}
+    catch (error) {throw reading ? historyError(error,error?.status,{operation}) : cloudError(error,error?.status,{operation});}
     guard();
     if (result.error) {
+      const httpStatus=safeStatusOf(result.error,result.status);
+      if (!retriedAuth && isAuthError(result.error,httpStatus) && await refreshAuthSession()) {
+        return rpc(name,args,{retriedAuth:true,operation});
+      }
       if (reading) {
         if (['PGRST202','42883'].includes(result.error.code)) throw Object.assign(Error('기록 동기화 준비 중'),{code:'cloud_sync_missing'});
-        throw historyError(result.error,result.status);
+        throw historyError(result.error,httpStatus,{operation});
       }
-      if (name==='npsc_patch_character_v2' && result.error.code==='PGRST202') throw Object.assign(Error('세부 변경분 저장 준비 중'),{code:'cloud_patch_v2_missing'});
-      if (name==='npsc_patch_character' && result.error.code==='PGRST202') throw Object.assign(Error('변경분 저장 준비 중'),{code:'cloud_patch_missing'});
-      throw cloudError(result.error);
+      if (name==='npsc_patch_character_v2' && ['PGRST202','42883'].includes(result.error.code)) throw Object.assign(Error('세부 변경분 저장 준비 중'),{code:'cloud_patch_v2_missing'});
+      if (name==='npsc_patch_character' && ['PGRST202','42883'].includes(result.error.code)) throw Object.assign(Error('변경분 저장 준비 중'),{code:'cloud_patch_missing'});
+      throw cloudError(result.error,httpStatus,{operation});
     }
     return result.data;
   }
@@ -86,7 +169,7 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
     const end=sealed<0 ? Math.floor(state.log.length/PAGE_SIZE) : sealed;
     snapshots.set(state.id,{revision:state.revision,count:state.log.length,sealed:end,anchor:end ? state.log[end*PAGE_SIZE-1].id : null,head});
   }
-  const historyReader=createHistoryReader({client,owner,guard,historyError,conflict});
+  const historyReader=createHistoryReader({client,owner,guard,historyError,conflict,refreshAuth:refreshAuthSession});
   async function hydrateSiblings(excludeId=null) {
     if (!historyReader || records.size<=1) return;
     for (const [otherId,meta] of records.entries()) {
@@ -134,7 +217,7 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
     list:()=>[...records.values()].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),
     async refresh() {
       const data=await rpc('npsc_list_characters',{});
-      if (!Array.isArray(data)) throw cloudError();
+      if (!Array.isArray(data)) throw cloudError(null,null,{operation:'npsc_list_characters',reason:'서버 응답 형식 불일치'});
       records.clear();for (const entry of data) records.set(entry.id,entry);
       worldScope.retainOnly(records.keys());
       return store.list();
@@ -152,7 +235,7 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
       const known=snapshots.get(state.id);
       if (!uiOnly && !state.pendingReply) syncWorldFootprint(state,{scope:worldScope});
       if (uiOnly && known) validateUI(state.ui); else validateRecord(state);
-      const stale=()=>{const error=conflict();error.recoveryBackup=exportGameBackup(state);announce('error',error.message);return error;};
+      const stale=()=>{const error=conflict('원인: 로컬 버전 불일치 (다른 기기·탭 변경 감지)');error.recoveryBackup=exportGameBackup(state);announce('error',error.message);return error;};
       const old=snapshots.get(state.id);
       if (old && old.revision!==state.revision) throw stale();
       if (!old && state.revision!==0) throw stale();
@@ -170,7 +253,7 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
         // Cache exactly the JSON accepted by the server, including omitted undefined fields.
         const text=JSON.stringify(payload),wire=JSON.parse(text);
         try {onMetrics?.({mode,bytes:new TextEncoder().encode(text).byteLength});} catch {}
-        const result=await rpc(name,wire);acknowledged={name,payload:wire};return result;
+        const result=await rpc(name,wire,{operation:mode==='ui' ? '화면 상태 저장' : name});acknowledged={name,payload:wire};return result;
       };
       announce('saving','계정에 저장 중…');
       try {
@@ -196,7 +279,7 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
             result=await sendSave('npsc_save_character',args,'full');
           }
         } else if (!result) result=await sendSave('npsc_save_character',args,uiOnly ? 'ui' : 'full');
-        if (result?.revision!==state.revision+1 || typeof result.updatedAt!=='string') throw cloudError();
+        if (result?.revision!==state.revision+1 || typeof result.updatedAt!=='string') throw cloudError(null,null,{operation:uiOnly ? '화면 상태 저장' : (acknowledged?.name || 'npsc_save_character'),reason:'서버 저장 응답 불일치'});
         state.revision=result.revision;state.updatedAt=result.updatedAt;
         if (uiOnly && old) {
           records.set(state.id,{...records.get(state.id),revision:state.revision,updatedAt:state.updatedAt});

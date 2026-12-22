@@ -404,8 +404,80 @@ test('database timeouts explain the actual failure and retain the exact recovery
   const state=createGame({name:'시간 초과 복구'});
   await assert.rejects(store.save(state),error=>{
     assert.equal(error.code,'cloud_timeout');assert.match(error.message,/서버 처리 시간/);assert.doesNotMatch(error.message,/private database/);
+    assert.equal(error.detail,'원인: 기록 저장 · 응답 시간 초과 (57014)');
+    assert.doesNotMatch(error.detail,/private database/);
     assert.deepEqual(JSON.parse(error.recoveryBackup).state,state);return true;
   });
+});
+
+test('stale JWT (HTTP 401 / PGRST303) auto-refreshes once, and unrecoverable save failures attach safe diagnostic details',async()=>{
+  // 1) 만료 직전 토큰으로 자동 저장이 먼저 실행되면 세션을 1회 갱신하고 무중단 성공한다
+  let saveAttempts=0,refreshes=0;
+  const recoveringStore=await openCloudGameStore({
+    user:{id:alice},
+    client:{
+      auth:{async refreshSession(){refreshes++;return {data:{session:{user:{id:alice}}},error:null};}},
+      async rpc(name){
+        if (name==='npsc_list_characters') return {data:[],error:null,status:200};
+        saveAttempts++;
+        if (saveAttempts===1) return {data:null,error:{code:'PGRST303',message:'JWT expired (secret-token)'},status:401};
+        return {data:{revision:1,updatedAt:new Date().toISOString(),logCount:1},error:null,status:200};
+      },
+    },
+  },{storage:memory()});
+  const recovered=createGame({name:'세션 복구'});
+  await recoveringStore.save(recovered);
+  assert.equal(refreshes,1);assert.equal(saveAttempts,2);assert.equal(recovered.revision,1);
+  recoveringStore.close();
+
+  // 2) 갱신까지 실패한 진짜 세션 만료는 login_required + 안전한 원인(detail) 표시
+  const expiredStore=await openCloudGameStore({
+    user:{id:alice},
+    client:{
+      auth:{async refreshSession(){return {data:{session:null},error:{message:'refresh_token_not_found'}};}},
+      async rpc(name){
+        if (name==='npsc_list_characters') return {data:[],error:null,status:200};
+        return {data:null,error:{code:'PGRST303',message:'JWT expired raw detail'},status:401};
+      },
+    },
+  },{storage:memory()});
+  await assert.rejects(expiredStore.save(createGame({name:'만료 확인'})),error=>{
+    assert.equal(error.code,'login_required');
+    assert.match(error.message,/로그인이 만료됐어/);
+    assert.equal(error.detail,'원인: 기록 저장 · 로그인 세션 만료 (HTTP 401 · PGRST303)');
+    assert.doesNotMatch(error.detail,/raw detail/);
+    assert.ok(error.recoveryBackup);
+    return true;
+  });
+  expiredStore.close();
+
+  // 3) 503 서버 오류 · 413 용량 초과 · 429 요청 과다 · TimeoutError · 네트워크 끊김 모두 정확한 원인 표시
+  const cases=[
+    {res:{data:null,error:{message:'upstream 503 secret'},status:503},code:'cloud_unavailable',msg:/일시적인 오류/,detail:'원인: 기록 저장 · 서버 일시 오류 (HTTP 503)'},
+    {res:{data:null,error:{message:'body too large'},status:413},code:'cloud_unavailable',msg:/서버 한도를 넘었어/,detail:'원인: 기록 저장 · 전송 크기 초과 (HTTP 413)'},
+    {res:{data:null,error:{message:'too many'},status:429},code:'cloud_unavailable',msg:/요청이 몰려/,detail:'원인: 기록 저장 · 요청 한도 초과 (HTTP 429)'},
+    {throwErr:new DOMException('The operation timed out','TimeoutError'),code:'cloud_timeout',msg:/서버 처리 시간/,detail:'원인: 기록 저장 · 응답 시간 초과 (TimeoutError)'},
+    {throwErr:new TypeError('Failed to fetch'),code:'cloud_unavailable',msg:/연결을 확인해 줘/,detail:'원인: 기록 저장 · 네트워크 연결 실패'},
+  ];
+  for (const row of cases) {
+    const store=await openCloudGameStore({
+      user:{id:alice},
+      client:{async rpc(name){
+        if (name==='npsc_list_characters') return {data:[],error:null,status:200};
+        if (row.throwErr) throw row.throwErr;
+        return row.res;
+      }},
+    },{storage:memory()});
+    await assert.rejects(store.save(createGame({name:'원인 검증'})),error=>{
+      assert.equal(error.code,row.code);
+      assert.match(error.message,row.msg);
+      assert.equal(error.detail,row.detail);
+      assert.doesNotMatch(error.detail,/secret|upstream/);
+      assert.ok(error.recoveryBackup);
+      return true;
+    });
+    store.close();
+  }
 });
 
 test('public configuration refuses secret keys, malformed URLs and partially configured deployments',()=>{
