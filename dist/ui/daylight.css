@@ -5,18 +5,14 @@
    기획: 프로젝트 문서 claude/DAYLIGHT-MAIN-SCREEN-PLAN.md
    ============================================================================= */
 html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.has-daylight::after { content:none; }
-/* 장소 그림의 밝기 · 채도도 시각을 따른다. 값은 시각이 바뀔 때 한 번만 바꾸고 전환으로 잇는다. */
+/* 장소 그림의 밝기 · 채도도 시각을 따른다. 값은 시각이 바뀔 때 한 번만 바꾸고 전환으로 잇는다.
+   배경 이미지 배율은 d3-theme.css의 scale(1.03)으로 고정해, 다른 탭·페이지를 보고 돌아와도 배경 크기가 튀지 않게 한다. */
 html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.has-daylight:not([data-bg-state="loading"])::before {
   filter:blur(.3px) saturate(var(--d3-sky-as,.8)) brightness(var(--d3-sky-ab,.72));
   transition:filter 2.2s ease;
-  animation:d3-sky-drift 110s ease-in-out infinite alternate;
 }
 html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.has-daylight > .d3-grain::before { opacity:var(--d3-sky-gw,.03); transition:opacity 2.2s ease; }
 html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.has-daylight > .d3-grain::after { opacity:var(--d3-sky-gk,.12); transition:opacity 2.2s ease; }
-html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.has-daylight[data-bg-state="loaded"][data-bg-fade="1"]::before {
-  animation:npsc-sk-reveal 320ms ease-out both, d3-sky-drift 110s ease-in-out 320ms infinite alternate;
-}
-@keyframes d3-sky-drift { from { transform:scale(1.03) translate(0,0); } to { transform:scale(1.07) translate(-1.2%,-.8%); } }
 
 html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout > .d3-sky {
   display:block; position:fixed; inset:0; z-index:-2; pointer-events:none; overflow:hidden;
@@ -100,7 +96,6 @@ html[data-skin="field"][data-visual-theme="d3"] .top-d3-sun[data-tone="dawn"] > 
 html[data-skin="field"][data-visual-theme="d3"] .top-d3-sun[data-tone="moon"] > i { background:rgb(201,212,255); }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.has-daylight::before,
-  html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.has-daylight[data-bg-state="loaded"][data-bg-fade="1"]::before { animation:none; transition:none; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.has-daylight::before { animation:none; transition:none; }
   .d3-sky *, .d3-sky > i { animation:none !important; transition:none !important; }
 }

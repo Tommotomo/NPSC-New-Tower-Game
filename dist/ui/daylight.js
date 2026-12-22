@@ -1245,7 +1245,10 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
     deskObserver = new win.MutationObserver(() => {
       if (!active) return;
       if (isCovered()) stopLoop();
-      else startLoop();
+      else {
+        if (sky) { resize(); measurePaper(); }
+        startLoop();
+      }
     });
     deskObserver.observe(targetDesk, {attributes: true, attributeFilter: ['class']});
   }
@@ -1362,7 +1365,10 @@ export function createDaylight({doc = globalThis.document, win = globalThis.wind
   doc.addEventListener?.('visibilitychange', () => {
     if (!active) return;
     if (isCovered()) stopLoop();
-    else startLoop();
+    else {
+      if (sky) { resize(); measurePaper(); }
+      startLoop();
+    }
   });
   reduceQuery?.addEventListener?.('change', () => {
     if (!active) return;

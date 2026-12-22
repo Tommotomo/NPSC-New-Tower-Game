@@ -264,3 +264,10 @@ test('the moon waxes and wanes with the game date: phase, lit area, name, clip s
   assert.match(css, /\.d3-sky-moon > \.is-co \{[^}]*width:calc\(64px \+ 80px \* var\(--sky-ml,\.5\)\)/, '달무리는 보름일수록 넓다');
   assert.match(css, /\.d3-sky-moon > \.is-lit \{[^}]*width:16px; height:16px;[^}]*clip-path:circle\(50%\);/);
 });
+
+test('background artwork stays fixed in size across tab switches and canvases re-sync on visibility return', () => {
+  const css = readFileSync(new URL('../dist/ui/daylight.css', import.meta.url), 'utf8');
+  const js = readFileSync(new URL('../dist/ui/daylight.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /d3-sky-drift/, '배경 원화 크기를 흔드는 무한 확대·이동 키프레임을 두지 않는다');
+  assert.match(js, /visibilitychange', \(\) => \{[\s\S]*?if \(sky\) \{ resize\(\); measurePaper\(\); \}\s*startLoop\(\);/);
+});
