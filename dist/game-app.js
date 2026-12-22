@@ -400,6 +400,8 @@ function freshMailUI() {
     busyTokens: 0,
     busyCanCancel: false,
     mailError: null,
+    justUnsealedId: null,
+    unsealedRibbonId: null,
     compose: {
       group: 'fixed',
       to: '',
@@ -1011,7 +1013,16 @@ function showMailPanel() {
   const scrollTop = page.scrollTop;
   const scrollRegions = ['.cb-sheet-in', '.cb-mail-list', '.cb-mail-right', '.cb-mail-rows'];
   const scrollPositions = scrollRegions.map(selector => [selector, page.querySelector(selector)?.scrollTop ?? 0]);
-  page.innerHTML = withDerivedCache(() => renewalCopy(bookPageFour(state, {mailUI, modelReady: mailModelReady(state)})));
+  const nextHtml = withDerivedCache(() => renewalCopy(bookPageFour(state, {mailUI, modelReady: mailModelReady(state)})));
+  // AI 서신 통신 단계(requesting → streaming → receiving → save) 갱신 시 봉투 DOM을
+  // 통째로 갈아 끼우지 않고 patchNode로 제자리 갱신해 밀랍 맥동·우표가 초기화되지 않게 한다.
+  if (mailUI.busyMailId && page.querySelector('.cb-env-stage.is-busy')) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = `<div role="tabpanel" class="${h(page.className)}" id="${h(page.id)}" aria-labelledby="${h(page.getAttribute('aria-labelledby') || '')}" data-sb-page="mail">${nextHtml}</div>`;
+    patchNode(page, tpl.content.firstElementChild);
+  } else {
+    page.innerHTML = nextHtml;
+  }
   page.scrollTop = scrollTop;
   for (const [selector, position] of scrollPositions) {
     const region = page.querySelector(selector);
@@ -1232,8 +1243,22 @@ function prepareMailComposeNow({to = null, replyTo = null} = {}) {
   };
 }
 
+let unsealingMailId = null;
+
+function revealOpenedMail(id) {
+  markMailUnfolded(id);
+  mailUI = {...mailUI, justUnsealedId: id, unsealedRibbonId: id};
+  show();
+  flushMailUnfold($('play-status-rail'));
+  // 1회 개봉 애니메이션 마크업은 첫 렌더에만 소비하고, 이후 재렌더(간직하기·필터·탭 복귀 등)에서는
+  // 정적인 분리 밀랍 리본만 남겨 펼침 모션이 반복되지 않게 한다.
+  if (mailUI.justUnsealedId === id) {
+    mailUI = {...mailUI, justUnsealedId: null, unsealedRibbonId: id};
+  }
+}
+
 async function handleMailUnseal(id, mode) {
-  if (!playing() || !id || mailUI.busyMailId || state.pendingReply) return;
+  if (!playing() || !id || mailUI.busyMailId || unsealingMailId || state.pendingReply) return;
   const slot = state.id;
   const entry = mailState(state).inbox.find(m => m.id === id);
   if (!entry || entry.openedAt !== null) return;
@@ -1241,15 +1266,18 @@ async function handleMailUnseal(id, mode) {
   // 13.1절: 턴 되감기 등으로 이미 저장해 둔 원고가 있으면 모델을 다시 부르지 않는다.
   const cached = cachedMailBody(state, id);
   if (cached) {
-    const ok = await update(next => { openMailEntry(next, id, cached); });
-    if (ok) {
-      sfx.play('letterOpen');
-      await playMailUnsealBeat($('play-status-rail'));
-      markMailUnfolded(id);
-      mailUI = {...mailUI, justUnsealedId: id};
-      show();
-      flushMailUnfold($('play-status-rail'));
-      announce(`${entry.from}의 편지를 뜯어 읽었어.`);
+    unsealingMailId = id;
+    try {
+      const ok = await update(next => { openMailEntry(next, id, cached); });
+      if (ok && playing() && state.id === slot) {
+        sfx.play('letterOpen');
+        await playMailUnsealBeat($('play-status-rail'));
+        if (!playing() || state.id !== slot) return;
+        revealOpenedMail(id);
+        announce(`${entry.from}의 편지를 뜯어 읽었어.`);
+      }
+    } finally {
+      if (unsealingMailId === id) unsealingMailId = null;
     }
     return;
   }
@@ -1257,23 +1285,26 @@ async function handleMailUnseal(id, mode) {
   const sel = resolveLetterModelSelection(state);
   const wantFallback = mode === 'fallback' || entry.kind === 'notice' || entry.kind === 'random' || sel.fallbackOnly;
   if (wantFallback) {
-    let opened = null;
-    const ok = await update(next => {
-      const target = mailState(next).inbox.find(m => m.id === id);
-      if (!target) throw new Error('편지를 찾을 수 없어.');
-      opened = openMailEntry(next, id, buildFallbackLetter(next, target));
-    });
-    if (ok && opened) {
-      if (mailUI.mailError?.id === id) mailUI = {...mailUI, mailError: null};
-      sfx.play('letterOpen');
-      await playMailUnsealBeat($('play-status-rail'));
-      markMailUnfolded(id);
-      mailUI = {...mailUI, justUnsealedId: id};
-      show();
-      flushMailUnfold($('play-status-rail'));
-      if (entry.enclosed) showToast('동봉품 수령', `${entry.from}의 편지에서 동봉품을 꺼내 가방에 넣었습니다.`);
-      else if (entry.appointment?.status === 'confirmed') showToast('약속 확정', `${entry.from}과(와)의 약속이 「알아둔 일정」에 올랐습니다.`);
-      announce(`${entry.from}의 편지를 뜯어 읽었어.`);
+    unsealingMailId = id;
+    try {
+      let opened = null;
+      const ok = await update(next => {
+        const target = mailState(next).inbox.find(m => m.id === id);
+        if (!target) throw new Error('편지를 찾을 수 없어.');
+        opened = openMailEntry(next, id, buildFallbackLetter(next, target));
+      });
+      if (ok && opened && playing() && state.id === slot) {
+        if (mailUI.mailError?.id === id) mailUI = {...mailUI, mailError: null};
+        sfx.play('letterOpen');
+        await playMailUnsealBeat($('play-status-rail'));
+        if (!playing() || state.id !== slot) return;
+        revealOpenedMail(id);
+        if (entry.enclosed) showToast('동봉품 수령', `${entry.from}의 편지에서 동봉품을 꺼내 가방에 넣었습니다.`);
+        else if (entry.appointment?.status === 'confirmed') showToast('약속 확정', `${entry.from}과(와)의 약속이 「알아둔 일정」에 올랐습니다.`);
+        announce(`${entry.from}의 편지를 뜯어 읽었어.`);
+      }
+    } finally {
+      if (unsealingMailId === id) unsealingMailId = null;
     }
     return;
   }
@@ -1306,6 +1337,7 @@ async function handleMailUnseal(id, mode) {
   const refreshIfVisible = () => {
     if (playing() && state.id === slot && notebookOpen && statusTab === 'mail') showMailPanel();
   };
+  let openedUnsealId = null;
   try {
     if (diaryWriter.pending) await diaryWriter.pending;
     if (controller.signal.aborted || state?.id!==slot) return;
@@ -1361,9 +1393,8 @@ async function handleMailUnseal(id, mode) {
       });
     });
     if (ok) {
+      openedUnsealId = id;
       sfx.play('letterOpen');
-      markMailUnfolded(id);
-      mailUI = {...mailUI, justUnsealedId: id};
       if (entry.enclosed) showToast('동봉품 수령', `${entry.from}의 편지에서 동봉품을 꺼내 가방에 넣었습니다.`);
       else if (entry.appointment?.status === 'confirmed') showToast('약속 확정', `${entry.from}과(와)의 약속이 「알아둔 일정」에 올랐습니다.`);
       announce(`${entry.from}의 편지를 뜯어 읽었어.`);
@@ -1381,8 +1412,8 @@ async function handleMailUnseal(id, mode) {
     if (mailAbortController === controller) {
       resetMailRequestState();
       if (playing() && state.id === slot) {
-        show();
-        flushMailUnfold($('play-status-rail'));
+        if (openedUnsealId) revealOpenedMail(openedUnsealId);
+        else show();
       }
     }
   }
@@ -5220,7 +5251,7 @@ document.addEventListener('click',async event => {
   if (action === 'mail-box') {
     const nextBox = id === 'outbox' ? 'outbox' : 'inbox';
     sfx.play('click');
-    mailUI = {...mailUI, box: nextBox, mode: 'read', selectedId: null};
+    mailUI = {...mailUI, box: nextBox, mode: 'read', selectedId: null, justUnsealedId: null, unsealedRibbonId: null};
     showMailPanel();
     return;
   }
@@ -5239,7 +5270,7 @@ document.addEventListener('click',async event => {
   }
   if (action === 'mail-select') {
     sfx.play('click');
-    mailUI = {...mailUI, box: button.dataset.box === 'outbox' ? 'outbox' : 'inbox', mode: 'read', selectedId: id || null, mailError: null, justUnsealedId: null};
+    mailUI = {...mailUI, box: button.dataset.box === 'outbox' ? 'outbox' : 'inbox', mode: 'read', selectedId: id || null, mailError: null, justUnsealedId: null, unsealedRibbonId: null};
     showMailPanel();
     return;
   }

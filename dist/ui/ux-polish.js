@@ -128,13 +128,13 @@ export function markMailUnfolded(id) {
   pendingUnfoldMailId = id || null;
 }
 
-export function playMailUnsealBeat(rail, {delayMs = 190} = {}) {
+export function playMailUnsealBeat(rail, {delayMs = 220} = {}) {
   if (!rail || prefersReducedMotion(rail.ownerDocument?.defaultView)) return Promise.resolve();
   const stage = rail.querySelector('.cb-env-stage');
   if (!stage) return Promise.resolve();
-  stage.classList.remove('is-unsealing');
-  void stage.offsetWidth;
-  stage.classList.add('is-unsealing');
+  if (!stage.classList.contains('is-unsealing')) {
+    stage.classList.add('is-unsealing');
+  }
   return new Promise(resolve => setTimeout(resolve, delayMs));
 }
 
@@ -142,13 +142,34 @@ export function flushMailUnfold(rail) {
   if (!pendingUnfoldMailId || !rail) return;
   const id = pendingUnfoldMailId;
   pendingUnfoldMailId = null;
-  if (prefersReducedMotion(rail.ownerDocument?.defaultView)) return;
   const sheet = rail.querySelector('.cb-mail-stage > .cb-sheet');
   if (!sheet) return;
+  sheet.dataset.unfoldedMail = id;
+  if (prefersReducedMotion(rail.ownerDocument?.defaultView)) {
+    sheet.classList.remove('is-freshly-unsealed', 'is-letter-unfold');
+    sheet.querySelector('.cb-unseal-ribbon')?.classList.remove('is-animating');
+    return;
+  }
+  // aesthetic-polish.css의 .is-freshly-unsealed가 이미 1회 펼침 연출을 담당하므로
+  // .is-letter-unfold를 덧씌워 애니메이션을 중단·재시작하지 않는다.
+  if (sheet.classList.contains('is-freshly-unsealed')) {
+    let cleaned = false;
+    const cleanupSheet = () => {
+      if (cleaned) return;
+      cleaned = true;
+      sheet.classList.remove('is-freshly-unsealed');
+    };
+    sheet.addEventListener?.('animationend', event => {
+      if (event.target === sheet) cleanupSheet();
+    }, {once: true});
+    setTimeout(cleanupSheet, 420);
+    const ribbon = sheet.querySelector('.cb-unseal-ribbon.is-animating');
+    if (ribbon) setTimeout(() => ribbon.classList.remove('is-animating'), 560);
+    return;
+  }
   sheet.classList.remove('is-letter-unfold');
   void sheet.offsetWidth;
   sheet.classList.add('is-letter-unfold');
-  sheet.dataset.unfoldedMail = id;
   setTimeout(() => sheet.classList.remove('is-letter-unfold'), 340);
 }
 

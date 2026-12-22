@@ -674,9 +674,10 @@ function renderOpenedLetter(state, mail, m, ui, itemLookup) {
 
   const stationery = mailStationeryId(m.stationery);
   const freshlyUnsealed = ui?.justUnsealedId === m.id;
-  const envLook = freshlyUnsealed ? envelopeLook(m, state) : null;
+  const showUnsealRibbon = freshlyUnsealed || ui?.unsealedRibbonId === m.id;
+  const envLook = showUnsealRibbon ? envelopeLook(m, state) : null;
   const unsealRibbon = envLook
-    ? `<span class="cb-unseal-ribbon" aria-hidden="true">
+    ? `<span class="cb-unseal-ribbon${freshlyUnsealed ? ' is-animating' : ''}" aria-hidden="true">
         <span class="cb-unseal-band is-left"></span>
         <span class="cb-unseal-wax" data-wax="${h(envLook.wax)}"><i class="is-left"></i><i class="is-right"></i></span>
         <span class="cb-unseal-band is-right"></span>

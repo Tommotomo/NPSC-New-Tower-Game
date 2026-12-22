@@ -106,13 +106,16 @@ html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-stage > .
 /* ── 2. 편지 봉인 개봉 & 간직하기 별표 팝 ── */
 @media (prefers-reduced-motion: no-preference) {
   .climber-book .cb-env-stage.is-unsealing .cb-env-card {
-    animation: ux-env-unseal-card 230ms cubic-bezier(.22, 1, .36, 1) forwards;
+    animation: ux-env-unseal-card 220ms cubic-bezier(.22, 1, .36, 1) forwards;
+    will-change: transform, opacity;
   }
   .climber-book .cb-env-stage.is-unsealing .cb-env-wax {
-    animation: ux-env-wax-crack 230ms cubic-bezier(.22, 1, .36, 1) forwards;
+    animation: ux-env-wax-crack 220ms cubic-bezier(.22, 1, .36, 1) forwards;
+    will-change: transform, opacity;
   }
-  .climber-book .cb-mail-stage > .cb-sheet.is-letter-unfold {
+  .climber-book .cb-mail-stage > .cb-sheet.is-letter-unfold:not(.is-freshly-unsealed) {
     animation: ux-letter-unfold 280ms cubic-bezier(.16, 1, .3, 1) both;
+    will-change: transform, opacity;
   }
   .climber-book [data-act="mail-keep"].is-star-pop {
     animation: ux-star-pop 280ms cubic-bezier(.22, 1.4, .36, 1);
@@ -140,8 +143,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-stage > .
   100% { transform: translate(-50%, -50%) scale(1.32) rotate(8deg); opacity: 0; }
 }
 @keyframes ux-letter-unfold {
-  0% { opacity: 0; transform: translateY(10px) scaleY(.975); transform-origin: top center; }
-  100% { opacity: 1; transform: translateY(0) scaleY(1); transform-origin: top center; }
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
 @keyframes ux-star-pop {
   0% { transform: scale(1); }
