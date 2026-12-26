@@ -8,6 +8,7 @@ import {travellingParty} from './party.js';
 import {vowEffects} from './vow-data.js';
 import {relicEffect} from './relic-data.js';
 import {STAT_PERK_ROUND,STAT_PERKS,statPerks} from './stat-perks.js';
+import {zoneModifier} from './zone-modifiers.js';
 import {companionHealth,changeCompanionHp} from './party-health.js';
 import {playResource,changePlayResource} from './play-resources.js';
 import {effectiveStat} from './stat-growth.js';
@@ -425,7 +426,7 @@ export function roundContext(state,{floor:requested=combatSiteKey(state)}={}) {
     const level=innateTree(name) && !state.legacyInnateSkills ? npcProgress(state,name).level : null;
     kits.set(name,companionKit(name,level));
   }
-  const ctx={state,floor,site,foe,record,round,enemyHp,maxHp,party,kits,statuses,intent,order,meal,pet,vow:vowEffects(state.career),relic,perks:statPerks(state),
+  const ctx={state,floor,site,foe,record,round,enemyHp,maxHp,party,kits,statuses,intent,order,meal,pet,vow:vowEffects(state.career),relic,perks:statPerks(state),zone:zoneModifier(state,floor,site),
     env,magicBlock:site ? canalMagicBlock(state) : '',affinities:characterAffinities(state)};
   return ctx;
 }
@@ -478,7 +479,19 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
   let playerBuff=0,rally=1,terrain=active(statuses.enemy,'terrain',round),react=null,stagger=false,staggerCut=0.25,interrupted=false;
   const statusesApplied=[];
   const stageOf=new Map();
-  const gain=(amount,reason)=>{const before=gauge;gauge=Math.min(100,gauge+amount);if(gauge>before) events.push({stage:0,actor:'party',kind:'gauge',amount:gauge-before,reason});};
+  // 구역 변조. 그 구역의 라운드 규칙을 한쪽은 불리하게, 다른 쪽은 유리하게 비튼다.
+  const zone=ctx.zone,zfx=zone?.fx || {};
+  const gain=(raw,reason)=>{const amount=zfx.gaugePct ? Math.max(1,Math.round(raw*(1+zfx.gaugePct/100))) : raw;
+    const before=gauge;gauge=Math.min(100,gauge+amount);if(gauge>before) events.push({stage:0,actor:'party',kind:'gauge',amount:gauge-before,reason});};
+  if (zone && player.kind!=='retreat') {
+    events.push({stage:0,actor:'구역 변조',kind:'zone',label:round===1 ? zone.name+' · '+zone.text : zone.name});
+    const kind=player.kind==='skill' ? player.profile?.baseAttack : player.kind==='attack' ? player.profile?.id : null;
+    playerBuff+=(zfx.playerDamagePct || 0)+(kind && zfx.attack?.[kind] || 0);
+  }
+  // 적이 주는 피해(차오르는 기세)와 맞는 쪽에 따른 가감(옅은 숨 · 무리 사냥).
+  const zoneEnemy=!zfx.enemyRampPct ? 1 : round<zfx.enemyRampFrom ? 1+zfx.enemyEarlyPct/100 :
+    1+Math.min(zfx.enemyRampMax,zfx.enemyRampPct*(round-zfx.enemyRampFrom+1))/100;
+  const zoneTaken=member=>(1+(zfx.partyTakenPct || 0)/100)*(1+((member.kind==='player' ? zfx.playerTakenPct : zfx.companionTakenPct) || 0)/100);
 
   if (round===1 && !site && roomPrep(state,floor)==='vanguard') gain(25,'준비실 · 선제 진형');
   if (ctx.meal?.guard && round===1 && statuses.party.shield?.pct===ctx.meal.guard) events.push({stage:0,actor:'식사 효과',kind:'meal',label:'뱃심 · 받는 피해 −'+ctx.meal.guard+'%'});
@@ -593,7 +606,9 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
     if (!pierce && intent.defensive && (intent.steadfast || !exposedNow())) m*=0.5;
     if (intent.vulnerable) m*=1.25;
     const marks=statuses.enemy.mark?.stacks || 0;
-    return m*(1+0.05*marks);
+    // 구역 변조 「두꺼운 거죽」: 처음 몇 라운드는 덜 들어가고 그 뒤로는 더 들어간다. 지속 피해에는 붙지 않는다.
+    const hide=zfx.enemyTakenUntil ? 1+(round<=zfx.enemyTakenUntil ? zfx.enemyTakenEarlyPct : zfx.enemyTakenLatePct)/100 : 1;
+    return m*(1+0.05*marks)*hide;
   };
   const anyStatus=()=>['expose','slow','bind','read','seal','poison','drone','fall','stun','petDot','relicBurn'].some(tag=>active(statuses.enemy,tag,round));
   const dealDamage=(amount,source)=>{
@@ -620,6 +635,8 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
     if (!member) return 0;
     const before=member.current;
     const ceiling=member.maximum ?? before;
+    // 구역 변조 「옅은 숨」: 라운드 안에서 일어나는 회복이 줄어든다.
+    if (delta>0 && zfx.healPct) delta=Math.max(1,Math.round(delta*(1+zfx.healPct/100)));
     member.current=Math.max(0,Math.min(Math.max(ceiling,before),before+delta));
     if (member.current===0) member.alive=false;
     return member.current-before;
@@ -660,7 +677,7 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
       const total=Math.min(0.6,1-(1-personalCut)*shieldFactor);
       // 능력치 문턱 「기민」(민첩): 선제 행동이 등반자를 노릴 때만 덜 맞는다.
       const nimble=perks.DEX && spec.preemptive && stage===2 && target.kind==='player' ? 1-perks.DEX/100 : 1;
-      let damage=Math.round(raw*mult*(1-reduction)*staggerMult*(1-total)*relicCut*nimble);
+      let damage=Math.round(raw*mult*(1-reduction)*staggerMult*(1-total)*relicCut*nimble*zoneEnemy*zoneTaken(target));
       // 등반자의 방어 태세·방호 기술은 경감 값이 50%보다 낮아도(되받아치기) 막아선 것으로 본다.
       const guarding=personalCut>=0.5 || target.key===NAME_PLAYER && playerGuards;
       if (guarding) damage-=ctx.env.mistDefendBonus || 0;
@@ -1244,6 +1261,7 @@ export function combatRoundView(state) {
   const enemyStatuses=Object.entries(ctx.statuses.enemy).filter(([tag,entry])=>statusLabels[tag] && (tag==='bomb' || active(ctx.statuses.enemy,tag,ctx.round)))
     .map(([tag,entry])=>statusLabels[tag]+(entry.stacks?' '+entry.stacks:'')+(tag==='bomb'?' (이번 라운드 끝 폭발)':''));
   return {floor:ctx.floor,...(ctx.site?{site:ctx.site}:{}),round:ctx.round,enemy:ctx.foe.name,enemyHp:ctx.enemyHp,maxHp:ctx.maxHp,intent:ctx.intent,
+    ...(ctx.zone?{zoneModifier:{id:ctx.zone.id,name:ctx.zone.name,text:ctx.zone.text}}:{}),
     phase:ctx.intent.phase,gauge:ctx.record.gauge||0,tactic:plan.tactic,tactics:COMBAT_TACTICS,members:rows,combos:plan.combos,
     combo:plan.combo,order:ctx.order,enemyStatuses,shield:active(ctx.statuses.party,'shield',ctx.round)?ctx.statuses.party.shield.pct:0,
     ...(ctx.pet?{pet:{id:ctx.pet.id,name:ctx.pet.name,species:ctx.pet.species,sheet:ctx.pet.sheet,family:ctx.pet.family,

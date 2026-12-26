@@ -25,6 +25,7 @@ function roundInfo(view, trait, clue, others = []) {
     intent.secondary ? `<p><b>추격</b>${h(intent.secondary.target?.name || '')} (위력 60%)</p>` : '',
     view.enemyStatuses.length ? `<p><b>적 상태</b>${h(view.enemyStatuses.join(' · '))}</p>` : '',
     trait ? `<p><b>${h(trait.name)}</b>${h(trait.hint)}</p>` : '',
+    view.zoneModifier ? `<p><b>구역 변조 · ${h(view.zoneModifier.name)}</b>${h(view.zoneModifier.text)}</p>` : '',
     clue ? `<p><b>대응 단서</b>${h(clue)}</p>` : '',
   ].filter(Boolean).join('');
   return `<div class="encounter-round d3-only"><span class="encounter-round-no">${h(view.round)}공방</span>

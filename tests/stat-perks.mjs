@@ -25,6 +25,8 @@ function climber({path=['swordsman','duelist','duelist-50'],floor=40,level=80,hp
   state.discovered=[...new Set([...state.discovered,...state.visited])];
   Object.assign(state.tower,{activeFloor:floor,highestFloor:floor,exploredFloors:floors,clearedFloors:floors.slice(0,-1),
     observedFloors:floors.slice(1),hornObserved:true,gate100Opened:floor>100});
+  // 이 파일은 구역 변조 없이 계산을 견준다. 변조는 tests/zone-modifiers.mjs가 따로 본다.
+  state.tower.zoneModifierStart=21;
   state.career.bonusXp+=growingCurve.xpAt(level)-getJobView(state).totalXp;
   syncCharacterLevel(state);
   for (const [key,amount] of Object.entries(stats)) {const result=investStat(state,key,state.field.revision,amount);assert.ok(result.ok,result.reason);state=result.state;}

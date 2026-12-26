@@ -169,6 +169,7 @@ export function towerItemSpec(name) {
 }
 registerLootSpec(towerItemSpec);
 
+import {validZoneModifierStart, ZONE_MODIFIER_FIRST, zoneModifierStartAfter} from './zone-modifiers.js';
 const wholeFloor = n => Number.isSafeInteger(n) && n >= 0 && n <= TOWER_DB_META.totalFloors;
 
 export function initialTower(slotId) {
@@ -187,6 +188,8 @@ export function initialTower(slotId) {
     hornObserved: false,
     gate100Opened: false,
     firstRainZone: null,
+    // 구역 변조는 이 번호의 구역부터 걸린다. 새 등반자는 2구역(11층)부터.
+    zoneModifierStart: ZONE_MODIFIER_FIRST,
   };
 }
 
@@ -219,6 +222,8 @@ export function restoreTower(state, slotId = state?.id, priorPlacements) {
   if (!Object.hasOwn(t, 'hornObserved')) t.hornObserved = Array.isArray(t.observedFloors) && t.observedFloors.includes(1);
   if (!Object.hasOwn(t, 'gate100Opened')) t.gate100Opened = false;
   if (!Object.hasOwn(t, 'firstRainZone')) t.firstRainZone = null;
+  // 구역 변조가 생기기 전의 슬롯은 지금까지 오른 구역을 건드리지 않고, 그다음 구역부터 변조를 건다.
+  if (!Object.hasOwn(t, 'zoneModifierStart')) t.zoneModifierStart = zoneModifierStartAfter(t.highestFloor);
 }
 
 export function validTower(state) {
@@ -227,6 +232,7 @@ export function validTower(state) {
   if (t.activeFloor !== null && !wholeFloor(t.activeFloor)) return false;
   if (!wholeFloor(t.highestFloor)) return false;
   if (typeof t.gate100Opened !== 'boolean') return false;
+  if (t.zoneModifierStart !== undefined && !validZoneModifierStart(t.zoneModifierStart)) return false;
   if (!Array.isArray(t.exploredFloors) || !t.exploredFloors.every(wholeFloor)) return false;
   if (new Set(t.exploredFloors).size !== t.exploredFloors.length) return false;
   if (!Array.isArray(t.clearedFloors) || !t.clearedFloors.every(wholeFloor)) return false;
