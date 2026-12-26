@@ -17,8 +17,32 @@ const openingRules = `NPSC 정통 판타지 탑 AU, 한국어 1인 TRPG의 0턴�
 {"title":"사건을 짚는 제목","scene":[{"gm":"첫 지문"},{"speaker":"첫 상대 이름","text":"이 순간에 하는 말"},{"gm":"그 말에 뒤따른 움직임"}],"choices":["말을 건다.","주변을 살핀다."]}
 제목은 2~40자다. 종문성과 PC 이름을 넣은 3인칭 gm 지문으로 시작하고 지문과 직접 대사를 장면에서 일어나는 순서대로 쓴다. choices는 방금 벌어진 일에 대응하는 서로 다른 행동 두 개다. 지문과 대사를 합쳐 한국어 800~1,500자, 6~10문단으로 쓴다.`;
 
+const OPENING_PLACE_LANDMARKS = Object.freeze({
+  bellgate: /종문성|맷돌골|밀\s*다리/u,
+  snowcrest: /눈마루|백종\s*수도회|순례자\s*회랑|백종\s*대성당/u,
+  sailport: /돛나루|승강항|푸른\s*돛/u,
+  redforge: /노을쇠|대장간|철종/u,
+  fourways: /네갈래|느릅나무|역참/u,
+  promisehold: /약속의\s*땅|지하\s*성소|폐구역/u,
+});
+
+function openingRulesFor(placeId, here) {
+  if (placeId === 'bellgate') return openingRules;
+  const startName = here.name;
+  return `NPSC 정통 판타지 탑 AU, 한국어 1인 TRPG의 0턴이다. 시작 거점 ${startName}(${here.region})에서 출발하며 다른 도시로 이동하기 전에 장면을 끝낸다. player의 소속·등반 동기·생업·기술·한계 중 실제 적힌 한두 가지를 지금 선택할 수 있는 구체적 사건으로 보여 준다. 공란은 미정이다. PC의 감정·대사·결정을 대신 쓰거나 친분·보상·장비·능력을 새로 확정하지 않는다. NPC는 사적인 시트 내용을 모른다.
+아래 형식의 JSON 객체 하나를 출력한다. 설명·코드 블록을 붙이지 않는다.
+{"title":"사건을 짚는 제목","scene":[{"gm":"첫 지문"},{"speaker":"첫 상대 이름","text":"이 순간에 하는 말"},{"gm":"그 말에 뒤따른 움직임"}],"choices":["말을 건다.","주변을 살핀다."]}
+제목은 2~40자다. ${startName}와(과) PC 이름을 넣은 3인칭 gm 지문으로 시작하고 지문과 직접 대사를 장면에서 일어나는 순서대로 쓴다. choices는 방금 벌어진 일에 대응하는 서로 다른 행동 두 개다. 지문과 대사를 합쳐 한국어 800~1,500자, 6~10문단으로 쓴다.`;
+}
+
+function matchesOpeningPlace(placeId, here, gm) {
+  const landmark = OPENING_PLACE_LANDMARKS[placeId];
+  return (landmark && landmark.test(gm)) || (Boolean(here?.name) && gm.includes(here.name));
+}
+
 function requestFor(state) {
-  const here = placeById.bellgate;
+  const placeId = state?.place && placeById[state.place] ? state.place : 'bellgate';
+  const here = placeById[placeId];
   const person = scenePerson(state);
   const speech = person?.canon ? characterSpeechSamples(person) : [];
   const companion = person?.canon ? {name:person.name,gender:person.gender,...(person.age ? {age:person.age} : {}),role:person.role,progression:person.progression,appearance:person.appearance.slice(0,500),
@@ -38,7 +62,7 @@ function requestFor(state) {
   // Control characters in imported profile text have no narrative meaning and
   // can take six characters apiece in JSON. Preserve all ordinary prose.
   const prompt = JSON.stringify(context,(_key,value)=>typeof value==='string' ? value.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/gu,'') : value);
-  const rules = [openingRules];
+  const rules = [openingRulesFor(placeId, here)];
   if (context.priorBonds) rules.push(MEMORY_RULE);
   if (state.encounter) {
     if (bonds.some(row=>row.person===state.encounter)) rules.push('party.meeting은 이미 아는 상대다. 첫 장면은 재회로 시작하고 두 사람이 서로를 알아보는 모습을 자연스럽게 보여 준다. 자기소개를 되풀이하지 않는다.');
@@ -73,7 +97,9 @@ function readOpening(result,state) {
   const length=characterCount(gm)+characterCount(dialogue || '');
   // 800–1,500 is a writing target; a near miss is still a usable scene.
   if (length<250 || length>3200) throw Error('첫 장면 본문이 너무 짧거나 응답 한도를 넘었어. 설정은 남아 있어.');
-  if (!/종문성|맷돌골|밀\s*다리/u.test(gm) || (narratedArrival(state,gm) || 'bellgate')!=='bellgate') {
+  const placeId = state?.place && placeById[state.place] ? state.place : 'bellgate';
+  const here = placeById[placeId];
+  if (!matchesOpeningPlace(placeId, here, gm) || (narratedArrival(state,gm) || placeId)!==placeId) {
     throw Error('첫 장면의 등반자나 장소가 선택한 설정과 달라. 같은 설정으로 다시 받을 수 있어.');
   }
   if (spoken.some(line=>line.speaker && line.speaker!==state.encounter) ||
@@ -98,14 +124,14 @@ function readOpening(result,state) {
   return {title,lines,choices};
 }
 
-function openingStory(line) {
-  return line.turn===0 && line.place==='bellgate' && line.topic===CAMPAIGN_OPENING.topic &&
+function openingStory(line, place = null) {
+  return line.turn===0 && (place ? line.place===place : Boolean(line.place)) && line.topic===CAMPAIGN_OPENING.topic &&
     (line.role==='gm' || line.role==='companion');
 }
 
 function currentOpening(state) {
-  if (!state || state.turn!==0 || state.place!=='bellgate' || state.pendingReply) return null;
-  return state.log.find(line=>line.role==='gm' && openingStory(line)) || null;
+  if (!state || state.turn!==0 || !state.place || state.pendingReply) return null;
+  return state.log.find(line=>line.role==='gm' && openingStory(line, state.place)) || null;
 }
 
 export function openingRegenerationToken(state) {
@@ -120,9 +146,10 @@ export function canRegenerateOpening(state) {
 function openingCast(state,opening) {
   // Meeting someone using the party menu on turn zero does not rewrite who
   // was at the bridge when this slot began.
-  const speaker=state.log.find(line=>line.role==='companion' && openingStory(line));
+  const place = opening.place || state.place || 'bellgate';
+  const speaker=state.log.find(line=>line.role==='companion' && openingStory(line, place));
   const encounter=opening.person || speaker?.speaker || (!opening.openingChoice && speaker ? '남라온' : null);
-  const entries=state.log.filter(line=>line.turn===0 && line.place==='bellgate');
+  const entries=state.log.filter(line=>line.turn===0 && line.place===place);
   const lastJoin=entries.findLastIndex(line=>line.openingChoice && line.partyAction==='join');
   const initialTravellers=lastJoin>=0 ? entries.slice(0,lastJoin+1).filter(line=>line.partyAction==='join').map(line=>line.person)
     : encounter && !opening.openingChoice && state.companion===encounter ? [encounter] : [];
@@ -133,14 +160,15 @@ function openingCast(state,opening) {
 
 export function buildRegenerateOpeningRequest(state) {
   const opening=currentOpening(state);
-  if (!opening) throw Error('종문성의 0턴 프롤로그에서 첫 장면을 다시 받을 수 있어.');
+  if (!opening) throw Error('0턴 프롤로그에서 첫 장면을 다시 받을 수 있어.');
   return {...requestFor(openingCast(state,opening)),openingTarget:{slot:state.id,token:opening.generationId ?? opening.id}};
 }
 
 function replaceOpening(state,opening,result,cast) {
   const {title,lines,choices}=readOpening(result,cast);
   const metadata={source:'ai',provider:result.provider,model:result.model};
-  const existing=state.log.find(line=>line.role==='companion' && openingStory(line));
+  const place = opening.place || state.place || 'bellgate';
+  const existing=state.log.find(line=>line.role==='companion' && openingStory(line, place));
   const firstSpeaker=lines.find(line=>line.role==='companion');
   const generated=lines.map((line,index)=>{
     if (!index) return {...opening,...metadata,text:line.text,choices,openingTitle:title,profileOpening:'model',
@@ -149,7 +177,7 @@ function replaceOpening(state,opening,result,cast) {
     return {...(prior || {id:crypto.randomUUID(),turn:0,place:opening.place,topic:opening.topic}),...line,...metadata,
       ...(line.role==='companion' ? {speaker:cast.encounter} : {})};
   });
-  state.log=state.log.flatMap(line=>line===opening ? generated : openingStory(line) ? [] : [line]);
+  state.log=state.log.flatMap(line=>line===opening ? generated : openingStory(line, place) ? [] : [line]);
   return state;
 }
 

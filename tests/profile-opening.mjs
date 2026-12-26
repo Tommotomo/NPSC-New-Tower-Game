@@ -200,3 +200,54 @@ test('older saved model openings without a generation token can be replaced and 
   assert.equal(campaignOpeningTitle(saved),'물방울의 흔적');
   assert.notEqual(openingRegenerationToken(saved),saved.log[0].id);
 });
+
+test('faction hub starts (such as snowcrest) generate and regenerate AI openings at their actual start place',async()=>{
+  const state=createGame({
+    name:'연하',
+    gender:'남성',
+    affiliation:'whitebell:pilgrim',
+    homeCity:'snowcrest',
+    arcId:'kept-promise',
+    origin:'오래된 약속을 지키기 위해 회랑을 나섰다.',
+  },{firstMeeting:null,travelTogether:false,startPlace:'snowcrest'});
+  assert.equal(state.place,'snowcrest');
+  assert.equal(canRegenerateOpening(state),true);
+  let capturedPrompt='';
+  let capturedSystem='';
+  const snowScene=makeScene('이른 아침, 눈마루 백종 수도회 순례자 회랑에 눈이 내린다. 연하는 묵언 시각을 마치고 창밖을 바라본다.');
+  await generateProfileOpening(state,{
+    async generate({system,prompt}) {
+      capturedSystem=system;
+      capturedPrompt=prompt;
+      return {
+        provider:'test',
+        model:'mock',
+        text:JSON.stringify({
+          title:'설산 회랑의 새벽빛',
+          gm:snowScene,
+          choices:['회랑 문간으로 나가 눈발을 살핀다.','안식실에 들러 약초 꾸러미를 챙긴다.'],
+        }),
+      };
+    },
+  });
+  assert.match(capturedSystem,/눈마루/);
+  assert.equal(JSON.parse(capturedPrompt).location.name,'눈마루');
+  assert.equal(campaignOpeningTitle(state),'설산 회랑의 새벽빛');
+  assert.equal(state.log[0].place,'snowcrest');
+  assert.equal(state.log[0].profileOpening,'model');
+
+  // Regeneration also works at snowcrest
+  const regenReq=buildRegenerateOpeningRequest(state);
+  assert.equal(JSON.parse(regenReq.prompt).location.name,'눈마루');
+  const nextReply={
+    provider:'test',
+    model:'mock',
+    text:JSON.stringify({
+      title:'고드름 울리는 회랑',
+      gm:makeScene('눈마루 순례자 회랑 처마 끝에서 고드름이 울리고 연하는 지팡이를 짚는다.'),
+      choices:['회랑 안쪽으로 발걸음을 옮긴다.','성당 마당의 공기를 쐰다.'],
+    }),
+  };
+  applyRegeneratedOpening(state,nextReply,regenReq);
+  assert.equal(campaignOpeningTitle(state),'고드름 울리는 회랑');
+});

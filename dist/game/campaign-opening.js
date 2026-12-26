@@ -133,13 +133,16 @@ export function openingParty(choice,state) {
 }
 
 export function campaignOpeningTitle(state,turn=state.turn) {
-  return state.log.find(line=>line.turn===turn && line.place==='bellgate' && line.role==='gm' && line.openingTitle)?.openingTitle || CAMPAIGN_OPENING.title;
+  const place = state?.place || 'bellgate';
+  return state.log.find(line=>line.turn===turn && line.place===place && line.role==='gm' && line.openingTitle)?.openingTitle
+    || state.log.find(line=>line.turn===turn && line.place==='bellgate' && line.role==='gm' && line.openingTitle)?.openingTitle
+    || CAMPAIGN_OPENING.title;
 }
 
 function openingAt(state,turn) {
-  return state.place==='bellgate' && state.log.some(line=>line.turn===turn && line.place==='bellgate'
+  return Boolean(state?.place) && state.log.some(line=>line.turn===turn && line.place===state.place
     && ((turn===0 && line.topic===CAMPAIGN_OPENING.topic)
-      || (line.role==='system' && line.campaignStart===true)));
+      || (state.place==='bellgate' && line.role==='system' && line.campaignStart===true)));
 }
 
 export function isCampaignOpening(state) {
