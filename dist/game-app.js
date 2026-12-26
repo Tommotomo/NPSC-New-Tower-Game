@@ -63,7 +63,7 @@ import {bindPlayerEditor, readPlayerForm, onPlayerResourceInput, validatePlayerF
 import {selectStatusTab} from './ui/status-notebook.js';
 import {statusData} from './ui/status-data.js';
 import {focusAfterEquipmentAction} from './ui/equipment.js';
-import {applyNotebookJobAction} from './ui/job-notebook.js';
+import {applyNotebookJobAction,applyVowAction} from './ui/job-notebook.js';
 import {applyStatInvestment,applyStatReset,focusInvestedStat} from './ui/stat-allocation.js';
 import {bindJournalSearch,confirmTurnAnswerDeletionModal,refreshOpenJournal,resolveTurnRewindTarget} from './ui/scene-archive.js';
 import {confirmDialog} from './ui/confirm-dialog.js';
@@ -4887,6 +4887,41 @@ document.addEventListener('click',async event => {
       Object.assign(next,result.state);
     },notice,{uiOnly:action==='combat-directive'});
     if(committed) {show();announce(action==='combat-loadout'?'전투 준비 기술을 변경했어.':'다음 공방의 동료 지시를 골랐어.');}
+    return;
+  }
+  if (action === 'vow-take' || action === 'vow-break') {
+    if (!canAct()) return;
+    const taking = action === 'vow-take';
+    const ok = await confirmDialog({
+      title: taking ? `${button.dataset.name || '이 서약'}을 맺을까요?` : '맺은 서약을 내려놓을까요?',
+      message: taking
+        ? '맺는 즉시 제약과 보상이 함께 붙습니다.\n한 번에 하나만 맺을 수 있고, 내려놓으면 모험 시간 30일 뒤에야 새 서약을 맺습니다.'
+        : '제약과 보상이 함께 사라집니다.\n모험 시간 30일이 지나야 새 서약을 맺을 수 있습니다.',
+      code: 'VOW',
+      confirmLabel: taking ? '맺기' : '내려놓기',
+      danger: !taking,
+      trigger: button,
+    });
+    if (!ok || !canAct()) return;
+    rememberDraft($('draft'));
+    sending = true;
+    let receipt, committed;
+    try {
+      paintReplyControls();
+      committed = await update(next => {
+        const result = applyVowAction(next, {act: action, ...button.dataset});
+        Object.assign(next, result.state);
+        receipt = result.text;
+      });
+    } finally {
+      sending = false;
+      paintReplyControls();
+    }
+    if (committed) {
+      show();
+      announce(receipt);
+      showToast('등반 서약', receipt);
+    }
     return;
   }
   if (action === 'stat-reset') {

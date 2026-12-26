@@ -16,7 +16,8 @@ import {settleNpcActivities,validNpcActivities} from './npc-activities.js';
 import {shareNpcExperience} from './npc-rewards.js';
 import {travellingParty} from './party.js';
 import {combatEngaged,combatSkillRemaining,encounterRules,usesLegacyCombatRules,usesRoundCombat} from './combat-rules.js';
-import {allLearnedSkills,careerJobs,careerRank,jobEntry,jobSkillsAt,jobSlotsAt,jobStageOf,MASTERY_STEPS,MAX_JOB_STAGE,MAX_JOBS,
+import {activeVow,vowJobSlotCap} from './vow-data.js';
+import {allLearnedSkills,careerJobs,careerRank,jobEntry,jobSkillsAt,jobSlotsFor,jobStageOf,MASTERY_STEPS,MAX_JOB_STAGE,MAX_JOBS,
   jobMastery,pioneerStage,stashActiveJob,validCareerJobs} from './career-jobs.js';
 import {weaponStockItems} from './weapon-stock-catalog.js';
 import {combatActionPrefix,combatSkillProfile} from './expedition-combat.js';
@@ -408,7 +409,8 @@ export function getJobView(state) {
 // 직업 수첩의 배운 직업 줄. 칸 4개를 모두 돌려주고 잠긴 칸에는 열리는 레벨을 적는다.
 function jobRoster(state,c,level,xp) {
   const rows=careerJobs(c);
-  const slots=jobSlotsAt(level);
+  const slots=jobSlotsFor(c,level);
+  const vowCap=vowJobSlotCap(c);
   const blocked=state.pendingReply ? '진행 중인 장면을 먼저 마쳐 주세요.' : combatEngaged(state) && !usesLegacyCombatRules(state) ? '교전 중에는 직업을 바꿀 수 없습니다.' : '';
   const learned=rows.map((row,index)=>{
     const job=byId.get(row.jobId), branch=job.branches.find(b=>b.id===row.branchId) || null;
@@ -426,7 +428,7 @@ function jobRoster(state,c,level,xp) {
     weapon:job.weapon,sidearm:job.sidearm,training:job.training,skill:job.skill,branches:job.branches,
     exam:requiredJobQuestFor(state,{jobId:job.id,targetStage:1})}));
   const openSlots=Math.max(0,slots-rows.length);
-  return {learned,slots,maxSlots:MAX_JOBS,openSlots,learnable,
+  return {learned,slots,maxSlots:MAX_JOBS,openSlots,learnable,...(vowCap!=null ? {vowCap,vowName:activeVow(c).name} : {}),
     canLearn:openSlots>0 && rows.length>0 && !blocked,learnReason:blocked,
     nextSlotLevel:[15,50,100,150].find(at=>at>level) ?? null};
 }
@@ -482,8 +484,9 @@ export function learnJob(state,id,{fromQuest=false}={}) {
   const {level,xp}=progression(state,c0);
   const rows=careerJobs(c0);
   if (rows.some(row=>row.jobId===id)) return rejected(state,'이미 배운 직업입니다.');
-  if (rows.length>=jobSlotsAt(level)) {
+  if (rows.length>=jobSlotsFor(c0,level)) {
     const at=[15,50,100,150][rows.length];
+    if (vowJobSlotCap(c0)!=null && rows.length>=vowJobSlotCap(c0)) return rejected(state,activeVow(c0).name+'을 맺어 직업을 더 배울 수 없습니다.');
     return rejected(state,at ? 'Lv.'+at+'에 다음 직업 칸이 열립니다.' : '직업은 넷까지 배울 수 있습니다.');
   }
   const req=requiredJobQuestFor(state,{jobId:id,targetStage:1});

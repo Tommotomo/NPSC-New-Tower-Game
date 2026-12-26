@@ -6534,6 +6534,7 @@ html[data-skin="field"] .campaign-start {
 .job-learn-head { display: flex; align-items: center; gap: 6px; }
 .job-learn-head b { font-size: 12px; color: var(--ink-primary); }
 .job-learn-head small { color: var(--ink-muted); }
+.job-vow-row.is-active .job-learn-head b, .job-vow-row.is-active .job-learn-head small { color: var(--point); }
 .job-learn-list .sb-job-button { align-self: flex-start; }
 .job-cross-list > li {
   display: flex;

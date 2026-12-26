@@ -1217,6 +1217,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .job-learn-head { display:flex; align-items:center; gap:8px; }
   & .job-learn-head b { font-size:13px; font-weight:600; color:var(--t1); }
   & .job-learn-head small { font-size:11px; color:var(--t3); }
+  & .job-vow-row.is-active .job-learn-head b, & .job-vow-row.is-active .job-learn-head small { color:var(--em); }
   & .job-cross-list>li { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 0; border:0; border-bottom:1px solid var(--ls); background:none; }
   & .job-cross-list>li>span { display:flex; flex-direction:column; min-width:0; }
   & .job-cross-list>li b { font-size:13px; font-weight:400; color:var(--t1); }

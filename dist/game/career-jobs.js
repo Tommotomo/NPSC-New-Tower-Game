@@ -4,6 +4,7 @@
 // 개척기 창안·전승은 직업이 아니라 등반자의 성취라서 career.pioneer(0·1·2)와 masteredId로 둔다.
 import {JOB_CATALOG} from './job-catalog.js';
 import {growingCurve} from './level-xp.js';
+import {validVowRecord,vowJobSlotCap} from './vow-data.js';
 
 export const jobsById = new Map(JOB_CATALOG.map(job=>[job.id,job]));
 export const JOB_SLOT_LEVELS = Object.freeze([15,50,100,150]);
@@ -17,6 +18,12 @@ const whole = n=>Number.isSafeInteger(n) && n>=0;
 
 export function jobSlotsAt(level) {
   return JOB_SLOT_LEVELS.filter(at=>level>=at).length;
+}
+
+// 서약까지 본 직업 칸. 외길의 서약을 맺으면 레벨이 올라도 한 칸이다.
+export function jobSlotsFor(career,level) {
+  const cap=vowJobSlotCap(career);
+  return cap==null ? jobSlotsAt(level) : Math.min(cap,jobSlotsAt(level));
 }
 
 // 예전 기록(stage 0~7)을 읽을 때도 같은 답을 내도록 두 값을 함께 본다.
@@ -102,6 +109,7 @@ export function migrateCareerJobs(career,{xp=0}={}) {
 }
 
 export function validCareerJobs(career,knownSkillIds) {
+  if (!validVowRecord(career.vow,Array.isArray(career.jobs) ? career.jobs.length : Number(Boolean(career.jobId)))) return false;
   if (!Array.isArray(career.jobs)) return true; // 예전 모양은 불러올 때 옮긴다.
   if (!Number.isInteger(career.pioneer) || career.pioneer<0 || career.pioneer>2) return false;
   if (career.masteryBase!==undefined && !whole(career.masteryBase)) return false;

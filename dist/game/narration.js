@@ -69,6 +69,7 @@ import {validateStructuredScene} from './scene-schema.js';
 import {confirmedEvidence} from './rp-evidence.js';
 import {advanceWorldClock, alignNarratedSceneDate, calendarDayIndex, formatWorldClock, recordedTurnMinutes, resolveNarratedClockAdvance, travelMinutes, WORLD_MINUTES, worldTime, worldWeather} from './world-clock.js';
 import {syncCharacterLevel,getJobView} from './job-system.js';
+import {activeVow} from './vow-data.js';
 import { CAMPAIGN_OPENING, campaignOpeningTitle } from './campaign-opening.js';
 import {catPromptContext} from './cats.js';
 import {ranchPromptContext} from './ranch.js';
@@ -598,6 +599,8 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     ...(state.career?.stage ? {career:{level:career.level,title:career.title,weapon:career.equippedWeapon,skills:career.skills.map(s=>s.name),lastUse:career.lastUse,
       // 직업을 둘 이상 배웠을 때만 한 줄로 알린다. 지금 쓰는 직업에 (지금)을 붙인다.
       ...(career.roster.learned.length>1 ? {learnedJobs:career.roster.learned.map(row=>row.title+(row.active ? '(지금)' : '')).join(' · ')} : {})}} : {}),
+    // 등반 서약은 등반자가 스스로 건 제약이다. 연인·혼인의 서약과 다른 것이라 이름을 붙여 한 줄로만 알린다.
+    ...(activeVow(state.career) ? {climbingVow:activeVow(state.career).name+'(등반 서약) · '+activeVow(state.career).limit} : {}),
     ...(equippedGear.length ? {equipped: equippedGear} : {}),
     ...(Object.keys(equipBonuses).length ? {equipmentBonuses: equipBonuses} : {}),
     ...(growth.earned>0

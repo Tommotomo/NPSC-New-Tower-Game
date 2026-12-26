@@ -5,6 +5,7 @@
 // deterministic so a staged round can be rebuilt and compared exactly.
 import {mealCombatEffects,spendMealOnRound} from './kitchen-meal.js';
 import {travellingParty} from './party.js';
+import {vowEffects} from './vow-data.js';
 import {companionHealth,changeCompanionHp} from './party-health.js';
 import {playResource,changePlayResource} from './play-resources.js';
 import {effectiveStat} from './stat-growth.js';
@@ -86,6 +87,8 @@ function currentRecord(state,floor) {
 }
 
 function participantsOf(state,record) {
+  // 홀몸의 서약: 동행은 곁에 있어도 교전에는 끼어들지 않는다.
+  if (vowEffects(state.career).soloCombat) return [];
   const roster=travellingParty(state);
   return (record.engaged ? record.participants : roster).filter(name=>roster.includes(name));
 }
@@ -163,7 +166,10 @@ function companionBase(state) {
 function companionDamage(state,name,base) {
   const kit=companionKit(name,null),coefficient=COMPANION_ROLES[kit.role]?.coefficient ?? 0.14;
   const power=npcGrowthPower(state,name);
-  return Math.max(1,Math.floor(scalePct(base.best*coefficient,power.damagePct))+(power.flatDamage || 0)+(base.assist.get(name) || 0));
+  const own=Math.max(1,Math.floor(scalePct(base.best*coefficient,power.damagePct))+(power.flatDamage || 0)+(base.assist.get(name) || 0));
+  // 지휘의 서약: 동료 피해가 늘어난다.
+  const vowPct=vowEffects(state.career).companionPct;
+  return vowPct ? Math.max(1,Math.round(own*(1+vowPct/100))) : own;
 }
 
 // 회복은 치유하는 동료의 WIS 성장·장비(+2%/점 + 장비 고정 회복)를 반영한다.
@@ -412,7 +418,7 @@ export function roundContext(state,{floor:requested=combatSiteKey(state)}={}) {
     const level=innateTree(name) && !state.legacyInnateSkills ? npcProgress(state,name).level : null;
     kits.set(name,companionKit(name,level));
   }
-  const ctx={state,floor,site,foe,record,round,enemyHp,maxHp,party,kits,statuses,intent,order,meal,pet,
+  const ctx={state,floor,site,foe,record,round,enemyHp,maxHp,party,kits,statuses,intent,order,meal,pet,vow:vowEffects(state.career),
     env,magicBlock:site ? canalMagicBlock(state) : '',affinities:characterAffinities(state)};
   return ctx;
 }
@@ -427,7 +433,9 @@ function strikeRaw(ctx,member,terrain) {
   const effective=Math.max(Math.ceil(power/2),power-armor);
   const hpCap=ctx.floor<=10 ? 100 : 100+Math.floor((ctx.floor-1)/10)*12;
   const scale=Math.min(member.maximum ?? 100,hpCap)/100;
-  return Math.max(1,Math.round(effective*scale));
+  // 서약(홀몸 −25% · 선봉 +30%)은 등반자가 맞는 피해에만 붙는다.
+  const vowTaken=member.kind==='player' ? 1+(ctx.vow?.takenPct || 0)/100 : 1;
+  return Math.max(1,Math.round(effective*scale*vowTaken));
 }
 
 export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=false}={}) {
@@ -457,6 +465,16 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
   if (ctx.meal?.guard && round===1 && statuses.party.shield?.pct===ctx.meal.guard) events.push({stage:0,actor:'식사 효과',kind:'meal',label:'뱃심 · 받는 피해 −'+ctx.meal.guard+'%'});
   if (ctx.meal?.ember) {playerBuff+=ctx.meal.ember;events.push({stage:0,actor:'식사 효과',kind:'meal',label:'불씨 · 등반자 피해 +'+ctx.meal.ember+'%'});}
   if (intent.kind==='stunned') gain(20,'기절로 적 행동 무효');
+  // 등반 서약. 피해 가감은 식사·동물 보조와 같은 자리(playerBuff)에 더한다.
+  const vow=ctx.vow;
+  if (vow?.id) {
+    const bits=[];
+    if (vow.playerDamagePct) {playerBuff+=vow.playerDamagePct;bits.push('등반자 피해 '+(vow.playerDamagePct>0?'+':'−')+Math.abs(vow.playerDamagePct)+'%');}
+    if (vow.takenPct) bits.push('받는 피해 '+(vow.takenPct>0?'+':'−')+Math.abs(vow.takenPct)+'%');
+    if (vow.companionPct && party.some(member=>member.kind==='companion' && member.alive)) bits.push('동료 피해 +'+vow.companionPct+'%');
+    if (bits.length) events.push({stage:0,actor:'서약',kind:'vow',label:vow.name+' · '+bits.join(' · ')});
+    if (vow.gaugePerRound && player.kind!=='retreat' && party.some(member=>member.kind==='companion' && member.alive)) gain(vow.gaugePerRound,vow.name);
+  }
 
   // Personal guard of the player chosen this round.
   if (player.kind==='defend' || player.kind==='skill' && player.profile?.defenseMode==='guard') personal.set(NAME_PLAYER,0.5);
@@ -924,6 +942,11 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
   }
   if (player.acted || player.kind==='defend') {
     const me=memberOf(state.player.name);
+    // 절제의 서약: 방어 태세를 취한 라운드 끝에 숨을 고른다.
+    if (player.kind==='defend' && vow?.defendHealPct && me?.alive && me.maximum>0) {
+      const healed=changeHp(me,Math.max(1,Math.round(me.maximum*vow.defendHealPct/100)));
+      if (healed) events.push({stage:6,actor:state.player.name,kind:'heal',label:vow.name,target:me.name,heal:healed});
+    }
     if (player.profile?.selfHeal>0 && me?.alive) events.push({stage:6,actor:state.player.name,kind:'heal',label:'방호 회복',target:me.name,heal:changeHp(me,player.profile.selfHeal)});
     if (player.profile?.partyHeal>0) for (const member of party) if (member.alive) {
       const healed=changeHp(member,player.profile.partyHeal);

@@ -12,6 +12,8 @@ import {effectiveStat} from '../game/stat-growth.js';
 import {playResource} from '../game/play-resources.js';
 import {HEALER_GUARD_ID,HEALER_GUARD_NAMES,TIER_LABEL,describeRoleSkill,fieldText,flexAttackFor,healerGuardSpec,roleHeading,roleSpec} from '../game/skill-roles.js';
 import {jobStoryShelf, mentorSuggestedBranch} from '../game/job-quests.js';
+import {vowEffects} from '../game/vow-data.js';
+import {breakVow, takeVow, vowView} from '../game/vows.js';
 
 export const JOB_MILESTONES = [
   [15, '기본직'], [30, '전문직'], [50, '1차 각성'], [75, '2차 각성'],
@@ -84,7 +86,7 @@ function optionSkillSheet(state, option) {
 function healerGuardCard(state, view) {
   const role = currentCombatRole(state);
   if (role?.role !== 'healer') return '';
-  const spec = healerGuardSpec(role.tier);
+  const spec = healerGuardSpec(role.tier, {bonus: vowEffects(state.career).skillBonus});
   const name = HEALER_GUARD_NAMES[state.career.jobId] || '호신의 일격';
   return `<div class="skill-card skill-guard-card" data-notebook-detail="job-skill-healer-guard">
     <div class="skill-title-row"><strong>${h(name)}</strong><span class="micro-pill is-point">힐러 호신기 · 준비 칸 밖 고정</span></div>
@@ -214,6 +216,8 @@ function jobRosterSection(state, view) {
     const at = [15, 50, 100, 150][i];
     if (i < roster.slots) {
       cells.push(`<li class="job-roster-cell is-open"><span class="job-roster-copy"><b>빈 칸</b><small>아래에서 새 직업을 배울 수 있다</small></span></li>`);
+    } else if (roster.vowCap != null && i >= roster.vowCap) {
+      cells.push(`<li class="job-roster-cell is-locked"><span class="job-roster-copy"><b>닫힌 칸</b><small>${h(roster.vowName)}</small></span></li>`);
     } else {
       cells.push(`<li class="job-roster-cell is-locked"><span class="job-roster-copy"><b>Lv.${h(at)}</b><small>직업 칸이 열린다</small></span></li>`);
     }
@@ -378,7 +382,7 @@ function skillList(state, view) {
         <span class="skill-chev" aria-hidden="true">›</span>
       </summary>
       <div class="skill-drawer">
-        ${skill.combat ? skillSheetHTML(state, {spec: roleSpec(skill.combat, skill.tier, {bonus: skill.mastered ? 0.2 * (view.stage === 7 ? 2 : 1) : 0}),
+        ${skill.combat ? skillSheetHTML(state, {spec: roleSpec(skill.combat, skill.tier, {bonus: (skill.mastered ? 0.2 * (view.stage === 7 ? 2 : 1) : 0) + vowEffects(state.career).skillBonus}),
           attack: attackFor(catalogJobs.get(state.career.jobId)),
           flexStat: flexAttackFor(state.career.branchId, skill.id) === attackFor(catalogJobs.get(state.career.jobId)),
           field: fieldText(skill.effect, skill.effectivePower),
@@ -526,6 +530,7 @@ export function renderJobNotebook(state, view) {
     </section>
 
     ${jobRosterSection(state, view)}
+    ${vowSection(state)}
     ${weaponStanceGrid(state, view)}
     ${manaStrip}
     ${choiceList(state, view)}
@@ -537,6 +542,39 @@ export function renderJobNotebook(state, view) {
     ${view.prepared ? `<div class="job-status-foot is-buff"><b>준비됨</b> · 다음 판정·현장 발견에 ${h(view.prepared.name)} (위력 ${h(view.prepared.power)}) 적용</div>` : ''}
     ${lastUse ? `<small class="job-last-use dossier-mono">최근 사용 · ${h(lastUse.turn)}턴 · ${h(lastUse.name)} · ${h(modeNames[lastUse.mode])}</small>` : ''}
   </section>`;
+}
+
+// 등반 서약. 직업이 없어도 맺을 수 있어 배운 직업 줄 아래에 늘 둔다.
+function vowSection(state) {
+  const view = vowView(state);
+  const attrs = `data-slot="${h(state.id)}" data-revision="${h(state.field.revision)}"`;
+  const status = view.current ? view.current.name : view.restDays ? `쉬는 중 · ${view.restDays}일 남음` : '맺지 않음';
+  const items = view.rows.map(row => {
+    const button = row.active
+      ? `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm sb-job-button" data-act="vow-break" ${attrs}${view.canBreak ? '' : ' disabled'} title="${h(view.breakReason || '내려놓으면 모험 시간 30일 뒤에 새 서약을 맺을 수 있다')}">내려놓기</button>`
+      : `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm sb-job-button" data-act="vow-take" data-id="${h(row.id)}" data-name="${h(row.name)}" ${attrs}${row.canTake ? '' : ' disabled'} title="${h(row.blocked || row.name + ' 맺기')}">맺기</button>`;
+    return `<li class="job-vow-row${row.active ? ' is-active' : ''}" data-vow="${h(row.id)}">
+        <span class="job-learn-head"><b>${h(row.name)}</b><small class="dossier-mono">${h(row.active ? '맺음' : row.line)}</small></span>
+        <small>제약 · ${h(row.limit)}</small>
+        <small>보상 · ${h(row.reward)}</small>
+        ${button}
+      </li>`;
+  }).join('');
+  return renderDisclosure({
+    className: 'sb-detail job-learn-box job-vow-box',
+    attrs: 'data-notebook-detail="job-vow"',
+    open: false,
+    summaryHTML: `<strong>등반 서약</strong><span class="dossier-mono">${h(status)}</span>`,
+    bodyHTML: `<p class="job-learn-note">제약 하나를 스스로 지고 보상 하나를 받는다. 한 번에 하나만 맺는다. 내려놓으면 모험 시간 30일 뒤에야 새 서약을 맺는다. 전투 효과는 라운드 전투에 붙는다.</p>
+      <ul class="job-learn-list">${items}</ul>`,
+  });
+}
+
+export function applyVowAction(state, {act, id, slot, revision}) {
+  if (slot !== state.id) throw Error('현재 등반자의 수첩을 다시 열어 주세요.');
+  const result = act === 'vow-take' ? takeVow(state, id, Number(revision)) : breakVow(state, Number(revision));
+  if (!result.ok) throw Error(result.reason);
+  return result;
 }
 
 export function applyNotebookJobAction(state, data) {

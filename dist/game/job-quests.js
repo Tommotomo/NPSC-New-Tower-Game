@@ -7,7 +7,8 @@ import {placeById} from './data.js';
 import {formatMoney} from './currency.js';
 import {JOB_CATALOG} from './job-catalog.js';
 import {JOB_STAGE_LEVELS, progression} from './character-progression.js';
-import {careerJobs, jobMastery, jobSlotsAt, MASTERY_STEPS} from './career-jobs.js';
+import {careerJobs, jobMastery, jobSlotsFor, MASTERY_STEPS} from './career-jobs.js';
+import {activeVow, vowJobSlotCap} from './vow-data.js';
 import {metMagoHere} from './tower-npc.js';
 import {
   JOB_MENTORS, JOB_QUESTS, JOB_QUEST_MINUTES, JOB_QUEST_REWARDS, jobKeepsakeFor, jobQuestById,
@@ -166,8 +167,9 @@ export function jobQuestUnlock(state, quest) {
   const rows = state?.career ? careerJobs(state.career) : [];
   if (quest.part===1) {
     if (career) return {open:true, reason:'', legacyReplay:true};
-    const slots = jobSlotsAt(level);
+    const slots = jobSlotsFor(state?.career,level);
     if (rows.length >= slots) {
+      if (vowJobSlotCap(state?.career)!=null && rows.length>=vowJobSlotCap(state.career)) return {open:false, reason:activeVow(state.career).name+'을 맺어 직업을 더 배울 수 없다.'};
       const nextAt = [15,50,100,150].find(at=>at>level);
       return {open:false, reason:nextAt ? 'Lv.'+nextAt+'에 직업 칸이 열리면 입문 시험을 받을 수 있다.' : '직업은 최대 4개까지 배울 수 있다.'};
     }
@@ -780,7 +782,7 @@ export function canAutoPromoteJobStage(state, jobId, branchId, targetStage) {
   const {level, xp} = progression(state, state.career);
   const rows = careerJobs(state.career);
   if (targetStage===1) {
-    return !rows.some(row=>row.jobId===jobId) && rows.length < jobSlotsAt(level);
+    return !rows.some(row=>row.jobId===jobId) && rows.length < jobSlotsFor(state.career,level);
   }
   const row = rows.find(entry=>entry.jobId===jobId);
   if (!row || row.stage!==targetStage-1) return false;

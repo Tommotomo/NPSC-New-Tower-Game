@@ -14,6 +14,7 @@ import {openingAttacks} from './expedition-ambushes.js';
 import {spendJobPreparation} from './job-preparation.js';
 import {cloneStagedBase} from './staged-projection.js';
 import {travellingParty} from './party.js';
+import {vowEffects} from './vow-data.js';
 import {partyAffinityPerks} from './affinity-perks.js';
 import {changeCompanionHp,clampCompanionHealth,companionHealth,restCompanions,sameCompanionHealth} from './party-health.js';
 import {npcGrowthBonus,npcGrowthPower,npcStatCombatBonus,awardNpcXp} from './npc-progression.js';
@@ -154,6 +155,9 @@ export function applyCombatRetreat(state,tactic) {
 export function partyCombatSupport(state) {
   const perks=partyAffinityPerks(state);
   const roundMode=usesRoundCombat(state);
+  // 홀몸의 서약: 라운드 교전에서는 협공·엄호·기술 절약 같은 동료 지원을 받지 않는다.
+  if (roundMode && vowEffects(state.career).soloCombat) return {assistDamage:0,guard:0,attackers:[],defenders:[],
+    downed:perks.downed,members:[],skillMpDiscount:0,skillMpBy:null};
   let assistGrowth=0,guardGrowth=0,equipAssistTotal=0,equipGuardTotal=0;
   const details=perks.members.map(m=>{
     const growth=m.active ? npcGrowthBonus(state,m.name) : 0;
@@ -542,8 +546,9 @@ function roleSkillProfile(state,requested,mode='standard') {
   const attack=guardSkill?attackFor(job):spec.baseAttack;
   const tier=guardSkill?role.tier:spec.tier;
   const pioneer=spec?.mastered?pioneerStage(state.career):0;
-  const bonus=0.2*pioneer+0.1*(spec?.mastered?view.masteryBonus||0:0)+(mode==='ability'?0.15:0);
-  const rs=guardSkill?healerGuardSpec(tier):roleSpec(spec.combat,tier,{bonus});
+  // 외길의 서약은 지금 직업의 기술 계수를 올린다(호신기 포함).
+  const bonus=0.2*pioneer+0.1*(spec?.mastered?view.masteryBonus||0:0)+(mode==='ability'?0.15:0)+vowEffects(state.career).skillBonus;
+  const rs=guardSkill?healerGuardSpec(tier,{bonus:vowEffects(state.career).skillBonus}):roleSpec(spec.combat,tier,{bonus});
   const env=environmentalCombatModifiers(state),profiles=combatDamageProfile(state);
   const best=profiles.find(row=>row.id===attack)||profiles[0];
   const flexStat=flexAttackFor(spec?.cross ? null : state.career?.branchId,spec?.id)===best.id;
@@ -1075,7 +1080,9 @@ export function combatRecoveryAction(state,{id,name,resource,amount,dynamic=fals
   const pool=outer ? {current:outer.run.rule,maximum:outer.run.max} : playResource(state,resource);
   const resourceLabel=outer ? outer.dungeon.rule.name : resource.toUpperCase();
   const quantity=dynamic?state.field.dynamicItems?.find(item=>item.id===id)?.quantity:state.items[id];
-  const blocked=playResource(state,'hp').current<=0?'행동 불능 상태에서는 먼저 긴급 철수해 주세요.':selectedCombatDirective(state)?'회복 물품을 사용하려면 이번 동료 지시를 자동 지원으로 바꿔 주세요.':!(quantity>0)?'소지하지 않은 물품입니다.':
+  const vow=vowEffects(state.career);
+  const blocked=playResource(state,'hp').current<=0?'행동 불능 상태에서는 먼저 긴급 철수해 주세요.':
+    vow.noCombatItems&&!outer&&usesRoundCombat(state)?vow.name+'을 맺어 교전 중에는 회복 물품을 쓰지 않습니다.':selectedCombatDirective(state)?'회복 물품을 사용하려면 이번 동료 지시를 자동 지원으로 바꿔 주세요.':!(quantity>0)?'소지하지 않은 물품입니다.':
     pool.maximum==null?'최대 '+resourceLabel+'가 기록되지 않았습니다.':pool.current>=pool.maximum?(outer?'숨이 가득 찼어.':'이미 '+resourceLabel+'가 가득 찼습니다.'):'';
   const mana=resource==='mp' ? manaRecovery(state,amount) : null;
   const item={id,name,resource,amount,dynamic:Boolean(dynamic)},gain=blocked?0:mana?.gain ?? Math.min(amount,pool.maximum-pool.current);
@@ -1334,7 +1341,9 @@ function roundCombatActions(state,response,{noKill=false}={}) {
     const recovery=slotRules?'마나 '+(mpGain>0?1:0)+'칸':'MP +'+mpGain;
     const round=buildCombatRound(state,{kind:'defend',label:'방어 태세'},null,{noKill});
     const dealt=round.enemyHp.before-round.enemyHp.after;
-    actions.push(attachRound(state,{id:prefix+'-combat-defend',...done(round),people:[],combatTactic:{kind:'defend',floor:target.floor,...siteMeta,mpGain,guarded:true,...(slotRules?{manaSlotGain:mpGain>0?1:0}:{})},
+    // 선봉의 서약은 방어 태세를 막는다. 막힌 단추는 숨기지 않고 까닭과 함께 둔다.
+    const vowFx=vowEffects(state.career);
+    actions.push(attachRound(state,{id:prefix+'-combat-defend',...done(round),people:[],...(vowFx.noDefend?{blocked:vowFx.name+'을 맺어 방어 태세를 취하지 않습니다.'}:{}),combatTactic:{kind:'defend',floor:target.floor,...siteMeta,mpGain,guarded:true,...(slotRules?{manaSlotGain:mpGain>0?1:0}:{})},
       label:'방어 태세 (받는 피해 50% 경감 · '+recovery+' · 다음 공격 +30%'+(dealt?' · 동료 피해 '+dealt:'')+(round.victory?' · 격퇴':'')+')',
       aliases:['방어한다','방어 태세','방어 태세를 취한다'],invitation:'자세를 낮춰 이번 라운드 받는 피해를 절반으로 줄이고 '+recovery+'을 회복한다.',
       receipt:'방어 태세 · '+recovery+' 회복 · 다음 공격 +30%',prose:''},round,{}));
