@@ -15,6 +15,7 @@ import {spendJobPreparation} from './job-preparation.js';
 import {cloneStagedBase} from './staged-projection.js';
 import {travellingParty} from './party.js';
 import {vowEffects} from './vow-data.js';
+import {RELIC_EFFECT_VERSION} from './relic-data.js';
 import {partyAffinityPerks} from './affinity-perks.js';
 import {changeCompanionHp,clampCompanionHealth,companionHealth,restCompanions,sameCompanionHealth} from './party-health.js';
 import {npcGrowthBonus,npcGrowthPower,npcStatCombatBonus,awardNpcXp} from './npc-progression.js';
@@ -965,6 +966,8 @@ function exchangeMetadata(state,actionId,extra={}) {
   if(usesRoundCombat(state,key)) return {version:5,actionId,floor,...(site?{site}:{}),round:(record?.round||0)+1,...extra,
     ...(usesSkillRoles(state,key)?{skillRoles:SKILL_ROLE_VERSION}:{}),...(usesManaSlots(state)?{manaSlots:MANA_SLOT_VERSION}:{}),
     ...(usesManaRecoverySlots(state)?{manaRecovery:MANA_RECOVERY_VERSION}:{}),...growth,
+    // 아티팩트 고유 효과를 넣은 뒤의 교환. 표시 없는 대기 교환은 효과 없이 다시 맞춰 본다.
+    ...(state.legacyRelics===true?{}:{relics:RELIC_EFFECT_VERSION}),
     ...(encounterBalanceVersion(state,key)===2?{balanceVersion:2}:{}),
     plan:state.ui?.combatPlan&&typeof state.ui.combatPlan==='object'?structuredClone(state.ui.combatPlan):{},
     ...(state.ui?.combatTactic?{tactic:state.ui.combatTactic}:{}),...(state.ui?.combatCombo?{combo:state.ui.combatCombo}:{})};
@@ -1408,7 +1411,8 @@ function validRoundStagedCombat(state,scene) {
       ...(!row.combatRound?.innateSkills?{legacyInnateSkills:true}:{}),
       ...(exchange.skillRoles!==SKILL_ROLE_VERSION&&!encounterRules(state,exchange.floor)?{legacySkillRoles:true}:{}),
       ...(exchange.manaSlots!==MANA_SLOT_VERSION?{legacyManaSlots:true}:{}),
-      ...(exchange.manaRecovery!==MANA_RECOVERY_VERSION?{legacyManaRecovery:true}:{})};
+      ...(exchange.manaRecovery!==MANA_RECOVERY_VERSION?{legacyManaRecovery:true}:{}),
+      ...(exchange.relics!==RELIC_EFFECT_VERSION?{legacyRelics:true}:{})};
     if(!usesRoundCombat(original,exchange.floor)) return false;
     const rescue=row.combatTactic?.afterVictory===true?victoryCrisisRetreatAction(original):null;
     const target=activeCombatTarget(original)||(rescue?{floor:rescue.combatTactic.floor}:null);

@@ -15,6 +15,7 @@ import {backyardMinutes} from './world-clock.js';
 import {wearSlot} from './equipment.js';
 import {kitchenDishByItem} from './kitchen-data.js';
 import {MANA_STONES,manaStoneFor} from './mana-stones.js';
+import {relicEffectText} from './relic-data.js';
 
 const HOUR = 60;
 const zoneById = new Map(TOWER_ZONES.map(zone=>[zone.id,zone]));
@@ -276,7 +277,8 @@ for (const [zoneId,tool,gear,artifact] of ZONES) {
   const gearItem={id:'item.lab.'+gear.key,name:gear.name,price:gearSell*2,sellPrice:gearSell,category:'장비',subcategory:'방어구',
     baseStats:Object.freeze({...gear.stats}),gearTier:'연구',description:gear.text+' 착용 시 기본 '+statText(gear.stats)+'.'};
   const artifactItem={id:'item.lab.'+artifact.key,name:artifact.name,price:artifactSell*2,sellPrice:artifactSell,category:'장비',subcategory:'아티팩트',
-    baseStats:Object.freeze({...artifact.stats}),gearTier:'아티팩트',description:artifact.text+' 착용 시 기본 '+statText(artifact.stats)+'.'};
+    baseStats:Object.freeze({...artifact.stats}),gearTier:'아티팩트',
+    description:[artifact.text+' 착용 시 기본 '+statText(artifact.stats)+'.',relicEffectText('item.lab.'+artifact.key)].filter(Boolean).join(' ')};
   labItems.push(...(toolItem ? [toolItem] : []),supplyItem,weaponItem,gearItem,artifactItem);
   const materials=TOWER_LOOT.filter(item=>item.zoneId===zoneId && item.acquisitionType==='지역 재료');
   LAB_PROJECTS.push(

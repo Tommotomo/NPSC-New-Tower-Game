@@ -6,6 +6,7 @@
 import {mealCombatEffects,spendMealOnRound} from './kitchen-meal.js';
 import {travellingParty} from './party.js';
 import {vowEffects} from './vow-data.js';
+import {relicEffect} from './relic-data.js';
 import {companionHealth,changeCompanionHp} from './party-health.js';
 import {playResource,changePlayResource} from './play-resources.js';
 import {effectiveStat} from './stat-growth.js';
@@ -168,7 +169,9 @@ function companionDamage(state,name,base) {
   const power=npcGrowthPower(state,name);
   const own=Math.max(1,Math.floor(scalePct(base.best*coefficient,power.damagePct))+(power.flatDamage || 0)+(base.assist.get(name) || 0));
   // 지휘의 서약: 동료 피해가 늘어난다.
-  const vowPct=vowEffects(state.career).companionPct;
+  // 아티팩트 「옮겨 붙는 불씨」도 같은 자리에 더한다.
+  const worn=relicEffect(state);
+  const vowPct=vowEffects(state.career).companionPct+(worn?.type==='kindle' ? worn.value : 0);
   return vowPct ? Math.max(1,Math.round(own*(1+vowPct/100))) : own;
 }
 
@@ -406,6 +409,9 @@ export function roundContext(state,{floor:requested=combatSiteKey(state)}={}) {
   const statuses=cloneStatuses(record.statuses);
   if (round===1 && !site && roomPrep(state,floor)==='guard' && !statuses.party.shield) statuses.party.shield={pct:30,until:2};
   // 주방 식사 효과(KITCHEN-PLAN.md 3.2): 뱃심은 첫 라운드 받는 피해 −15%, 불씨는 1~3라운드 등반자 피해 +10%.
+  // 아티팩트 「밀물 장막」: 교전 첫 라운드의 파티 보호막.
+  const relic=relicEffect(state);
+  if (round===1 && relic?.type==='tide' && !statuses.party.shield) statuses.party.shield={pct:relic.value,until:2};
   const meal=mealCombatEffects(state,round);
   if (meal.guard && !statuses.party.shield) statuses.party.shield={pct:meal.guard,until:1};
   const intent=roundIntent(state,{floor,site,round,enemyHp,maxHp,statuses,party});
@@ -418,12 +424,22 @@ export function roundContext(state,{floor:requested=combatSiteKey(state)}={}) {
     const level=innateTree(name) && !state.legacyInnateSkills ? npcProgress(state,name).level : null;
     kits.set(name,companionKit(name,level));
   }
-  const ctx={state,floor,site,foe,record,round,enemyHp,maxHp,party,kits,statuses,intent,order,meal,pet,vow:vowEffects(state.career),
+  const ctx={state,floor,site,foe,record,round,enemyHp,maxHp,party,kits,statuses,intent,order,meal,pet,vow:vowEffects(state.career),relic,
     env,magicBlock:site ? canalMagicBlock(state) : '',affinities:characterAffinities(state)};
   return ctx;
 }
 
 // ---------------------------------------------------------------- resolution
+
+// 아티팩트가 맞는 쪽에 주는 경감. 공격 종류에 따른 경감(선제·강공·광역)은 resolveIntent가 따로 곱한다.
+function relicTaken(ctx,member) {
+  const relic=ctx.relic;
+  if (!relic) return 1;
+  if (member.kind==='companion') return relic.type==='ward' ? 1-relic.value/100 : 1;
+  if (relic.type==='lastStand') return member.maximum>0 && member.current/member.maximum<=0.4 ? 1-relic.value/100 : 1;
+  if (relic.type==='twoSeason') return ctx.round%2===0 ? 1-relic.value/100 : 1;
+  return 1;
+}
 
 function strikeRaw(ctx,member,terrain) {
   const foe=ctx.foe,env=ctx.env;
@@ -435,7 +451,7 @@ function strikeRaw(ctx,member,terrain) {
   const scale=Math.min(member.maximum ?? 100,hpCap)/100;
   // 서약(홀몸 −25% · 선봉 +30%)은 등반자가 맞는 피해에만 붙는다.
   const vowTaken=member.kind==='player' ? 1+(ctx.vow?.takenPct || 0)/100 : 1;
-  return Math.max(1,Math.round(effective*scale*vowTaken));
+  return Math.max(1,Math.round(effective*scale*vowTaken*relicTaken(ctx,member)));
 }
 
 export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=false}={}) {
@@ -476,8 +492,23 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
     if (vow.gaugePerRound && player.kind!=='retreat' && party.some(member=>member.kind==='companion' && member.alive)) gain(vow.gaugePerRound,vow.name);
   }
 
+  // 아티팩트 고유 효과. 조건은 라운드를 시작할 때의 체력으로 본다.
+  const relic=player.kind==='retreat' ? null : ctx.relic;
+  if (relic) {
+    const me=ctx.party.find(member=>member.kind==='player');
+    const myPct=me?.maximum>0 ? me.current/me.maximum : 1;
+    const foePct=ctx.maxHp>0 ? ctx.enemyHp/ctx.maxHp : 1;
+    const strikes=player.kind==='attack' || player.kind==='skill';
+    const boost=relic.type==='opening' ? round===1 : relic.type==='execute' ? foePct<=0.3 : relic.type==='reversal' ? myPct<=0.5 :
+      relic.type==='pristine' ? myPct>=0.9 : relic.type==='plain' ? player.kind==='attack' : relic.type==='twoSeason' ? round%2===1 : false;
+    if (boost && strikes) {playerBuff+=relic.value;events.push({stage:0,actor:'아티팩트',kind:'relic',label:relic.label+' · 등반자 피해 +'+relic.value+'%'});}
+    if (relic.type==='gauge' && player.kind==='skill') gain(relic.value,relic.label);
+    if (relic.type==='tide' && round===1 && statuses.party.shield?.pct===relic.value) events.push({stage:0,actor:'아티팩트',kind:'relic',label:relic.label+' · 파티 보호막 '+relic.value+'%'});
+    if (relic.type==='kindle' && party.some(member=>member.kind==='companion' && member.alive)) events.push({stage:0,actor:'아티팩트',kind:'relic',label:relic.label+' · 동료 피해 +'+relic.value+'%'});
+  }
+
   // Personal guard of the player chosen this round.
-  if (player.kind==='defend' || player.kind==='skill' && player.profile?.defenseMode==='guard') personal.set(NAME_PLAYER,0.5);
+  if (player.kind==='defend' || player.kind==='skill' && player.profile?.defenseMode==='guard') personal.set(NAME_PLAYER,relic?.type==='bulwark' ? relic.value/100 : 0.5);
 
   // 역할군 기술(skillRoles): 탱커의 보호는 적의 선제 행동보다 먼저 자리를 잡는다.
   const roleSkill=player.kind==='skill' && player.profile?.skillRoles ? player.profile : null;
@@ -550,7 +581,7 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
     const marks=statuses.enemy.mark?.stacks || 0;
     return m*(1+0.05*marks);
   };
-  const anyStatus=()=>['expose','slow','bind','read','seal','poison','drone','fall','stun','petDot'].some(tag=>active(statuses.enemy,tag,round));
+  const anyStatus=()=>['expose','slow','bind','read','seal','poison','drone','fall','stun','petDot','relicBurn'].some(tag=>active(statuses.enemy,tag,round));
   const dealDamage=(amount,source)=>{
     if (victory || amount<=0) return 0;
     // Item and field rounds carry no floor reward, so companions leave the foe at 1 HP.
@@ -590,6 +621,11 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
     const reduction=Math.max(active(statuses.enemy,'bind',round) ? statuses.enemy.bind.pct||25 : 0,
       active(statuses.enemy,'read',round) ? statuses.enemy.read.pct||15 : 0)/100;
     const staggerMult=stagger && stage===5 ? 1-staggerCut : 1;
+    // 아티팩트: 선제 행동 · 강공과 지형 공격 · 광역 공격을 파티 전체가 덜 아프게 받는다.
+    const relicCut=!relic ? 1 : relic.type==='preempt' && spec.preemptive && stage===2 ? 1-relic.value/100 :
+      relic.type==='brace' && (kind==='heavy' || kind==='terrain') ? 1-relic.value/100 :
+      relic.type==='anchor' && spec.aoe ? 1-relic.value/100 : 1;
+    if (relicCut<1) events.push({stage,actor:'아티팩트',kind:'relic',label:relic.label+' · 받는 피해 −'+relic.value+'%'});
     const targets=spec.aoe ? party.filter(member=>member.alive && !evade.has(member.name)) :
       spec.target ? [party.find(member=>member.name===spec.target.name)].filter(Boolean) : [];
     for (const original of targets) {
@@ -608,7 +644,7 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
       const personalCut=personal.get(target.key) || 0;
       const shieldFactor=(1-shieldNow/100)*(1-petGuardPct/100);
       const total=Math.min(0.6,1-(1-personalCut)*shieldFactor);
-      let damage=Math.round(raw*mult*(1-reduction)*staggerMult*(1-total));
+      let damage=Math.round(raw*mult*(1-reduction)*staggerMult*(1-total)*relicCut);
       if (personalCut>=0.5) damage-=ctx.env.mistDefendBonus || 0;
       damage=Math.max(1,damage);
       let absorbed=0;
@@ -791,10 +827,19 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
           roleSkill?.style==='assassin' ? (exposedOrStunned ? 1.5 : 0.85) :
           roleSkill?.style==='breaker' && intent.special ? 1.2 : 1;
         const exposure=exposedNow() && affinity<1.25 ? 1.25/affinity : 1;
-        const amount=Math.max(1,Math.round(player.base*exposure*style*(1+playerBuff/100)*takenMult({pierce:roleSkill?.style==='pierce'})));
+        const lit=relic?.type==='exposed' && exposedNow() ? 1+relic.value/100 : 1;
+        const amount=Math.max(1,Math.round(player.base*exposure*style*lit*(1+playerBuff/100)*takenMult({pierce:roleSkill?.style==='pierce'})));
         const dealt=dealDamage(amount);
-        events.push({stage:entry.stage,actor:entry.actor,kind:entry.slot,label:player.label,damage:dealt});
+        events.push({stage:entry.stage,actor:entry.actor,kind:entry.slot,label:player.label,damage:dealt,...(lit>1?{note:relic.label+' +'+relic.value+'%'}:{})});
         player.acted=true;
+        if (relic?.type==='burn' && entry.slot==='attack' && dealt>0 && !victory) {
+          statuses.enemy.relicBurn={amount:Math.max(1,Math.round((profile.baseDamage || player.base)*relic.value/100)),until:round+1};
+          events.push({stage:entry.stage,actor:'아티팩트',kind:'relic',label:relic.label+' · 화상'});
+        }
+        if (relic?.type==='leech' && dealt>0 && self.maximum>0) {
+          const healed=changeHp(self,Math.min(Math.max(1,Math.round(dealt*relic.value/100)),Math.ceil(self.maximum*relic.value/100)));
+          if (healed) events.push({stage:entry.stage,actor:entry.actor,kind:'heal',label:relic.label,target:self.name,heal:healed});
+        }
         if (entry.slot==='skill' && roleSkill) runRoleEffect(roleSkill,dealt);
         else if (entry.slot==='skill') {
           if (profile.defenseMode!=='guard') {stagger=true;if ((intent.kind==='heavy' || intent.kind==='terrain') && profile.interrupts!==false) {interrupted=true;addStatus('expose',{until:round+1},'player');}}
@@ -919,10 +964,10 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
     else runEntry(item.entry);
   }
   // Stage 6: ticks, bombs and the climber's restorative skills.
-  if (!victory) for (const tag of ['poison','drone','petDot']) if (active(statuses.enemy,tag,round)) {
+  if (!victory) for (const tag of ['poison','drone','petDot','relicBurn']) if (active(statuses.enemy,tag,round)) {
     const dealt=dealDamage(statuses.enemy[tag].amount,'tick');
-    const actor=tag==='poison' ? '독' : tag==='drone' ? '태엽새' : '출혈';
-    const label=tag==='poison' ? '독 피해' : tag==='drone' ? '태엽새 견제' : '발톱 출혈';
+    const actor=tag==='poison' ? '독' : tag==='drone' ? '태엽새' : tag==='relicBurn' ? '아티팩트' : '출혈';
+    const label=tag==='poison' ? '독 피해' : tag==='drone' ? '태엽새 견제' : tag==='relicBurn' ? '달군 쇠 화상' : '발톱 출혈';
     events.push({stage:6,actor,kind:'tick',label,damage:dealt});
   }
   // 지난 라운드 힐러의 재생·지연 회복
@@ -947,11 +992,21 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
       const healed=changeHp(me,Math.max(1,Math.round(me.maximum*vow.defendHealPct/100)));
       if (healed) events.push({stage:6,actor:state.player.name,kind:'heal',label:vow.name,target:me.name,heal:healed});
     }
+    // 아티팩트 「숨 고르기」: 방어 태세를 취한 라운드 끝의 회복.
+    if (player.kind==='defend' && relic?.type==='breath' && me?.alive && me.maximum>0) {
+      const healed=changeHp(me,Math.max(1,Math.round(me.maximum*relic.value/100)));
+      if (healed) events.push({stage:6,actor:state.player.name,kind:'heal',label:relic.label,target:me.name,heal:healed});
+    }
     if (player.profile?.selfHeal>0 && me?.alive) events.push({stage:6,actor:state.player.name,kind:'heal',label:'방호 회복',target:me.name,heal:changeHp(me,player.profile.selfHeal)});
     if (player.profile?.partyHeal>0) for (const member of party) if (member.alive) {
       const healed=changeHp(member,player.profile.partyHeal);
       if (healed) events.push({stage:6,actor:state.player.name,kind:'heal',label:'파티 치유',target:member.name,heal:healed});
     }
+  }
+  // 아티팩트 「첫비」: 라운드 끝마다 살아 있는 파티 전원이 조금씩 회복한다.
+  if (relic?.type==='rain') for (const member of party) if (member.alive && member.maximum>0) {
+    const healed=changeHp(member,Math.max(1,Math.round(member.maximum*relic.value/100)));
+    if (healed) events.push({stage:6,actor:'아티팩트',kind:'heal',label:relic.label,target:member.name,heal:healed});
   }
   // Stage 6: 동행 동물 자동 치유 · 마력 보조 · 추가 보수
   let petMpGain=0,petCoinsGain=0;
