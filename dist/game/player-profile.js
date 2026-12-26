@@ -3,7 +3,9 @@ import {PRESETS} from './data.js';
 import {traitProfile} from './job-aptitude.js';
 import {STAT_FIELDS} from './stat-fields.js';
 import {readHomeCity, readHomeDetail, readHomeDwelling, HOME_DWELLING_MAX} from './home-city.js';
-export {STAT_FIELDS, HOME_DWELLING_MAX};
+import {CANAAN_POSTS, parseAffiliationInput} from './affiliation-data.js';
+import {PERSONAL_ARCS} from './personal-arc-data.js';
+export {STAT_FIELDS, HOME_DWELLING_MAX, CANAAN_POSTS};
 
 // 여러 줄 설정은 원문을 저장한다. 모델 요청과 자동 변경에만 별도 분량을 적용한다.
 const proseField=(key,label,modelLimit)=>({key,label,multiline:true,modelLimit});
@@ -155,18 +157,18 @@ function updatedSheet(original,patch) {
   return next;
 }
 
-// 시작 소속. 가나안 간부는 직책 셋 가운데 하나를 고르고, 약속의 땅 성소를 처음부터 안다.
-export const CANAAN_POSTS = Object.freeze({
-  procession:Object.freeze({name:'성소 인도관',superior:'모세'}),
-  greenhouse:Object.freeze({name:'독초원 감찰관',superior:'미리암'}),
-  newroad:Object.freeze({name:'파쇄조 지휘관',superior:'카인'}),
-});
-
+// 시작 소속. 5대 소속(종루·주민회, 항로·대상로 조합, 백종 수도회·요양소, 무적자·뒷골목, 가나안 간부)을 지원한다.
 export function readAffiliation(value) {
+  return parseAffiliationInput(value);
+}
+
+export function readArcId(value) {
   if (value == null || value === '') return null;
-  const [group,post] = typeof value === 'string' ? value.split(':') : [value?.group,value?.post];
-  if (group !== 'canaan' || !Object.hasOwn(CANAAN_POSTS,post)) throw Error('시작 소속을 다시 골라 줘.');
-  return {group,post};
+  if (typeof value !== 'string') throw Error('개인 아크를 다시 골라 줘.');
+  const clean = value.trim();
+  if (!clean) return null;
+  if (!Object.hasOwn(PERSONAL_ARCS, clean)) throw Error('개인 아크를 다시 골라 줘.');
+  return clean;
 }
 
 export function createPlayerProfile(input,id) {
@@ -196,6 +198,8 @@ export function createPlayerProfile(input,id) {
   player.traits=traitProfile(player.bio);
   const affiliation=readAffiliation(input.affiliation);
   if (affiliation) player.affiliation=affiliation;
+  const arcId=readArcId(input.arcId);
+  if (arcId) player.arcId=arcId;
   player.homeCity=readHomeCity(input.homeCity,{affiliation,enforceCreationRule:true});
   player.homeDwelling=readHomeDwelling(input.homeDwelling);
   player.homeDetail=readHomeDetail(input.homeDetail);
@@ -244,6 +248,9 @@ export function validPlayerProfile(player,turn) {
   }
   if (Object.hasOwn(player,'affiliation')) {
     try { if (!readAffiliation(player.affiliation)) return false; } catch { return false; }
+  }
+  if (Object.hasOwn(player,'arcId')) {
+    try { if (!readArcId(player.arcId)) return false; } catch { return false; }
   }
   if (Object.hasOwn(player,'homeCity') && player.homeCity !== null) {
     try { if (!readHomeCity(player.homeCity)) return false; } catch { return false; }

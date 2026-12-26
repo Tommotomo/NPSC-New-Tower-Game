@@ -223,7 +223,7 @@ function openCard(state, card, view, open, {foreseen = false} = {}) {
   parts.push(dossierHero(card));
   if (foreseen) parts.push('<p class="news-hint is-nominated">' + icon('star') + '소문 조각 ' + RUMORS_TO_FORESEE + '개를 모아 먼저 알아챘다. 지금 나서면 증언 하나를 들고 시작한다.</p>');
   else if (card.rumors) parts.push('<p class="news-hint">소문 조각 ' + h(card.rumors) + ' / ' + RUMORS_TO_FORESEE + ' · 다 모으고 수락하면 증언 하나를 들고 시작한다.</p>');
-  if (card.follows) parts.push('<p class="news-follows"><b>앞선 일</b>' + h(card.follows.dateLabel) + ' 「' + h(card.follows.title) + '」 · ' + h(card.follows.line) + '</p>');
+  if (card.follows) parts.push('<p class="news-follows"><b>앞선 일' + (card.chainAct >= 2 ? ' · 연쇄 ' + card.chainAct + '막' : '') + '</b>' + h(card.follows.dateLabel) + ' 「' + h(card.follows.title) + '」 · ' + h(card.follows.line) + '</p>');
   parts.push(rpStoryBlock(state, card, {showCompanion: true}));
   parts.push(rpActionsRow(state, card, {mode: 'open'}));
   parts.push('<p class="news-notice">' + h(card.notice) + '</p>');

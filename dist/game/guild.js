@@ -23,6 +23,7 @@ import {overseasExpeditionById, regularKindById, storyExpeditionById} from './gu
 import {validGazette} from './guild-gazette-data.js';
 import {hasGuildPigeonPerch, validGuildHall} from './guild-hall-data.js';
 import {PURCHASE_ACTION, PURCHASE_LIMIT, guildPurchaseView, sellToGuild, validGuildPurchase} from './guild-purchase.js';
+import {affiliationGuildRegisterRule} from './affiliations.js';
 
 export {GUILD_BRANCHES, RESCUE_STEP_NAMES, ROUTE_DUE_OPTIONS} from './guild-data.js';
 export const GUILD_ACTIONS = Object.freeze(['guild-register', 'guild-expedition-join', 'guild-expedition-act', 'guild-expedition-drop', 'guild-enroll', 'guild-route', 'guild-route-close',
@@ -543,9 +544,18 @@ export function performGuildAction(state, {type, id, choice}) {
   if (type === 'guild-register') {
     const branch = requireBranch(state);
     if (g.stamps.includes(branch.id)) throw Error('이 지점 도장은 이미 받았어.');
+    const affRule = affiliationGuildRegisterRule(state, branch.id);
+    if (affRule.blocked) throw Error(affRule.blocked);
+    if (affRule.fee > 0) {
+      if ((state.field?.coins ?? 0) < affRule.fee) {
+        throw Error(`등록비 ${formatMoney(affRule.fee)}이 부족해 (${affRule.note}).`);
+      }
+      state.field.coins -= affRule.fee;
+    }
     g.stamps.push(branch.id);
-    return {text:'길드 ' + branch.name + '에 등반패를 내밀었다. 서기가 장부에 이름을 옮겨 적고 등반패에 ' + branch.name + ' 도장을 찍는다. (등반패 도장 ' + g.stamps.length + '/' + GUILD_BRANCHES.length + ')',
-      extra:{guildStamp:branch.id}};
+    const feeNote = affRule.fee > 0 ? ` (${affRule.note} 차감)` : '';
+    return {text:'길드 ' + branch.name + '에 등반패를 내밀었다. 서기가 장부에 이름을 옮겨 적고 등반패에 ' + branch.name + ' 도장을 찍는다' + feeNote + '. (등반패 도장 ' + g.stamps.length + '/' + GUILD_BRANCHES.length + ')',
+      extra:{guildStamp:branch.id, ...(affRule.fee > 0 ? {guildRegisterFee: affRule.fee} : {})}};
   }
   if (type === 'guild-stipend') {
     const branch = requireBranchOrPigeon(state);

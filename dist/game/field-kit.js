@@ -108,6 +108,17 @@ import {npcGrowthProfile} from './npc-growth-data.js';
 import {shareNpcExperience} from './npc-rewards.js';
 import {applyCompanionHealBonus,applyShopBuyDiscount,applyShopSellBonus,partyAffinityPerks} from './affinity-perks.js';
 import {homePerksForState,leaveHomeCity,settleHomeCity} from './home-city.js';
+import {
+  affiliationSpecialtySellMultiplier,
+  affiliationTownShopRate,
+  canaanCoreCityDetourMinutes,
+  validAffiliationState,
+} from './affiliations.js';
+import {personalArcSellBonusRate, validPersonalArcState} from './personal-arcs.js';
+import {validFlawState} from './flaw-triggers.js';
+import {validRivalState} from './rival-routes.js';
+import {isMarketSurgeTown, MARKET_SURGE_MULTIPLIER, validEnterpriseState} from './home-enterprise.js';
+import {validAnomalyState} from './tower-anomalies.js';
 import {townStanding} from './town-standing.js';
 import {expeditionUse,useExpeditionItem,workshopItems,chooseFirstRain,firstRainItemId} from './expedition-tools.js';
 import {floorCraftItems,passiveRewardUses} from './floor-reward-actions.js';
@@ -680,6 +691,22 @@ function takeSceneItem(s,nameOrId,amount) {
   };
 }
 
+function applyAffiliationBuyPricing(state, pricing, {isSpecialty = false} = {}) {
+  const mod = affiliationTownShopRate(state, {isSpecialty});
+  if (!mod.rate) return pricing;
+  const price = mod.rate < 0
+    ? Math.max(1, Math.round(pricing.price * (1 + mod.rate)))
+    : Math.max(pricing.price + 1, Math.ceil(pricing.price * (1 + mod.rate)));
+  return {
+    ...pricing,
+    price,
+    discount: Math.max(0, pricing.basePrice - price),
+    rate: mod.rate < 0 ? Math.min(0.4, (pricing.rate || 0) + Math.abs(mod.rate)) : (pricing.rate || 0),
+    by: pricing.by || {name: mod.label, stage: '소속'},
+    affiliationNote: mod.label,
+  };
+}
+
 export function initialField() {
   return {revision:0,coins:8,quests:{},discoveries:[],focused:false,trips:0};
 }
@@ -710,6 +737,12 @@ export function validField(state) {
     }
   }
   if (f.worldEvents !== undefined && !validWorldEvents(f.worldEvents)) return false;
+  if (f.affiliation !== undefined && !validAffiliationState(f.affiliation)) return false;
+  if (f.personalArc !== undefined && !validPersonalArcState(f.personalArc)) return false;
+  if (f.flawState !== undefined && !validFlawState(f.flawState)) return false;
+  if (f.rivals !== undefined && !validRivalState(f.rivals)) return false;
+  if (f.enterprise !== undefined && !validEnterpriseState(f.enterprise)) return false;
+  if (f.anomalies !== undefined && !validAnomalyState(f.anomalies)) return false;
   if (!validStroll(f.stroll)) return false;
   if (!validOuterDungeons(f.outerDungeons)) return false;
   if (!validBank(f.bank)) return false;
@@ -1040,7 +1073,7 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
   const trail = s.tower?.npcTrail;
   const fieldStock=items.filter(item=>item.place===shopPlace)
     .map(item=>{
-      const pricing = applyShopBuyDiscount(item.price, perks);
+      const pricing = applyAffiliationBuyPricing(s, applyShopBuyDiscount(item.price, perks), {isSpecialty: isSpecialtyItem(item.id)});
       return {
         ...item,
         price: pricing.price,
@@ -1058,7 +1091,7 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
     id,name,...(hours ? {hours,open:hour>=hours[0] && hour<hours[1]} : {}),offers:stock.map(row=>{
       const item=byId.get(row.id) || towerItemsById.get(row.id);
       const owned=s.items[item.id] || 0;
-      const pricing = applyShopBuyDiscount(row.price, perks);
+      const pricing = applyAffiliationBuyPricing(s, applyShopBuyDiscount(row.price, perks), {isSpecialty: isSpecialtyItem(item.id)});
       const facOwned = Boolean(item.facilityId && s.field?.facilities?.includes(item.facilityId));
       const facInBag = Boolean(item.facilityId && owned > 0);
       const blocked=pending
@@ -1093,7 +1126,7 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
     const extraOffers = (localExtra?.offers || []).map(row => {
       const item = byId.get(row.id) || towerItemsById.get(row.id);
       const owned = s.items[item.id] || 0;
-      const pricing = applyShopBuyDiscount(row.price, perks);
+      const pricing = applyAffiliationBuyPricing(s, applyShopBuyDiscount(row.price, perks), {isSpecialty: isSpecialtyItem(item.id)});
       const specialtyCap = isSpecialtyItem(item.id) ? MAX_DAILY_SPECIALTY_BUY : null;
       const boughtToday = specialtyCap
         ? s.log.reduce((sum, line) => sum + (line.role === 'system' && line.fieldAction === 'town-buy' && line.fieldId === item.id && line.townTrade?.day === currentTradeDay ? (line.townTrade?.quantity ?? 1) : 0), 0)
@@ -1137,11 +1170,22 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
     const shopBasePrice = townShopPrice(item.id);
     const basePrice = itemResaleBasePrice(item, shopBasePrice);
     const specialtyPrice = townSpecialtySellPrice(item.id, s.place);
-    const baseSellPrice = specialtyPrice ?? itemSellPrice(item,basePrice);
+    const marketSurge = specialtyPrice != null && isMarketSurgeTown(s, s.place);
+    const surgedSpecialty = marketSurge
+      ? Math.max(specialtyPrice + 1, Math.round(specialtyPrice * MARKET_SURGE_MULTIPLIER))
+      : specialtyPrice;
+    const affSpecialty = surgedSpecialty != null ? affiliationSpecialtySellMultiplier(s) : {multiplier: 1, label: ''};
+    const adjustedSpecialty = surgedSpecialty != null && affSpecialty.multiplier > 1
+      ? Math.max(surgedSpecialty + 1, Math.round(surgedSpecialty * affSpecialty.multiplier))
+      : surgedSpecialty;
+    const baseSellPrice = adjustedSpecialty ?? itemSellPrice(item,basePrice);
     const specialtyBonus = specialtyPrice != null;
     const soldInShop = shopBasePrice != null || byId.has(item.id) || dungeonItemIds.has(item.id);
     const sellPricing = applyShopSellBonus(baseSellPrice, basePrice, perks, {isSpecialty: specialtyBonus, soldInShop});
-    const price = sellPricing.price;
+    const arcSellRate = personalArcSellBonusRate(s);
+    const price = arcSellRate > 0 && sellPricing.price > 0
+      ? Math.max(sellPricing.price + 1, Math.round(sellPricing.price * (1 + arcSellRate)))
+      : sellPricing.price;
     const holders = equipmentHolders(s, item.id, {playerFallbackWeaponId: playerFallbackId});
     const equippedCount = holders.length;
     const companionOwners = [...new Set(holders.map(h => h.owner).filter(Boolean))];
@@ -1168,6 +1212,7 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
       sellBonusBy: sellPricing.by,
       allPrice,
       specialtyBonus,
+      ...(marketSurge ? {marketSurge: true} : {}),
       action: sellAction,
       actionLabel: '1개 판매',
       blocked,
@@ -1370,9 +1415,12 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
       s.items[id]=item.owned+qty;
       s.field.coins-=totalCost;
       if (coupon && couponOff > 0) spendMailCoupon(s, coupon.id);
+      const detour = !dungeon ? canaanCoreCityDetourMinutes(s, s.place) : 0;
+      if (detour > 0) advanceWorldClock(s, detour);
       const discNote = (item.priceDiscount > 0 && item.discountBy
         ? ` (${item.discountBy.name} 흥정 -${Math.round(item.discountRate * 100)}%)`
-        : '') + (couponOff > 0 ? ` (할인 쪽지 -${couponOff}닢)` : '');
+        : '') + (couponOff > 0 ? ` (할인 쪽지 -${couponOff}닢)` : '')
+        + (detour > 0 ? ` (순찰 우회 +${detour}분)` : '');
       message=shop.name+' · '+item.name+' ×'+qty+' 구매 · '+formatMoney(totalCost)+' 사용'+discNote+'.';
       const stoneTrade=dungeon && item.stoneMerchant;
       if (stoneTrade) message=item.stoneMerchant.name+' · '+item.name+' ×'+qty+' 구매 · '+formatMoney(totalCost)+' 사용'+discNote+'.';
@@ -1725,7 +1773,9 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
       const item=byId.get(id);
       if (!item) throw Error('알 수 없는 물품이야.');
       const records=cityRecords(s);
-      const pricing = type==='buy' ? applyShopBuyDiscount(item.price, homePerksForState(s, partyAffinityPerks(s))) : null;
+      const pricing = type==='buy'
+        ? applyAffiliationBuyPricing(s, applyShopBuyDiscount(item.price, homePerksForState(s, partyAffinityPerks(s))), {isSpecialty: isSpecialtyItem(item.id)})
+        : null;
       const reason=type==='buy' ? buyBlock(s,item,records,pricing.price) : !quantity(s,item.key) ? '가방에 없는 물품이야.' : useBlock(s,item,records);
       if (reason) throw Error(reason);
       if (type==='buy') {

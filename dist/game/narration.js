@@ -62,7 +62,12 @@ import {activeRomanticPartners, isMemoryRecallQuery, recallRomanticArchiveForPro
 import { profileModelLimit, PROFILE_FIELDS, SHEET_FIELDS, STAT_FIELDS, RESOURCE_FIELDS } from './player-profile.js';
 import { cityLoreForScene, cityName } from './city-lore.js';
 import { localSceneRule } from './town-climate.js';
-import { canaanSceneRule } from './canaan.js';
+import { affiliationSceneRule } from './affiliations.js';
+import { personalArcSceneRule } from './personal-arcs.js';
+import { flawTriggerSceneRule } from './flaw-triggers.js';
+import { rivalSceneRule } from './rival-routes.js';
+import { enterpriseSceneRule } from './home-enterprise.js';
+import { towerAnomalySceneRule } from './tower-anomalies.js';
 import {buildSceneInstructions} from './scene-instructions.js';
 import {readSceneObject} from './scene-response.js';
 import {validateStructuredScene} from './scene-schema.js';
@@ -619,7 +624,9 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
   const learnedRoutes = learnedScheduleIntel(state);
   const floorRouteObj = floorRouteContext(state);
   const localRuleText = !sheetInquiry ? localSceneRule(state) : null;
-  const secretRuleText = !sheetInquiry ? canaanSceneRule(state) : null;
+  const secretRuleText = !sheetInquiry
+    ? [affiliationSceneRule(state), personalArcSceneRule(state), flawTriggerSceneRule(state), rivalSceneRule(state), enterpriseSceneRule(state), towerAnomalySceneRule(state)].filter(Boolean).join(' ') || null
+    : null;
   const homeCityText = !sheetInquiry ? homePromptContext(state,projectProfile) : null;
   const catText = !sheetInquiry ? catPromptContext(state) : null;
   const ranchText = !sheetInquiry ? ranchPromptContext(state,{present:roster.present}) : null;

@@ -1,3 +1,5 @@
+import {affiliationMeta} from './affiliation-data.js';
+
 // Observations at the mill bridge. A hook gives a character an occasion to
 // use their experience without performing an action or revealing a private fact.
 const hooks = [
@@ -31,6 +33,52 @@ const hooks = [
     choices:['두 물표에 찍힌 도장을 가까이서 비교한다.','수레 주인에게 첫 운송의 조건을 묻는다.']},
 ];
 
+const AFFILIATION_START_SCENES = Object.freeze({
+  bellwatch: {
+    title: '서기실의 젖은 인계장',
+    arrival: '이른 아침, 탑 바깥 도시 종문성.',
+    scene: '종루광장 주민회 서기실 처마 아래, 밤새 내린 비에 잉크가 번진 층간 인계장이 펼쳐져 있다. 출입패를 확인한 서기들이 오늘 먼저 살펴야 할 다리 하중표와 구난소 연락표를 한쪽 탁자에 따로 모은다. “오늘 당번이시죠? 종이 울리기 전에 이쪽 장부부터 눈을 익혀 두세요.”',
+    choices: ['인계장에서 오늘 올라온 층간 민원을 먼저 확인한다.', '출입패를 챙기고 종루광장 쪽으로 나가 현장 상황을 살핀다.'],
+  },
+  caravan: {
+    title: '첫 출항의 운송장',
+    arrival: '이른 아침, 승강로와 대상로가 맞물리는 조합 거점.',
+    scene: '조합 창구 앞에서 하역 일꾼들이 방수 천을 씌운 특산품 상자에 날짜 도장을 찍고 있다. 네 손에 들린 운송 조합 통행증을 본 서기가 시세표 끝줄을 손가락으로 짚는다. “이번 이레 시세가 벌써 움직였소. 첫 짐을 어디로 뺄지부터 정하시지.”',
+    choices: ['오늘 조합 시세표와 특산품 매입가를 살펴본다.', '조합 창구에서 첫 물류 운송장을 수령한다.'],
+  },
+  whitebell: {
+    title: '새벽 종소리가 멎은 회랑',
+    arrival: '이른 아침, 눈 내리는 설산 도시 눈마루.',
+    scene: '백종 수도회 순례자 회랑의 처마 끝에서 고드름이 맑게 울린다. 매시 정각의 묵언 시각이 막 지나가자, 젖은 털외투를 털어 낸 수사가 네 손에 흰 자작나무 패와 따뜻한 차 한 잔을 건넨다. “어느 길로 가시든, 다친 이를 지나치지 않는 걸음이 되길 빕니다.”',
+    choices: ['회랑에서 구호 서약을 올리고 약초 꾸러미를 챙긴다.', '눈마루 성당 앞마당과 열꽃성 쪽 검역 소식을 살핀다.'],
+  },
+  outcast: {
+    title: '철종 골목의 차용표',
+    arrival: '이른 아침, 쇳냄새 감도는 하층 도시 노을쇠.',
+    scene: '노을쇠 공방 뒷골목, 식은 화로 옆 벽돌 틈에 가죽끈 달린 차용표와 접힌 쪽지가 꽂혀 있다. 종루 장부에도, 0층 길드 명부에도 네 이름은 아직 없다. 지나가던 뒷골목 거간이 턱짓으로 대장간 뒤편을 가리킨다. “정문으로 못 들어가면 뒷길부터 뚫어야지. 여기선 손 빠른 놈이 먼저 살아남아.”',
+    choices: ['노을쇠 뒷골목에서 신원 보증이나 일거리를 알아본다.', '차용표를 챙기고 공방 골목의 상인과 시세를 살핀다.'],
+  },
+  canaan: {
+    title: '촛농이 굳은 지하 제단',
+    arrival: '이른 아침, 폐구역 예배당 지하 성소 「약속의 땅」.',
+    scene: '깨진 색유리 채광창 사이로 지상 종문성의 희미한 아침 빛이 떨어지지만, 지하 성소의 누구도 위를 올려다보지 않는다. 부서진 석조 제단 앞에는 어젯밤 새로 내려온 피난민의 문패들이 촛농 곁에 가지런히 놓였고, 간부 회합 자리에 네 몫의 찻잔이 데워져 있다.',
+    choices: ['지하 예배당 제단 앞 간부 회합 자리에 앉는다.', '성소 신표를 챙기고 지상 폐구역 출구 쪽 동향을 살핀다.'],
+  },
+});
+
+export function affiliationOpeningHook(affiliation, place = null) {
+  const meta = affiliationMeta(affiliation);
+  if (!meta) return null;
+  const spec = AFFILIATION_START_SCENES[meta.group.id];
+  if (!spec) return null;
+  // 소속 거점이 아닌 종문성 자율 시작일 때는 bellgate 종문성 맥락에 맞게 scene만 제공한다.
+  return {
+    ...spec,
+    groupId: meta.group.id,
+    isFactionBase: Boolean(place && place !== 'bellgate'),
+  };
+}
+
 export function openingHook(player) {
   if (!player) return null;
   const sheet=player.sheet || {};
@@ -39,5 +87,7 @@ export function openingHook(player) {
     const hook=field && hooks.find(item=>item.match.test(field));
     if (hook) return hook;
   }
+  const affHook = affiliationOpeningHook(player.affiliation, player.startPlace);
+  if (affHook) return {title: affHook.title, scene: affHook.scene, choices: affHook.choices};
   return null;
 }

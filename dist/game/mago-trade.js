@@ -6,6 +6,7 @@ import {metMagoHere} from './tower-npc.js';
 import {workshopItems} from './expedition-tools.js';
 import {magoBell} from './mago-bell.js';
 import {porchMagoCatalog} from './porch-mago.js';
+import {affiliationMagoPrice} from './affiliations.js';
 export {magoBell};
 
 const catalogs = new Map();
@@ -84,15 +85,17 @@ export function magoMarket(state, journal = state.log) {
   const offers = goods.map(({initialStock,...item})=>{
     const owned = state.items[item.id] || 0;
     const remaining = stock.get(item.id);
+    const priced = affiliationMagoPrice(state, item.price);
+    const effectivePrice = priced.price;
     const unavailable = state.pendingReply ? '진행 중인 장면을 먼저 마쳐 줘.'
       : remaining <= 0 ? (porch ? '이번 방문에 가져온 물품이 품절됐어.' : '이 물품의 오늘 재고가 모두 소진됐어.')
       : !Number.isSafeInteger(owned+1) ? '가방 보유 수량이 한도에 도달했어.' : '';
-    const buyBlocked = unavailable || (state.field.coins < item.price ? '보유금이 부족해.' : '');
+    const buyBlocked = unavailable || (state.field.coins < effectivePrice ? '보유금이 부족해.' : '');
     const barterBlocked = porch ? '평상의 희귀 물품은 동화로만 살 수 있어.' : unavailable || (item.id === material.id ? '같은 재료끼리는 교환할 수 없어.'
       : requested.owned < item.barterCost ? material.name+' '+item.barterCost+'개가 필요해.' : '');
     const reservable = !porch && materials.some(m=>m.id === item.id);
     const reserveBlocked = unavailable || (reservation ? '이미 맡겨 둔 재료가 있어.' : '');
-    return {...item,icon:item.icon || resolveItemIcon(item),owned,stock:remaining,buyBlocked,barterBlocked,reservable,reserveBlocked};
+    return {...item,price:effectivePrice,basePrice:priced.basePrice,affiliationPriceNote:priced.note,icon:item.icon || resolveItemIcon(item),owned,stock:remaining,buyBlocked,barterBlocked,reservable,reserveBlocked};
   });
   return {mago:{id:'NPC01',name:'마고',floor:state.tower.activeFloor,day,dayLabel:worldDayStamp(state),
     porch:Boolean(porch),zoneName:porch ? '평상 대문 앞' : zone.name,requested,offers,reservation},magoHistory:history};

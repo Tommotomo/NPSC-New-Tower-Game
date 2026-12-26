@@ -1,7 +1,10 @@
 import {bondDraft,bondFields,changeBondRows,refreshBonds} from './prior-bonds.js';
 import {readPriorBonds} from '../game/prior-bonds.js';
-import {selectField, selectValue} from './select-field.js';
-import {CANAAN_POSTS, HOME_DWELLING_MAX, PROFILE_FIELDS, SHEET_FIELDS, STAT_FIELDS, RESOURCE_FIELDS, readAvatar} from '../game/player-profile.js';
+import {selectField, selectValue, setSelectOptions} from './select-field.js';
+import {HOME_DWELLING_MAX, PROFILE_FIELDS, SHEET_FIELDS, STAT_FIELDS, RESOURCE_FIELDS, readAvatar} from '../game/player-profile.js';
+import {AFFILIATION_GROUPS, AFFILIATION_GROUP_ORDER, affiliationMeta, startPlaceOptionsFor} from '../game/affiliation-data.js';
+import {PERSONAL_ARCS, PERSONAL_ARC_ORDER, detectPersonalArcId} from '../game/personal-arc-data.js';
+import {placeById} from '../game/data.js';
 import {HOME_CITIES, HOME_CITY_LIST} from '../game/home-city-data.js';
 import {homeDwellingDetail, homeDwellingName} from '../game/home-city.js';
 import {accountWorldTimelinePreview} from '../game/account-world.js';
@@ -102,6 +105,8 @@ const ideas = {
     ['끊긴 편지', '매년 오던 편지가 올해만 끊겼다. 마지막 봉투의 발송지를 찾아간다.'],
     ['고향의 빚', '겨울밀을 외상으로 들인 고향의 빚을 첫 운송 대금으로 갚으려 한다.'],
     ['잠겨 가는 길', '수문이 열리기 전에 물에 잠길 길을 지도에 옮기려 한다.'],
+    ['쉰 층의 의문', '쉰 층마다 탑이 소원을 들어준다는 소문이 거짓이라는 말을 들었다. 진실을 직접 확인하려 한다.'],
+    ['지켜야 할 약속', '돌아오지 못한 사람과 나눈 마지막 약속을 지키기 위해 탑과 도시를 걷는다.'],
   ],
   skills: [
     ['소리 감별', '바퀴살을 하나씩 두드려 소리만으로 축이 휜 쪽을 골라낸다.'],
@@ -112,6 +117,8 @@ const ideas = {
     ['소음에 약함', '종이 울린 뒤에는 작은 소리를 놓쳐 곁에서 신호를 보낼 사람이 필요하다.'],
     ['물에 번지는 감각', '손이 젖으면 손끝으로 읽던 흔적이 한꺼번에 겹쳐 느껴진다.'],
     ['혼자 갈 수 없는 길', '돌아오지 못한 동료와 약속했다. 낯선 층에는 혼자 발을 들이지 않는다.'],
+    ['과로와 불면', '오래 깨어 있으면 밤에 잠들지 못하고 손끝이 떨린다.'],
+    ['한기·열기 취약', '매서운 추위나 열기가 오래 닿으면 금세 기력이 빠진다.'],
   ],
 };
 
@@ -340,14 +347,68 @@ function openingPreview(player) {
     '<p data-opening-choice'+(hook ? '' : ' hidden')+'>'+h(hook?.choices[0])+'</p></aside>';
 }
 
-// 시작 소속. 가나안 간부를 고르면 약속의 땅과 두 갈래 비밀 길을 처음부터 알고, 세 간부와 동료 사이로 시작한다.
+function affiliationHintHTML(value) {
+  const meta = affiliationMeta(value);
+  if (!meta) {
+    return '소속 없이 종문성에서 자유 등반자로 시작할 수 있어. 5대 소속 가운데 하나를 고르면 시작 거점·초기 인연·고유 혜택과 함께 그 소속만의 제약이 생겨.';
+  }
+  const {group, post} = meta;
+  return `<strong>${h(group.name)} · ${h(post.name)}</strong> (${h(post.superior)}) — ${h(post.hint)}<br>`
+    + `<span>혜택: ${h(group.perkSummary)}</span><br>`
+    + `<span>제약: ${h(group.tradeoffSummary)}</span>`;
+}
+
+function personalArcHintHTML(arcId) {
+  const arc = arcId && PERSONAL_ARCS[arcId];
+  if (!arc) {
+    return '자동 감지(기본): 등반 동기에 적은 문장에서 알맞은 5단계 개인 아크가 자동으로 연결돼. 원하면 아래에서 직접 고를 수도 있어.';
+  }
+  return `<strong>${h(arc.name)} (5단계 개인 아크)</strong> — ${h(arc.summary)}<br>`
+    + `<span>완결 보상: 기념품 「${h(arc.keepsakeName)}」 · 영구 효과 「${h(arc.passiveTitle)}」 (${h(arc.passiveSummary)})</span>`;
+}
+
+function personalArcField(player) {
+  const value = typeof player.arcId === 'string' && Object.hasOwn(PERSONAL_ARCS, player.arcId) ? player.arcId : '';
+  const options = [
+    {value: '', label: '자동 감지 (등반 동기 문장 기준)'},
+    ...PERSONAL_ARC_ORDER.map(id => {
+      const arc = PERSONAL_ARCS[id];
+      return {value: arc.id, label: `${arc.name} · ${arc.passiveTitle}`, short: arc.name};
+    }),
+  ];
+  return '<fieldset class="party-picker affiliation-picker"><legend>개인 서사 아크 (5단계)</legend>'+
+    '<div class="vx-entry-field player-question"><span>등반 동기 아크</span>'+selectField({name:'arcId',label:'개인 서사 아크',options,value})+'</div>'+
+    '<p class="affiliation-hint" data-arc-hint>'+personalArcHintHTML(value)+'</p></fieldset>';
+}
+
+function startPlaceLabel(placeId) {
+  return placeById[placeId]?.name || '종문성';
+}
+
+// 시작 소속. 5대 소속과 직책을 고르고, 소속 거점 또는 자율형 '종문성' 출발을 선택한다.
 function affiliationField(player) {
   const value = player.affiliation ? (typeof player.affiliation === 'string' ? player.affiliation : player.affiliation.group+':'+player.affiliation.post) : '';
-  const options = [{value:'',label:'소속 없음'},{label:'가나안 간부',options:Object.entries(CANAAN_POSTS).map(([post,{name,superior}]) =>
-    ({value:'canaan:'+post,label:name+' · 윗사람 '+superior}))}];
+  const options = [
+    {value:'', label:'소속 없음 (자유 등반자)'},
+    ...AFFILIATION_GROUP_ORDER.map(groupId => {
+      const group = AFFILIATION_GROUPS[groupId];
+      return {
+        label: group.name,
+        options: Object.values(group.posts).map(post => ({
+          value: `${group.id}:${post.id}`,
+          label: `${post.name} · ${post.superior} (${post.defaultStartLabel})`,
+          short: `${group.shortName} · ${post.name}`,
+        })),
+      };
+    }),
+  ];
+  const placeOptions = startPlaceOptionsFor(value);
+  const currentPlace = placeOptions.some(o => o.value === player.startPlace) ? player.startPlace : placeOptions[0].value;
   return '<fieldset class="party-picker affiliation-picker"><legend>시작 소속</legend>'+
     '<div class="vx-entry-field player-question"><span>소속</span>'+selectField({name:'affiliation',label:'시작 소속',options,value})+'</div>'+
-    '<p class="affiliation-hint">가나안 간부는 기단 재개발 폐구역의 예배당 지하 성소 「약속의 땅」과 그리로 가는 비밀 길을 알고, 모세·미리암·카인과 동료 사이(직속 윗사람과는 조금 더 가까이)로 시작해.</p></fieldset>';
+    '<div class="vx-entry-field player-question" data-start-place-wrap'+(placeOptions.length > 1 ? '' : ' hidden')+'><span>시작 위치</span>'+
+      selectField({name:'startPlace',label:'시작 위치',options:placeOptions,value:currentPlace})+'</div>'+
+    '<p class="affiliation-hint" data-affiliation-hint>'+affiliationHintHTML(value)+'</p></fieldset>';
 }
 
 function homeCityHintText(cityId) {
@@ -463,10 +524,15 @@ function creationDossierInner(player = {}) {
   const cityId = typeof player.homeCity === 'string' && HOME_CITIES[player.homeCity] ? player.homeCity : '';
   const citySpec = cityId ? HOME_CITIES[cityId] : null;
   const dwelling = String(player.homeDwelling || '').trim() || (citySpec ? citySpec.dwelling : '정해 둔 거처 없음');
-  const homeText = citySpec ? `${citySpec.cityName} · ${dwelling}` : (player.homeDwelling ? dwelling : '떠돌이 여정 (종문성 출발)');
-  const stampUrl = diaryStampUrl(cityId || 'bellgate') || diaryStampUrl('tower0');
   const affRaw = player.affiliation ? (typeof player.affiliation === 'string' ? player.affiliation : `${player.affiliation.group}:${player.affiliation.post}`) : '';
-  const canaanPost = affRaw.startsWith('canaan:') ? CANAAN_POSTS[affRaw.slice(7)] : null;
+  const affMeta = affiliationMeta(affRaw);
+  const startOptions = startPlaceOptionsFor(affRaw);
+  const chosenStartId = startOptions.some(o => o.value === player.startPlace) ? player.startPlace : startOptions[0].value;
+  const chosenStartName = startPlaceLabel(chosenStartId);
+  const homeText = citySpec
+    ? `${chosenStartName} 출발 · 거처 ${citySpec.cityName} (${dwelling})`
+    : (player.homeDwelling ? `${chosenStartName} 출발 · ${dwelling}` : `떠돌이 여정 (${chosenStartName} 출발)`);
+  const stampUrl = diaryStampUrl(cityId || chosenStartId || 'bellgate') || diaryStampUrl('tower0');
   const partnerRaw = String(player.firstMeeting || player.partyChoice || '').trim();
   const partner = partnerRaw && partnerRaw !== 'none' && partnerRaw !== 'custom' ? partnerRaw.replace(/^cast:/u, '') : (partnerRaw === 'custom' ? String(player.partyCustom || '').trim() : '');
   const partnerOrn = partner ? diaryOrnamentUrl(partner) : '';
@@ -490,7 +556,7 @@ function creationDossierInner(player = {}) {
           <span class="creation-dossier-lv">Lv.<b>${h(level)}</b></span>
         </div>
         <p class="creation-dossier-role">${h([gender, job, title].filter(Boolean).join(' · '))}</p>
-        ${canaanPost ? `<span class="ds-badge ds-badge--status" data-tone="warning">가나안 · ${h(canaanPost.name)}</span>` : ability ? `<span class="ds-badge ds-badge--status" data-tone="info">${h(ability)}</span>` : ''}
+        ${affMeta ? `<span class="ds-badge ds-badge--status" data-tone="${h(affMeta.group.badgeTone)}">${h(affMeta.group.shortName)} · ${h(affMeta.post.name)}</span>` : ability ? `<span class="ds-badge ds-badge--status" data-tone="info">${h(ability)}</span>` : ''}
       </div>
     </div>
     <blockquote class="creation-dossier-motive">
@@ -519,7 +585,7 @@ function createForm(player) {
       section('인물 소개와 인연',fields(['description','appearance','personality','speech','background','relationships','notes'])+avatarFields(player))+
       section('이능과 생체 형질',fields(['ability','abilityDetail','bio']))+
       section('레벨과 능력치',fields(['level','rank','title'])+numbers(player.sheet))+
-    '</div>'+startPartyControls(player)+homeCityField(player)+affiliationField(player)+worldTimelineField(player)+
+    '</div>'+startPartyControls(player)+homeCityField(player)+affiliationField(player)+personalArcField(player)+worldTimelineField(player)+
     '<p class="builder-feedback" role="status" aria-live="polite" hidden></p>'+
     '<div class="player-editor-actions">'+'<span class="creation-go-cost d3-only" aria-hidden="true">프롤로그</span>'+renderButton({type:'submit',className:'tower-btn ds-btn ds-btn--primary ds-btn--lg',label:'종문성에서 시작'})+'</div>'+
     '</div><aside class="creation-dossier-card" data-creation-dossier data-surface="parchment" aria-label="등반자 등록 신상서 미리보기">'+creationDossierInner(player)+'</aside></div></form>';
@@ -572,6 +638,12 @@ function playerDraft(form) {
     next.partyCustom = read('partyCustom');
     const affiliation = form.querySelector('[name="affiliation"]');
     next.affiliation = affiliation ? selectValue(affiliation) || null : null;
+    const arcSelect = form.querySelector('[name="arcId"]');
+    next.arcId = arcSelect ? selectValue(arcSelect) || null : null;
+    const startPlace = form.querySelector('[name="startPlace"]');
+    const allowedStarts = startPlaceOptionsFor(next.affiliation);
+    const rawStart = startPlace ? selectValue(startPlace) : '';
+    next.startPlace = allowedStarts.some(o => o.value === rawStart) ? rawStart : allowedStarts[0].value;
     const homeCity = form.querySelector('[name="homeCity"]');
     next.homeCity = homeCity ? selectValue(homeCity) || null : null;
     const worldStartMode = form.querySelector('[name="worldStartMode"]');
@@ -710,6 +782,12 @@ function reflectCreation(form,draft) {
   }
   const dossier = form.querySelector('[data-creation-dossier]');
   if (dossier) dossier.innerHTML = creationDossierInner(draft);
+  const submitBtn = form.querySelector('.player-editor-actions [type="submit"]');
+  if (submitBtn) {
+    const startId = draft.startPlace || 'bellgate';
+    const nextLabel = `${startPlaceLabel(startId)}에서 시작`;
+    if (submitBtn.textContent !== nextLabel) submitBtn.textContent = nextLabel;
+  }
 }
 
 function syncDirectEditStatus(form, draft) {
@@ -772,6 +850,25 @@ export function bindPlayerEditor(root,{changed}) {
         target.setCustomValidity('');
       } catch (error) {
         target.setCustomValidity(error.message);
+      }
+    }
+    if (target.name === 'affiliation') {
+      const affVal = selectValue(target);
+      const hint = form.querySelector('[data-affiliation-hint]');
+      if (hint) hint.innerHTML = affiliationHintHTML(affVal);
+      const startWrap = form.querySelector('[data-start-place-wrap]');
+      const startSelect = form.querySelector('[name="startPlace"]');
+      const opts = startPlaceOptionsFor(affVal);
+      if (startSelect) setSelectOptions(startSelect, opts, opts[0].value);
+      if (startWrap) startWrap.hidden = opts.length <= 1;
+    }
+    if (target.name === 'arcId') {
+      const arcVal = selectValue(target);
+      const hint = form.querySelector('[data-arc-hint]');
+      if (hint) hint.innerHTML = personalArcHintHTML(arcVal);
+      const originInput = form.elements.namedItem('origin');
+      if (arcVal && PERSONAL_ARCS[arcVal] && originInput && !originInput.value.trim()) {
+        originInput.value = PERSONAL_ARCS[arcVal].originSample;
       }
     }
     if (target.name === 'homeCity') {
@@ -865,6 +962,10 @@ export function playerAnswers(player, level, formatProse = text => text) {
     });
     if (group.key === 'basic') {
       rows.unshift(['레벨',level]);
+      const aff = affiliationMeta(player.affiliation);
+      if (aff) rows.push(['시작 소속', `${aff.group.name} · ${aff.post.name} (${aff.post.superior})`]);
+      const arcId = detectPersonalArcId(player);
+      if (arcId && PERSONAL_ARCS[arcId]) rows.push(['개인 아크', PERSONAL_ARCS[arcId].name]);
       if (player.homeCity && HOME_CITIES[player.homeCity]) {
         const home = HOME_CITIES[player.homeCity];
         const dwelling = homeDwellingName(player, home);

@@ -475,6 +475,24 @@ const tradeSilverChip = localItem('trade-silverchip','예배당 색유리 조각
   '허물다 만 예배당 채광창에서 떨어진 색유리 파편. 가나안 신도들이 약속의 땅을 기억하는 표식처럼 품에 지니고 다닌다.',{originPlace:'promisehold'});
 const canaanWaymark = localItem('canaan-waymark','가나안 성소 신표',0,'도구','열쇠·해제',
   '타다 남은 예배당 참나무를 깎아 갈라진 종 문양을 새긴 손바닥만 한 신표. 종문성 재개발 폐구역과 노을쇠 파쇄갱 입구에서 이것을 보이면 성소 문지기가 길을 열어 준다.');
+const bellwatchSeal = localItem('bellwatch-seal','종루·주민회 출입패',0,'도구','열쇠·해제',
+  '종문성 주민회와 구난소 직무자에게 발급하는 황동 출입패. 공식 검문과 행정 열람에 쓰인다.');
+const caravanPass = localItem('caravan-pass','운송 조합 통행증',0,'도구','열쇠·해제',
+  '돛승강기 항로와 네갈래 대상로 역참에서 통용되는 운송 조합 통행증. 조합원 운임과 도매 시세를 증명한다.');
+const whitebellRosary = localItem('whitebell-rosary','백종 수도회 나무패',0,'도구','열쇠·해제',
+  '눈마루 백종 수도회와 요양소 구호진에게 내어 주는 흰 자작나무 패. 순례자 회랑과 검역소에서 신원을 증명한다.');
+const outcastTally = localItem('outcast-tally','노을쇠 뒷골목 차용표',0,'도구','열쇠·해제',
+  '종루 장부 바깥에서 통용되는 가죽끈 달린 나무 표식. 마고와 뒷골목 상인들은 이 표식을 보고 값을 깎아 준다.');
+const arcEnvelope = localItem('arc-envelope','반쪽 도장 봉투',0,'기념품','선물·기념품',
+  '「끊긴 편지」 개인 아크를 완결하고 간직한 봉투. 돛나루 반쪽 도장이 선명하게 찍혀 있다.',{bound:true});
+const arcLedger = localItem('arc-ledger','찢어진 외상 증서',0,'기념품','선물·기념품',
+  '「고향의 빚」 개인 아크를 완결하고 남은 말소 증서 조각. 떳떳하게 치러 낸 셈법의 증거다.',{bound:true});
+const arcMapbook = localItem('arc-mapbook','밀랍 측량 수첩',0,'기념품','선물·기념품',
+  '「잠겨 가는 길」 개인 아크를 완결해 방수 마감한 측량 수첩. 물에 잠긴 옛 수로가 빠짐없이 그려져 있다.',{bound:true});
+const arcDogtag = localItem('arc-dogtag','금 간 귀환 인식표',0,'기념품','선물·기념품',
+  '「쉰 층의 의문」 개인 아크를 완결하고 품에 간직한 옛 원정대의 인식표. 탑의 대가를 잊지 않는 징표다.',{bound:true});
+const arcKnot = localItem('arc-knot','매듭진 약속 끈',0,'기념품','선물·기념품',
+  '「지켜야 할 약속」 개인 아크를 완결하며 새로 엮은 두 가닥의 끈. 지나온 인연과 내일의 약속을 잇는다.',{bound:true});
 const tradeMap = localItem('trade-map','원정대 초행 지도집',6,'문서·단서','장부·서적',
   '0층 길드에서 펴낸 층별 주의사항 요약집. 바깥 마을 수집가들이 비싸게 산다.',{originPlace:'tower0'});
 const tradeChalk = localItem('trade-chalk','형광 분필 묶음',5,'소모품','조사·기록용',

@@ -15,6 +15,8 @@ import {travellingParty} from './party.js';
 import {shareNpcExperience} from './npc-rewards.js';
 import {floorRouteBonus,recordFloorRoute,floorRouteContext} from './floor-routes.js';
 import {manaStoneDrop} from './mana-stone-loot.js';
+import {affiliationSkipsFreeGuildStarterKit, recordWhitebellAscent} from './affiliations.js';
+import {personalArcObserveGrantsFocus} from './personal-arcs.js';
 
 const plaza = floorByNumber(0);
 const trail = floorByNumber(1);
@@ -190,7 +192,18 @@ const UPPER_ZONE_FLAVOR = {
 
 export function expeditionEncounter(state) {
   const tower = state.tower;
-  if (state.place === 'tower0' && tower?.activeFloor === 0 && !tower.clearedFloors.includes(0)) return register;
+  if (state.place === 'tower0' && tower?.activeFloor === 0 && !tower.clearedFloors.includes(0)) {
+    if (affiliationSkipsFreeGuildStarterKit(state)) {
+      return {
+        ...register,
+        label: '길드 출정 명부에 이름을 올린다 (무료 보급 제외)',
+        prose: '명부의 빈 줄에 이름이 올라간다. 길드원이 소속을 확인하고 고개를 끄덕인다. 초행자 무료 보급은 제외되지만 첫 계단 출정 허가는 그대로 떨어진다.',
+        receipt: '0층 출정 등록 완료 (소속 규정에 따라 무료 초행 보급 제외). 마른 우물 광장 끝의 녹종의 숲 던전 입구를 지나면 1층 종열매 오솔길이다.',
+        rewards: [],
+      };
+    }
+    return register;
+  }
   if (state.place === 'tower1' && tower?.activeFloor === 1 && !tower.clearedFloors.includes(1)) return tower.hornObserved ? lure : observe;
   const entry = floorsByPlace.get(state.place);
   if (entry && tower?.activeFloor === entry.floor.floor && !tower.clearedFloors.includes(tower.activeFloor)) {
@@ -350,6 +363,7 @@ export function recordExpeditionEncounter(state, encounter) {
     state.tower.observedFloors.push(encounter.observeFloor);
     floorXp+=25;
     if (encounter.observeFloor === 1) state.tower.hornObserved = true;
+    if (personalArcObserveGrantsFocus(state) && state.field) state.field.focused = true;
   }
   if (encounter.completeFloor != null) {
     const completion = canCompleteFloor(state, encounter.completeFloor);
@@ -366,7 +380,7 @@ export function recordExpeditionEncounter(state, encounter) {
     if (earnedCoins>0 && Number.isSafeInteger((state.field?.coins ?? 0)+earnedCoins)) {
       state.field.coins=(state.field.coins ?? 0)+earnedCoins;
     }
-    if (encounter.completeFloor > 0) catNotes=[recordNpcFloorPassage(state,encounter.completeFloor),catFloorClear(state,encounter.completeFloor),yardSeedOnClear(state,encounter.completeFloor),ranchBossDropOnClear(state,encounter.completeFloor)].filter(Boolean).join(' · ');
+    if (encounter.completeFloor > 0) catNotes=[recordNpcFloorPassage(state,encounter.completeFloor),catFloorClear(state,encounter.completeFloor),yardSeedOnClear(state,encounter.completeFloor),ranchBossDropOnClear(state,encounter.completeFloor),recordWhitebellAscent(state,encounter.completeFloor)].filter(Boolean).join(' · ');
     if (encounter.completeFloor === 100) state.tower.gate100Opened = true;
     recordFloorRoute(state,encounter);
   }

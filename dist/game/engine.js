@@ -23,7 +23,9 @@ import {floorNpcScene, resolvePriorityNpc, validStagedNpcPlacements} from './tow
 import {enterFieldFloor,restoreFieldConditions} from './tower-npc-services.js';
 import {exitDistrict} from './district-state.js';
 import {commandTravelRoute,travelExits,visitedTravelRoute} from './travel-exits.js';
-import {startCanaanExecutive} from './canaan.js';
+import {affiliationTravelSavedMinutes, applyStartingAffiliation, resolveStartPlace, restoreAffiliationState} from './affiliations.js';
+import {personalArcFirstVisitBonusXp, restorePersonalArcState} from './personal-arcs.js';
+import {restoreFlawState} from './flaw-triggers.js';
 import {blockedMoveMessage,visibleExits} from './place-access.js';
 import {horseSavedMinutes,returnHiredHorse} from './windmane.js';
 import {ranchHorseSavedMinutes} from './ranch.js';
@@ -99,7 +101,10 @@ function addLine(state, role, text, extra = {}) {
 function recordFirstVisits(state,firstVisits,id) {
   if (!firstVisits.length) return;
   const names=firstVisits.map(place=>placeById[place].name).join(' · ');
-  addLine(state,'system','첫 방문 · '+names+' · 원정 +'+(FIRST_VISIT_XP*firstVisits.length)+' XP',
+  const arcBonusPerVisit = personalArcFirstVisitBonusXp(state);
+  const arcExtraXp = arcBonusPerVisit * firstVisits.length;
+  if (arcExtraXp > 0 && state.career) state.career.bonusXp = (state.career.bonusXp || 0) + arcExtraXp;
+  addLine(state,'system','첫 방문 · '+names+' · 원정 +'+(FIRST_VISIT_XP*firstVisits.length + arcExtraXp)+' XP'+(arcExtraXp ? ' (길잡이의 눈금 +'+arcExtraXp+')' : ''),
     {firstVisits,npcParticipants:[...travellingParty(state)],...(id ? {id} : {})});
   for (const place of firstVisits) shareNpcExperience(state,{id:'visit:'+place,xp:FIRST_VISIT_XP,reason:placeById[place].name+' 첫 방문'});
 }
@@ -128,6 +133,8 @@ function newSlot(profile, place, discovered, explorePick=place, {startDate=null}
   restoreMail(state);
   restoreChronicle(state);
   restoreFloorRoutes(state);
+  restorePersonalArcState(state);
+  restoreFlawState(state);
   return state;
 }
 
@@ -140,13 +147,17 @@ function checkPriorBonds(state,player,before) {
   }
 }
 
-export function createGame(profile = {}, {firstMeeting=null,travelTogether=false,travelWith,worldStartMode,worldStartDate,worldScope} = {}) {
-  const place='bellgate';
+export function createGame(profile = {}, {firstMeeting=null,travelTogether=false,travelWith,startPlace,worldStartMode,worldStartDate,worldScope} = {}) {
+  const requestedStart = startPlace ?? profile?.startPlace ?? null;
+  const place = resolveStartPlace(profile?.affiliation, requestedStart);
   const targetScope = worldScope || (worldStartMode !== undefined ? getActiveWorldScope() : null);
   const timeline = worldStartMode !== undefined
     ? resolveNewCharacterStartDate({worldStartMode, worldStartDate, excludeName: profile?.name, scope: targetScope})
     : {startDate: null, isolated: false};
-  const state=newSlot(profile,place,[place,...visibleExits(null,place)],place,{startDate:timeline.startDate});
+  const initialExits = place === 'promisehold'
+    ? (placeById.promisehold?.exits || [])
+    : visibleExits(null, place);
+  const state=newSlot(profile,place,[place,...initialExits],place,{startDate:timeline.startDate});
   const choice=readOpeningChoice({firstMeeting:firstMeeting === '' ? null : firstMeeting,travelTogether,travelWith},state.player.name);
   const name=choice.firstMeeting;
   const {met,travellers}=openingParty(choice,state);
@@ -165,7 +176,7 @@ export function createGame(profile = {}, {firstMeeting=null,travelTogether=false
     for (const line of state.log.slice(before)) line.openingChoice=true;
     state.encounter=name;
   }
-  startCanaanExecutive(state,addLine);
+  applyStartingAffiliation(state,addLine);
   if (targetScope) bindWorldScope(state, targetScope);
   if (!timeline.isolated) checkPriorBonds(state,state.player);
   seedPriorTrust(state);
@@ -483,6 +494,9 @@ function restoreState(state) {
       }
     }
     if (!Object.hasOwn(state,'field')) state.field = initialField();
+    restoreAffiliationState(state);
+    restorePersonalArcState(state);
+    restoreFlawState(state);
     restoreTower(state);
     restoreFieldConditions(state);
     if (!Object.hasOwn(state,'career')) state.career = initialCareer(state,{legacy:true});
@@ -796,7 +810,9 @@ export function moveTo(state, placeId, {commanded = false} = {}) {
   const windmaneSaved = directFast ? 0 : horseSavedMinutes(state,place.id,placeId,visitedRoute);
   const ranchSaved = directFast ? 0 : ranchHorseSavedMinutes(state,place.id,placeId,baseTrip);
   const horseSaved = directFast ? 0 : Math.min(Math.floor(baseTrip/2), windmaneSaved + ranchSaved);
-  const homeSaved = directFast ? 0 : homeTravelSavedMinutes(state,place.id,placeId,Math.max(0,baseTrip - horseSaved));
+  const homeOnlySaved = directFast ? 0 : homeTravelSavedMinutes(state,place.id,placeId,Math.max(0,baseTrip - horseSaved));
+  const caravanSaved = directFast ? 0 : affiliationTravelSavedMinutes(state,place.id,placeId,Math.max(0,baseTrip - horseSaved - homeOnlySaved));
+  const homeSaved = homeOnlySaved + caravanSaved;
   setLocation(state,placeId,{arriving:true,via});
   const horseReturned = returnHiredHorse(state);
   state.turn += 1;
@@ -807,7 +823,8 @@ export function moveTo(state, placeId, {commanded = false} = {}) {
   const ascent = placeById[placeId].towerFloor > 0 &&
     (place.ascentTo === placeId || (place.id === 'tower0' && placeId === 'tower1'));
   addLine(state, 'system', route.join(' → ') + (directFast ? ' · 빠른 이동' : '') + (pathDelay ? ` · 안개 낀 낮길 +${pathDelay}분` : '')
-    + (horseSaved ? ` · 말을 타고 -${horseSaved}분` : '') + (homeSaved ? ` · 단골길 -${homeSaved}분` : '') + (horseReturned ? ' · '+horseReturned : ''),
+    + (horseSaved ? ` · 말을 타고 -${horseSaved}분` : '') + (homeOnlySaved ? ` · 단골길 -${homeOnlySaved}분` : '')
+    + (caravanSaved ? ` · 조합 항로 -${caravanSaved}분` : '') + (horseReturned ? ' · '+horseReturned : ''),
     {departurePeople,npcParticipants:[...travellingParty(state)],...(pathDelay ? {pathDelayMinutes:pathDelay} : {}),...(horseSaved ? {horseSavedMinutes:horseSaved} : {}),...(homeSaved ? {homeSavedMinutes:homeSaved} : {}),...(directFast
     ? {rpFastTravel:true} : visitedRoute.length
     ? {travelRoute:visitedRoute} : ascent ? {ascentParty:[...state.partyMembers]} : {})});

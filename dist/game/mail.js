@@ -18,6 +18,7 @@ import {isRomanticStage, relationshipValue} from './relationship-value.js';
 import {keywordAnswer} from './personal-stories.js';
 import {partyRoster, travellingParty} from './party.js';
 import {deterministicMailId, hash32, initialMail, markTrigger, postInstitutionMail} from './mail-delivery.js';
+import {personalArcMailDeliveryMultiplier} from './personal-arcs.js';
 export {deterministicMailId, initialMail};
 import {adventureDay, settleBankInterest, backyardDay, calendarDateAt, calendarDateForAdventureDay, calendarDayIndex, formatWorldClock, travelMinutes, worldTime} from './world-clock.js';
 import {combatEngaged} from './combat-rules.js';
@@ -732,6 +733,8 @@ export function computeDelivery(state, {to, toKind, express = false, hand = fals
       baseFee = TOWER_INNER_CITIES.has(targetPlaceId) ? 1 : 2;
     }
   }
+  const arcMailMult = personalArcMailDeliveryMultiplier(state);
+  if (arcMailMult < 1 && minutes > 0) minutes = Math.max(30, Math.round(minutes * arcMailMult));
   return {
     minutes,
     fee: baseFee + surcharge,

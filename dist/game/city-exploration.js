@@ -39,6 +39,14 @@ import {advanceWorldClock,isNightHour,travelMinutes,WORLD_MINUTES,worldTime} fro
 import {applyColdExposure} from './town-climate.js';
 import {characterAffinities} from './affinity.js';
 import {CANAAN_TOKEN,canaanInvitationReady,canaanPost,canaanUnlocked,openCanaanWay} from './canaan.js';
+import {affiliationQuarantineExempt} from './affiliations.js';
+import {affiliationActions} from './affiliation-events.js';
+import {personalArcActions} from './personal-arcs.js';
+import {flawTriggerActions} from './flaw-triggers.js';
+import {rivalRouteActions} from './rival-routes.js';
+import {enterpriseActions} from './home-enterprise.js';
+import {towerAnomalyActions} from './tower-anomalies.js';
+import {combatEngaged} from './combat-rules.js';
 import {visibleExits} from './place-access.js';
 import {leftCampActions} from './windmane.js';
 import {voyageActions} from './voyage-routes.js';
@@ -492,6 +500,15 @@ const encounters = {
     dialogue:[{speaker:'늪의 해독사',text:'약으로 부르면 약이고, 독으로 부르면 독이야. 그 물은 아직 이름이 없어.'}],
     receipt:'반딧늪 해독사의 오두막에서 해열초를 세 가지로 달여 열꽃병 장부에 새 줄을 보탰다. 열은 내리지만 꽃무늬는 남았고, 해독사는 안뜰 우물물을 봐야 한다고 했다.',
   },
+  'gate-credentials':{
+    invitation:'검역 관문 탁자 앞에서 수사가 출입패와 나무패를 알아보고 일어선다. “공식 직무 패가 있으시군요. 면담은 생략하고 출입 장부에만 올리겠습니다.”',
+    place:'feverbloom', label:'소속 출입패를 보여 검역 관문을 바로 지난다', resultEvent:'quarantine-gate', excludes:['quarantine-gate'],
+    available(state){ return affiliationQuarantineExempt(state); },
+    people:['검역 수사'],
+    prose:'소속 출입패를 탁자 위에 올리자 검역 수사가 도장을 확인하고 곧바로 장부에 이름과 소속을 옮겨 적는다. 번거로운 질문이나 대기는 없다. 수사가 성벽 쪽문의 빗장을 벗기며 안쪽 구역의 주의 사항을 짧게 일러 준다.',
+    dialogue:[{speaker:'검역 수사',text:'공식 출입패가 확인됐습니다. 나오실 때만 장부에 시각을 남겨 주십시오.'}],
+    receipt:'소속 출입패를 제시해 열꽃성 검역 관문을 간소 절차로 통과했다.',
+  },
   'gate-mask':{
     invitation:'검역 관문 탁자 앞에서 수사가 장부를 펼친다. 약초 마스크를 쓴 사람은 이름만 적고 지나간다. 수사가 고개를 든다. “마스크가 있으면 쓰시오. 그럼 질문은 하나만 하겠소.”',
     place:'feverbloom', label:'약초 마스크를 쓰고 검역 관문을 지난다', resultEvent:'quarantine-gate', excludes:['quarantine-gate'],
@@ -757,6 +774,14 @@ function options(state) {
   for (const voyage of voyageActions(state)) available.push([voyage.id,voyage]);
   for (const cat of catActions(state)) available.push([cat.id,cat]);
   for (const home of homeCityActions(state)) available.push([home.id,home]);
+  for (const aff of affiliationActions(state)) available.push([aff.id,aff]);
+  if (!combatEngaged(state)) {
+    for (const arc of personalArcActions(state)) available.push([arc.id,arc]);
+    for (const flaw of flawTriggerActions(state)) available.push([flaw.id,flaw]);
+    for (const rv of rivalRouteActions(state)) available.push([rv.id,rv]);
+    for (const ent of enterpriseActions(state)) available.push([ent.id,ent]);
+    for (const anom of towerAnomalyActions(state)) available.push([anom.id,anom]);
+  }
   for (const activity of npcGrowthActions(state)) available.push([activity.id,activity]);
   for (const crossing of towerCastEncounters(state)) available.push([crossing.id,crossing]);
   for (const recovery of recoveryActions(state)) available.push([recovery.id,recovery]);

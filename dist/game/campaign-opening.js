@@ -1,6 +1,7 @@
 import {priorBond} from './prior-bonds.js';
 import {castPerson} from './cast-library.js';
-import {openingHook} from './opening-hooks.js';
+import {affiliationOpeningHook, openingHook} from './opening-hooks.js';
+import {placeById} from './data.js';
 import {readPartyName,travelPartner,withTravelPartners} from './party.js';
 
 // Bellgate's rain-affected mill bridge, shared carts and blue-thread seed sacks
@@ -71,7 +72,32 @@ function personalOpening(opening,player,name,state) {
   return {...opening, gm:opening.gm.replace(tippedScoop,hook.scene), openingTitle:hook.title, choices:[...hook.choices]};
 }
 
+function factionBaseOpening(name, player, state) {
+  const place = state?.place;
+  if (!place || place === 'bellgate') return null;
+  const affHook = affiliationOpeningHook(player?.affiliation, place);
+  if (!affHook) return null;
+  const placeName = placeById[place]?.name || '';
+  const lead = placeName ? `이른 아침, ${placeName}.` : affHook.arrival;
+  const companionNote = name
+    ? (priorBond(player, name)
+      ? `\n\n낯익은 얼굴이 눈에 들어온다. ${name}도 이쪽을 알아보고 걸음을 멈춘다.`
+      : `\n\n가까운 자리에 서 있던 ${name}이(가) 가볍게 목례하며 먼저 말을 건넨다.`)
+    : '';
+  const personal = openingHook({...player, affiliation: null});
+  const gm = [lead, affHook.scene, personal ? personal.scene : ''].filter(Boolean).join('\n\n') + companionNote;
+  return {
+    gm: showOpeningPartner(gm, name, player?.name, state),
+    companion: null,
+    topic: CAMPAIGN_OPENING.topic,
+    openingTitle: affHook.title,
+    choices: [...affHook.choices],
+  };
+}
+
 export function firstOpening(name,arrival=morning,player,state) {
+  const factionScene = factionBaseOpening(name, player, state);
+  if (factionScene) return factionScene;
   if (!priorBond(player,name)) return personalOpening(baseOpening(name,arrival),player,name,state);
   const opening=baseOpening(null,arrival);
   opening.gm+='\n\n수레가 지나간 자리로 낯익은 얼굴이 보인다. '+name+'도 이쪽을 알아보고 걸음을 멈춘다.';

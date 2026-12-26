@@ -19,6 +19,7 @@ export function createCharacterStart(storage = () => globalThis.sessionStorage) 
         firstMeeting:profile.firstMeeting,
         travelTogether:profile.travelTogether,
         travelWith:profile.travelWith,
+        ...(profile.startPlace ? {startPlace:profile.startPlace} : {}),
         ...(worldMode !== undefined ? {worldStartMode:worldMode, worldStartDate:worldDate} : {}),
         ...(store?.worldScope ? {worldScope:store.worldScope} : {}),
       });

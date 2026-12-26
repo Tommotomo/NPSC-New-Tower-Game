@@ -6,6 +6,7 @@ import {districtById,districtsOf} from './districts.js';
 import {STREET_CUES} from './stroll-data.js';
 import {HIDDEN_CUES} from './stroll-hidden-data.js';
 import {HOME_STANDING_BONUS} from './home-city-data.js';
+import {affiliationStandingBonus} from './affiliations.js';
 import {dungeonDeedsFromReceipt} from './outer-dungeon-state.js';
 
 export const STANDING = Object.freeze([
@@ -82,13 +83,14 @@ export function townStanding(state, town = state?.place) {
   const row = scan(state?.log || []).towns.get(town) || {deeds:new Map(), news:0};
   const homeCity = state?.home?.city ?? state?.player?.homeCity ?? null;
   const homeBonus = homeCity && homeCity === town ? HOME_STANDING_BONUS : 0;
-  const count = row.deeds.size + homeBonus;
+  const affBonus = affiliationStandingBonus(state, town);
+  const count = row.deeds.size + homeBonus + affBonus;
   let level = 0;
   for (const step of STANDING) if (count >= step.need && row.news >= step.news) level = step.level;
   const next = STANDING[level + 1] || null;
   return {
     town, level, label:STANDING[level].label, count, news:row.news,
-    isHome: homeBonus > 0, homeBonus,
+    isHome: homeBonus > 0, homeBonus, affiliationBonus: affBonus,
     deeds:[...row.deeds.values()],
     next:next ? {label:next.label, gift:next.gift, left:Math.max(0, next.need - count), newsLeft:Math.max(0, next.news - row.news)} : null,
   };

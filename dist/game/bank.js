@@ -3,6 +3,7 @@ import {combatEngaged} from './combat-rules.js';
 import {formatMoney} from './currency.js';
 import {adventureDay,settleBankInterest} from './world-clock.js';
 import {savingsForecast,settleSavings,validAccrual} from './deposit-interest.js';
+import {affiliationBankDepositBlock} from './affiliations.js';
 
 export const BANK_ACTIONS = Object.freeze({deposit:'입금', withdraw:'출금', borrow:'대출', repay:'상환'});
 const EMPTY_ACCOUNT = Object.freeze({savings:0, principal:0, interest:0});
@@ -30,19 +31,21 @@ export function bankView(state) {
   const debt = principal + interest;
   const blocked = state.pendingReply ? '진행 중인 장면을 먼저 마쳐 줘.'
     : combatEngaged(state) ? '전투가 끝나면 은행을 이용할 수 있어.' : '';
+  const depositBlocked = affiliationBankDepositBlock(state);
   const max = {
-    deposit: Math.min(cash, Number.MAX_SAFE_INTEGER - savings),
+    deposit: depositBlocked ? 0 : Math.min(cash, Number.MAX_SAFE_INTEGER - savings),
     withdraw: Math.min(savings, Number.MAX_SAFE_INTEGER - cash),
     borrow: Math.min(Math.max(0, limit - principal), Number.MAX_SAFE_INTEGER - cash),
     repay: Math.min(cash, debt),
   };
-  return {cash, savings, principal, interest, debt, level, limit, max, blocked, depositInterest:savingsForecast(account)};
+  return {cash, savings, principal, interest, debt, level, limit, max, blocked, depositBlocked, depositInterest:savingsForecast(account)};
 }
 
 // 화면의 예상 잔액과 실제 정산은 같은 계산을 쓰며, 거래할 때 현재 상태로 다시 검증한다.
 export function bankQuote(view, action, amount) {
   if (typeof action !== 'string' || !Object.hasOwn(BANK_ACTIONS, action)) return {error:'은행 업무를 다시 선택해 줘.'};
   if (view.blocked) return {error:view.blocked};
+  if (action === 'deposit' && view.depositBlocked) return {error:view.depositBlocked};
   if (!whole(amount) || !amount) return {error:'동화 1닢 이상을 정수로 입력해 줘.'};
   if (amount > view.max[action]) {
     if (action === 'repay' && amount > view.debt) return {error:'남은 상환액보다 많이 갚을 수 없어.'};

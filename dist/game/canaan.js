@@ -1,6 +1,6 @@
 import {characterAffinities} from './affinity.js';
 import {placeById} from './data.js';
-import {CANAAN_POSTS} from './player-profile.js';
+import {CANAAN_POSTS} from './affiliation-data.js';
 
 // 가나안의 성소 「약속의 땅」. 종문성과 노을쇠 경계의 재개발 폐구역, 허물다 만 예배당 지하에 숨어 있어 열리기 전에는 지도와 길 목록에 나타나지 않는다.
 // 열리는 길은 둘이다. 등반자 만들기에서 가나안 간부로 시작하거나, 세 간부(모세·미리암·카인)의 호감이 모두 60을 넘긴 뒤 초대를 받는다.
@@ -15,6 +15,7 @@ const SECRET_EVENTS = Object.freeze(['ledger-copy','abbess-soup','spoken-ledger'
 
 export function canaanPost(state) {
   const a = state?.player?.affiliation;
+  if (state?.field?.affiliation?.left === true) return null;
   return a?.group === 'canaan' && Object.hasOwn(CANAAN_POSTS,a.post) ? a.post : null;
 }
 
@@ -39,9 +40,12 @@ export function canaanOpen(state) {
   return canaanUnlocked(state) && !canaanBarred(state);
 }
 
-// 경로 B: 세 간부 모두 친구(60) 이상이면 초대 사건이 열린다.
+// 경로 B: 세 간부 모두 친구(60) 이상이면 초대 사건이 열린다(종루·주민회 현직은 75 이상 필요).
 export function canaanInvitationReady(state) {
-  return !canaanUnlocked(state) && executiveScores(state).every(score => score >= CANAAN_INVITE_SCORE);
+  const threshold = state?.player?.affiliation?.group === 'bellwatch' && state?.field?.affiliation?.left !== true
+    ? 75
+    : CANAAN_INVITE_SCORE;
+  return !canaanUnlocked(state) && executiveScores(state).every(score => score >= threshold);
 }
 
 export function canaanBarredMessage() {

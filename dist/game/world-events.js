@@ -21,6 +21,7 @@ import {townStanding} from './town-standing.js';
 import {WORLD_EVENT_ARCHETYPES, WORLD_EVENT_CATEGORIES, WORLD_EVENT_RULES, WORLD_EVENT_SEASONALS} from './world-event-data.js';
 import {WORLD_EVENT_DEPTH} from './world-event-depth.js';
 import {worldEventRpHook} from './world-event-rp.js';
+import {affiliationWorldEventStartBonus} from './affiliations.js';
 
 export const WORLD_EVENT_PREFIX = 'wev.';
 export const MAX_ACCEPTED_WORLD_EVENTS = WORLD_EVENT_RULES.maxAccepted;
@@ -61,6 +62,25 @@ const CATEGORY_LABEL = new Map(WORLD_EVENT_CATEGORIES.map(row => [row.id, row.la
 const STAT_LABEL = new Map(STAT_FIELDS.map(field => [field.key, field.label]));
 const ARCHETYPES = new Map([...WORLD_EVENT_ARCHETYPES, ...WORLD_EVENT_SEASONALS].map(row => [row.id, row]));
 const SEASONAL_IDS = new Set(WORLD_EVENT_SEASONALS.map(row => row.id));
+// 명시적 next가 없는 결말도 주제별 후속 사건으로 이어져 다막(多幕) 연쇄 서사를 이룬다.
+const FALLBACK_CHAIN_MAP = Object.freeze({
+  'bridge-pact': 'pulley-cost',
+  'sluice-council': 'mosaic',
+  'pulley-cost': 'spare-cart',
+  'spare-cart': 'urgent-bell',
+  'soup-basket': 'bread-mark',
+  'mosaic': 'memorial-name',
+  'survey-sheet': 'wish-claim',
+  'memorial-name': 'hand-shadow',
+  'urgent-bell': 'bridge-pact',
+  'sunken-floor': 'sluice-council',
+  'bread-mark': 'soup-basket',
+  'hand-shadow': 'memorial-name',
+  'wish-claim': 'survey-sheet',
+  'strange-relic': 'urgent-bell',
+});
+const CHAIN_ACT_BONUS_COINS = 8;
+const CHAIN_ACT_BONUS_XP = 35;
 const ID_PATTERN = /^wev\.([1-9]\d{0,6})\.([a-z][a-z-]{1,40})$/u;
 
 const record = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
@@ -210,6 +230,9 @@ export function worldEventLedger(log = []) {
     if (entry.action === 'stage') {
       const row = rowOf(entry.id);
       row.stages.add(entry.stage);
+      if (EVIDENCE_KINDS.includes(entry.affiliationEvidence)) {
+        row.evidence.set('affiliation', {kind: entry.affiliationEvidence, count: 1});
+      }
       if (entry.option) row.choice = entry.option;
       if (entry.resolved) {
         row.resolved = {outcome: entry.outcome, role: entry.role, day: entry.day, party: entry.party || [],
@@ -233,21 +256,28 @@ export function evidenceTotals(row) {
   return totals;
 }
 
-function makeEvent(state, archetype, startDay, duration, seasonal, follows = null) {
+function makeEvent(state, archetype, startDay, duration, seasonal, follows = null, chainAct = 1) {
   const seed = hashSeed(state.id || 'slot', 'world-event', archetype.id, startDay);
   return {
     id: WORLD_EVENT_PREFIX + startDay + '.' + archetype.id,
-    archetype, startDay, endDay: startDay + duration - 1, seasonal, follows,
+    archetype, startDay, endDay: startDay + duration - 1, seasonal, follows, chainAct,
     place: archetype.places[seed % archetype.places.length],
   };
 }
 
-// 등반자가 관여해 맺은 결말은 다음 정기 사건으로 이어질 확률을 높인다(연쇄).
+function chainTargetFor(archetype, outcome) {
+  const explicit = archetype.outcomes?.[outcome]?.next;
+  if (explicit && ARCHETYPES.has(explicit)) return explicit;
+  const fallback = FALLBACK_CHAIN_MAP[archetype.id];
+  return fallback && ARCHETYPES.has(fallback) ? fallback : null;
+}
+
+// 등반자가 관여해 맺은 결말은 다음 정기 사건으로 이어져 다막 연쇄 서사를 만든다.
 function chainsFrom(ledger) {
   const chains = [];
   for (const [id, row] of ledger) {
     if (!row.resolved || row.resolved.late) continue;
-    const next = parseId(id).archetype.outcomes[row.resolved.outcome]?.next;
+    const next = chainTargetFor(parseId(id).archetype, row.resolved.outcome);
     if (next) chains.push({from: id, target: next, day: row.resolved.day});
   }
   return chains.sort((a, b) => a.day - b.day || a.from.localeCompare(b.from));
@@ -258,6 +288,7 @@ function chainsFrom(ledger) {
 function regularEvents(state, book, until, ledger) {
   const events = [];
   const recent = [];
+  const actById = new Map();
   const chains = chainsFrom(ledger).map(chain => ({...chain, used: false}));
   book.epochs.forEach((epoch, index) => {
     if (!epoch.cadence) return;
@@ -273,12 +304,21 @@ function regularEvents(state, book, until, ledger) {
       const choices = pool.length ? pool : allowed;
       if (!choices.length) continue;
       const pending = chains.filter(chain => !chain.used && chain.day < day && choices.some(row => row.id === chain.target));
-      const weighted = [...choices, ...pending.flatMap(chain => Array(CHAIN_WEIGHT).fill(ARCHETYPES.get(chain.target)))];
-      const archetype = weighted[hashSeed(state.id || 'slot', 'world-event-slot', day) % weighted.length];
-      const follows = pending.find(chain => chain.target === archetype.id) || null;
+      let archetype;
+      let follows = null;
+      if (pending.length) {
+        follows = pending[0];
+        archetype = ARCHETYPES.get(follows.target);
+      } else {
+        const weighted = [...choices, ...pending.flatMap(chain => Array(CHAIN_WEIGHT).fill(ARCHETYPES.get(chain.target)))];
+        archetype = weighted[hashSeed(state.id || 'slot', 'world-event-slot', day) % weighted.length];
+      }
       for (const chain of chains) if (!chain.used && chain.day < day && chain.target === archetype.id) chain.used = true;
+      const chainAct = follows ? Math.min(5, (actById.get(follows.from) || 1) + 1) : 1;
+      const created = makeEvent(state, archetype, day, Math.min(archetype.duration, epoch.cadence * 3 - 1), false, follows?.from || null, chainAct);
+      actById.set(created.id, chainAct);
       recent.push(archetype);
-      events.push(makeEvent(state, archetype, day, Math.min(archetype.duration, epoch.cadence * 3 - 1), false, follows?.from || null));
+      events.push(created);
     }
   });
   return events;
@@ -519,6 +559,7 @@ function card(state, book, event, day, label, ledger) {
     status: event.status, watching: book.watching.includes(event.id),
     omen: archetype.omen, notice: archetype.notice, people: [...archetype.people],
     follows: followsLine(state, ledger, event.follows, label),
+    chainAct: event.chainAct || 1,
     temper: {id: temper, label: temper === 'paused' ? '시계 멈춤' : TEMPERS[temper].label, note: temper === 'paused' ? '소식 설정에서 시계를 멈췄다.' : TEMPERS[temper].note},
     climax: climaxView(state, book, event, climax, label),
     ticks: ticksFor(state, book, event, climax),
@@ -708,22 +749,32 @@ function settle(state, book, event, ledger, outcomeId, {late = false} = {}) {
   const nomination = !late && nominationFor(state, event);
   const nominated = Boolean(nomination && nomination.role === role.id);
   const xp = late ? WORLD_EVENT_LATE_XP : WORLD_EVENT_RESOLVE_XP + (nominated ? WORLD_EVENT_NOMINATED_XP : 0);
-  const coins = late ? Math.floor(archetype.coins / 2) : archetype.coins;
+  const chainAct = !late && event.follows ? Math.max(2, event.chainAct || 2) : 1;
+  const chainBonusCoins = chainAct >= 2 ? CHAIN_ACT_BONUS_COINS * (chainAct - 1) : 0;
+  const chainBonusXp = chainAct >= 2 ? CHAIN_ACT_BONUS_XP * (chainAct - 1) : 0;
+  const coins = (late ? Math.floor(archetype.coins / 2) : archetype.coins) + chainBonusCoins;
   if (!Number.isSafeInteger(state.field.coins + coins)) throw Error('보유금이 저장 한도에 도달했어.');
   const minutes = late ? 0 : SETTLE_MINUTES;
   if (minutes) advanceWorldClock(state, minutes);
   state.field.coins += coins;
+  if (chainBonusXp > 0 && state.career) state.career.bonusXp = (state.career.bonusXp || 0) + chainBonusXp;
   const party = [...travellingParty(state)];
   const pieces = progress?.evidence.size || 0;
   const line = stageReceipt(state, event, role, 3, {minutes});
-  Object.assign(line.worldEvent, {resolved: true, outcome, coins, party, xp, ...(late ? {late: true} : {}), ...(nominated ? {nominated: true} : {})});
+  Object.assign(line.worldEvent, {
+    resolved: true, outcome, coins, party, xp,
+    ...(late ? {late: true} : {}),
+    ...(nominated ? {nominated: true} : {}),
+    ...(chainAct >= 2 ? {chainAct, chainBonusCoins, chainBonusXp} : {}),
+  });
   if (late) Object.assign(line, {fieldAction: 'wev-late'});
   const lead = late
     ? archetype.fallback + (pieces ? ' 등반자가 모아 둔 근거 ' + pieces + '개가 결말에 보탬이 됐다.' : ' 등반자가 해 둔 착수가 결말에 보탬이 됐다.')
     : outcomeLine(archetype, outcome);
   const thanks = nominated ? ' ' + withSubject(nomination.person) + ' 맡긴 일을 해 줘서 고맙다며 고개를 숙였다.' : '';
-  line.text = '종루 소식 · 「' + archetype.title + '」 ' + (late ? '늦은 결말' : '결말') + ' · ' + lead + thanks + ' ' +
-    (coins ? formatMoney(coins) + ' · ' : '') + '원정 +' + (WORLD_EVENT_STAGE_XP + xp) + ' XP.';
+  const chainNote = chainAct >= 2 ? ' 연쇄 ' + chainAct + '막 완결 보너스(+' + formatMoney(chainBonusCoins) + ' · +' + chainBonusXp + ' XP).' : '';
+  line.text = '종루 소식 · 「' + archetype.title + '」 ' + (late ? '늦은 결말' : '결말') + ' · ' + lead + thanks + chainNote + ' ' +
+    (coins ? formatMoney(coins) + ' · ' : '') + '원정 +' + (WORLD_EVENT_STAGE_XP + xp + chainBonusXp) + ' XP.';
   delete book.accepted[event.id];
   book.watching = book.watching.filter(row => row !== event.id);
   state.log.push(line);
@@ -780,7 +831,13 @@ export function performWorldEventAction(state, {type, id, role, expectedRevision
         const minutes = WORLD_EVENT_RULES.stageMinutes[0];
         advanceWorldClock(state, minutes);
         const line = stageReceipt(state, event, choice, 1, {minutes});
-        line.text = line.text.replace(/ 원정 \+/u, ' 이제 둘러보며 근거를 모은다. 원정 +');
+        const affBonus = affiliationWorldEventStartBonus(state);
+        if (affBonus && !progress?.evidence.has('affiliation')) {
+          line.worldEvent.affiliationEvidence = affBonus.kind;
+          line.text = line.text.replace(/ 원정 \+/u, ` (${affBonus.note} · 기본 ${affBonus.label} +1) 이제 둘러보며 근거를 모은다. 원정 +`);
+        } else {
+          line.text = line.text.replace(/ 원정 \+/u, ' 이제 둘러보며 근거를 모은다. 원정 +');
+        }
         state.log.push(line);
         message = line.text;
       } else {
@@ -959,7 +1016,7 @@ export function worldEventsPrompt(state) {
         climax: event.climax.clocked ? event.climax.text : event.climax.where + ' · 때 없음',
         settle: '결말은 근거를 보고 소식에서 고른다.',
         people: event.people,
-        ...(event.follows ? {follows: event.follows.title + ' · ' + event.follows.line} : {}),
+        ...(event.follows ? {follows: (event.chainAct >= 2 ? '연쇄 ' + event.chainAct + '막 · ' : '') + event.follows.title + ' · ' + event.follows.line} : {}),
       };
     });
   }

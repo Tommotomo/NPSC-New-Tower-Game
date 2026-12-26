@@ -28,6 +28,12 @@ import {bookPageFour} from './climber-book-mail.js';
 import {bookTab, residenceDue} from './climber-book-tabs.js';
 import {residenceDiaryView} from './residence-diary.js';
 import {HOME_CITY_SET, homeCitySpec, homeDwellingDetail, homeDwellingName, homeLeaveNotice, isAtHomeCity, morningBuffSummary, settleHomeState} from '../game/home-city.js';
+import {affiliationView} from '../game/affiliations.js';
+import {personalArcView} from '../game/personal-arcs.js';
+import {flawTriggerView} from '../game/flaw-triggers.js';
+import {rivalSummaryView} from '../game/rival-routes.js';
+import {enterpriseView} from '../game/home-enterprise.js';
+import {towerAnomalyView} from '../game/tower-anomalies.js';
 import {townStanding} from '../game/town-standing.js';
 
 const TAB_SIGILS = {status:'stat', quest:'quest', bag:'bag', job:'job', gear:'gear', annex:'home', mail:'mail'};
@@ -371,8 +377,25 @@ function statusSheet(state, model, {relationFilter = 'all', relationSort = 'scor
   const homeSpec = state ? homeCitySpec(state) : null;
   const homeMorning = state ? morningBuffSummary(state) : '';
   const atHome = state ? isAtHomeCity(state) : false;
+  const aff = state ? affiliationView(state) : null;
+  const arc = state ? personalArcView(state) : null;
+  const flaw = state ? flawTriggerView(state) : null;
+  const rivals = state ? rivalSummaryView(state) : null;
+  const entView = state ? enterpriseView(state) : null;
+  const enterprise = entView?.enterprise || null;
+  const marketPulse = entView?.pulse || null;
+  const anomalyView = state ? towerAnomalyView(state) : null;
+  const activeRivalNames = rivals ? rivals.filter(r => r.stance === 'rival').map(r => r.name) : [];
+  const masteredFlaws = flaw ? flaw.items.filter(i => i.mastered).map(i => i.resilienceTitle) : [];
   const conditions = [
     ...model.effects.map((eff, i) => `<span class="split-tag sub"><span class="split-tag-k">${themeLabel('BUFF', '효과')}</span><span class="split-tag-v" data-type-text="buff:${i}" data-type-value="${h(eff)}">${h(eff)}</span></span>`),
+    ...(aff ? [`<span class="split-tag sub${aff.left ? '' : aff.benefitsActive ? ' is-perk' : ''}"><span class="split-tag-k">${themeLabel('LIFE', '소속')}</span><span class="split-tag-v">${h(aff.shortName + ' · ' + aff.postName + (aff.meterText ? ' · ' + aff.meterText : ''))}</span></span>`] : []),
+    ...(arc ? [`<span class="split-tag sub is-perk"><span class="split-tag-k">${themeLabel('ARC', '아크')}</span><span class="split-tag-v">${h(arc.completed ? `${arc.shortName} 완결 · ${arc.passiveTitle}` : `${arc.shortName} ${arc.stage}/${arc.total}`)}</span></span>`] : []),
+    ...(enterprise ? [`<span class="split-tag sub is-perk"><span class="split-tag-k">${themeLabel('SHOP', '업소')}</span><span class="split-tag-v">${h(`${enterprise.title} Lv.${enterprise.level}${enterprise.workedToday ? ' · 영업 완료' : ''}`)}</span></span>`] : []),
+    ...(anomalyView?.open?.length ? [`<span class="split-tag sub"><span class="split-tag-k">${themeLabel('ANOM', '변이')}</span><span class="split-tag-v">${h(anomalyView.open.map(a => `${a.floor}층 ${a.shortName}`).join(' · '))}</span></span>`] : []),
+    ...(activeRivalNames.length ? [`<span class="split-tag sub"><span class="split-tag-k">${themeLabel('RIVAL', '맞수')}</span><span class="split-tag-v">${h(activeRivalNames.join(' · '))}</span></span>`] : []),
+    ...(flaw?.activeNow ? [`<span class="split-tag sub"><span class="split-tag-k">${themeLabel('FLAW', '돌발')}</span><span class="split-tag-v">${h(flaw.activeNow.name)}</span></span>`] : []),
+    ...(masteredFlaws.length ? [`<span class="split-tag sub is-perk"><span class="split-tag-k">${themeLabel('TRAIT', '극복')}</span><span class="split-tag-v">${h(masteredFlaws.join(' · '))}</span></span>`] : []),
     ...(homeMorning ? [`<span class="split-tag sub is-perk"><span class="split-tag-k">${themeLabel('HOME', '거처')}</span><span class="split-tag-v">${h(homeMorning)}</span></span>`] : []),
     ...(atHome && homeSpec ? [`<span class="split-tag sub is-perk"><span class="split-tag-k">${themeLabel('HOME', '거처')}</span><span class="split-tag-v">${h(homeSpec.cityName + ' · ' + homeSpec.perkTitle)}</span></span>`] : []),
     ...perkBuffs.map((line, i) => `<span class="split-tag sub is-perk"><span class="split-tag-k">${themeLabel('BOND', '인연')}</span><span class="split-tag-v" data-type-text="bond-buff:${i}" data-type-value="${h(line)}">${h(line)}</span></span>`),
@@ -380,6 +403,46 @@ function statusSheet(state, model, {relationFilter = 'all', relationSort = 'scor
   ].join('');
 
   const secondary = model.identity.fields.filter(([id]) => id !== 'bio' && id !== 'ability' && id !== 'rank').map(([, label, text]) => [label, text]);
+  if (anomalyView?.list?.length) {
+    secondary.unshift([
+      '오늘의 탑 변이',
+      anomalyView.list.map(a => `${a.floor}층 ${a.kindName}(${a.cleared ? '돌파 완료' : '도전 가능'})`).join(' · ')
+        + (anomalyView.totalCleared ? ` · 누적 ${anomalyView.totalCleared}회` : ''),
+    ]);
+  }
+  if (marketPulse && (enterprise?.kind === 'depot' || aff?.groupId === 'caravan')) {
+    secondary.unshift(['오늘 특산 급등(+30%)', marketPulse.labels.join(' · ')]);
+  }
+  if (enterprise) {
+    secondary.unshift([
+      '거처 운영',
+      `${enterprise.cityName} · ${enterprise.title} (${enterprise.name} Lv.${enterprise.level} · 누적 ${enterprise.operations}회 · ${enterprise.workedToday ? '오늘 영업 완료' : '영업 가능'})`,
+    ]);
+  }
+  if (rivals?.length) {
+    secondary.unshift(['맞수·대립', rivals.map(r => r.label).join(' · ')]);
+  }
+  if (flaw?.items?.length) {
+    secondary.unshift([
+      '형질·약점',
+      flaw.items.map(i => i.mastered ? `${i.name} → ${i.resilienceTitle} (완료)` : `${i.name} (극복 ${i.count}/${i.target})`).join(' · '),
+    ]);
+  }
+  if (arc) {
+    secondary.unshift(
+      ['개인 아크', `${arc.name} (${arc.completed ? '완결 · ' + arc.endingTitle : `${arc.stage}/${arc.total}단계`})`],
+      ...(arc.completed
+        ? [['아크 영구 효과', `${arc.passiveTitle} — ${arc.passiveSummary}`]]
+        : [['아크 다음 단서', `${arc.nextTitle} — ${arc.nextHint}`]])
+    );
+  }
+  if (aff) {
+    secondary.unshift(
+      ['소속', `${aff.groupName} · ${aff.postName} (${aff.statusText})`],
+      ...(!aff.left && aff.meterText ? [['소속 현황', `${aff.meterText}${aff.warningText ? ' — ' + aff.warningText : ''}`]] : []),
+      ...(!aff.left ? [['소속 혜택', aff.perkSummary], ['소속 제약', aff.tradeoffSummary]] : [])
+    );
+  }
   const homeDwelling = state ? homeDwellingName(state, homeSpec) : '';
   const homeDetail = state ? homeDwellingDetail(state) : '';
   if (homeSpec) {

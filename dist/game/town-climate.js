@@ -1,6 +1,8 @@
 import {worldTime} from './world-clock.js';
 import {isSarawaMonsoon} from './sarawa-river.js';
 import {wardrobeCovers} from './wardrobe-state.js';
+import {affiliationClimateResist} from './affiliations.js';
+import {flawClimateResilience} from './flaw-triggers.js';
 
 // 바깥 마을 가운데 날씨나 관습이 장면 규칙이 되는 곳.
 // 한기: 따뜻한 옷 없이 바깥일을 하면 환경 피로가 쌓인다. 여관에서 자면 풀린다.
@@ -109,8 +111,10 @@ export function coldExposure(state) {
   if (!cold) return null;
   if (cold.afterEvent && !state.log?.some(line => line.role === 'system' && line.cityEvent === cold.afterEvent)) return null;
   const outfit = wardrobeCovers(state, state.place);
-  const warm = cold.warmItems.some(id => (state.items?.[id] || 0) > 0) || Boolean(outfit);
-  return {label: cold.label, warm, warmNames: cold.warmNames, ...(outfit ? {outfit: outfit.name} : {})};
+  const affResist = affiliationClimateResist(state, state.place);
+  const flawResist = flawClimateResilience(state, state.place);
+  const warm = cold.warmItems.some(id => (state.items?.[id] || 0) > 0) || Boolean(outfit) || affResist || flawResist;
+  return {label: cold.label, warm, warmNames: cold.warmNames, ...(outfit ? {outfit: outfit.name} : {}), ...(affResist ? {affiliationResist: true} : {}), ...(flawResist ? {flawResist: true} : {})};
 }
 
 // 바깥일 한 번마다 환경 피로 +1 (최대 5). 막았거나 쌓이지 않았으면 빈 문자열.

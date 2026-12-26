@@ -10,6 +10,7 @@ import {characterAffinities} from './affinity.js';
 import {companionHealth,companionRestGains,restCompanions} from './party-health.js';
 import {npcGrowthBonus} from './npc-progression.js';
 import {npcGrowthProfile} from './npc-growth-data.js';
+import {affiliationRestHealMultiplier} from './affiliations.js';
 
 function changeHp(state,delta) {
   return changePlayResource(state,'hp',delta);
@@ -90,9 +91,10 @@ function assistance(state,main,side) {
       offers.push({...base,npcPracticeKind:'craft',label:name+'에게 장착품 수리를 부탁한다',prose:name+'이 장착품의 닳은 곳을 손봐 준다.',
         receipt:note+' · 장착품 마모 −'+amount,applyField:s=>{s.tower.npcTrail.wear[worn]-=amount;}});
     } else if (['priest','spiritualist','alchemist'].includes(job) && Number.isInteger(health.hp) && Number.isInteger(health.maxHp) && health.hp<health.maxHp) {
-      const amount=Math.min(health.maxHp-health.hp,rank*2);
+      const mult = affiliationRestHealMultiplier(state);
+      const amount=Math.min(health.maxHp-health.hp,Math.round(rank*2*mult));
       offers.push({...base,npcPracticeKind:'healing',label:name+'에게 응급 처치를 부탁한다 (HP +'+amount+')',prose:name+'이 상처를 살펴 처치한다.',
-        receipt:note+' · HP +'+amount,applyField:s=>changeHp(s,amount)});
+        receipt:note+' · HP +'+amount+(mult > 1 ? ' · 수도회 구호 보정' : ''),applyField:s=>changeHp(s,amount)});
     } else if (['scout','archer','rogue','scholar','scribe','mage','mechanic'].includes(job) ||
         !career.job && profile.evidenceKinds.includes('research')) {
       const finding=side?.id.endsWith('-trace') ? side : main?.observeFloor ? main : null;
@@ -117,7 +119,8 @@ export function fieldApproaches(state,main,side) {
   const hp=playResourceValues(state);
   const id=state.place+'-safe-rest';
   const playerRest=Number.isInteger(hp?.hp) && Number.isInteger(hp.maxHp) && hp.hp<hp.maxHp;
-  const playerRestAmount=playerRest ? Math.max(1,Math.round(hp.maxHp*0.1)) : 0;
+  const restMult = affiliationRestHealMultiplier(state);
+  const playerRestAmount=playerRest ? Math.min(hp.maxHp - hp.hp, Math.max(1,Math.round(hp.maxHp*0.1*restMult))) : 0;
   const companions=companionRestGains(state);
   if ((playerRest || companions.length) && !state.log.some(line=>line.cityEvent===id)) {
     const gains=companions.map(({name,amount})=>name+' HP +'+amount);

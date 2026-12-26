@@ -5,6 +5,7 @@ import {healAllCompanions,injuredCompanions} from './party-health.js';
 import {adventureDay,restPlan,WAKE_HOURS} from './world-clock.js';
 import {applyInnDiscount,partyAffinityPerks} from './affinity-perks.js';
 import {applyHomeRestBonuses,homeCitySpec,homeDwellingInn,isAtHomeCity} from './home-city.js';
+import {affiliationInnModifier,canaanCoreCityDetourMinutes} from './affiliations.js';
 import {activeCat,BOND_MAX,catBond} from './cats.js';
 import {restoreVoyageState} from './voyage-routes.js';
 
@@ -463,16 +464,24 @@ export function innStayPreview(state, hour = 8) {
       homePetBonus = {name: cat.name};
     }
   }
+  const affInn = !isHome ? affiliationInnModifier(state, state.place) : {free: false, surcharge: 0, label: ''};
   const innPerks = isHome
     ? {...perks, innFree: true, innBy: {name: '내 거처', stage: '주거 도시'}}
-    : bookGrant
-      ? {...perks, innFree: true, innBy: {name: '책 한 권, 하룻밤', stage: '기행 사본 기증'}}
-      : hasVipPass ? {...perks, innFree: true, innMorningFocus: true, innBy: perks.innBy || {name: '길드 VIP 패스', stage: '시설'}} : perks;
-  const pricing = isHome
+    : affInn.free
+      ? {...perks, innFree: true, innBy: {name: affInn.label, stage: '소속'}}
+      : bookGrant
+        ? {...perks, innFree: true, innBy: {name: '책 한 권, 하룻밤', stage: '기행 사본 기증'}}
+        : hasVipPass ? {...perks, innFree: true, innMorningFocus: true, innBy: perks.innBy || {name: '길드 VIP 패스', stage: '시설'}} : perks;
+  const rawPricing = isHome
     ? {price: 0, basePrice: 0, discount: 0, free: true, by: {name: '내 거처', stage: '주거 도시'}}
-    : bookGrant
-      ? {price: 0, basePrice: inn.price, discount: inn.price, free: true, by: {name: '책 한 권, 하룻밤', stage: '기행 사본 기증'}}
-      : applyInnDiscount(inn.price, innPerks);
+    : affInn.free
+      ? {price: 0, basePrice: inn.price, discount: inn.price, free: true, by: {name: affInn.label, stage: '소속'}}
+      : bookGrant
+        ? {price: 0, basePrice: inn.price, discount: inn.price, free: true, by: {name: '책 한 권, 하룻밤', stage: '기행 사본 기증'}}
+        : applyInnDiscount(inn.price, innPerks);
+  const pricing = !rawPricing.free && affInn.surcharge > 0
+    ? {...rawPricing, price: rawPricing.price + affInn.surcharge, surcharge: affInn.surcharge, surchargeLabel: affInn.label}
+    : rawPricing;
   const slowDay = slowStayNight(state);
   const hotspringFocus = Boolean(inn.hotspringFocus);
   const focusBonus = Boolean(innPerks.innMorningFocus) || slowDay || homeFocus || hotspringFocus;
@@ -527,19 +536,29 @@ export function applyInnStay(state, {hour = 8} = {}) {
   const isHome = Boolean(inn.isHome);
   const bookGrant = !isHome ? nextDonatableTravelogue(state) : null;
   const hasVipPass = Boolean(state.field?.facilities?.includes('vip-inn'));
+  const affInn = !isHome ? affiliationInnModifier(state, state.place) : {free: false, surcharge: 0, label: ''};
   const innPerks = isHome
     ? {...perks, innFree: true, innBy: {name: '내 거처', stage: '주거 도시'}}
-    : bookGrant
-      ? {...perks, innFree: true, innBy: {name: '책 한 권, 하룻밤', stage: '기행 사본 기증'}}
-      : hasVipPass ? {...perks, innFree: true, innMorningFocus: true, innBy: perks.innBy || {name: '길드 VIP 패스', stage: '시설'}} : perks;
-  const pricing = isHome
+    : affInn.free
+      ? {...perks, innFree: true, innBy: {name: affInn.label, stage: '소속'}}
+      : bookGrant
+        ? {...perks, innFree: true, innBy: {name: '책 한 권, 하룻밤', stage: '기행 사본 기증'}}
+        : hasVipPass ? {...perks, innFree: true, innMorningFocus: true, innBy: perks.innBy || {name: '길드 VIP 패스', stage: '시설'}} : perks;
+  const rawPricing = isHome
     ? {price: 0, basePrice: 0, discount: 0, free: true, by: {name: '내 거처', stage: '주거 도시'}}
-    : bookGrant
-      ? {price: 0, basePrice: inn.price, discount: inn.price, free: true, by: {name: '책 한 권, 하룻밤', stage: '기행 사본 기증'}}
-      : applyInnDiscount(inn.price, innPerks);
+    : affInn.free
+      ? {price: 0, basePrice: inn.price, discount: inn.price, free: true, by: {name: affInn.label, stage: '소속'}}
+      : bookGrant
+        ? {price: 0, basePrice: inn.price, discount: inn.price, free: true, by: {name: '책 한 권, 하룻밤', stage: '기행 사본 기증'}}
+        : applyInnDiscount(inn.price, innPerks);
+  const pricing = !rawPricing.free && affInn.surcharge > 0
+    ? {...rawPricing, price: rawPricing.price + affInn.surcharge, surcharge: affInn.surcharge, surchargeLabel: affInn.label}
+    : rawPricing;
   const coins = state.field?.coins ?? 0;
   if (coins < pricing.price) throw Error(`숙박비 ${formatMoney(pricing.price)}이 부족해.`);
+  const detour = !isHome ? canaanCoreCityDetourMinutes(state, state.place) : 0;
   const plan = restPlan(state, {kind: 'rest-until-morning', hour});
+  if (detour > 0) plan.minutes += detour;
   const wake = String(hour).padStart(2, '0') + ':00';
 
   state.field.coins -= pricing.price;
