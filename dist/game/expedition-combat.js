@@ -16,6 +16,7 @@ import {cloneStagedBase} from './staged-projection.js';
 import {travellingParty} from './party.js';
 import {vowEffects} from './vow-data.js';
 import {RELIC_EFFECT_VERSION} from './relic-data.js';
+import {STAT_PERK_VERSION} from './stat-perks.js';
 import {partyAffinityPerks} from './affinity-perks.js';
 import {changeCompanionHp,clampCompanionHealth,companionHealth,restCompanions,sameCompanionHealth} from './party-health.js';
 import {npcGrowthBonus,npcGrowthPower,npcStatCombatBonus,awardNpcXp} from './npc-progression.js';
@@ -970,6 +971,8 @@ function exchangeMetadata(state,actionId,extra={}) {
     ...(usesManaRecoverySlots(state)?{manaRecovery:MANA_RECOVERY_VERSION}:{}),...growth,
     // 아티팩트 고유 효과를 넣은 뒤의 교환. 표시 없는 대기 교환은 효과 없이 다시 맞춰 본다.
     ...(state.legacyRelics===true?{}:{relics:RELIC_EFFECT_VERSION}),
+    // 능력치 전투 문턱도 같은 방식으로 표시한다.
+    ...(state.legacyStatPerks===true?{}:{statPerks:STAT_PERK_VERSION}),
     ...(encounterBalanceVersion(state,key)===2?{balanceVersion:2}:{}),
     plan:state.ui?.combatPlan&&typeof state.ui.combatPlan==='object'?structuredClone(state.ui.combatPlan):{},
     ...(state.ui?.combatTactic?{tactic:state.ui.combatTactic}:{}),...(state.ui?.combatCombo?{combo:state.ui.combatCombo}:{})};
@@ -1414,7 +1417,8 @@ function validRoundStagedCombat(state,scene) {
       ...(exchange.skillRoles!==SKILL_ROLE_VERSION&&!encounterRules(state,exchange.floor)?{legacySkillRoles:true}:{}),
       ...(exchange.manaSlots!==MANA_SLOT_VERSION?{legacyManaSlots:true}:{}),
       ...(exchange.manaRecovery!==MANA_RECOVERY_VERSION?{legacyManaRecovery:true}:{}),
-      ...(exchange.relics!==RELIC_EFFECT_VERSION?{legacyRelics:true}:{})};
+      ...(exchange.relics!==RELIC_EFFECT_VERSION?{legacyRelics:true}:{}),
+      ...(exchange.statPerks!==STAT_PERK_VERSION?{legacyStatPerks:true}:{})};
     if(!usesRoundCombat(original,exchange.floor)) return false;
     const rescue=row.combatTactic?.afterVictory===true?victoryCrisisRetreatAction(original):null;
     const target=activeCombatTarget(original)||(rescue?{floor:rescue.combatTactic.floor}:null);

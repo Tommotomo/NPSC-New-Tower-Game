@@ -7,6 +7,7 @@ import {mealCombatEffects,spendMealOnRound} from './kitchen-meal.js';
 import {travellingParty} from './party.js';
 import {vowEffects} from './vow-data.js';
 import {relicEffect} from './relic-data.js';
+import {STAT_PERK_ROUND,STAT_PERKS,statPerks} from './stat-perks.js';
 import {companionHealth,changeCompanionHp} from './party-health.js';
 import {playResource,changePlayResource} from './play-resources.js';
 import {effectiveStat} from './stat-growth.js';
@@ -424,7 +425,7 @@ export function roundContext(state,{floor:requested=combatSiteKey(state)}={}) {
     const level=innateTree(name) && !state.legacyInnateSkills ? npcProgress(state,name).level : null;
     kits.set(name,companionKit(name,level));
   }
-  const ctx={state,floor,site,foe,record,round,enemyHp,maxHp,party,kits,statuses,intent,order,meal,pet,vow:vowEffects(state.career),relic,
+  const ctx={state,floor,site,foe,record,round,enemyHp,maxHp,party,kits,statuses,intent,order,meal,pet,vow:vowEffects(state.career),relic,perks:statPerks(state),
     env,magicBlock:site ? canalMagicBlock(state) : '',affinities:characterAffinities(state)};
   return ctx;
 }
@@ -451,7 +452,9 @@ function strikeRaw(ctx,member,terrain) {
   const scale=Math.min(member.maximum ?? 100,hpCap)/100;
   // 서약(홀몸 −25% · 선봉 +30%)은 등반자가 맞는 피해에만 붙는다.
   const vowTaken=member.kind==='player' ? 1+(ctx.vow?.takenPct || 0)/100 : 1;
-  return Math.max(1,Math.round(effective*scale*vowTaken*relicTaken(ctx,member)));
+  // 능력치 문턱 「맷집」(체력): 등반자가 받는 피해를 줄인다.
+  const tough=member.kind==='player' ? 1-(ctx.perks?.VIT || 0)/100 : 1;
+  return Math.max(1,Math.round(effective*scale*vowTaken*relicTaken(ctx,member)*tough));
 }
 
 export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=false}={}) {
@@ -506,6 +509,11 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
     if (relic.type==='tide' && round===1 && statuses.party.shield?.pct===relic.value) events.push({stage:0,actor:'아티팩트',kind:'relic',label:relic.label+' · 파티 보호막 '+relic.value+'%'});
     if (relic.type==='kindle' && party.some(member=>member.kind==='companion' && member.alive)) events.push({stage:0,actor:'아티팩트',kind:'relic',label:relic.label+' · 동료 피해 +'+relic.value+'%'});
   }
+
+  // 능력치 전투 문턱. 힘은 기본 공격에, 행운은 세 라운드마다 붙는다. 나머지는 맞는 자리 · 노출 · 방어 회복에서 읽는다.
+  const perks=player.kind==='retreat' ? {} : ctx.perks || {};
+  if (perks.STR && player.kind==='attack') {playerBuff+=perks.STR;events.push({stage:0,actor:'능력치',kind:'stat',label:STAT_PERKS.STR.name+' · 기본 공격 피해 +'+perks.STR+'%'});}
+  if (perks.LUK && round%STAT_PERK_ROUND===0 && (player.kind==='attack' || player.kind==='skill')) {playerBuff+=perks.LUK;events.push({stage:0,actor:'능력치',kind:'stat',label:STAT_PERKS.LUK.name+' · 등반자 피해 +'+perks.LUK+'%'});}
 
   // Personal guard of the player chosen this round.
   let playerGuards=false;
@@ -650,7 +658,9 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
       const personalCut=personal.get(target.key) || 0;
       const shieldFactor=(1-shieldNow/100)*(1-petGuardPct/100);
       const total=Math.min(0.6,1-(1-personalCut)*shieldFactor);
-      let damage=Math.round(raw*mult*(1-reduction)*staggerMult*(1-total)*relicCut);
+      // 능력치 문턱 「기민」(민첩): 선제 행동이 등반자를 노릴 때만 덜 맞는다.
+      const nimble=perks.DEX && spec.preemptive && stage===2 && target.kind==='player' ? 1-perks.DEX/100 : 1;
+      let damage=Math.round(raw*mult*(1-reduction)*staggerMult*(1-total)*relicCut*nimble);
       // 등반자의 방어 태세·방호 기술은 경감 값이 50%보다 낮아도(되받아치기) 막아선 것으로 본다.
       const guarding=personalCut>=0.5 || target.key===NAME_PLAYER && playerGuards;
       if (guarding) damage-=ctx.env.mistDefendBonus || 0;
@@ -836,10 +846,12 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
           roleSkill?.style==='assassin' ? (exposedOrStunned ? roleFx.mult ?? 1.5 : roleFx.otherwise ?? 0.85) :
           roleSkill?.style==='breaker' && intent.special ? roleFx.mult ?? 1.2 : 1;
         const exposure=exposedNow() && affinity<1.25 ? 1.25/affinity : 1;
-        const lit=relic?.type==='exposed' && exposedNow() ? 1+relic.value/100 : 1;
+        // 노출된 적에게는 아티팩트 「비추는 심지」와 능력치 문턱 「간파」(지능)가 함께 붙는다.
+        const litPct=exposedNow() ? (relic?.type==='exposed' ? relic.value : 0)+(perks.INT || 0) : 0;
+        const lit=1+litPct/100;
         const amount=Math.max(1,Math.round(player.base*exposure*style*lit*(1+playerBuff/100)*takenMult({pierce:roleSkill?.style==='pierce'})));
         const dealt=dealDamage(amount);
-        events.push({stage:entry.stage,actor:entry.actor,kind:entry.slot,label:player.label,damage:dealt,...(lit>1?{note:relic.label+' +'+relic.value+'%'}:{})});
+        events.push({stage:entry.stage,actor:entry.actor,kind:entry.slot,label:player.label,damage:dealt,...(litPct?{note:'노출 추가 +'+litPct+'%'}:{})});
         player.acted=true;
         if (relic?.type==='burn' && entry.slot==='attack' && dealt>0 && !victory) {
           statuses.enemy.relicBurn={amount:Math.max(1,Math.round((profile.baseDamage || player.base)*relic.value/100)),until:round+1};
@@ -1000,6 +1012,11 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
     if (player.kind==='defend' && vow?.defendHealPct && me?.alive && me.maximum>0) {
       const healed=changeHp(me,Math.max(1,Math.round(me.maximum*vow.defendHealPct/100)));
       if (healed) events.push({stage:6,actor:state.player.name,kind:'heal',label:vow.name,target:me.name,heal:healed});
+    }
+    // 능력치 문턱 「호흡」(지혜): 방어 태세를 취한 라운드 끝의 회복.
+    if (player.kind==='defend' && perks.WIS && me?.alive && me.maximum>0) {
+      const healed=changeHp(me,Math.max(1,Math.round(me.maximum*perks.WIS/100)));
+      if (healed) events.push({stage:6,actor:state.player.name,kind:'heal',label:STAT_PERKS.WIS.name,target:me.name,heal:healed});
     }
     // 아티팩트 「숨 고르기」: 방어 태세를 취한 라운드 끝의 회복.
     if (player.kind==='defend' && relic?.type==='breath' && me?.alive && me.maximum>0) {

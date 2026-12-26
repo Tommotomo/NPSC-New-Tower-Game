@@ -4,6 +4,7 @@ import {STAT_FIELDS} from './stat-fields.js';
 import {harvestChanceSixths} from './expedition-stats.js';
 import {luckBand,MANA_STONE_DROP_RATES} from './mana-stone-loot.js';
 import {effectiveStat,nextStatStep,STAT_VITAL_GAIN,statTier,tierOfStat,trainingMpDiscount} from './stat-growth.js';
+import {statPerkText} from './stat-perks.js';
 
 const percent=value=>Math.round(value*100);
 const MAX_RUSH_DEX=4;
@@ -40,6 +41,9 @@ function effectsAt(key,tier,trainingStat,slots=false,branchId=null) {
     const luck=Math.min(3,tier);
     if (luck) rows.push('마력석 '+(luck>0 ? '+' : '−')+percent(Math.abs(luck)*MANA_STONE_DROP_RATES.luckStep)+'%p');
   }
+  // 전투 문턱(15 · 30 · 50 · 80). 주 능력치가 아니어도 붙는다.
+  const perk=statPerkText(key,tier);
+  if (perk) rows.push(perk);
   if (key===trainingStat) {
     const discount=Math.min(2,Math.max(0,tier));
     if (discount) rows.push(slots?'기술 절약 '+discount+' (합계 2부터 1칸 감소)':'직업 기술 MP −'+discount);

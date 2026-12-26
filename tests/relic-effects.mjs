@@ -44,15 +44,17 @@ function wear(state,key) {
   return state;
 }
 const off=state=>({...state,legacyRelics:true});
+// 서약·아티팩트·특성만 견주도록, 계산을 직접 부르는 도우미는 능력치 전투 문턱을 끈 기록(legacyStatPerks)을 쓴다.
+const bare=state=>({...state,legacyStatPerks:true});
 const attack=(state,kind='melee')=>{
   const profile=combatDamageProfile(state).find(row=>row.id===kind);
-  return buildCombatRound(state,{kind:'attack',profile,base:profile.playerDamage,label:profile.label});
+  return buildCombatRound(bare(state),{kind:'attack',profile,base:profile.playerDamage,label:profile.label});
 };
 const skill=(state)=>{
   const profile=combatSkillProfiles(state).find(row=>row.mode==='standard' && row.skillId==='duelist-50');
-  return buildCombatRound(state,{kind:'skill',profile,base:profile.baseDamage,label:profile.name});
+  return buildCombatRound(bare(state),{kind:'skill',profile,base:profile.baseDamage,label:profile.name});
 };
-const defend=state=>buildCombatRound(state,{kind:'defend',label:'방어 태세'});
+const defend=state=>buildCombatRound(bare(state),{kind:'defend',label:'방어 태세'});
 const taken=(round,name)=>round.strikes.filter(row=>row.target.name===name).reduce((sum,row)=>sum+row.damage,0);
 const hurt=(state,pct)=>{const pool=playResource(state,'hp');changePlayResource(state,'hp',Math.round(pool.maximum*pct)-pool.current);return state;};
 const near=(a,b,slack=1)=>Math.abs(a-b)<=slack;
@@ -101,8 +103,8 @@ test('피해를 올리는 아티팩트: 첫 낙뢰 · 정오의 조준 · 뒤집
   execute.tower.enemyHp={[execute.tower.activeFloor]:1};
   const wounded=attack(execute).enemyHp.max;
   execute.tower.enemyHp={[execute.tower.activeFloor]:Math.max(2,Math.floor(wounded*0.3))};
-  const finishing=buildCombatRound(execute,{kind:'attack',profile:combatDamageProfile(execute).find(row=>row.id==='melee'),base:4,label:'근접 공격'});
-  const ordinary=buildCombatRound(off(execute),{kind:'attack',profile:combatDamageProfile(execute).find(row=>row.id==='melee'),base:4,label:'근접 공격'});
+  const finishing=buildCombatRound(bare(execute),{kind:'attack',profile:combatDamageProfile(execute).find(row=>row.id==='melee'),base:4,label:'근접 공격'});
+  const ordinary=buildCombatRound(bare(off(execute)),{kind:'attack',profile:combatDamageProfile(execute).find(row=>row.id==='melee'),base:4,label:'근접 공격'});
   assert.ok(finishing.events.some(event=>event.kind==='relic' && /정오의 조준/.test(event.label)));
   assert.ok(!ordinary.events.some(event=>event.kind==='relic'));
   assert.ok(finishing.enemyHp.before>=6,'피해가 남은 체력에 잘리지 않아야 한다');
@@ -172,7 +174,7 @@ test('방어 태세와 흐름을 바꾸는 아티팩트: 숨 고르기 · 실 �
   const plan={tactic:'balanced',rows:[{name:'사현서',slot:'attack'},{name:'권파도',slot:'attack'}]};
   const hit=(state,who)=>{
     const profile=combatDamageProfile(state).find(row=>row.id==='melee');
-    return buildCombatRound(state,{kind:'attack',profile,base:profile.playerDamage,label:profile.label},plan).events.find(event=>event.actor===who && event.kind==='attack').damage;
+    return buildCombatRound(bare(state),{kind:'attack',profile,base:profile.playerDamage,label:profile.label},plan).events.find(event=>event.actor===who && event.kind==='attack').damage;
   };
   for (const who of ['사현서','권파도']) assert.ok(near(hit(kindle,who),hit(off(kindle),who)*1.25,1));
 });

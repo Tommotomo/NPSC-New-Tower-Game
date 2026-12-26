@@ -56,9 +56,11 @@ function take(state,suffix) {
   return loaded;
 }
 
+// 서약·아티팩트·특성만 견주도록, 계산을 직접 부르는 도우미는 능력치 전투 문턱을 끈 기록(legacyStatPerks)을 쓴다.
+const bare=state=>({...state,legacyStatPerks:true});
 const attackRound=state=>{
   const profile=combatDamageProfile(state).find(row=>row.id==='melee');
-  return buildCombatRound(state,{kind:'attack',profile,base:profile.playerDamage,label:profile.label});
+  return buildCombatRound(bare(state),{kind:'attack',profile,base:profile.playerDamage,label:profile.label});
 };
 const strikeOn=(round,name)=>round.strikes.filter(row=>row.target.name===name).reduce((sum,row)=>sum+row.damage,0);
 
@@ -179,7 +181,7 @@ test('지휘의 서약: 등반자 직접 피해 −20%, 동료 피해 +100%, 라
   const plan={tactic:'balanced',rows:[{name:'사현서',slot:'attack'},{name:'권파도',slot:'attack'}]};
   const hit=(state,name)=>{
     const profile=combatDamageProfile(state).find(row=>row.id==='melee');
-    return buildCombatRound(state,{kind:'attack',profile,base:profile.playerDamage,label:profile.label},plan)
+    return buildCombatRound(bare(state),{kind:'attack',profile,base:profile.playerDamage,label:profile.label},plan)
       .events.find(event=>event.actor===name && event.kind==='attack').damage;
   };
   for (const name of plan.rows.map(row=>row.name)) {
@@ -227,8 +229,8 @@ test('절제의 서약: 교전 중 회복 물품이 막히고 방어 태세 끝�
   sworn.career.vow={id:'ascetic',since:0};
   const closed=combatRecoveryAction(sworn,item);
   assert.match(closed.blocked,/절제의 서약/);
-  const before=buildCombatRound(state,{kind:'defend',label:'방어 태세'});
-  const after=buildCombatRound(sworn,{kind:'defend',label:'방어 태세'});
+  const before=buildCombatRound(bare(state),{kind:'defend',label:'방어 태세'});
+  const after=buildCombatRound(bare(sworn),{kind:'defend',label:'방어 태세'});
   const heal=after.events.find(event=>event.kind==='heal' && event.label==='절제의 서약');
   assert.ok(heal,'방어 태세 회복 사건이 있어야 한다');
   assert.equal(heal.heal,Math.min(Math.round(hurt.maximum*0.1),hurt.maximum-(hurt.current-strikeOn(after,state.player.name))));

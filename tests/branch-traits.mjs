@@ -58,7 +58,8 @@ function take(state,suffix) {
   return loaded;
 }
 const skillOf=(state,id)=>combatSkillProfiles(state).find(row=>row.skillId===id && row.mode==='standard');
-const useSkill=(state,id)=>{const profile=skillOf(state,id);return buildCombatRound(state,{kind:'skill',profile,base:profile.baseDamage,label:profile.name});};
+const bare=state=>({...state,legacyStatPerks:true});
+const useSkill=(state,id)=>{const profile=skillOf(state,id);return buildCombatRound(bare(state),{kind:'skill',profile,base:profile.baseDamage,label:profile.name});};
 const taken=(round,name)=>round.strikes.filter(row=>row.target.name===name).reduce((sum,row)=>sum+row.damage,0);
 
 test('역할군마다 특성 둘, 서른 갈래 모두 고를 특성이 있다',()=>{
