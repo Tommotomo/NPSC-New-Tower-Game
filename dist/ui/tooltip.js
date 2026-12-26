@@ -183,6 +183,11 @@ export function initCustomTooltips(doc = globalThis.document) {
   let moveFrame = 0;
   let lastPointerEvent = null;
   let keyboardMode = false;
+  let lastAnchorKey = '';
+
+  function anchorKey(rect) {
+    return `${Math.round(rect.left)},${Math.round(rect.top)},${Math.round(rect.width)},${Math.round(rect.height)}`;
+  }
 
   function linkAria(trigger, link) {
     if (!trigger) return;
@@ -213,6 +218,11 @@ export function initCustomTooltips(doc = globalThis.document) {
     const scope = resolveModalScope(doc, trigger);
     if (scope && portal.parentElement !== scope) scope.append(portal);
 
+    // 이전 툴팁이 화면 오른쪽 끝 근처에 놓여 있었을 때 새 내용이 좁은 폭으로 눌려
+    // 여러 줄로 잘못 측정되지 않도록, 크기를 재기 전에 기준 좌표를 (0, 0)으로 되돌린다.
+    portal.style.left = '0px';
+    portal.style.top = '0px';
+
     const vp = viewportRect();
     const tip = portal.getBoundingClientRect();
     const gap = 7;
@@ -236,6 +246,7 @@ export function initCustomTooltips(doc = globalThis.document) {
     portal.dataset.placement = placement;
     portal.style.left = `${Math.round(left)}px`;
     portal.style.top = `${Math.round(top)}px`;
+    lastAnchorKey = anchorKey(rect);
   }
 
   function renderAndOpen(trigger) {
@@ -264,7 +275,9 @@ export function initCustomTooltips(doc = globalThis.document) {
     clearTimeout(openTimer);
     if (!trigger) return hide();
     if (activeTrigger === trigger && portal.classList.contains('is-open')) {
-      positionPortal(trigger);
+      const rect = trigger.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) return hide();
+      if (anchorKey(rect) !== lastAnchorKey) positionPortal(trigger);
       return;
     }
     const delay = immediate || portal.classList.contains('is-open') ? 0 : 140;
@@ -275,6 +288,7 @@ export function initCustomTooltips(doc = globalThis.document) {
   function hide() {
     clearTimeout(openTimer);
     openTimer = 0;
+    lastAnchorKey = '';
     if (activeTrigger) {
       linkAria(activeTrigger, false);
       activeTrigger = null;

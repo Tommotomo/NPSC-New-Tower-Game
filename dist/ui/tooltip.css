@@ -63,6 +63,7 @@
   left: 0;
   z-index: var(--ds-z-tooltip);
   pointer-events: none;
+  contain: layout style;
   max-width: min(296px, calc(100vw - 16px));
   min-width: 0;
   padding: 6.5px 10.5px;

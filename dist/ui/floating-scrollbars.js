@@ -359,15 +359,24 @@ const observer = new MutationObserver(records => {
     const actor = t.closest?.('.ranch-pasture-stage > .ranch-actor[data-ranch-actor]');
     return Boolean(actor && (t === actor || t.matches('.ranch-sprite,.ranch-tack')));
   };
-  // 막대 층 자신의 변화와, 같은 값으로 다시 쓴 속성(변화 없음)은 무시한다.
-  const external = records.filter(r => !layer.contains(r.target) && !animatedFrame(r) &&
+  const inTooltip = node => {
+    const el = node?.nodeType === 1 ? node : node?.parentElement;
+    return Boolean(el && (el.id === 'npsc-custom-tooltip' || el.closest?.('.npsc-tooltip')));
+  };
+  const tooltipOnlyChildList = r => {
+    if (r.type !== 'childList') return false;
+    const nodes = [...r.addedNodes, ...r.removedNodes];
+    return nodes.length > 0 && nodes.every(n => inTooltip(n));
+  };
+  // 막대 층·툴팁 자신의 변화와, 같은 값으로 다시 쓴 속성(변화 없음)은 무시한다.
+  const external = records.filter(r => !layer.contains(r.target) && !inTooltip(r.target) && !tooltipOnlyChildList(r) && !animatedFrame(r) &&
     (r.type !== 'attributes' || r.oldValue !== r.target.getAttribute(r.attributeName)));
   if (!external.length) return;
   const changed = [];
   for (const r of external) {
     if (r.type === 'attributes') {
       if (r.attributeName !== 'style' || !r.target.hasAttribute('data-number-range-for')) changed.push(r.target);
-    } else if (r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].some(n => n.nodeType === Node.ELEMENT_NODE)) {
+    } else if (r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].some(n => n.nodeType === Node.ELEMENT_NODE && !inTooltip(n))) {
       changed.push(r.target);
     }
   }

@@ -2443,11 +2443,11 @@ function readPan() {
   panSaveTimer ||= setTimeout(rememberPan,200);
 }
 
-function restoreMapViewport(host) {
+function restoreMapViewport(host, {reveal = true} = {}) {
   const viewport = host.querySelector('.floor-map__viewport');
   // 이미 맞춰 둔 지도면 크기를 읽지 않는다(clientWidth는 방금 고친 화면의 배치를 강제한다).
   if (!viewport || mapViewports.get(host) === viewport || !viewport.clientWidth) return;
-  restoreMapPosition(viewport,peekScroll);
+  restoreMapPosition(viewport,peekScroll,{reveal});
   mapViewports.set(host,viewport);
   if (host === mapHost()) readPan();
 }
@@ -2624,8 +2624,51 @@ function mapContent(wide = false) {
     </div><div class="dest-side-actions">${move}${atlasBtn}</div></div></section>`;
 }
 
-function renderRightHud() { return withDerivedCache(renderRightHudNow); }
-function renderRightHudNow() {
+function mapHeaderSignature(panelEl) {
+  if (!panelEl) return '';
+  return [
+    panelEl.querySelector('.floor-map__head')?.outerHTML || '',
+    panelEl.querySelector('.floor-map__nav')?.outerHTML || '',
+    panelEl.querySelector('.floor-map__directions')?.outerHTML || '',
+    panelEl.querySelector('.floor-map__panel[id$="-panel-map"]')?.hidden ? '1' : '0',
+    panelEl.querySelector('.floor-map__panel[id$="-panel-list"]')?.hidden ? '1' : '0',
+  ].join('\0');
+}
+function patchPathwayMapPanel(curPanel, nextPanel, {reveal = true} = {}) {
+  const curVp = curPanel?.querySelector('.floor-map__viewport');
+  const nextVp = nextPanel?.querySelector('.floor-map__viewport');
+  const curWorld = curVp?.querySelector('.floor-map__world');
+  const nextWorld = nextVp?.querySelector('.floor-map__world');
+  const curBottom = curPanel?.querySelector('.floor-map__bottom');
+  const nextBottom = nextPanel?.querySelector('.floor-map__bottom');
+  const curDest = curPanel?.querySelector('.explore-dest');
+  const nextDest = nextPanel?.querySelector('.explore-dest');
+  if (!curVp || !nextVp || !curWorld || !nextWorld || !curBottom || !nextBottom || !curDest || !nextDest) return false;
+  const prevPos = readMapPosition(curVp);
+  const sameScale = curWorld.style.getPropertyValue('--map-zoom') === nextWorld.style.getPropertyValue('--map-zoom') &&
+    curWorld.style.getPropertyValue('--map-y-zoom') === nextWorld.style.getPropertyValue('--map-y-zoom');
+  if (sameScale) {
+    const curArt = curWorld.querySelector('.floor-map__art');
+    const nextArt = nextWorld.querySelector('.floor-map__art');
+    if (!curArt || !nextArt) return false;
+    curArt.replaceWith(nextArt);
+  } else {
+    curWorld.replaceWith(nextWorld);
+  }
+  curBottom.replaceWith(nextBottom);
+  curDest.replaceWith(nextDest);
+  if (sameScale && prevPos) {
+    curVp.scrollLeft = prevPos.left;
+    curVp.scrollTop = prevPos.top;
+    const nextPick = curVp.querySelector('.floor-map__pin[aria-pressed="true"]')?.dataset.id;
+    if (reveal && nextPick !== prevPos.pick) revealMapSelection(curVp);
+  } else if (prevPos) {
+    restoreMapPosition(curVp, prevPos, {reveal});
+  }
+  return true;
+}
+function renderRightHud(options) { return withDerivedCache(() => renderRightHudNow(options)); }
+function renderRightHudNow({reveal = true} = {}) {
   const host = $('play-tool');
   if (!host || !playing()) return;
   motion.sync();
@@ -2636,16 +2679,40 @@ function renderRightHudNow() {
   const dungeon = inOuterDungeon(state);
   const mapMarkup = dungeon ? outerDungeonMapPanel(state) : `<section class="dossier-panel pathway-panel" aria-label="탐색 경로도">${mapContent()}</section>`;
   const presenceMarkup = dungeon ? '' : renderPresenceIntelPanel(state, {pickedName: prevPickedName});
-  const markup = renewalCopy(mapMarkup + presenceMarkup + (renewalWindows() ? d3PartyPanel(state) : ''));
+  const nextMap = renewalCopy(mapMarkup);
+  const nextRest = renewalCopy(presenceMarkup + (renewalWindows() ? d3PartyPanel(state) : ''));
+  const markup = nextMap + nextRest;
   const previous = host.firstElementChild && toolRender.get(host);
   if (previous?.markup !== markup) {
+    const prevHostScroll = host.scrollTop;
     if (previous && host === mapHost()) readPan();
+    if (!dungeon && previous?.restMarkup === nextRest && host.firstElementChild?.matches('.pathway-panel')) {
+      const tpl = document.createElement('template');
+      tpl.innerHTML = nextMap;
+      const nextPanel = tpl.content.firstElementChild;
+      const nextHeaderSig = mapHeaderSignature(nextPanel);
+      if (previous.mapHeaderSig && previous.mapHeaderSig === nextHeaderSig && patchPathwayMapPanel(host.firstElementChild, nextPanel, {reveal})) {
+        host.scrollTop = prevHostScroll;
+        toolRender.set(host, {view:'right-hud', markup, mapMarkup:nextMap, restMarkup:nextRest, mapHeaderSig:nextHeaderSig});
+        if (host === mapHost()) readPan();
+        return;
+      }
+      if (nextPanel) {
+        host.firstElementChild.replaceWith(nextPanel);
+        host.scrollTop = prevHostScroll;
+        toolRender.set(host, {view:'right-hud', markup, mapMarkup:nextMap, restMarkup:nextRest, mapHeaderSig:nextHeaderSig});
+        restoreMapViewport(host, {reveal});
+        return;
+      }
+    }
     const prevPresenceScroll = host.querySelector('.presence-body')?.scrollTop ?? 0;
     // 이곳의 인물 팝업은 오른쪽 칸 안에 있으니, 다시 그려도 열려 있던 팝업과 스크롤을 이어 준다.
     const presencePop = openPresencePopover(host);
     const presencePopScroll = presencePop?.scrollTop ?? 0;
     host.innerHTML = markup;
-    toolRender.set(host, {view:'right-hud', markup});
+    host.scrollTop = prevHostScroll;
+    const nextHeaderSig = dungeon ? '' : mapHeaderSignature(host.firstElementChild);
+    toolRender.set(host, {view:'right-hud', markup, mapMarkup:nextMap, restMarkup:nextRest, mapHeaderSig:nextHeaderSig});
     const nextPresence = host.querySelector('.presence-body');
     if (nextPresence) nextPresence.scrollTop = prevPresenceScroll;
     if (prevPickedName && prevPickedOpen) {
@@ -2658,7 +2725,7 @@ function renderRightHudNow() {
       nextPop.scrollTop = presencePopScroll;
     }
   }
-  restoreMapViewport(host);
+  restoreMapViewport(host, {reveal});
 }
 
 // 창을 그릴 때도 파생 값 캐시 범위를 연다. 범위가 없으면 호감도 재생(일지 전체를 훑는 계산)이
@@ -2795,9 +2862,9 @@ function showPorchDetail(host, {focus=false}={}) {
   return outOfView;
 }
 
-function renderPanel(host = dialog.open ? peek : $('play-tool')) {
+function renderPanel(host = dialog.open ? peek : $('play-tool'), options = {}) {
   if (!host) return;
-  if (host !== peek) return renderRightHud();
+  if (host !== peek) return renderRightHud(options);
   motion.sync();
   let body;
   switch (activePanel) {
@@ -2852,7 +2919,7 @@ function renderPanel(host = dialog.open ? peek : $('play-tool')) {
     if (previous && previous.view !== view) motion.reveal(host.querySelector('.kit-page') || host.querySelector('.tool-body'));
   }
   dialog.dataset.panel = activePanel;
-  restoreMapViewport(host);
+  restoreMapViewport(host, options);
 }
 
 function changeFieldTab(tab,host) {
@@ -3509,6 +3576,7 @@ async function adjustMap(trigger) {
   if (!inModal && !sidebarMode()) return;
   readPan();
   const oldPick = mapUI().mapPick, oldView = mapUI().mapView;
+  const directMapPick = action === 'pick' && Boolean(trigger.closest('.floor-map__viewport'));
   const edit = ui => {
     if (action === 'pick' && Object.hasOwn(places,id)) ui.mapPick = id;
     if (action === 'map-view') ui.mapView = id === 'list' ? 'list' : 'map';
@@ -3518,10 +3586,10 @@ async function adjustMap(trigger) {
   if (playing()) {if (!await updateUI(edit)) return;}
   else edit(preview);
   sfx.play(action === 'pick' ? 'ping' : 'click');
-  if (inModal) renderPanel(peek);
-  else renderRightHud();
+  if (inModal) renderPanel(peek, {reveal: !directMapPick});
+  else renderRightHud({reveal: !directMapPick});
   const host = inModal ? peek : $('play-tool');
-  if (oldPick !== mapUI().mapPick) motion.reveal(host.querySelector('.explore-dest'));
+  if (oldPick !== mapUI().mapPick && (inModal || !sidebarMode())) motion.reveal(host.querySelector('.explore-dest'));
   if (oldView !== mapUI().mapView) motion.reveal(host.querySelector('.floor-map__panel:not([hidden])'));
   const control = [...host.querySelectorAll('[data-act]:enabled')].find(button => button.dataset.act === action &&
     (action === 'zoom' ? button.getAttribute('aria-label') === trigger.getAttribute('aria-label') : button.dataset.id === id));

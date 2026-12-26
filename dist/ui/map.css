@@ -19,15 +19,21 @@
 .floor-map__head .scene-icon { width: 1rem; height: 1rem; color: #cece9f; }
 .floor-map__here-btn .floor-map__here-ico,
 .floor-map__wide .floor-map__wide-ico { display:none; }
+.floor-map__panel { position: relative; }
 .floor-map__panel[hidden] { display:none; }
+.floor-map__compass {
+  position: absolute; right: 12px; bottom: 12px; width: 56px; height: 56px;
+  color: currentColor; opacity: .07; pointer-events: none; z-index: 1;
+}
 .floor-map__directions {
   margin:0; padding:6px 10px; border-bottom:1px solid var(--border-hair,#43515c);
   background:var(--bg-panel,#14191f); color:var(--ink-secondary,#e6ecef);
   font:inherit; font-size:12px; line-height:1.5; word-break:keep-all;
 }
 .floor-map__pin[data-state="signposted"] .floor-map__node-plate { border-style:dashed; }
+.play-tool { overflow-anchor: none; }
 .floor-map__viewport {
-  display:flex; flex-direction:column; width:100%; height:var(--map-height); overflow:auto; overscroll-behavior: contain;
+  display:flex; flex-direction:column; width:100%; height:var(--map-height); overflow:auto; overscroll-behavior: contain; overflow-anchor: none;
   background-color: #112d35;
   background-image:linear-gradient(90deg,#88b2ab0b 1px,transparent 1px),linear-gradient(#88b2ab0b 1px,transparent 1px);
   background-size: 23px 23px;

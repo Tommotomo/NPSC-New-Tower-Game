@@ -201,10 +201,10 @@ function npcRoomBranch(npcRoom, x, picked, stacked) {
     `<i class="floor-map__npc-door"></i>${escape(npcRoom.label)}</span>`;
 }
 
-// 바깥 마을의 구역은 고른 마을 점에서 바깥쪽으로 뻗은 칸 묶음으로 그린다. 칸을 누르면 그 구역을 고른다.
+// 바깥 마을의 구역은 고른 마을 점에서 안쪽으로 뻗은 칸 묶음으로 그린다. 가장자리 마을을 눌러도 지도 가로 폭이 늘어나지 않게 한다.
 function districtBranch(list, x, picked) {
   if (!list.length) return '';
-  const side = x < artSize.width / 2 ? 'is-left' : 'is-right';
+  const side = x >= artSize.width / 2 ? 'is-left' : 'is-right';
   return `<span class="floor-map__districts ${side}">` + list.map(d => {
     const dungeon = outerDungeonByGate.get(d.id);
     const title = [d.name, dungeon?.name, d.here ? '지금 여기' : d.visited ? '가 본 구역' : '', d.blocked].filter(Boolean).join(' · ');
@@ -441,9 +441,9 @@ export function renderMap({ places, current, visited, selected, target = null, v
   const bells = state && regional ? worldEventPlaces(state) : new Map();
   // 잡우편 「지도에 표시한다」로 그린 물음표. 종루 소식 표식이 이미 있으면 그쪽을 둔다.
   if (state && regional) for (const [place, mark] of randomMailMapMarks(state)) if (!bells.has(place)) bells.set(place, mark);
-  // 먼 땅의 마을과 해외 대륙을 발견하면 지도 아래쪽을 그만큼 늘린다.
+  // 먼 땅의 마을과 해외 대륙을 발견하면 지도 아래쪽을 그만큼 늘린다. 구역이 있는 마을은 구역 칸 높이도 여유 있게 확보한다.
   const boxBottom = overseasBoxes.length ? Math.max(...overseasBoxes.map(b => b.y + b.height + 24)) : 0;
-  const bottom = Math.max(artSize.height, boxBottom, ...places.filter(place=>points[place.id]).map(place=>points[place.id][1] + 50));
+  const bottom = Math.max(artSize.height, boxBottom, ...places.filter(place=>points[place.id]).map(place=>points[place.id][1] + (districtsOf(place.id).length ? 90 : 50)));
   const height = bottom - top;
   const mapName = regional ? '탑 안팎 경로도' : '연습층 경로도';
   const at = places.find(place=>place.id === current);
@@ -503,12 +503,11 @@ export function renderMap({ places, current, visited, selected, target = null, v
   const homeCity = state ? homeCityId(state) : null;
   const compassWatermark = '<svg class="floor-map__compass" data-ds-svg="artwork" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-width=".8" stroke-dasharray="2 2.5"/><circle cx="32" cy="32" r="14" fill="none" stroke="currentColor" stroke-width=".7"/><path d="M32 4 L35.5 28.5 L60 32 L35.5 35.5 L32 60 L28.5 35.5 L4 32 L28.5 28.5 Z" fill="none" stroke="currentColor" stroke-width=".9"/><path d="M32 6 L34.6 29.4 L32 32 Z" fill="currentColor" opacity=".45"/></svg>';
   const graphic = '<div class="floor-map__viewport" tabindex="0" aria-label="' + mapName + '. 지도를 끌어 이동하거나 지점을 눌러 선택할 수 있어.">' +
-    compassWatermark +
     '<div class="floor-map__world" style="--map-zoom:' + scale + ';--map-y-zoom:' + (scale * height / artSize.height) + '"><div class="floor-map__art">' +
     '<svg class="floor-map__routes" data-ds-svg="chart" viewBox="0 '+top+' '+artSize.width+' '+height+'" preserveAspectRatio="none" aria-hidden="true">' +
     floorGuides(places, points, overseasBoxes) + routes(places, current, visited, selected, points, state && mapTravelPlan(state,places,selected).path) + '</svg>' +
     mapPins(places, current, visited, selected, target, readonly, points, top, height, sideRooms, roomPick, districtsOf, districtPick, npcRooms, npcRoomPick, bells, homeCity) +
-    '</div></div></div><div class="floor-map__bottom"><div class="floor-map__key dossier-mono" tabindex="0" aria-label="지도 기호">' +
+    '</div></div></div>' + compassWatermark + '<div class="floor-map__bottom"><div class="floor-map__key dossier-mono" tabindex="0" aria-label="지도 기호">' +
     '<span><i class="diamond key-dot is-here"></i><span class="d3-hide">현재</span><span class="d3-only">지금</span></span><span><i class="diamond key-dot is-target"></i>목표</span>' +
     '<span><i class="diamond key-dot is-visited"></i><span class="d3-hide">방문</span><span class="d3-only">다녀온 곳</span></span>' +
     (homeCity ? '<span>⌂ 거처</span>' : '') +
@@ -542,40 +541,63 @@ export function revealMapSelection(viewport, center=false, id='') {
 
 export function readMapPosition(viewport) {
   if (!viewport?.clientWidth || !viewport.clientHeight) return null;
+  const world = viewport.querySelector('.floor-map__world') || viewport.firstElementChild;
+  const artEl = viewport.querySelector('.floor-map__art');
+  if (!artEl) return null;
   const area = viewport.getBoundingClientRect();
-  const art = viewport.querySelector('.floor-map__art').getBoundingClientRect();
+  const art = artEl.getBoundingClientRect();
+  if (!art.width || !art.height) return null;
   return {
     left:viewport.scrollLeft, top:viewport.scrollTop,
     x:(area.left + viewport.clientWidth/2 - art.left) / art.width,
     y:(area.top + viewport.clientHeight/2 - art.top) / art.height,
-    zoom:viewport.firstElementChild.style.getPropertyValue('--map-zoom'),
+    aw:art.width, ah:art.height,
+    vw:viewport.clientWidth, vh:viewport.clientHeight,
+    zoom:world?.style?.getPropertyValue('--map-zoom') || '',
     pick:viewport.querySelector('.floor-map__pin[aria-pressed="true"]')?.dataset.id,
   };
 }
 
-export function restoreMapPosition(viewport, previous) {
+export function restoreMapPosition(viewport, previous, {reveal = true} = {}) {
   const current = readMapPosition(viewport);
   if (!current) return;
-  if (Number.isFinite(previous?.x) && Number.isFinite(previous?.y)) {
+  const worldEl = viewport.querySelector('.floor-map__world') || viewport.firstElementChild;
+  const sameGeometry = Boolean(
+    previous && previous.zoom && previous.zoom === current.zoom &&
+    Number.isFinite(previous.left) && Number.isFinite(previous.top) &&
+    Number.isFinite(previous.aw) && Number.isFinite(previous.ah) &&
+    Math.abs(previous.aw - current.aw) < 0.5 && Math.abs(previous.ah - current.ah) < 0.5 &&
+    previous.vw === current.vw && previous.vh === current.vh
+  );
+  if (sameGeometry) {
+    viewport.scrollLeft = previous.left;
+    viewport.scrollTop = previous.top;
+  } else if (Number.isFinite(previous?.x) && Number.isFinite(previous?.y)) {
     // Return to the point the player was reading. The centre survives zoom
     // changes and a panel that is a different size after a reload.
     const art = viewport.querySelector('.floor-map__art').getBoundingClientRect();
     viewport.scrollLeft += (previous.x - current.x) * art.width;
     viewport.scrollTop += (previous.y - current.y) * art.height;
-  } else if (previous && !previous.zoom) {
+  } else if (previous && !previous.zoom && worldEl) {
     // Older saves measured offsets from the artwork without the pan margins.
-    const world = getComputedStyle(viewport.firstElementChild);
+    const world = getComputedStyle(worldEl);
     viewport.scrollLeft = previous.left + parseFloat(world.paddingLeft);
     viewport.scrollTop = previous.top + parseFloat(world.paddingTop);
   } else {
     viewport.scrollLeft = previous?.left ?? (viewport.scrollWidth - viewport.clientWidth)/2;
     viewport.scrollTop = previous?.top ?? (viewport.scrollHeight - viewport.clientHeight)/2;
   }
-  if (current.pick !== previous?.pick) revealMapSelection(viewport);
+  if (reveal && current.pick !== previous?.pick) revealMapSelection(viewport);
 }
 
 export function bindMapPanning(doc) {
   let drag = null, draggedViewport = null;
+  // 마우스로 지도 안 지점이나 여백을 누를 때 브라우저 기본 포커스 스크롤이 뷰포트나 사이드바를 튕기지 않게 막는다.
+  doc.addEventListener('mousedown', event => {
+    if (event.button !== 0) return;
+    if (!event.target.closest?.('.floor-map__viewport')) return;
+    event.preventDefault();
+  });
   doc.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0) return;
     draggedViewport = null;

@@ -147,6 +147,16 @@ function scan() {
   paintJobRite();
 }
 
-new MutationObserver(() => { if (!frame) frame = requestAnimationFrame(scan); })
-  .observe(document.body, {subtree: true, childList: true});
+const inTooltip = node => {
+  const el = node?.nodeType === 1 ? node : node?.parentElement;
+  return Boolean(el && (el.id === 'npsc-custom-tooltip' || el.closest?.('.npsc-tooltip')));
+};
+new MutationObserver(records => {
+  const relevant = records.some(r => {
+    if (inTooltip(r.target)) return false;
+    const nodes = [...r.addedNodes, ...r.removedNodes];
+    return !nodes.length || nodes.some(n => !inTooltip(n));
+  });
+  if (relevant && !frame) frame = requestAnimationFrame(scan);
+}).observe(document.body, {subtree: true, childList: true});
 scan();
