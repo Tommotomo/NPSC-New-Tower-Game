@@ -508,7 +508,13 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
   }
 
   // Personal guard of the player chosen this round.
-  if (player.kind==='defend' || player.kind==='skill' && player.profile?.defenseMode==='guard') personal.set(NAME_PLAYER,relic?.type==='bulwark' ? relic.value/100 : 0.5);
+  let playerGuards=false;
+  if (player.kind==='defend' || player.kind==='skill' && player.profile?.defenseMode==='guard') {
+    // 방호 기술의 경감은 갈래 특성(버팀목 60% · 되받아치기 35%)을 따르고, 아티팩트 「박힌 쐐기」는 10%p를 더한다(최대 60%).
+    const cut=player.kind==='skill' ? player.profile.guardCut ?? 0.5 : 0.5;
+    personal.set(NAME_PLAYER,relic?.type==='bulwark' ? Math.min(0.6,cut+relic.value/100) : cut);
+    playerGuards=true;
+  }
 
   // 역할군 기술(skillRoles): 탱커의 보호는 적의 선제 행동보다 먼저 자리를 잡는다.
   const roleSkill=player.kind==='skill' && player.profile?.skillRoles ? player.profile : null;
@@ -645,14 +651,16 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
       const shieldFactor=(1-shieldNow/100)*(1-petGuardPct/100);
       const total=Math.min(0.6,1-(1-personalCut)*shieldFactor);
       let damage=Math.round(raw*mult*(1-reduction)*staggerMult*(1-total)*relicCut);
-      if (personalCut>=0.5) damage-=ctx.env.mistDefendBonus || 0;
+      // 등반자의 방어 태세·방호 기술은 경감 값이 50%보다 낮아도(되받아치기) 막아선 것으로 본다.
+      const guarding=personalCut>=0.5 || target.key===NAME_PLAYER && playerGuards;
+      if (guarding) damage-=ctx.env.mistDefendBonus || 0;
       damage=Math.max(1,damage);
       let absorbed=0;
       if (redirectedBy && redirectedBy===redirect.absorb) {absorbed=damage;damage=0;redirect.absorb=null;
         statuses.allies[target.name]={...statuses.allies[target.name],charged:alliesCharged(target.name)+absorbed};}
       damage=Math.min(target.current,damage);
       changeHp(target,-damage);
-      const blocked=!spec.aoe && (Boolean(redirectedBy) || personalCut>=0.5);
+      const blocked=!spec.aoe && (Boolean(redirectedBy) || guarding);
       strikes.push({stage,intent:kind,label,target:{kind:target.kind,name:target.name},damage,hp:target.current,
         ...(redirectedBy?{redirectedFrom:original.name}:{}),...(absorbed?{absorbed}:{}),...(blocked?{blocked:true}:{})});
       events.push({stage,actor:ctx.foe.name,kind:'strike',label,target:target.name,damage,
@@ -823,9 +831,10 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
           return;
         }
         const exposedOrStunned=exposedNow() || active(statuses.enemy,'stun',round);
-        const style=roleSkill?.style==='snipe' && exposedNow() ? 1.25 :
-          roleSkill?.style==='assassin' ? (exposedOrStunned ? 1.5 : 0.85) :
-          roleSkill?.style==='breaker' && intent.special ? 1.2 : 1;
+        // 조건부 배율은 기술 프로필의 값을 읽는다(갈래 특성 「흐름 타기」가 올린다).
+        const style=roleSkill?.style==='snipe' && exposedNow() ? roleFx.mult ?? 1.25 :
+          roleSkill?.style==='assassin' ? (exposedOrStunned ? roleFx.mult ?? 1.5 : roleFx.otherwise ?? 0.85) :
+          roleSkill?.style==='breaker' && intent.special ? roleFx.mult ?? 1.2 : 1;
         const exposure=exposedNow() && affinity<1.25 ? 1.25/affinity : 1;
         const lit=relic?.type==='exposed' && exposedNow() ? 1+relic.value/100 : 1;
         const amount=Math.max(1,Math.round(player.base*exposure*style*lit*(1+playerBuff/100)*takenMult({pierce:roleSkill?.style==='pierce'})));

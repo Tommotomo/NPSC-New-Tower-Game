@@ -63,7 +63,7 @@ import {bindPlayerEditor, readPlayerForm, onPlayerResourceInput, validatePlayerF
 import {selectStatusTab} from './ui/status-notebook.js';
 import {statusData} from './ui/status-data.js';
 import {focusAfterEquipmentAction} from './ui/equipment.js';
-import {applyNotebookJobAction,applyVowAction} from './ui/job-notebook.js';
+import {applyNotebookJobAction,applyTraitAction,applyVowAction} from './ui/job-notebook.js';
 import {applyStatInvestment,applyStatReset,focusInvestedStat} from './ui/stat-allocation.js';
 import {bindJournalSearch,confirmTurnAnswerDeletionModal,refreshOpenJournal,resolveTurnRewindTarget} from './ui/scene-archive.js';
 import {confirmDialog} from './ui/confirm-dialog.js';
@@ -4887,6 +4887,37 @@ document.addEventListener('click',async event => {
       Object.assign(next,result.state);
     },notice,{uiOnly:action==='combat-directive'});
     if(committed) {show();announce(action==='combat-loadout'?'전투 준비 기술을 변경했어.':'다음 공방의 동료 지시를 골랐어.');}
+    return;
+  }
+  if (action === 'trait-choose') {
+    if (!canAct()) return;
+    const ok = await confirmDialog({
+      title: `「${button.dataset.name || ''}」 특성을 고를까요?`,
+      message: '전문직 기술과 각성기의 계산식이 바로 바뀝니다.\n고른 뒤에는 모험 시간 30일이 지나야 다른 특성으로 바꿀 수 있습니다.',
+      code: 'TRAIT',
+      confirmLabel: '고르기',
+      trigger: button,
+    });
+    if (!ok || !canAct()) return;
+    rememberDraft($('draft'));
+    sending = true;
+    let receipt, committed;
+    try {
+      paintReplyControls();
+      committed = await update(next => {
+        const result = applyTraitAction(next, button.dataset);
+        Object.assign(next, result.state);
+        receipt = result.text;
+      });
+    } finally {
+      sending = false;
+      paintReplyControls();
+    }
+    if (committed) {
+      show();
+      announce(receipt);
+      showToast('갈래 특성', receipt);
+    }
     return;
   }
   if (action === 'vow-take' || action === 'vow-break') {

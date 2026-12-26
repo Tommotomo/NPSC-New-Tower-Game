@@ -26,6 +26,7 @@ export function isPlayerPrivateEntry(entry, privateSheetTurn = false) {
     || Boolean(entry.statInvestment)
     || Boolean(entry.statReset)
     || Boolean(entry.vow)
+    || Boolean(entry.branchTrait)
     || Boolean(entry.gateAction && !['visit', 'tea-talk'].includes(entry.gateAction.kind));
 }
 

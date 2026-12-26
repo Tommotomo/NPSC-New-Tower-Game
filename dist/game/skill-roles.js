@@ -46,11 +46,65 @@ export const HEALER_GUARD_DRAIN=0.25;
 export const DOT_SCALE=0.4;
 export const DEALER_DOT_SCALE=0.35;
 
+// 갈래 특성. 전직한 갈래마다 역할군에 딸린 두 특성 가운데 하나를 고른다(기획: claude/BRANCH-TRAIT-PLAN.md).
+// 한쪽은 직접 피해 쪽으로, 다른 쪽은 갈래의 부가 효과 쪽으로 기운다. 수치는 applyTrait 한 곳에서 정한다.
+export const BRANCH_TRAIT_VERSION=1;
+const trait=(id,name,text)=>Object.freeze({id,name,text});
+export const BRANCH_TRAITS=Object.freeze({
+  dealer:Object.freeze([
+    trait('burst','한 점 돌파','기술 계수 +0.25 · 기술을 쓴 라운드에 적 반격이 줄지 않는다'),
+    trait('flow','흐름 타기','기술 계수 −0.2 · 갈래 효과 강화 (조건부 배율 +0.2 이상 · 속박 2라운드 · 지속 피해 강화 · 반격 경감 +25%p)'),
+  ]),
+  tank:Object.freeze([
+    trait('wall','버팀목','자신이 받는 피해 경감 50% → 60% · 기술 계수 −0.2'),
+    trait('thorn','되받아치기','기술 계수 +0.4 · 자신이 받는 피해 경감 50% → 35%'),
+  ]),
+  healer:Object.freeze([
+    trait('mercy','돌봄','회복률 +8%p · 호신기 계수 −0.3'),
+    trait('smite','징벌','호신기 계수 +0.4 · 호신기 흡수 25% → 40% · 회복률 −5%p'),
+  ]),
+  support:Object.freeze([
+    trait('lead','뒤에서 밀기','기술 계수 −0.3 · 갈래 효과 강화 (약화 +1라운드 · 동료 배율 +0.25 · 게이지 +10 · 지속 피해 강화)'),
+    trait('strike','같이 치기','기술 계수 +0.4 · 갈래 효과 약화 (약화 −1라운드 · 동료 배율 −0.25 · 게이지 −10 · 지속 피해 약화)'),
+  ]),
+});
+export const branchTraitsFor=role=>BRANCH_TRAITS[role] || [];
+export const branchTraitById=(role,id)=>branchTraitsFor(role).find(row=>row.id===id) || null;
+
+const r2=x=>Math.round(x*100)/100;
+// 특성이 역할 값에 얹는 변화. 특성이 없거나 그 역할의 특성이 아니면 그대로 돌려준다.
+function applyTrait(spec,id) {
+  if (!id || !branchTraitById(spec.role,id)) return spec;
+  spec.trait=id;
+  const e=spec.effect;
+  if (id==='burst') {spec.mult=r2(spec.mult+0.25);spec.staggers=false;}
+  else if (id==='flow') {
+    spec.mult=r2(spec.mult-0.2);
+    if (['snipe','assassin','breaker'].includes(spec.style)) e.mult=r2(e.mult+(spec.style==='snipe' ? 0.2 : 0.25));
+    else if (spec.style==='grapple') {e.pct=25;e.turns=2;}
+    else if (spec.style==='drone') e.scale=0.5;
+    else spec.staggerCut=Math.min(0.75,spec.staggerCut+0.25);
+  } else if (id==='wall') {spec.mult=r2(spec.mult-0.2);spec.guardCut=0.6;}
+  else if (id==='thorn') {spec.mult=r2(spec.mult+0.4);spec.guardCut=0.35;}
+  else if (id==='mercy') spec.healPct+=8;
+  else if (id==='smite') spec.healPct-=5;
+  else if (id==='lead' || id==='strike') {
+    const up=id==='lead';
+    spec.mult=r2(spec.mult+(up ? -0.3 : 0.4));
+    if (e?.type==='status') {e.turns=Math.max(1,e.turns+(up ? 1 : -1));spec.turns=e.turns;}
+    else if (e?.type==='dot') e.scale=up ? 0.55 : 0.3;
+    else if (e?.type==='rally') e.mult=spec.style==='buff' ? r2(Math.max(1.05,e.mult+(up ? 0.1 : -0.05))) : r2(Math.max(1.1,e.mult+(up ? 0.25 : -0.25)));
+    else if (e?.type==='gauge') e.amount=Math.max(5,e.amount+(up ? 10 : -10));
+    else if (e?.type==='supply') {e.amount=Math.max(5,e.amount+(up ? 5 : -5));e.mult=r2(Math.max(1.05,e.mult+(up ? 0.15 : -0.1)));}
+  }
+  return spec;
+}
+
 const idx=tier=>Math.min(5,Math.max(1,Number(tier)||1))-1;
 const fmt=x=>{const t=x.toFixed(2).replace(/0+$/,'');return t.endsWith('.')?t+'0':t;};
 
-// combat: {role,style} · tier: 1~5 · bonus: 개척기·이능 응용으로 더해지는 계수
-export function roleSpec(combat,tier,{bonus=0}={}) {
+// combat: {role,style} · tier: 1~5 · bonus: 개척기·이능 응용으로 더해지는 계수 · trait: 갈래 특성 id
+export function roleSpec(combat,tier,{bonus=0,trait=null}={}) {
   const i=idx(tier),role=combat?.role,style=combat?.style;
   const turns=TURNS[i];
   const spec={role,style,tier:i+1,mult:0,healPct:0,party:false,mpCost:3,cooldown:1,turns,
@@ -68,7 +122,7 @@ export function roleSpec(combat,tier,{bonus=0}={}) {
     if (style==='pierce') {spec.interrupts=true;spec.effect={type:'pierce'};}
     if (style==='breaker') {spec.interrupts=true;spec.effect={type:'special',mult:1.2};}
   } else if (role==='tank') {
-    spec.mult=LOW[i]+bonus;spec.mpCost=2;spec.guard=true;
+    spec.mult=LOW[i]+bonus;spec.mpCost=2;spec.guard=true;spec.guardCut=0.5;
     spec.effect={type:style==='shield'?'shield':style,pct:style==='shield'?15:undefined,turns:1};
     if (i>=3) spec.partyShield={pct:i===3?20:30,turns:2};
   } else if (role==='healer') {
@@ -93,13 +147,15 @@ export function roleSpec(combat,tier,{bonus=0}={}) {
     spec.effect=e||null;
     if (style==='interrupt') spec.interrupts=true;
   }
-  return spec;
+  return applyTrait(spec,trait);
 }
 
-export function healerGuardSpec(tier,{bonus=0}={}) {
+export function healerGuardSpec(tier,{bonus=0,trait=null}={}) {
   const i=idx(tier);
-  return {role:'healer-guard',style:'guard',tier:i+1,mult:GUARD[i]+bonus,healPct:0,party:false,mpCost:2,cooldown:1,turns:1,
-    staggers:true,staggerCut:0.25,interrupts:false,ignoresEnv:false,guard:false,effect:{type:'drain',pct:HEALER_GUARD_DRAIN*100}};
+  const tilt=trait==='mercy' ? -0.3 : trait==='smite' ? 0.4 : 0;
+  return {role:'healer-guard',style:'guard',tier:i+1,mult:r2(GUARD[i]+bonus+tilt),healPct:0,party:false,mpCost:2,cooldown:1,turns:1,
+    staggers:true,staggerCut:0.25,interrupts:false,ignoresEnv:false,guard:false,...(tilt?{trait}:{}),
+    effect:{type:'drain',pct:trait==='smite' ? 40 : HEALER_GUARD_DRAIN*100}};
 }
 
 export const HEALER_GUARD_NAMES=Object.freeze({priest:'정화의 일격',alchemist:'쓴 약병 던지기',merchant:'프라이팬 후려치기'});
@@ -138,15 +194,15 @@ function effectMain(spec,B) {
       const scale=e.scale ?? DEALER_DOT_SCALE;
       return '태엽새 '+e.turns+'라운드 (라운드마다 B × '+scale+(B!=null?' = '+dotAmount(B,scale):'')+' 지속 피해)';
     }
-    return ({charge:'강공 차단',snipe:'노출된 적에게 ×1.25',arcane:'환경 보정 무시',
-      assassin:'노출·기절한 적에게 ×1.5, 아니면 ×0.85',
-      grapple:'적 속박 1라운드 (적 피해 −15%)',
+    return ({charge:'강공 차단',snipe:'노출된 적에게 ×'+fmt(e?.mult ?? 1.25),arcane:'환경 보정 무시',
+      assassin:'노출·기절한 적에게 ×'+fmt(e?.mult ?? 1.5)+', 아니면 ×0.85',
+      grapple:'적 속박 '+(e?.turns ?? 1)+'라운드 (적 피해 −'+(e?.pct ?? 15)+'%)',
       pierce:'강공 차단 · 적 방어 태세 경감 무시',
-      breaker:'강공 차단 · 특수 행동 중인 적에게 ×1.2'})[spec.style]||'';
+      breaker:'강공 차단 · 특수 행동 중인 적에게 ×'+fmt(e?.mult ?? 1.2)})[spec.style]||'';
   }
-  if (spec.role==='healer-guard') return '준 피해의 25% 자기 HP 회복';
+  if (spec.role==='healer-guard') return '준 피해의 '+(e?.pct ?? 25)+'% 자기 HP 회복';
   if (spec.role==='tank') {
-    const own='자신 받는 피해 −50%';
+    const own='자신 받는 피해 −'+Math.round((spec.guardCut ?? 0.5)*100)+'%';
     const main=({protect:'적이 노린 동료 대신 맞기',taunt:'적 공격을 자신에게 끌어옴',evade:'적이 노린 아군 공격 1회 회피',
       shield:spec.partyShield?'':'파티 보호막 15% (1라운드)'})[spec.style];
     return [own,main,spec.partyShield?'파티 보호막 '+spec.partyShield.pct+'% ('+spec.partyShield.turns+'라운드)':''].filter(Boolean).join(' · ');

@@ -22,7 +22,7 @@ import {npcGrowthBonus,npcGrowthPower,npcStatCombatBonus,awardNpcXp} from './npc
 import {COMPANION_GROWTH_VERSION} from './companion-growth.js';
 import {worldTime,worldWeather} from './world-clock.js';
 import {getJobView,weaponEffectSlot} from './job-system.js';
-import {jobStageOf,pioneerStage} from './career-jobs.js';
+import {branchTraitId,jobStageOf,pioneerStage,skillTraitId} from './career-jobs.js';
 import {CROSS_SKILL_MP,combatLoadout,combatSkillRemaining,learnedCombatSkills,encounterRules,encounterBalanceVersion,usesLegacyCombatRules,selectedCombatDirective,combatDirectiveChoices,initializeCombatRules} from './combat-rules.js';
 import {combatAffinity,enemyCombatTrait} from './combat-traits.js';
 import {usesRoundCombat,usesSkillRoles,currentCombatRole,attackFor} from './combat-rules.js';
@@ -549,7 +549,9 @@ function roleSkillProfile(state,requested,mode='standard') {
   const pioneer=spec?.mastered?pioneerStage(state.career):0;
   // 외길의 서약은 지금 직업의 기술 계수를 올린다(호신기 포함).
   const bonus=0.2*pioneer+0.1*(spec?.mastered?view.masteryBonus||0:0)+(mode==='ability'?0.15:0)+vowEffects(state.career).skillBonus;
-  const rs=guardSkill?healerGuardSpec(tier,{bonus:vowEffects(state.career).skillBonus}):roleSpec(spec.combat,tier,{bonus});
+  // 갈래 특성: 호신기는 지금 갈래의 특성, 기술은 그 기술이 속한 갈래의 특성(곁기술 포함)을 따른다.
+  const trait=guardSkill?branchTraitId(state.career,state.career.branchId):skillTraitId(state.career,spec);
+  const rs=guardSkill?healerGuardSpec(tier,{bonus:vowEffects(state.career).skillBonus,trait}):roleSpec(spec.combat,tier,{bonus,trait});
   const env=environmentalCombatModifiers(state),profiles=combatDamageProfile(state);
   const best=profiles.find(row=>row.id===attack)||profiles[0];
   const flexStat=flexAttackFor(spec?.cross ? null : state.career?.branchId,spec?.id)===best.id;
@@ -590,7 +592,7 @@ function roleSkillProfile(state,requested,mode='standard') {
   const tierLabel=guardSkill?'호신기':spec.mastered?(pioneerStage(state.career)===2?'전승':'개척기'):TIER_LABEL[tier]||'';
   return {id:requested,skillId:requested,mode,name,text:spec?.text||'',effect:rs.role,role:rs.role,style:rs.style,tierLabel,tier,
     baseAttack:best.id,stat:statLabel,mpCost,baseMpCost,mpDiscount,mpDiscountBy:support.skillMpBy||null,trainingDiscount,weaponDiscount,mp,...(slotPrice || {}),
-    cooldown,remaining,fieldRemaining,defenseMode:rs.guard?'guard':'none',staggers:rs.staggers,staggerCut:rs.staggerCut,interrupts:rs.interrupts,
+    cooldown,remaining,fieldRemaining,defenseMode:rs.guard?'guard':'none',...(rs.guard&&rs.guardCut!==0.5?{guardCut:rs.guardCut}:{}),...(rs.trait?{trait:rs.trait}:{}),staggers:rs.staggers,staggerCut:rs.staggerCut,interrupts:rs.interrupts,
     selfHeal:0,partyHeal:0,grantsCharge:false,ignoresEnv:rs.ignoresEnv,assistMult:1,
     roleEffect:{...(e?structuredClone(e):{}),...(dot?{amount:dot}:{}),turns:e?.turns??rs.turns},
     healPct:rs.healPct,partyHealing:rs.party,...(rs.partyShield?{partyShield:{...rs.partyShield}}:{}),

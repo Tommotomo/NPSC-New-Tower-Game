@@ -5,6 +5,7 @@
 import {JOB_CATALOG} from './job-catalog.js';
 import {growingCurve} from './level-xp.js';
 import {validVowRecord,vowJobSlotCap} from './vow-data.js';
+import {branchTraitById} from './skill-roles.js';
 
 export const jobsById = new Map(JOB_CATALOG.map(job=>[job.id,job]));
 export const JOB_SLOT_LEVELS = Object.freeze([15,50,100,150]);
@@ -108,7 +109,39 @@ export function migrateCareerJobs(career,{xp=0}={}) {
   return career;
 }
 
+// 갈래의 전투 역할. 갈래 기술과 각성기는 모두 같은 역할을 쓴다.
+export function branchRole(branchId) {
+  for (const job of JOB_CATALOG) {
+    const branch=job.branches.find(row=>row.id===branchId);
+    if (branch) return branch.skill.combat?.role || null;
+  }
+  return null;
+}
+
+// 갈래 특성. career.traits = {[갈래 id]: {id:'burst', since:<모험 경과 분>}}. 고른 적 없는 갈래는 값이 없다.
+export function branchTraitId(career,branchId) {
+  return branchId ? career?.traits?.[branchId]?.id ?? null : null;
+}
+
+// 기술 한 줄에 붙는 특성. 갈래 기술(전문직·각성기)에만 붙고, 기본직 기술에는 붙지 않는다.
+export function skillTraitId(career,skill) {
+  if (!skill || !(skill.tier>=2)) return null;
+  const row=careerJobs(career).find(entry=>entry.jobId===skill.jobId);
+  return branchTraitId(career,row?.branchId);
+}
+
+export function validBranchTraits(career) {
+  const traits=career.traits;
+  if (traits===undefined) return true;
+  if (!traits || typeof traits!=='object' || Array.isArray(traits)) return false;
+  const learned=new Set((Array.isArray(career.jobs) ? career.jobs : legacyEntry(career)).filter(row=>row.stage>=2).map(row=>row.branchId));
+  if (career.branchId && jobStageOf(career)>=2) learned.add(career.branchId);
+  return Object.entries(traits).every(([branchId,record])=>learned.has(branchId) && record && typeof record==='object' && !Array.isArray(record) &&
+    Object.keys(record).length===2 && Number.isSafeInteger(record.since) && record.since>=0 && Boolean(branchTraitById(branchRole(branchId),record.id)));
+}
+
 export function validCareerJobs(career,knownSkillIds) {
+  if (!validBranchTraits(career)) return false;
   if (!validVowRecord(career.vow,Array.isArray(career.jobs) ? career.jobs.length : Number(Boolean(career.jobId)))) return false;
   if (!Array.isArray(career.jobs)) return true; // 예전 모양은 불러올 때 옮긴다.
   if (!Number.isInteger(career.pioneer) || career.pioneer<0 || career.pioneer>2) return false;

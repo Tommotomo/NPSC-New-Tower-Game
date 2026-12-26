@@ -168,6 +168,7 @@ export function bookPageTwo(state, model) {
       ${roster?.learned.length ? `<div class="cb-sec is-sm"><h3>배운 직업</h3><span class="cb-cnt"><b>${h(roster.learned.length)}</b> / ${h(roster.maxSlots)}</span></div>` : ''}
       ${job.pick('.job-roster')}
       ${job.pick('.job-vow-box')}
+      ${job.pick('.job-trait-box')}
       <div class="cb-sec is-sm"><h3>무기 태세</h3></div>
       ${job.pick('.weapon-stance-grid')}${job.pick('.weapon-claim-row')}
       ${job.pick('.job-mana-strip')}

@@ -16,7 +16,7 @@ export const RELIC_EFFECTS=Object.freeze([
   relic('anvil-seal','burn',30,'달군 쇠','기본 공격이 화상을 남긴다 (이번 라운드와 다음 라운드 끝에 기본 피해의 30%)'),
   relic('tide-lamp-charm','tide',20,'밀물 장막','교전 첫 라운드에 파티 보호막 20% (2라운드)'),
   relic('stormfeather-brooch','opening',40,'첫 낙뢰','교전 첫 라운드에 등반자 피해 +40%'),
-  relic('last-molar-pendant','bulwark',60,'박힌 쐐기','방어 태세와 방호 기술의 받는 피해 경감 50% → 60%'),
+  relic('last-molar-pendant','bulwark',10,'박힌 쐐기','방어 태세와 방호 기술의 받는 피해 경감 +10%p (최대 60%)'),
   relic('noon-eye-monocle','execute',30,'정오의 조준','적 체력이 30% 이하이면 등반자 피해 +30%'),
   relic('returner-signet','lastStand',35,'귀환의 맹세','등반자 체력이 40% 이하이면 등반자가 받는 피해 −35%'),
   relic('inverted-compass-charm','reversal',35,'뒤집힌 바늘','등반자 체력이 50% 이하이면 등반자 피해 +35%'),

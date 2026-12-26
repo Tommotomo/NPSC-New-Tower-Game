@@ -14,6 +14,8 @@ import {HEALER_GUARD_ID,HEALER_GUARD_NAMES,TIER_LABEL,describeRoleSkill,fieldTex
 import {jobStoryShelf, mentorSuggestedBranch} from '../game/job-quests.js';
 import {vowEffects} from '../game/vow-data.js';
 import {breakVow, takeVow, vowView} from '../game/vows.js';
+import {branchTraitView, chooseBranchTrait} from '../game/branch-traits.js';
+import {branchTraitId} from '../game/career-jobs.js';
 
 export const JOB_MILESTONES = [
   [15, '기본직'], [30, '전문직'], [50, '1차 각성'], [75, '2차 각성'],
@@ -86,7 +88,7 @@ function optionSkillSheet(state, option) {
 function healerGuardCard(state, view) {
   const role = currentCombatRole(state);
   if (role?.role !== 'healer') return '';
-  const spec = healerGuardSpec(role.tier, {bonus: vowEffects(state.career).skillBonus});
+  const spec = healerGuardSpec(role.tier, {bonus: vowEffects(state.career).skillBonus, trait: branchTraitId(state.career, state.career.branchId)});
   const name = HEALER_GUARD_NAMES[state.career.jobId] || '호신의 일격';
   return `<div class="skill-card skill-guard-card" data-notebook-detail="job-skill-healer-guard">
     <div class="skill-title-row"><strong>${h(name)}</strong><span class="micro-pill is-point">힐러 호신기 · 준비 칸 밖 고정</span></div>
@@ -382,7 +384,7 @@ function skillList(state, view) {
         <span class="skill-chev" aria-hidden="true">›</span>
       </summary>
       <div class="skill-drawer">
-        ${skill.combat ? skillSheetHTML(state, {spec: roleSpec(skill.combat, skill.tier, {bonus: (skill.mastered ? 0.2 * (view.stage === 7 ? 2 : 1) : 0) + vowEffects(state.career).skillBonus}),
+        ${skill.combat ? skillSheetHTML(state, {spec: roleSpec(skill.combat, skill.tier, {bonus: (skill.mastered ? 0.2 * (view.stage === 7 ? 2 : 1) : 0) + vowEffects(state.career).skillBonus, trait: skill.tier >= 2 ? branchTraitId(state.career, state.career.branchId) : null}),
           attack: attackFor(catalogJobs.get(state.career.jobId)),
           flexStat: flexAttackFor(state.career.branchId, skill.id) === attackFor(catalogJobs.get(state.career.jobId)),
           field: fieldText(skill.effect, skill.effectivePower),
@@ -531,6 +533,7 @@ export function renderJobNotebook(state, view) {
 
     ${jobRosterSection(state, view)}
     ${vowSection(state)}
+    ${traitSection(state)}
     ${weaponStanceGrid(state, view)}
     ${manaStrip}
     ${choiceList(state, view)}
@@ -568,6 +571,34 @@ function vowSection(state) {
     bodyHTML: `<p class="job-learn-note">제약 하나를 스스로 지고 보상 하나를 받는다. 한 번에 하나만 맺는다. 내려놓으면 모험 시간 30일 뒤에야 새 서약을 맺는다. 전투 효과는 라운드 전투에 붙는다.</p>
       <ul class="job-learn-list">${items}</ul>`,
   });
+}
+
+// 갈래 특성. 전직한 뒤(지금 직업의 갈래)에만 보인다. 역할군에 딸린 두 특성 가운데 하나를 고른다.
+function traitSection(state) {
+  const view = branchTraitView(state);
+  if (!view) return '';
+  const attrs = `data-slot="${h(state.id)}" data-revision="${h(state.field.revision)}" data-branch="${h(view.branchId)}"`;
+  const chosen = view.rows.find(row => row.active);
+  const items = view.rows.map(row => `<li class="job-vow-row${row.active ? ' is-active' : ''}" data-trait="${h(row.id)}">
+        <span class="job-learn-head"><b>${h(row.name)}</b>${row.active ? '<small class="dossier-mono">고름</small>' : ''}</span>
+        <small>${h(row.text)}</small>
+        ${row.active ? '' : `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm sb-job-button" data-act="trait-choose" data-id="${h(row.id)}" data-name="${h(row.name)}" ${attrs}${row.canTake ? '' : ' disabled'} title="${h(row.blocked || row.name + ' 고르기')}">${chosen ? '바꾸기' : '고르기'}</button>`}
+      </li>`).join('');
+  return renderDisclosure({
+    className: 'sb-detail job-learn-box job-trait-box',
+    attrs: 'data-notebook-detail="job-trait"',
+    open: false,
+    summaryHTML: `<strong>갈래 특성</strong><span class="dossier-mono">${h(chosen ? chosen.name : '고르지 않음')}</span>`,
+    bodyHTML: `<p class="job-learn-note">${h(view.branchName)}(${h(view.roleLabel)})의 기술이 기우는 쪽을 고른다. 전문직 기술과 각성기에 붙고 기본직 기술에는 붙지 않는다. 고른 뒤 모험 시간 30일이 지나야 바꿀 수 있다${view.restDays ? ` (지금 ${h(view.restDays)}일 남음)` : ''}.</p>
+      <ul class="job-learn-list">${items}</ul>`,
+  });
+}
+
+export function applyTraitAction(state, {id, branch, slot, revision}) {
+  if (slot !== state.id) throw Error('현재 등반자의 수첩을 다시 열어 주세요.');
+  const result = chooseBranchTrait(state, branch, id, Number(revision));
+  if (!result.ok) throw Error(result.reason);
+  return result;
 }
 
 export function applyVowAction(state, {act, id, slot, revision}) {
