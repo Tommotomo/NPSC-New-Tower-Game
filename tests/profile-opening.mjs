@@ -251,3 +251,42 @@ test('faction hub starts (such as snowcrest) generate and regenerate AI openings
   applyRegeneratedOpening(state,nextReply,regenReq);
   assert.equal(campaignOpeningTitle(state),'고드름 울리는 회랑');
 });
+
+test('generateProfileOpening retries once with corrective guidance when an unselected sheet NPC name leaks into draft',async()=>{
+  const state=createGame({
+    name:'연하',
+    affiliation:'whitebell:pilgrim',
+    sheet:{relationships:'눈마루 백종 수도회 회랑과 요양소(해원결) 계통 구호진과 연이 닿아 있다.'},
+  },{firstMeeting:null,travelTogether:false,startPlace:'snowcrest'});
+  let calls=0;
+  let retrySystem='';
+  await generateProfileOpening(state,{
+    async generate({system}) {
+      calls++;
+      if (calls===1) {
+        return {
+          provider:'test',
+          model:'mock',
+          text:JSON.stringify({
+            title:'회랑의 쪽지',
+            gm:makeScene('눈마루 순례자 회랑에서 연하는 해원결이 남긴 쪽지를 읽는다.'),
+            choices:['쪽지를 접어 넣는다.','회랑 밖으로 나간다.'],
+          }),
+        };
+      }
+      retrySystem=system;
+      return {
+        provider:'test',
+        model:'mock',
+        text:JSON.stringify({
+          title:'회랑의 새벽',
+          gm:makeScene('눈마루 순례자 회랑에서 연하는 요양소 구호진이 남긴 쪽지를 읽는다.'),
+          choices:['쪽지를 접어 넣는다.','회랑 밖으로 나간다.'],
+        }),
+      };
+    },
+  });
+  assert.equal(calls,2);
+  assert.match(retrySystem,/해원결/);
+  assert.equal(campaignOpeningTitle(state),'회랑의 새벽');
+});

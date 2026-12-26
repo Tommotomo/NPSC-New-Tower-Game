@@ -67,11 +67,12 @@ function requestFor(state) {
   if (state.encounter) {
     if (bonds.some(row=>row.person===state.encounter)) rules.push('party.meeting은 이미 아는 상대다. 첫 장면은 재회로 시작하고 두 사람이 서로를 알아보는 모습을 자연스럽게 보여 준다. 자기소개를 되풀이하지 않는다.');
     else rules.push('party.meeting의 이름으로 첫 만남을 그린다. travellingWith가 있을 때만 동행한다. 선택한 일행 외에 이름 있는 인물이나 기록에 없는 친분·이력을 더하지 않는다.');
+    rules.push('party.meeting'+(partner ? '·party.accompaniedBy' : '')+' 외의 기등록 인물(player.sheet에 적힌 인물 포함)은 첫 장면 본문과 선택지에 이름을 언급하거나 등장시키지 않는다.');
     if (speech.length) rules.push('companion.speech의 종결어미·호흡·호칭을 살리되 예문을 복창하지 않는다.');
     if (companion?.direction) rules.push('companion.direction의 상대·상황별 말투를 첫 대사부터 적용한다.');
     if (partner) rules.push('party.accompaniedBy도 첫 만남에 함께 있는 모습을 보인다. 이후 등반자와 이동하기로 한 인물은 party.travellers에 적힌 사람뿐이다. 대사는 meeting의 것으로 쓴다.');
   } else {
-    rules.push('혼자 시작한다. 거리의 이름 없는 주민은 묘사할 수 있다. 기등록 인물이나 동행을 추가하지 말고 scene에는 gm 지문만 쓴다.');
+    rules.push('혼자 시작한다. 거리의 이름 없는 주민은 묘사할 수 있다. player.sheet에 다른 인물 이름이 적혀 있더라도 첫 장면 본문과 선택지에는 그 이름을 절대 언급하거나 등장시키지 말고, scene에는 gm 지문만 쓴다.');
   }
   if (homeContext) rules.push('homeCity는 등반자의 주거 도시와 거처 정보다. 거처를 언급할 때는 적힌 이름·형태·설정을 그대로 따르며 임의로 바꾸지 않는다.');
   const system = rules.join('\n');
@@ -115,7 +116,11 @@ function readOpening(result,state) {
     if (name===state.encounter) continue;
     // Some canonical names are everyday nouns (하늘). Test those as people.
     const outside=name.length<3 ? new RegExp(name+'(?:\\s*(?:씨|님)|(?:은|는|이|가)\\s*(?:다가|말을|인사|손을|고개를|누구)|(?:아|야)[,，])','u').test(prose) : prose.includes(name);
-    if (outside) throw Error('첫 만남에 선택하지 않은 인물이 등장했어. 같은 설정으로 다시 받을 수 있어.');
+    if (outside) {
+      const error = Error('첫 만남에 선택하지 않은 인물이 등장했어. 같은 설정으로 다시 받을 수 있어.');
+      error.retryHint = `직전 응답에 선택하지 않은 고정 인물 이름(${name})이 포함되어 반려되었다. ${name}을(를) 비롯한 선택되지 않은 인물의 이름을 본문·선택지 어디에도 절대 쓰지 말고, 주변 인물은 이름 없는 주민·수사·행인으로만 표현해 다시 작성하라.`;
+      throw error;
+    }
   }
   if (partner && !gm.includes(partner)) {
     const last=narration.at(-1);
@@ -203,9 +208,19 @@ export async function generateProfileOpening(state,modelClient) {
   const request=requestFor(state);
   const sceneEffort = state?.ui?.sceneEffort;
   const payload = sceneEffort && sceneEffort !== 'model' ? {...request, effort: sceneEffort} : request;
-  const result=await modelClient.generate(payload,{context:{kind:'opening',turn:state.turn,playerName:state.player.name}});
+  let result=await modelClient.generate(payload,{context:{kind:'opening',turn:state.turn,playerName:state.player.name}});
   if (currentOpening(state)!==opening || state.revision!==0 || requestFor(state).prompt!==request.prompt) {
     throw Error('등반자 설정이 바뀌었어. 바뀐 설정으로 첫 장면을 다시 받아 줘.');
   }
-  return replaceOpening(state,opening,result,state);
+  try {
+    return replaceOpening(state,opening,result,state);
+  } catch (error) {
+    if (!error?.retryHint) throw error;
+    const retryPayload = {...payload, system: payload.system + '\n' + error.retryHint};
+    result = await modelClient.generate(retryPayload,{context:{kind:'opening',turn:state.turn,playerName:state.player.name}});
+    if (currentOpening(state)!==opening || state.revision!==0 || requestFor(state).prompt!==request.prompt) {
+      throw Error('등반자 설정이 바뀌었어. 바뀐 설정으로 첫 장면을 다시 받아 줘.');
+    }
+    return replaceOpening(state,opening,result,state);
+  }
 }
