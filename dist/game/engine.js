@@ -31,6 +31,7 @@ import {horseSavedMinutes,returnHiredHorse} from './windmane.js';
 import {ranchHorseSavedMinutes} from './ranch.js';
 import {departurePeople,localPeopleAtDeparture} from './travel-presence.js';
 import {createPlayerProfile, editedPlayerProfile, restorePlayerProfile, validPlayerProfile} from './player-profile.js';
+import {parseInitialWardrobe} from './climber-import.js';
 import {adventureDay,advanceWorldClock,settleBankInterest,initialWorldClock,pathDelayMinutes,recordedTurnMinutes,restoreWorldClock,sameClockBasis,travelMinutes,validWorldClock,validNpcActivityClock,WORLD_MINUTES,worldTime} from './world-clock.js';
 import {FIRST_VISIT_XP} from './rp-exploration.js';
 import {shareNpcExperience,validStagedNpcGrowth} from './npc-rewards.js';
@@ -158,6 +159,13 @@ export function createGame(profile = {}, {firstMeeting=null,travelTogether=false
     ? (placeById.promisehold?.exits || [])
     : visibleExits(null, place);
   const state=newSlot(profile,place,[place,...initialExits],place,{startDate:timeline.startDate});
+  const initialWardrobeData=parseInitialWardrobe(profile?.wardrobe ?? null);
+  if (initialWardrobeData && state.tower?.yard) {
+    state.tower.yard.wardrobe=initialWardrobeData;
+    if (!state.player.yardSprite && initialWardrobeData.fulls?.[0]?.src) {
+      state.player.yardSprite=initialWardrobeData.fulls[0].src;
+    }
+  }
   const choice=readOpeningChoice({firstMeeting:firstMeeting === '' ? null : firstMeeting,travelTogether,travelWith},state.player.name);
   const name=choice.firstMeeting;
   const {met,travellers}=openingParty(choice,state);

@@ -450,6 +450,53 @@ html[data-skin="field"] .top-util-group {
   color: var(--field-muted);
 }
 
+.creation-import {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed var(--console-border, var(--field-line));
+  background: var(--field-faint);
+}
+.creation-import-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.creation-import-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+.creation-import-copy strong {
+  color: var(--console-accent-text);
+  font-size: 13px;
+}
+.creation-import-copy span {
+  font-size: 12px;
+  color: var(--field-muted);
+  line-height: 1.45;
+}
+.creation-import-upload {
+  cursor: pointer;
+  flex: none;
+}
+.creation-import-media {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--field-line);
+}
+.creation-import-media-text {
+  font-size: 12px;
+  color: var(--field-ink);
+  flex: 1 1 auto;
+}
+
 .creation-presets {
   display: grid;
   gap: 7px;

@@ -4239,6 +4239,29 @@ bindPlayerEditor(document,{
       editDraft=draft;
     }
   },
+  imported(draft,summary) {
+    creationDraft=draft;
+    rememberCreation();
+    show();
+    const form=content.querySelector('#create-form');
+    if (form) {
+      const extras=[];
+      if (summary.affiliationLabel) extras.push(summary.affiliationLabel);
+      if (summary.bondCount) extras.push(`사전 인연 ${summary.bondCount}건`);
+      if (summary.hasAvatar || summary.hasBodyAvatar) extras.push('프로필 이미지');
+      if (summary.hasWardrobeHead || summary.hasWardrobeBody || summary.hasYardSprite) extras.push('스프라이트·의상');
+      const tail=extras.length ? ` (${extras.join(' · ')})` : '';
+      const label=summary.name ? `‘${summary.name}’` : '등반자';
+      const feedback=form.querySelector('.builder-feedback');
+      if (feedback) {
+        feedback.textContent=`${label} 등록 파일을 일괄 불러왔어${tail}. 이름 등 필요한 항목만 확인하고 바로 시작할 수 있어.`;
+        feedback.hidden=false;
+      }
+      const nameInput=form.elements.namedItem('name');
+      if (nameInput && !nameInput.value.trim()) nameInput.focus({preventScroll:true});
+    }
+    showToast('등반자 등록',`${summary.name || '등반자'} 등록 파일을 일괄 불러왔어.`);
+  },
 });
 document.addEventListener('pointerdown',event => {
   sfx.unlock();

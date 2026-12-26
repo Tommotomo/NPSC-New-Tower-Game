@@ -2,6 +2,7 @@ import {bondDraft,bondFields,changeBondRows,refreshBonds} from './prior-bonds.js
 import {readPriorBonds} from '../game/prior-bonds.js';
 import {selectField, selectValue, setSelectOptions} from './select-field.js';
 import {HOME_DWELLING_MAX, PROFILE_FIELDS, SHEET_FIELDS, STAT_FIELDS, RESOURCE_FIELDS, readAvatar} from '../game/player-profile.js';
+import {CLIMBER_IMPORT_MAX_BYTES, climberMediaSummary, parseClimberMedia, parseClimberRegistration, serializeClimberMedia} from '../game/climber-import.js';
 import {AFFILIATION_GROUPS, AFFILIATION_GROUP_ORDER, affiliationMeta, startPlaceOptionsFor} from '../game/affiliation-data.js';
 import {PERSONAL_ARCS, PERSONAL_ARC_ORDER, detectPersonalArcId} from '../game/personal-arc-data.js';
 import {placeById} from '../game/data.js';
@@ -571,13 +572,43 @@ function creationDossierInner(player = {}) {
     ${partnerOrn ? `<span class="creation-dossier-orn" aria-hidden="true"><img src="${h(partnerOrn)}" alt="" draggable="false"></span>` : ''}`;
 }
 
+function creationImportBar(player) {
+  const mediaRaw = serializeClimberMedia(player);
+  const mediaParts = climberMediaSummary(player);
+  const mediaBadge = mediaParts.length
+    ? '<div class="creation-import-media" data-climber-media-badge>' +
+        '<span class="ds-badge ds-badge--status" data-tone="success">스프라이트·의상 동봉</span>' +
+        '<span class="creation-import-media-text">' + h(mediaParts.join(' · ')) + ' · 시작 시 자동 등록</span>' +
+        actionButton('제외', 'clear-climber-media', '', 'ds-btn ds-btn--ghost ds-btn--xs tower-btn secondary', 'aria-label="동봉된 스프라이트·의상 제외"') +
+      '</div>'
+    : '';
+  return '<section class="creation-import" aria-label="등록 파일 일괄 불러오기">' +
+    '<div class="creation-import-row">' +
+      '<div class="creation-import-copy">' +
+        '<strong data-side-type="emphasis">등록 파일로 일괄 입력</strong>' +
+        '<span data-side-type="helper">캐릭터 설정 JSON 파일 하나를 올리면 신상·능력치·소속·거처·사전 인연·이미지까지 한 번에 채워져.</span>' +
+      '</div>' +
+      '<label class="tower-btn secondary ds-btn ds-btn--secondary ds-btn--sm creation-import-upload">' +
+        '<span>등록 파일 올리기 (.json)</span>' +
+        '<input type="file" class="sr-only" accept=".json,application/json" data-climber-import>' +
+      '</label>' +
+    '</div>' +
+    '<input type="hidden" name="climberMedia" value="' + h(mediaRaw) + '">' +
+    mediaBadge +
+  '</section>';
+}
+
 function createForm(player) {
   const fields = keys => keys.map(key=>directField(player,key)).join('');
   const section = (summary,content) => renderDisclosure({summary,className:'player-answer-group',
     bodyHTML:'<div class="player-direct-fields">'+content+'</div>'});
+  const affRaw = player.affiliation ? (typeof player.affiliation === 'string' ? player.affiliation : `${player.affiliation.group}:${player.affiliation.post}`) : '';
+  const startOpts = startPlaceOptionsFor(affRaw);
+  const startId = startOpts.some(o => o.value === player.startPlace) ? player.startPlace : startOpts[0].value;
   return '<form id="create-form" class="player-editor player-creation" data-player-editor data-edit-mode="direct"'+
     ' data-preset-id="'+h(player.presetId || '')+'" autocomplete="off">'+
     '<div class="creation-desk"><div class="creation-form-col">'+
+    creationImportBar(player)+
     fields(['name','gender'])+creationPresetStrip(player)+ideaField(player,'job')+ideaField(player,'origin')+openingPreview(player)+
     '<div class="creation-details">'+
       section('기술·숙련과 약점',ideaField(player,'skills')+ideaField(player,'limits'))+
@@ -587,7 +618,7 @@ function createForm(player) {
       section('레벨과 능력치',fields(['level','rank','title'])+numbers(player.sheet))+
     '</div>'+startPartyControls(player)+homeCityField(player)+affiliationField(player)+personalArcField(player)+worldTimelineField(player)+
     '<p class="builder-feedback" role="status" aria-live="polite" hidden></p>'+
-    '<div class="player-editor-actions">'+'<span class="creation-go-cost d3-only" aria-hidden="true">프롤로그</span>'+renderButton({type:'submit',className:'tower-btn ds-btn ds-btn--primary ds-btn--lg',label:'종문성에서 시작'})+'</div>'+
+    '<div class="player-editor-actions">'+'<span class="creation-go-cost d3-only" aria-hidden="true">프롤로그</span>'+renderButton({type:'submit',className:'tower-btn ds-btn ds-btn--primary ds-btn--lg',label:`${startPlaceLabel(startId)}에서 시작`})+'</div>'+
     '</div><aside class="creation-dossier-card" data-creation-dossier data-surface="parchment" aria-label="등반자 등록 신상서 미리보기">'+creationDossierInner(player)+'</aside></div></form>';
 }
 
@@ -650,6 +681,8 @@ function playerDraft(form) {
     const pickedMode = worldStartMode ? selectValue(worldStartMode) : 'continue';
     next.worldStartMode = WORLD_START_MODES.has(pickedMode) ? pickedMode : 'continue';
     next.worldStartDate = read('worldStartDate').trim();
+    const mediaRaw = read('climberMedia');
+    if (mediaRaw) Object.assign(next, parseClimberMedia(mediaRaw));
   }
   return next;
 }
@@ -805,7 +838,17 @@ function syncDirectEditStatus(form, draft) {
   }
 }
 
-export function bindPlayerEditor(root,{changed}) {
+function readTextFile(file) {
+  if (typeof file?.text === 'function') return file.text();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('등록 파일을 읽지 못했어.'));
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.readAsText(file, 'utf-8');
+  });
+}
+
+export function bindPlayerEditor(root,{changed,imported}) {
   function update(form) {
     const draft = playerDraft(form);
     if (form.id === 'create-form') reflectCreation(form,draft);
@@ -816,6 +859,32 @@ export function bindPlayerEditor(root,{changed}) {
     const target = event.target;
     const form = target.closest?.('form[data-player-editor]');
     if (!form) return;
+    if (target.matches('[data-climber-import]')) {
+      if (event.type !== 'change' || !target.files?.[0]) return;
+      const file = target.files[0];
+      const submit = form.querySelector('[type="submit"]');
+      if (submit) submit.disabled = true;
+      try {
+        if (typeof file.size === 'number' && file.size > CLIMBER_IMPORT_MAX_BYTES) {
+          throw new Error('등록 파일이 너무 커. 2.5MB 이하의 JSON 파일만 올릴 수 있어.');
+        }
+        const text = await readTextFile(file);
+        if (!form.isConnected || target.files[0] !== file) return;
+        const {draft, summary} = parseClimberRegistration(text);
+        if (typeof imported === 'function') {
+          imported(draft, summary, form);
+        } else {
+          editorFeedback(form, `${summary.name || '등반자'} 등록 파일을 불러왔어.`);
+          changed(form, draft);
+        }
+      } catch (error) {
+        editorFeedback(form, error.message || '등록 파일을 불러오지 못했어.');
+      } finally {
+        if (target.isConnected && target.files?.[0] === file) target.value = '';
+        if (submit?.isConnected) submit.disabled = false;
+      }
+      return;
+    }
     if (target.name==='name' || target.matches('[data-bond-person]')) refreshBonds(form);
     if (target.matches('[data-avatar-file]')) {
       if (event.type !== 'change' || !target.files?.[0]) return;
@@ -927,6 +996,12 @@ export function bindPlayerEditor(root,{changed}) {
       url.setCustomValidity('');
       syncAvatarPreview(form,'','이미지를 제거했어.',kind);
       editorFeedback(form,'');
+      update(form);
+    } else if (button.dataset.act === 'clear-climber-media') {
+      const media = form.elements.namedItem('climberMedia');
+      if (media) media.value = '';
+      form.querySelector('[data-climber-media-badge]')?.remove();
+      editorFeedback(form, '동봉된 스프라이트·의상 첨부를 제외했어.');
       update(form);
     }
   });

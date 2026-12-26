@@ -25,7 +25,7 @@ export function createCharacterStart(storage = () => globalThis.sessionStorage) 
       });
       // A new record has a fresh UUID every time the submit handler runs.
       const {id:playerId,...character} = fresh.player;
-      const stamp = JSON.stringify([from,character,fresh.encounter,fresh.companion,worldMode || '',worldDate]);
+      const stamp = JSON.stringify([from,character,fresh.tower?.yard?.wardrobe || null,fresh.encounter,fresh.companion,worldMode || '',worldDate]);
       const travellers=JSON.stringify(fresh.partyMembers);
       if (!prepared) {
         try { prepared = JSON.parse(storage()?.getItem(key) || 'null'); } catch { prepared = null; }
