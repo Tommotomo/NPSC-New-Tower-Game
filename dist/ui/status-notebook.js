@@ -28,7 +28,7 @@ import {bookPageFour} from './climber-book-mail.js';
 import {bookTab, residenceDue} from './climber-book-tabs.js';
 import {residenceDiaryView} from './residence-diary.js';
 import {HOME_CITY_SET, homeCitySpec, homeDwellingDetail, homeDwellingName, homeLeaveNotice, isAtHomeCity, morningBuffSummary, settleHomeState} from '../game/home-city.js';
-import {affiliationView} from '../game/affiliations.js';
+import {affiliationView, joinableAffiliationsHere} from '../game/affiliations.js';
 import {personalArcView} from '../game/personal-arcs.js';
 import {flawTriggerView} from '../game/flaw-triggers.js';
 import {rivalSummaryView} from '../game/rival-routes.js';
@@ -442,6 +442,8 @@ function statusSheet(state, model, {relationFilter = 'all', relationSort = 'scor
       ...(!aff.left && aff.meterText ? [['소속 현황', `${aff.meterText}${aff.warningText ? ' — ' + aff.warningText : ''}`]] : []),
       ...(!aff.left ? [['소속 혜택', aff.perkSummary], ['소속 제약', aff.tradeoffSummary]] : [])
     );
+  } else if (state) {
+    secondary.unshift(['소속', '무소속 (자유 등반자) — 프로필 편집 또는 거점 도시에서 5대 소속 합류 가능']);
   }
   const homeDwelling = state ? homeDwellingName(state, homeSpec) : '';
   const homeDetail = state ? homeDwellingDetail(state) : '';
@@ -473,6 +475,12 @@ function statusSheet(state, model, {relationFilter = 'all', relationSort = 'scor
   }
   if (state) {
     homeActionParts.push(`<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary" data-act="book-edit-profile" data-focus="homeDwelling"${state.pendingReply ? ' disabled' : ''}>거처 설정 편집</button>`);
+    if (!aff || aff.left) {
+      homeActionParts.push(`<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary" data-act="book-edit-profile" data-focus="affiliation"${state.pendingReply ? ' disabled' : ''}>소속 합류</button>`);
+      for (const opt of joinableAffiliationsHere(state)) {
+        homeActionParts.push(`<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary" data-act="field-action" data-command="aff-join" data-id="${h(opt.value)}" data-revision="${h(state.field?.revision ?? 0)}" data-confirm="${h(opt.confirmText)}"${opt.blocked ? ` disabled title="${h(opt.blocked)}"` : ''}>${h(opt.label)} 합류</button>`);
+      }
+    }
   }
   if (state && homeSpec) {
     homeActionParts.push(`<button type="button" class="ds-btn ds-btn--danger ds-btn--sm tower-btn secondary" data-act="field-action" data-command="home-leave" data-id="${h(homeSpec.id)}" data-revision="${h(state.field?.revision ?? 0)}" data-confirm="${h(homeSpec.cityName + ' 거처를 정리할까요? ' + homeLeaveNotice())}"${state.pendingReply ? ' disabled' : ''}>거처 정리</button>`);

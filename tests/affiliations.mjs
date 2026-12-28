@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createGame, restoreRecord, validateRecord} from '../dist/game/engine.js';
+import {createGame, restoreRecord, updatePlayerProfile, validateRecord} from '../dist/game/engine.js';
 import {advanceScene} from '../dist/game/reply-turn.js';
 import {characterAffinities} from '../dist/game/affinity.js';
 import {
@@ -16,12 +16,16 @@ import {
   affiliationView,
   bellwatchSuspended,
   caravanDutyOverdue,
+  joinableAffiliationsHere,
   outcastDebt,
   outcastNeedsGuildVouch,
   recordWhitebellAscent,
   startPlaceOptionsFor,
   whitebellSuspended,
 } from '../dist/game/affiliations.js';
+import {renderStatusNotebook} from '../dist/ui/status-notebook.js';
+import {renderClimberBook} from '../dist/ui/climber-book.js';
+import {playerEdits} from '../dist/game/player-profile.js';
 import {cityActions} from '../dist/game/city-exploration.js';
 import {fieldView, performFieldAction} from '../dist/game/field-kit.js';
 import {innStayPreview} from '../dist/game/town-inns.js';
@@ -240,4 +244,81 @@ test('canaan supports sanctuary start, suspicion loop, legacy save restoration a
   runCityEvent(base, 'aff-canaan-cover-tracks');
   assert.equal(base.field.affiliation.suspicion, 0);
   validateRecord(base);
+});
+
+test('existing unaffiliated characters can join affiliations & select arcs mid-game without losing progress', () => {
+  // 1) 기존 무소속 캐릭터 (보유금 250닢, 길드 등록 완료 상태)
+  const s = createGame({name: '기존무소속'});
+  s.field.coins = 250;
+  assert.equal(s.player.affiliation, undefined);
+  assert.equal(s.field.affiliation, undefined);
+
+  // 편집 UI · 상태 수첩 · 등반자 수첩에 무소속 합류 경로가 노출된다
+  const editHtml = playerEditor({mode: 'edit', player: s.player, origin: s.player, state: s});
+  assert.match(editHtml, /소속 합류 \(중도 가입\)/);
+  assert.match(editHtml, /name="affiliation"/);
+  assert.match(editHtml, /name="arcId"/);
+  assert.match(renderStatusNotebook(s, 'status'), /무소속 \(자유 등반자\)/);
+  assert.match(renderStatusNotebook(s, 'status'), /data-command="aff-join"/);
+  const bookHtml = renderClimberBook(s, 'quest');
+  assert.match(bookHtml, /소속 합류/);
+  assert.match(bookHtml, /data-command="aff-join"/);
+
+  // 프로필 편집으로 중도 합류 (항로·대상로 조합 + 개인 아크 선택)
+  const patch = playerEdits(s.player, {...s.player, affiliation: 'caravan:deckhand', arcId: 'missing-letter'});
+  assert.equal(patch.affiliation, 'caravan:deckhand');
+  assert.equal(patch.arcId, 'missing-letter');
+  updatePlayerProfile(s, patch);
+  assert.equal(s.field.coins, 250, '기존 보유금이 덮어쓰여서는 안 된다');
+  assert.equal(activeAffiliation(s)?.group.id, 'caravan');
+  assert.equal(s.items[AFFILIATION_ITEMS.caravanPass], 1);
+  assert.ok(s.discovered.includes('sailport'));
+  assert.equal(s.field.personalArc?.arcId, 'missing-letter');
+  assert.ok((characterAffinities(s).get('차무연')?.score ?? 0) >= 10);
+  validateRecord(s);
+
+  // 현직 활동 중에는 프로필 편집으로 소속을 임의 변경할 수 없다
+  assert.throws(() => updatePlayerProfile(s, {affiliation: 'bellwatch:clerk'}), /이미 항로·대상로 조합/);
+  // 편집 창에서도 현직 소속은 읽기 전용 안내로 전환된다
+  const activeEditHtml = playerEditor({mode: 'edit', player: s.player, origin: s.player, state: s});
+  assert.match(activeEditHtml, /현재 소속/);
+  assert.doesNotMatch(activeEditHtml, /name="affiliation"/);
+
+  // 2) 이탈 후 자유 신분이 되면 같은/다른 소속으로 재합류할 수 있다
+  s.place = 'sailport';
+  if (!s.visited.includes('sailport')) s.visited.push('sailport');
+  runCityEvent(s, 'aff-caravan-manifest');
+  runCityEvent(s, 'aff-caravan-resign');
+  assert.equal(activeAffiliation(s), null);
+  assert.equal(s.field.affiliation.left, true);
+  const rejoinEdit = playerEditor({mode: 'edit', player: s.player, origin: s.player, state: s});
+  assert.match(rejoinEdit, /data-affiliation-left="1"/);
+  assert.match(rejoinEdit, /name="affiliation"/);
+
+  // 재합류(무적자 · 이미 길드 등록된 상태라면 guildVouched 보존)
+  s.place = 'tower0';
+  if (!s.discovered.includes('tower0')) s.discovered.push('tower0');
+  if (!s.visited.includes('tower0')) s.visited.push('tower0');
+  s.tower.exploredFloors = [0];
+  s.tower.activeFloor = 0;
+  performFieldAction(s, {type: 'guild-register', expectedRevision: s.field.revision});
+  updatePlayerProfile(s, {affiliation: 'outcast:smuggler'});
+  assert.equal(activeAffiliation(s)?.group.id, 'outcast');
+  assert.equal(s.field.affiliation.left, false);
+  assert.equal(outcastNeedsGuildVouch(s), false);
+  assert.equal(outcastDebt(s), 0);
+  validateRecord(s);
+
+  // 3) 거점 도시 현장 합류(aff-join): 종문성에서 종루·주민회 입단, 잘못된 도시는 차단
+  const townChar = createGame({name: '거점합류'});
+  townChar.field.coins = 120;
+  assert.ok(joinableAffiliationsHere(townChar).some(o => o.value === 'bellwatch:clerk'));
+  assert.throws(() => performFieldAction(townChar, {type: 'aff-join', id: 'whitebell:pilgrim', expectedRevision: townChar.field.revision}), /눈마루/);
+  assert.throws(() => performFieldAction(townChar, {type: 'aff-join', id: 'canaan:procession', expectedRevision: townChar.field.revision}), /약속의 땅/);
+  const joinMsg = performFieldAction(townChar, {type: 'aff-join', id: 'bellwatch:clerk', expectedRevision: townChar.field.revision});
+  assert.match(joinMsg, /거점 입단/);
+  assert.equal(townChar.field.coins, 120);
+  assert.equal(activeAffiliation(townChar)?.group.id, 'bellwatch');
+  assert.equal(townChar.items[AFFILIATION_ITEMS.bellwatchSeal], 1);
+  validateRecord(townChar);
 });

@@ -111,6 +111,7 @@ import {homePerksForState,leaveHomeCity,settleHomeCity} from './home-city.js';
 import {
   affiliationSpecialtySellMultiplier,
   affiliationTownShopRate,
+  applyMidGameAffiliation,
   canaanCoreCityDetourMinutes,
   validAffiliationState,
 } from './affiliations.js';
@@ -1478,6 +1479,14 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     if (!result.ok) throw Error(result.reason);
     message = result.note;
     extra = {homeLeave:{city:result.spec.id}};
+  } else if (type === 'aff-join') {
+    if (combatEngaged(s)) throw Error('교전 중에는 소속에 합류할 수 없어.');
+    const result = applyMidGameAffiliation(s, id, {source: 'town', requireHub: true, skipLog: true});
+    message = result.text;
+    extra = {
+      affiliationJoin: `${result.group.id}:${result.post.id}`,
+      ...(result.affinityShift.length ? {affinityShift: result.affinityShift} : {}),
+    };
   } else if (type === 'sell') {
     const view = fieldTradeView(s,{type,id});
     if (!view.mago && !at(s, 'prep')) throw Error('현재 위치에 물건을 되팔 상인이 없어.');

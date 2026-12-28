@@ -29,7 +29,7 @@ const sheetFields = new Map(SHEET_FIELDS.map(field => [field.key,field]));
 const statKeys = new Set(STAT_FIELDS.map(field => field.key));
 const resourceKeys = new Set(RESOURCE_FIELDS.map(field => field.key));
 const diffGroups = [
-  ['basic', ['avatar','bodyAvatar','name','gender','ability','bio','description','origin','homeDwelling','homeDetail']],
+  ['basic', ['avatar','bodyAvatar','name','gender','ability','bio','description','origin','homeDwelling','homeDetail','affiliation','arcId']],
   ['person', ['appearance','personality','speech']],
   ['story', ['background','relationships','notes','priorBonds']],
   ['aptitude', ['job','level','rank','title','abilityDetail','limits','skills']],
@@ -42,8 +42,17 @@ function fieldValue(player,key) {
   return basicFields.has(key) ? player[key] : player.sheet?.[key];
 }
 
+function affiliationString(value) {
+  if (!value) return '';
+  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'object' && value.group && value.post) return `${value.group}:${value.post}`;
+  return '';
+}
+
 function diffValue(player,key) {
   if (key==='priorBonds') return JSON.stringify(player?.priorBonds || []);
+  if (key === 'affiliation') return affiliationString(player?.affiliation);
+  if (key === 'arcId') return typeof player?.arcId === 'string' ? player.arcId.trim() : '';
   if (key === 'avatar' || key === 'bodyAvatar' || key === 'homeDwelling' || key === 'homeDetail') {
     return typeof player?.[key] === 'string' ? player[key].trim() : '';
   }
@@ -276,7 +285,7 @@ function avatarFields(player) {
   return '<div class="player-avatar-pair">'+avatarField(player,'bodyAvatar')+avatarField(player,'avatar')+'</div>'+'<p class="player-avatar-note player-sprite-moved" data-side-type="helper">'+h(YARD_SPRITE_MOVED)+'</p>';
 }
 
-function directGroupBody(player, key, currentLevel) {
+function directGroupBody(player, key, currentLevel, {origin = player, state = null} = {}) {
   const f = fieldKey => directField(player, fieldKey, currentLevel);
   if (key === 'basic') {
     return '<div class="player-direct-fields">' +
@@ -285,6 +294,8 @@ function directGroupBody(player, key, currentLevel) {
       '<div class="player-fields-row">' + f('ability') + f('bio') + '</div>' +
       f('description') + f('origin') +
       homeEditField(player) +
+      affiliationEditField(player, origin, state) +
+      personalArcEditField(player, state) +
     '</div>';
   }
   if (key === 'aptitude') {
@@ -299,10 +310,13 @@ function directGroupBody(player, key, currentLevel) {
   return '<div class="player-direct-fields">' + (key==='story' ? bondFields(player,true) : '') + group.fields.map(f).join('') + '</div>';
 }
 
-function directEditForm(player, currentLevel, {origin = player, activeTab = 'basic'} = {}) {
+function directEditForm(player, currentLevel, {origin = player, activeTab = 'basic', state = null} = {}) {
   const current = groups.some(g => g.key === activeTab) ? activeTab : 'basic';
-  const originSnap = diffSnapshot(origin);
-  const {dirtyTabs, count} = computeEditDiff(originSnap, player);
+  const isLeft = Boolean(state?.field?.affiliation?.left);
+  const effectiveOrigin = isLeft ? {...origin, affiliation: ''} : origin;
+  const effectiveDraft = isLeft && player === origin ? {...player, affiliation: ''} : player;
+  const originSnap = diffSnapshot(effectiveOrigin);
+  const {dirtyTabs, count} = computeEditDiff(originSnap, effectiveDraft);
   const tabsBar = '<div class="player-edit-tabs" data-ds-tabs="panel" data-layout="scrollable" role="tablist" aria-label="등반자 편집 항목">' +
     groups.map(group => {
       const active = group.key === current;
@@ -311,9 +325,10 @@ function directEditForm(player, currentLevel, {origin = player, activeTab = 'bas
   const panels = groups.map(group =>
     '<div id="player-edit-panel-' + group.key + '" class="player-edit-panel" role="tabpanel" aria-labelledby="player-edit-tab-' +
     group.key + '" data-edit-panel="' + group.key + '"' + (group.key === current ? '' : ' hidden') + '>' +
-    directGroupBody(player, group.key, currentLevel) + '</div>'
+    directGroupBody(effectiveDraft, group.key, currentLevel, {origin, state}) + '</div>'
   ).join('');
   return '<form id="edit-player-form" class="player-editor player-direct-editor" data-player-editor data-edit-mode="direct"' +
+    (isLeft ? ' data-affiliation-left="1"' : '') +
     ' data-preset-id="' + h(player.presetId || '') + '" data-origin="' + h(JSON.stringify(originSnap)) + '" autocomplete="off">' +
     '<header class="player-edit-bar">' +
       '<div class="player-edit-bar-copy">' +
@@ -386,11 +401,9 @@ function startPlaceLabel(placeId) {
   return placeById[placeId]?.name || '종문성';
 }
 
-// 시작 소속. 5대 소속과 직책을 고르고, 소속 거점 또는 자율형 '종문성' 출발을 선택한다.
-function affiliationField(player) {
-  const value = player.affiliation ? (typeof player.affiliation === 'string' ? player.affiliation : player.affiliation.group+':'+player.affiliation.post) : '';
-  const options = [
-    {value:'', label:'소속 없음 (자유 등반자)'},
+function affiliationOptionsList(emptyLabel = '소속 없음 (자유 등반자)') {
+  return [
+    {value:'', label: emptyLabel},
     ...AFFILIATION_GROUP_ORDER.map(groupId => {
       const group = AFFILIATION_GROUPS[groupId];
       return {
@@ -403,6 +416,55 @@ function affiliationField(player) {
       };
     }),
   ];
+}
+
+// 기존 무소속(또는 소속 이탈 후 자유 신분) 캐릭터가 편집 창에서 5대 소속에 중도 합류한다.
+function affiliationEditField(player, origin, state) {
+  const isLeft = Boolean(state?.field?.affiliation?.left);
+  const activeOrigin = !isLeft ? affiliationMeta(origin?.affiliation) : null;
+  if (activeOrigin) {
+    const {group, post} = activeOrigin;
+    return '<fieldset class="party-picker affiliation-picker"><legend>현재 소속</legend>'+
+      `<p class="affiliation-hint"><strong>${h(group.name)} · ${h(post.name)}</strong> (${h(post.superior)}) 소속으로 활동 중이야.<br>`+
+      `<span>혜택: ${h(group.perkSummary)}</span><br>`+
+      `<span>제약: ${h(group.tradeoffSummary)}</span><br>`+
+      '<span>다른 소속으로 옮기려면 현재 소속 거점에서 소속 이탈 사건을 먼저 마쳐 줘.</span></p></fieldset>';
+  }
+  const value = affiliationString(player?.affiliation);
+  const options = affiliationOptionsList(isLeft ? '자유 신분 유지 (재합류 안 함)' : '무소속 유지 (자유 등반자)');
+  const hint = value
+    ? affiliationHintHTML(value) + '<br><span>기존 보유 동화와 진행 기록은 유지되며, 전용 신표·거점 지도·혜택과 제약이 즉시 반영돼.</span>'
+    : '무소속으로 플레이 중인 기존 캐릭터도 5대 소속·15개 직책 중 하나에 중도 합류할 수 있어. 보유 동화와 기존 인연은 그대로 유지돼.';
+  return '<fieldset class="party-picker affiliation-picker"><legend>소속 합류 (중도 가입)</legend>'+
+    '<div class="vx-entry-field player-question"><span>소속</span>'+selectField({name:'affiliation',label:'소속 합류',options,value})+'</div>'+
+    '<p class="affiliation-hint" data-affiliation-hint>'+hint+'</p></fieldset>';
+}
+
+function personalArcEditField(player, state) {
+  const saved = state?.field?.personalArc;
+  const stage = saved?.stage || 0;
+  if (stage > 0 && saved?.arcId && PERSONAL_ARCS[saved.arcId]) {
+    const arc = PERSONAL_ARCS[saved.arcId];
+    return '<fieldset class="party-picker affiliation-picker"><legend>개인 서사 아크 (5단계)</legend>'+
+      `<p class="affiliation-hint"><strong>${h(arc.name)}</strong> (${h(stage)}/5단계 진행 중) — 이미 진행을 시작한 개인 아크는 기록 보호를 위해 유지돼.</p></fieldset>`;
+  }
+  const value = typeof player.arcId === 'string' && Object.hasOwn(PERSONAL_ARCS, player.arcId) ? player.arcId : '';
+  const options = [
+    {value: '', label: '자동 감지 (등반 동기 문장 기준)'},
+    ...PERSONAL_ARC_ORDER.map(id => {
+      const arc = PERSONAL_ARCS[id];
+      return {value: arc.id, label: `${arc.name} · ${arc.passiveTitle}`, short: arc.name};
+    }),
+  ];
+  return '<fieldset class="party-picker affiliation-picker"><legend>개인 서사 아크 (5단계)</legend>'+
+    '<div class="vx-entry-field player-question"><span>등반 동기 아크</span>'+selectField({name:'arcId',label:'개인 서사 아크',options,value})+'</div>'+
+    '<p class="affiliation-hint" data-arc-hint>'+personalArcHintHTML(value)+'</p></fieldset>';
+}
+
+// 시작 소속. 5대 소속과 직책을 고르고, 소속 거점 또는 자율형 '종문성' 출발을 선택한다.
+function affiliationField(player) {
+  const value = affiliationString(player.affiliation);
+  const options = affiliationOptionsList('소속 없음 (자유 등반자)');
   const placeOptions = startPlaceOptionsFor(value);
   const currentPlace = placeOptions.some(o => o.value === player.startPlace) ? player.startPlace : placeOptions[0].value;
   return '<fieldset class="party-picker affiliation-picker"><legend>시작 소속</legend>'+
@@ -622,8 +684,8 @@ function createForm(player) {
     '</div><aside class="creation-dossier-card" data-creation-dossier data-surface="parchment" aria-label="등반자 등록 신상서 미리보기">'+creationDossierInner(player)+'</aside></div></form>';
 }
 
-export function playerEditor({player={},mode='create',currentLevel,origin,activeTab='basic'}={}) {
-  return mode === 'create' ? createForm(player) : directEditForm(player,currentLevel,{origin:origin || player,activeTab});
+export function playerEditor({player={},mode='create',currentLevel,origin,activeTab='basic',state=null}={}) {
+  return mode === 'create' ? createForm(player) : directEditForm(player,currentLevel,{origin:origin || player,activeTab,state});
 }
 
 export function selectPlayerEditTab(form, key, {focus = false} = {}) {
@@ -663,14 +725,19 @@ function playerDraft(form) {
   if (form.elements.namedItem('bodyAvatar')) next.bodyAvatar = read('bodyAvatarUrl').trim() || read('bodyAvatar');
   if (form.elements.namedItem('homeDwelling')) next.homeDwelling = read('homeDwelling');
   if (form.elements.namedItem('homeDetail')) next.homeDetail = read('homeDetail');
+  const affiliation = form.querySelector('[name="affiliation"]');
+  if (affiliation) {
+    next.affiliation = selectValue(affiliation) || null;
+    if (form.dataset.affiliationLeft === '1' && next.affiliation) next.affiliationRejoin = true;
+  }
+  const arcSelect = form.querySelector('[name="arcId"]');
+  if (arcSelect) next.arcId = selectValue(arcSelect) || null;
   if (form.id === 'create-form') {
     Object.assign(next,readPartyStart(form));
     next.partyChoice = selectValue(form.querySelector('[name="partyChoice"]'));
     next.partyCustom = read('partyCustom');
-    const affiliation = form.querySelector('[name="affiliation"]');
-    next.affiliation = affiliation ? selectValue(affiliation) || null : null;
-    const arcSelect = form.querySelector('[name="arcId"]');
-    next.arcId = arcSelect ? selectValue(arcSelect) || null : null;
+    if (!affiliation) next.affiliation = null;
+    if (!arcSelect) next.arcId = null;
     const startPlace = form.querySelector('[name="startPlace"]');
     const allowedStarts = startPlaceOptionsFor(next.affiliation);
     const rawStart = startPlace ? selectValue(startPlace) : '';

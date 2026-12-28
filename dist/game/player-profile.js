@@ -271,6 +271,13 @@ export function playerNameAt(player,turn) {
 }
 // Send only fields the player edited, so confirmed RP changes that arrived
 // while the editor was open are preserved.
+function affiliationKey(value) {
+  if (!value) return '';
+  if (typeof value === 'string') return value.trim();
+  if (isRecord(value) && value.group && value.post) return `${value.group}:${value.post}`;
+  return '';
+}
+
 export function playerEdits(before, form) {
   const changed = (fields, oldValues, newValues) => Object.fromEntries(
     fields.filter(({key}) => oldValues[key] !== newValues[key]).map(({key}) => [key, newValues[key]])
@@ -281,6 +288,16 @@ export function playerEdits(before, form) {
   if (Object.hasOwn(form,'yardSprite') && (before.yardSprite || '') !== (form.yardSprite || '')) patch.yardSprite = form.yardSprite || '';
   if (Object.hasOwn(form,'homeDwelling') && (before.homeDwelling || '') !== (form.homeDwelling || '')) patch.homeDwelling = form.homeDwelling || '';
   if (Object.hasOwn(form,'homeDetail') && (before.homeDetail || '') !== (form.homeDetail || '')) patch.homeDetail = form.homeDetail || '';
+  if (Object.hasOwn(form,'affiliation')) {
+    const prevKey = affiliationKey(before.affiliation);
+    const nextKey = affiliationKey(form.affiliation);
+    if (nextKey && (form.affiliationRejoin || prevKey !== nextKey)) {
+      patch.affiliation = nextKey;
+    }
+  }
+  if (Object.hasOwn(form,'arcId') && (before.arcId || null) !== (form.arcId || null)) {
+    patch.arcId = form.arcId || null;
+  }
   if (Object.hasOwn(form,'priorBonds') && JSON.stringify(before.priorBonds || [])!==JSON.stringify(form.priorBonds)) patch.priorBonds=form.priorBonds;
   const sheet = changed(SHEET_FIELDS, before.sheet, form.sheet);
   for (const [key,fields] of [['stats', STAT_FIELDS], ['resources', RESOURCE_FIELDS]]) {
@@ -306,6 +323,16 @@ export function editedPlayerProfile(player,patch,turn) {
   }
   if (Object.hasOwn(patch,'homeDwelling')) next.homeDwelling=readHomeDwelling(patch.homeDwelling);
   if (Object.hasOwn(patch,'homeDetail')) next.homeDetail=readHomeDetail(patch.homeDetail);
+  if (Object.hasOwn(patch,'affiliation')) {
+    const aff = readAffiliation(patch.affiliation);
+    if (aff) next.affiliation = aff;
+    else delete next.affiliation;
+  }
+  if (Object.hasOwn(patch,'arcId')) {
+    const arcId = readArcId(patch.arcId);
+    if (arcId) next.arcId = arcId;
+    else delete next.arcId;
+  }
   for (const key of ['bio','ability']) if (Object.hasOwn(patch,key) && !next[key]) next[key]='미정';
   if (!next.name) throw Error('등반자의 이름을 적어 줘.');
   if (Object.hasOwn(patch,'priorBonds') || (next.priorBonds && next.name!==player.name)) {

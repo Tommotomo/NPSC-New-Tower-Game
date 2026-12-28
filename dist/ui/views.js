@@ -1157,7 +1157,7 @@ export function characterView({state, editDraft = null, editOrigin = null, busy 
   const career = getJobView(state);
   if (editDraft) {
     return `<section class="vx-sheet vx-character climber-sheet is-editing">
-      ${playerEditor({player:editDraft,origin:editOrigin || player,mode:'edit',currentLevel:career.level,activeTab:editTab})}
+      ${playerEditor({player:editDraft,origin:editOrigin || player,mode:'edit',currentLevel:career.level,activeTab:editTab,state})}
     </section>`;
   }
   const field = fieldView(state);

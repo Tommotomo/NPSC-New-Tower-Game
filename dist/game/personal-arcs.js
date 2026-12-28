@@ -71,6 +71,20 @@ export function ensurePersonalArcState(state) {
   return created;
 }
 
+// 기존 캐릭터 프로필 편집 시 등반 동기·아크 변경을 동기화한다.
+// 이미 1단계 이상 진행한 아크는 진행 기록을 보호하기 위해 유지한다.
+export function syncPersonalArcAfterProfileEdit(state) {
+  if (!plain(state?.field)) return null;
+  const current = plain(state.field.personalArc) && validPersonalArcState(state.field.personalArc)
+    ? state.field.personalArc
+    : null;
+  if (current && current.stage > 0) return current;
+  const next = initialPersonalArcState(state.player);
+  if (next) state.field.personalArc = next;
+  else delete state.field.personalArc;
+  return next;
+}
+
 // ------------------------------------------------------------------ 조건 판정 & 현장 행동
 
 function matchesStepLocation(state, stepSpec) {

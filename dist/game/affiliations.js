@@ -18,7 +18,8 @@ import {
 } from './affiliation-data.js';
 import {placeById} from './data.js';
 import {adventureDay} from './world-clock.js';
-import {canaanSceneRule, startCanaanExecutive} from './canaan.js';
+import {canaanOpen, canaanSceneRule, openCanaanWay, startCanaanExecutive} from './canaan.js';
+import {combatEngaged} from './combat-rules.js';
 
 export {
   AFFILIATION_GROUPS,
@@ -256,6 +257,146 @@ export function applyStartingAffiliation(state, addLine) {
       ...(affinityShift.length ? {affinityShift} : {}),
     }
   );
+}
+
+export const AFFILIATION_JOIN_HUBS = Object.freeze({
+  bellwatch: Object.freeze(['bellgate']),
+  caravan: Object.freeze(['sailport', 'redforge', 'fourways']),
+  whitebell: Object.freeze(['snowcrest']),
+  outcast: Object.freeze(['redforge']),
+  canaan: Object.freeze(['promisehold']),
+});
+
+export function canJoinAffiliation(state) {
+  return Boolean(state?.field && !activeAffiliation(state));
+}
+
+// 현재 위치에서 무소속(또는 이탈 후 자유 신분) 캐릭터가 즉시 합류할 수 있는 소속·직책 목록.
+export function joinableAffiliationsHere(state) {
+  if (!state?.place || !canJoinAffiliation(state)) return [];
+  const place = state.place;
+  const blocked = state.pendingReply
+    ? '진행 중인 장면을 먼저 마쳐 줘.'
+    : combatEngaged(state)
+      ? '교전 중에는 소속에 합류할 수 없어.'
+      : '';
+  const list = [];
+  for (const groupId of AFFILIATION_GROUP_ORDER) {
+    const hubs = AFFILIATION_JOIN_HUBS[groupId] || [];
+    if (!hubs.includes(place)) continue;
+    if (groupId === 'canaan' && !canaanOpen(state)) continue;
+    const group = AFFILIATION_GROUPS[groupId];
+    for (const post of Object.values(group.posts)) {
+      // 항로·대상로 조합은 각 거점(돛나루·노을쇠·네갈래)에 맞는 직책을 우선 보여 주고,
+      // 다른 거점은 해당 소속의 3개 직책을 모두 제공한다.
+      if (groupId === 'caravan' && post.defaultStartPlace !== place) continue;
+      list.push({
+        value: `${group.id}:${post.id}`,
+        groupId: group.id,
+        groupName: group.name,
+        shortName: group.shortName,
+        postId: post.id,
+        postName: post.name,
+        superior: post.superior,
+        label: `${group.shortName} · ${post.name}`,
+        confirmText: `「${group.name} · ${post.name}」(직속 ${post.superior}) 소속으로 합류할까요? 보유 동화와 기존 인연은 그대로 유지되며, 전용 신표·혜택·제약이 즉시 적용됩니다.`,
+        blocked,
+      });
+    }
+  }
+  return list;
+}
+
+// 무소속 기존 캐릭터(또는 소속 이탈 후 자유 신분)의 중도 소속 합류.
+// 기존 보유금·진행 기록을 덮어쓰지 않으면서 신표·거점 지도·완만한 인연 보정을 부여한다.
+export function applyMidGameAffiliation(state, affiliation, {source = 'profile', requireHub = false, skipLog = false} = {}) {
+  if (!plain(state) || !plain(state.field) || !plain(state.player)) {
+    throw Error('등반자 상태를 확인할 수 없어.');
+  }
+  const current = activeAffiliation(state);
+  if (current) {
+    throw Error(`이미 ${current.group.name} (${current.post.name}) 소속으로 활동 중이야. 먼저 거점에서 소속 이탈을 마쳐 줘.`);
+  }
+  const parsed = parseAffiliationInput(affiliation);
+  if (!parsed) throw Error('합류할 소속과 직책을 골라 줘.');
+  const {group, post} = affiliationMeta(parsed);
+
+  if (requireHub) {
+    const hubs = AFFILIATION_JOIN_HUBS[group.id] || [];
+    if (!hubs.includes(state.place)) {
+      const names = hubs.map(id => placeById[id]?.name || id).join('·');
+      throw Error(`${group.name} 합류는 ${names}에서만 할 수 있어.`);
+    }
+    if (group.id === 'canaan' && !canaanOpen(state)) {
+      throw Error('약속의 땅을 열고 세 간부와의 신뢰를 쌓아야 가나안 간부로 서약할 수 있어.');
+    }
+  }
+
+  const day = state.clock ? adventureDay(state.clock) + 1 : 1;
+  state.player.affiliation = {group: group.id, post: post.id};
+  const nextState = initialAffiliationState(state.player.affiliation, day);
+  // 이미 0층 길드에 등록된 기존 캐릭터가 무적자에 합류할 때는 기존 길드 자격을 보존한다.
+  if (group.id === 'outcast' && (state.field?.guild?.stamps?.length || 0) > 0) {
+    nextState.guildVouched = true;
+    if (!nextState.settledFlags.includes('vouched')) nextState.settledFlags.push('vouched');
+  }
+  state.field.affiliation = nextState;
+
+  // 전용 신표 및 직책 물품(이미 보유한 물품은 중복 지급하지 않음)
+  const grantedItems = [];
+  for (const itemId of post.startItems || []) {
+    if (!((state.items?.[itemId] || 0) > 0)) {
+      state.items[itemId] = 1;
+      grantedItems.push(itemId);
+    }
+  }
+
+  // 거점 지도 개방
+  if (group.id === 'canaan') {
+    openCanaanWay(state);
+  }
+  for (const placeId of group.discovered || []) {
+    if (placeById[placeId] && !state.discovered.includes(placeId)) {
+      state.discovered.push(placeId);
+    }
+  }
+
+  // 중도 합류 인연 보정 (기존 관계를 덮어쓰지 않고 완만하게 반영)
+  const selfName = state.player?.name || '';
+  const shifts = new Map();
+  for (const npc of group.allies || []) {
+    if (npc !== selfName && FIXED_CAST_ONLY_CHECK.has(npc)) shifts.set(npc, 5);
+  }
+  if (post.superior && post.superior !== selfName && FIXED_CAST_ONLY_CHECK.has(post.superior)) {
+    shifts.set(post.superior, 10);
+  }
+  for (const npc of group.rivals || []) {
+    if (npc !== selfName && FIXED_CAST_ONLY_CHECK.has(npc) && !shifts.has(npc)) {
+      shifts.set(npc, -5);
+    }
+  }
+  const affinityShift = [...shifts.entries()].map(([person, points]) => ({person, points}));
+
+  const notes = [];
+  if (post.superior) notes.push(`직속 ${post.superior}`);
+  if (group.id === 'outcast' && nextState.debt > 0) notes.push(`채무 동화 ${nextState.debt}닢`);
+  if (group.id === 'canaan') notes.push('약속의 땅 개방');
+  const viaLabel = source === 'town' ? '거점 입단' : '중도 합류';
+  const text = `[소속 합류 · ${viaLabel}] ${group.name} · ${post.name}${notes.length ? ' (' + notes.join(' · ') + ')' : ''} 소속으로 합류했다. 보유 동화와 기존 기록은 그대로 유지된다.`;
+
+  if (!skipLog && Array.isArray(state.log)) {
+    state.log.push({
+      id: crypto.randomUUID(),
+      role: 'system',
+      place: state.place,
+      turn: state.turn,
+      affiliationJoin: `${group.id}:${post.id}`,
+      ...(affinityShift.length ? {affinityShift} : {}),
+      text,
+    });
+  }
+
+  return {text, group, post, grantedItems, affinityShift};
 }
 
 // ------------------------------------------------------------------ 경제 · 이동 · 길드 · 기후 · 탑 훅

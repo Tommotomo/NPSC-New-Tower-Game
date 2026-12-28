@@ -12,6 +12,8 @@ import {affinityPerkRoadmap, personalStoryReading, relationshipMetric} from './a
 import {companionPatronageBlock, patronageSouvenirShelf} from './companion-patronage.js';
 import {fieldView} from '../game/field-kit.js';
 import {homeCitySpec, homeDwellingName} from '../game/home-city.js';
+import {affiliationView, joinableAffiliationsHere} from '../game/affiliations.js';
+import {personalArcView} from '../game/personal-arcs.js';
 import {castIdentityKnown, MAX_PARTY_SIZE, partyPerson, partyRoster, storyIntroduction} from '../game/party.js';
 import {castCareerLabel, castPerson, cleanSpeechSample} from '../game/cast-library.js';
 import {companionHealth} from '../game/party-health.js';
@@ -48,12 +50,37 @@ function profile(state, model) {
   const homeSpec = state ? homeCitySpec(state) : null;
   const homeDwelling = state ? homeDwellingName(state, homeSpec) : '';
   const homeLabel = homeSpec ? `${homeSpec.cityName} · ${homeDwelling}` : homeDwelling;
-  const rows = [['등반 동기', recordLines(fields.get('origin')), true], ['이능', fields.get('ability')], ['칭호', fields.get('title')], ['거처', homeLabel]]
+  const aff = state ? affiliationView(state) : null;
+  const arc = state ? personalArcView(state) : null;
+  const affLabel = aff && !aff.left
+    ? `${aff.groupName} · ${aff.postName} (${aff.statusText})`
+    : aff?.left
+      ? `${aff.groupName} 이탈 · 자유 신분`
+      : '무소속 (자유 등반자)';
+  const arcLabel = arc
+    ? (arc.completed ? `${arc.name} (완결 · ${arc.passiveTitle})` : `${arc.name} (${arc.stage}/${arc.total}단계)`)
+    : '';
+  const rows = [
+    ['등반 동기', recordLines(fields.get('origin')), true],
+    ['소속', affLabel],
+    ['개인 아크', arcLabel],
+    ['이능', fields.get('ability')],
+    ['칭호', fields.get('title')],
+    ['거처', homeLabel],
+  ]
     .filter(([, value]) => value).map(([label, value, serif]) => `<div><dt><i class="cb-star">✦</i>${h(label)}</dt><dd${serif ? ' class="is-serif"' : ''}>${h(value)}</dd></div>`).join('');
   const record = slices(jobRecordSection(state));
   const shelf = record.pick ? record.pick('.job-record-shelf') : '';
   const count = record.pick ? (record.node('.job-record-count')?.textContent || '').replace(/^기념품\s*/u, '') : '';
   const locked = state.pendingReply ? ' disabled title="진행 중인 장면을 마친 뒤 편집할 수 있다."' : '';
+  const joinBtn = !aff || aff.left
+    ? `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cb-btn is-sm" data-act="book-edit-profile" data-focus="affiliation"${locked}>소속 합류</button>`
+    : '';
+  const hubJoinBtns = !aff || aff.left
+    ? joinableAffiliationsHere(state).map(opt =>
+      `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cb-btn is-sm" data-act="field-action" data-command="aff-join" data-id="${h(opt.value)}" data-revision="${h(state.field?.revision ?? 0)}" data-confirm="${h(opt.confirmText)}"${opt.blocked ? ` disabled title="${h(opt.blocked)}"` : ''}>${h(opt.label)} 합류</button>`
+    ).join('')
+    : '';
   return `<section class="cb-col cb-profile" aria-label="등반자 기록">
     <div class="cb-profile-space" aria-hidden="true">${operatorPortrait(state?.player, {body: true})}</div>
     <div class="cb-profile-body">
@@ -63,7 +90,7 @@ function profile(state, model) {
     <dl class="cb-facts">${rows}</dl>
     ${shelf ? `<div class="cb-keepsakes"><p class="cb-kicker"><i class="cb-star">✦</i>스승의 기념품${count ? ` <b>${h(count)}</b>` : ''}</p>${shelf}</div>` : ''}
     ${patronageSouvenirShelf(state)}
-    <div class="cb-profile-acts"><button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cb-btn is-sm" data-act="book-edit-profile"${locked}>프로필 편집</button></div>
+    <div class="cb-profile-acts"><button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cb-btn is-sm" data-act="book-edit-profile"${locked}>프로필 편집</button>${joinBtn}${hubJoinBtns}</div>
     <details class="cb-backstory" data-notebook-detail="book-backstory"><summary>인물상 · 배경 전문${ARROW}</summary><div class="cb-answers">${playerAnswers(state.player, model.career.level, recordLines)}</div></details>
     </div>
   </section>`;

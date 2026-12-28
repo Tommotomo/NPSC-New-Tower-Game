@@ -23,8 +23,8 @@ import {floorNpcScene, resolvePriorityNpc, validStagedNpcPlacements} from './tow
 import {enterFieldFloor,restoreFieldConditions} from './tower-npc-services.js';
 import {exitDistrict} from './district-state.js';
 import {commandTravelRoute,travelExits,visitedTravelRoute} from './travel-exits.js';
-import {affiliationTravelSavedMinutes, applyStartingAffiliation, resolveStartPlace, restoreAffiliationState} from './affiliations.js';
-import {personalArcFirstVisitBonusXp, restorePersonalArcState} from './personal-arcs.js';
+import {activeAffiliation, affiliationTravelSavedMinutes, applyMidGameAffiliation, applyStartingAffiliation, resolveStartPlace, restoreAffiliationState} from './affiliations.js';
+import {personalArcFirstVisitBonusXp, restorePersonalArcState, syncPersonalArcAfterProfileEdit} from './personal-arcs.js';
 import {restoreFlawState} from './flaw-triggers.js';
 import {blockedMoveMessage,visibleExits} from './place-access.js';
 import {horseSavedMinutes,returnHiredHorse} from './windmane.js';
@@ -208,14 +208,36 @@ export function createTrainingGame(profile = {}) {
 
 export function updatePlayerProfile(state,patch) {
   if (state.pendingReply) throw Error('진행 중인 장면을 먼저 마친 뒤 등반자 설정을 바꿔 줘.');
+  const hadActiveAffiliation = activeAffiliation(state);
   const next=editedPlayerProfile(state.player,patch,state.turn);
   if (next.name !== state.player.name && (state.partyMembers.includes(next.name) || state.scenePeople.includes(next.name))) {
     throw Error('현재 만나거나 동행 중인 인물과 다른 등반자 이름을 적어 줘.');
   }
+  const joiningAffiliation = Object.hasOwn(patch,'affiliation') && next.affiliation;
+  if (Object.hasOwn(patch,'affiliation')) {
+    const sameActive = hadActiveAffiliation && next.affiliation
+      && hadActiveAffiliation.group.id === next.affiliation.group
+      && hadActiveAffiliation.post.id === next.affiliation.post;
+    if (hadActiveAffiliation && !sameActive) {
+      throw Error(`이미 ${hadActiveAffiliation.group.name} (${hadActiveAffiliation.post.name}) 소속으로 활동 중이야. 소속을 바꾸려면 거점에서 소속 이탈을 먼저 마쳐 줘.`);
+    }
+  }
   const renamed=next.name!==state.player.name;
   const previous=state.player.priorBonds;
   if (Object.hasOwn(patch,'priorBonds')) checkPriorBonds(state,next,state.player);
-  state.player=next;
+  const pendingJoin = joiningAffiliation && !hadActiveAffiliation ? next.affiliation : null;
+  if (pendingJoin) {
+    // applyMidGameAffiliation이 player.affiliation과 field.affiliation을 원자적으로 설정한다.
+    const prevPlayerAff = state.player.affiliation;
+    state.player = prevPlayerAff ? {...next, affiliation: prevPlayerAff} : {...next};
+    if (!prevPlayerAff) delete state.player.affiliation;
+    applyMidGameAffiliation(state, pendingJoin, {source: 'profile', requireHub: false});
+  } else {
+    state.player=next;
+  }
+  if (Object.hasOwn(patch,'arcId') || Object.hasOwn(patch,'origin')) {
+    syncPersonalArcAfterProfileEdit(state);
+  }
   if (Object.hasOwn(patch,'priorBonds')) seedPriorTrust(state,previous);
   if (renamed) restorePartyRoster(state);
   syncCharacterLevel(state);
