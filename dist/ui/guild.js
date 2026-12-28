@@ -13,7 +13,16 @@ import {ANGLES, GAZETTE_NAME, REVIEW_WORDINGS, TITLE_MAX, consentAnswer, gazette
 import {effectiveGuildContext} from '../game/guild-hall.js';
 import {withDerivedCache} from '../game/derived-cache.js';
 import {sharedGuildBoardEntries} from '../game/account-world.js';
-import {guildFace as face, normalizeGuildUiOptions, renderGuildHallShell} from './guild-hall.js';
+import {normalizeGuildUiOptions, renderGuildHallShell} from './guild-hall.js';
+import {
+  diamonds, expeditionActions, guildActButton as act, guildFace as face, guildSceneActions,
+  guildSceneBanners, guildSceneButton, guildUnifiedActions, rescueActions,
+  setExpeditionActionsOpen, setRescueActionsOpen,
+} from './guild-scene.js';
+export {
+  expeditionActions, guildSceneActions, guildSceneBanners, guildSceneButton, guildUnifiedActions,
+  rescueActions, setExpeditionActionsOpen, setRescueActionsOpen,
+};
 
 export const GUILD_TABS = Object.freeze([['lounge', '휴게실'], ['board', '게시판'], ['training', '훈련장'], ['press', '회보실']]);
 
@@ -178,205 +187,8 @@ function gazetteClerkSealSVG(filterId) {
     + '</g></svg>';
 }
 
-function act(command, id, revision, label, {extra = '', className = 'guild-btn', size = 'md', disabled = false, choice = ''} = {}) {
-  const isPrimary = /\bis-primary\b/u.test(className);
-  const dsCls = `ds-btn ${isPrimary ? 'ds-btn--primary' : 'ds-btn--secondary'} ds-btn--${size} ${className}`;
-  return renderButton({action:'field-action', className:dsCls,
-    attrs:`data-command="${h(command)}" data-id="${h(id)}" data-revision="${h(revision)}"${choice ? ` data-choice="${h(choice)}"` : ''}${extra}${disabled ? ' disabled' : ''}`,
-    contentHTML:`<span>${h(label)}</span>`});
-}
-
-function diamonds(steps, compact = false) {
-  return `<ol class="guild-steps${compact ? ' is-compact' : ''}" aria-label="구조 단계">${steps.map(step =>
-    `<li class="${step.done ? 'is-done' : step.now ? 'is-now' : ''}"><i aria-hidden="true"></i><span>${h(step.name)}</span></li>`).join('')}</ol>`;
-}
-
-// ---------------------------------------------------------------- 장면
-
-// 길드가 있는 마을에서는 롤플레이 박스 좌측 상단에 「길드 게시판」 단추를 고정한다. 새 붉은 핀이 있으면 핀 표시를 붙인다.
-export function guildSceneButton(state) {
-  if (!currentGuildBranch(state)) return '';
-  const badge = guildBadge(state);
-  return renderButton({action:'open-panel', className:'tower-btn secondary linked-action-btn guild-open',
-    attrs:`data-id="guild" data-guild-tab="board" aria-haspopup="dialog" title="길드 게시판 · 장부 · 회보"${badge ? ' data-guild-pin="true"' : ''}`,
-    contentHTML:`${CREST}<span>길드 게시판</span>${badge ? `<span class="guild-pin-badge" aria-label="붉은 핀">${PIN}</span>` : ''}`});
-}
-
-// 장면 위의 길드 알림: 구한 사람의 인사, 맡은 구조의 단계 띠, 합동 원정 진행 띠.
-// (붉은 핀 여부는 길드 게시판 버튼·게시판 탭 배지로 표시하고, 장면 위 배너는 띄우지 않는다.)
-export function guildSceneBanners(state, {actions = true} = {}) {
-  const revision = state.field?.revision ?? 0;
-  const parts = [];
-  const greeting = guildGreeting(state);
-  if (greeting) parts.push(`<div class="scene-mail-banner guild-banner is-greeting" role="status"><span>✦ ${h(withSubject(greeting.name))} 길에서 손을 흔든다. ${h(greeting.floor)}층에서 데려온 사람이다.</span><div class="ds-btn-group scene-mail-banner-actions" data-layout="hug">${
-    act('guild-greet', greeting.id, revision, '인사를 받는다', {className:'is-primary scene-mail-banner-btn', size:'sm'})}</div></div>`);
-  const active = guildRescueBoard(state).active;
-  if (active) parts.push(rescueStrip(active) + (actions && active.here && active.choices.length ? rescueActions(state, active) : ''));
-  const expedition = activeExpeditionView(state);
-  if (expedition) parts.push(expeditionStrip(expedition) + (actions ? expeditionActions(state, expedition) : ''));
-  return parts.join('');
-}
-
-// 리뉴얼 결의 장면 아래 행동 칸: 구조 행동과 합동 원정 행동.
-export function guildSceneActions(state) {
-  return rescueActions(state) + expeditionActions(state);
-}
-
-function classifyGuildMetaTone(tag) {
-  if (/선제공격(?!\s*없음)|[−-]\s*\d.*(?:HP|MP)|(?:HP|MP)\s*[−-]\s*\d|피해|위험|\+\s*\d+분/u.test(tag)) return 'risk';
-  if (/[−-]\s*\d+분|해소|회복|확보|보상/u.test(tag)) return 'good';
-  if (/판정|절충|말 전하기/u.test(tag)) return 'accent';
-  return '';
-}
-
-function renderInlineMeta(tags) {
-  return tags.map((tag, index) => {
-    const tone = classifyGuildMetaTone(tag);
-    return `${index > 0 ? '<span class="d3-act-meta-sep" aria-hidden="true">·</span>' : ''}<span class="d3-act-meta-item${tone ? ' is-' + tone : ''}">${h(tag)}</span>`;
-  }).join('');
-}
-
-// 리뉴얼(D-3) 통합 「원정 행동」 칸에 넣을 구조·합동 원정 행 데이터.
-export function guildUnifiedActions(state) {
-  const revision = state.field?.revision ?? 0;
-  const headerTags = [];
-  const previewParts = [];
-  const chunks = [];
-  let count = 0;
-
-  const active = guildRescueBoard(state).active;
-  if (active && active.here && active.choices.length) {
-    const stepName = RESCUE_STEP_NAMES[active.nextStep - 1];
-    headerTags.push(`구조 ${active.nextStep}/4 · ${stepName}`);
-    previewParts.push(`구조 ${active.choices.length}`);
-    count += active.choices.length;
-    chunks.push(active.choices.map(choice => {
-      const minuteTag = `${choice.minutes}분`;
-      const meta = [...choice.tags.filter(tag => tag !== minuteTag), minuteTag];
-      return renderButton({
-        action: 'field-action',
-        className: 'd3-act-row is-rescue' + (choice.talk ? ' is-talk' : ''),
-        attrs: `data-command="guild-rescue-step" data-id="${h(active.id)}" data-choice="${h(choice.key)}" data-revision="${h(revision)}"${state.pendingReply ? ' disabled' : ''}`,
-        contentHTML: `<span class="d3-act-row-kind"><span class="d3-act-pill">구조</span><span class="d3-act-step">${choice.talk ? '짝에게' : h(stepName)}</span></span>`
-          + `<span class="d3-act-row-label">${h(choice.label)}</span>`
-          + `<span class="d3-act-row-meta">${renderInlineMeta(meta)}<span class="d3-act-row-go" aria-hidden="true">›</span></span>`,
-      });
-    }).join(''));
-  }
-
-  const expedition = activeExpeditionView(state);
-  if (expedition && expedition.here && expedition.choices.length) {
-    const actName = expedition.acts[expedition.nextAct - 1].name;
-    headerTags.push(`합동 ${expedition.nextAct}/${expedition.acts.length} · ${actName}`);
-    previewParts.push(`합동 ${expedition.choices.length}`);
-    count += expedition.choices.length;
-    if (expedition.sceneText) chunks.push(`<p class="d3-act-note">${h(expedition.sceneText)}</p>`);
-    chunks.push(expedition.choices.map(choice => {
-      const talk = choice.side === '절충' || choice.side === '말 전하기';
-      const time = choice.tags.filter(tag => /분$/u.test(tag));
-      const rest = choice.tags.filter(tag => !/분$/u.test(tag));
-      const meta = [...rest, ...time];
-      return renderButton({
-        action: 'field-action',
-        className: 'd3-act-row is-rescue is-expedition' + (talk ? ' is-talk' : ''),
-        attrs: `data-command="guild-expedition-act" data-id="${h(expedition.id)}" data-choice="${h(choice.key)}" data-revision="${h(revision)}"${state.pendingReply ? ' disabled' : ''}`,
-        contentHTML: `<span class="d3-act-row-kind"><span class="d3-act-pill">합동</span><span class="d3-act-step">${h(choice.side || actName)}</span></span>`
-          + `<span class="d3-act-row-label">${h(choice.label)}</span>`
-          + `<span class="d3-act-row-meta">${renderInlineMeta(meta)}<span class="d3-act-row-go" aria-hidden="true">›</span></span>`,
-      });
-    }).join(''));
-  }
-
-  return { count, headerTags, previewParts, html: chunks.join('') };
-}
-
-function expeditionStrip(view) {
-  const next = view.nextAct ? view.acts[view.nextAct - 1].name : '';
-  const crew = [view.leader, view.companion].filter(Boolean);
-  return `<section class="guild-strip is-expedition" aria-label="길드 합동 원정 진행">
-    <div class="guild-strip-main">
-      <span class="guild-strip-kicker">${CREST} ${view.kind === 'overseas' ? '해외 원정' : '합동 원정'} · ${h(view.floorName)}</span>
-      <strong>「${h(view.title)}」</strong>
-      ${diamonds(view.acts, true)}
-    </div>
-    <div class="guild-strip-side">
-      <span class="guild-strip-pair">${crew.map(name => face(name, 'guild-mini')).join('')}<span>${view.companion ? '대장 · 동행' : '대장'}<b>${h(crew.join(' · '))}</b></span></span>
-      <span class="guild-strip-next">${next ? `다음 · ${h(next)}${view.here ? '' : ` — ${h(view.where)}`}` : ''}</span>
-    </div>
-  </section>`;
-}
-
-// 원정 행동 칸. 지금 막을 할 수 있는 자리에서만 보인다.
-// 구조 행동 · 일반 원정 행동처럼 기본은 접고(장면 글을 가리지 않게), 같은 원정 · 턴에서 펼친 상태를 유지한다.
-// 펼치면 선택지를 가로로 늘어선 카드로 보인다. 창구 양피지 안에서는 처음부터 펼쳐 둔다.
-let expeditionActionsOpenKey = null;
-const expeditionActionsKey = (state, view) => view ? JSON.stringify([state.id, state.turn, view.id, view.nextAct]) : null;
-export function setExpeditionActionsOpen(open, state) {
-  expeditionActionsOpenKey = open ? expeditionActionsKey(state, activeExpeditionView(state)) : null;
-}
-
-export function expeditionActions(state, view = activeExpeditionView(state), {open = null} = {}) {
-  if (!view || !view.here || !view.choices.length) return '';
-  const revision = state.field?.revision ?? 0;
-  const actName = view.acts[view.nextAct - 1].name;
-  const opened = open ?? (expeditionActionsOpenKey === expeditionActionsKey(state, view));
-  return `<details class="guild-acts guild-fold-acts guild-expedition-acts is-expedition" data-guild-expedition-fold${opened ? ' open' : ''} aria-label="원정 행동">
-    <summary><span class="guild-acts-title">원정 행동</span><span class="guild-acts-step">${h(view.nextAct)} / ${h(view.acts.length)} · ${h(actName)} · 선택 ${h(view.choices.length)}</span>${view.relay && view.nextAct === 2 ? '<span class="guild-acts-route">말 전하기</span>' : ''}<span class="guild-acts-toggle" aria-hidden="true"></span></summary>
-    ${view.sceneText ? `<p class="guild-acts-text">${h(view.sceneText)}</p>` : ''}
-    <div class="guild-acts-grid">
-    ${view.choices.map(choice => {
-      const talk = choice.side === '절충' || choice.side === '말 전하기';
-      const time = choice.tags.filter(tag => /분$/u.test(tag)), rest = choice.tags.filter(tag => !/분$/u.test(tag));
-      return renderButton({action:'field-action', className:'guild-arow'+(talk ? ' is-talk' : ''),
-        attrs:`data-command="guild-expedition-act" data-id="${h(view.id)}" data-choice="${h(choice.key)}" data-revision="${h(revision)}"${state.pendingReply ? ' disabled' : ''}`,
-        contentHTML:`<span class="guild-arow-k">${h(choice.side || actName)}</span><span class="guild-arow-x">${h(choice.label)}</span><span class="guild-arow-meta">${rest.map(tag =>
-          `<span class="guild-tag">${h(tag)}</span>`).join('')}${time.map(tag => `<span class="guild-tag is-time">${h(tag)}</span>`).join('')}</span>`});
-    }).join('')}
-    </div>
-  </details>`;
-}
-
-function rescueStrip(active) {
-  const next = active.nextStep ? RESCUE_STEP_NAMES[active.nextStep - 1] : '';
-  return `<section class="guild-strip" aria-label="길드 구조 의뢰 진행">
-    <div class="guild-strip-main">
-      <span class="guild-strip-kicker">${PIN} 구조 의뢰 · ${h(active.floorName)}</span>
-      <strong>${h(active.person.name)} — ${h(active.kindName)}</strong>
-      ${diamonds(active.steps, true)}
-    </div>
-    <div class="guild-strip-side">
-      ${active.solo ? '<span class="guild-strip-pair is-solo">혼자 간다</span>' : `<span class="guild-strip-pair">${face(active.partner, 'guild-mini')}<span>구조 짝<b>${h(active.partner)}</b></span></span>`}
-      <span class="guild-strip-next">${next ? `다음 · ${h(next)}${active.here ? '' : ` — ${h(active.where)}`}` : ''}</span>
-    </div>
-  </section>`;
-}
-
-// 원정 행동처럼 기본은 접고, 같은 의뢰·턴에서 펼친 상태를 유지한다.
-let rescueActionsOpenKey = null;
-const rescueActionsKey = (state, active) => active ? JSON.stringify([state.id, state.turn, active.id]) : null;
-export function setRescueActionsOpen(open, state) {
-  rescueActionsOpenKey = open ? rescueActionsKey(state, guildRescueBoard(state).active) : null;
-}
-
-// 구조 행동 칸. 지금 단계를 할 수 있는 자리에서만 보인다.
-export function rescueActions(state, active = guildRescueBoard(state).active) {
-  if (!active || !active.here || !active.choices.length) return '';
-  const revision = state.field?.revision ?? 0;
-  const stepName = RESCUE_STEP_NAMES[active.nextStep - 1];
-  return `<details class="guild-acts guild-fold-acts guild-rescue-acts" data-guild-rescue-fold${rescueActionsOpenKey === rescueActionsKey(state, active) ? ' open' : ''} aria-label="구조 행동">
-    <summary><span class="guild-acts-title">구조 행동</span><span class="guild-acts-step">${h(active.nextStep)} / 4 · ${h(stepName)}</span>${active.route && active.nextStep === 3 ? `<span class="guild-acts-route">${h(active.route.label)}</span>` : ''}<span class="guild-acts-toggle" aria-hidden="true"></span></summary>
-    <div class="guild-acts-grid">
-    ${active.choices.map(choice => {
-      const minuteTag = `${choice.minutes}분`;
-      const extraTags = choice.tags.filter(tag => tag !== minuteTag);
-      return renderButton({action:'field-action', className:'guild-arow'+(choice.talk ? ' is-talk' : ''),
-        attrs:`data-command="guild-rescue-step" data-id="${h(active.id)}" data-choice="${h(choice.key)}" data-revision="${h(revision)}"${state.pendingReply ? ' disabled' : ''}`,
-        contentHTML:`<span class="guild-arow-k">${choice.talk ? '짝에게' : h(stepName)}</span><span class="guild-arow-x">${h(choice.label)}</span><span class="guild-arow-meta">${extraTags.map((tag, index) =>
-          `<span class="guild-tag${index === 0 && /−/.test(tag) ? ' is-go' : ''}">${h(tag)}</span>`).join('')}<span class="guild-tag is-time">${h(minuteTag)}</span></span>`});
-    }).join('')}
-    </div>
-  </details>`;
-}
+// 장면 헬퍼(guildSceneButton · guildSceneBanners · guildUnifiedActions · rescueActions · expeditionActions)는
+// 초기 번들 경량화를 위해 guild-scene.js로 분리하고 위에서 그대로 재내보내기한다.
 
 // ---------------------------------------------------------------- 창구 창
 

@@ -99,7 +99,7 @@
   border: 1px solid var(--border-strong, var(--field-line));
   background: var(--bg-elevated, var(--field-faint));
   color: var(--ink-primary, var(--field-ink));
-  font: 800 10px/1.35 var(--field-type);
+  font: 800 11px/1.35 var(--field-type);
   white-space: nowrap;
 }
 .field-kit .kit-blacksmith-equipped {
@@ -109,7 +109,7 @@
   border: 1px solid var(--sub-border, var(--field-line));
   background: var(--sub-soft, var(--field-faint));
   color: var(--sub, var(--console-secondary));
-  font: 800 10px/1.35 var(--field-type);
+  font: 800 11px/1.35 var(--field-type);
   white-space: nowrap;
 }
 .field-kit .kit-blacksmith-kind {

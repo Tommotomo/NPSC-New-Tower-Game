@@ -27,6 +27,7 @@ import {patchPorchSurface} from './porch-people.js';
 import {gateBadgeCount} from '../game/gate-notes.js';
 import {annexOpen,romanticPartners} from '../game/annex.js';
 import {worldTime,worldWeather} from '../game/world-clock.js';
+export {houseNavBadge,yardNavBadge} from './animal-sprite.js';
 export {resetAnnexPetPreview} from './yard-annex.js';
 
 function dioramaGrade(state) {
@@ -95,20 +96,6 @@ function cropSprite(crop,stage,className='') {
 
 export const YARD_TABS = Object.freeze(['cats','dogs','garden','ranch','gate']);
 export const HOUSE_TABS = Object.freeze(['kitchen','wardrobe','lab']);
-
-// 상단 메뉴 배지: 뒤뜰(텃밭·목장·평상)에서 마무리할 일 수.
-export function yardNavBadge(state) {
-  const ready=yardOpen(state) ? gardenReadyCount(state)+ranchReadyCount(state)+gateBadgeCount(state) : 0;
-  // 의뢰·보급 버튼과 같은 네모 두 자리 배지.
-  return ready ? `<span class="top-sup-badge dossier-mono" data-game-number="yard:count" data-game-value="${ready}" data-game-pad="2" data-d3-track="yard" data-d3-kind="roll" data-d3-value="${ready}" aria-label="뒤뜰에서 마무리할 일 ${ready}개"><span data-number-visual>${String(ready).padStart(2,'0')}</span></span>` : '';
-}
-
-// 상단 메뉴 배지: 안채(주방·연구실)에서 마무리할 일 수.
-export function houseNavBadge(state) {
-  const open=yardOpen(state);
-  const ready=labReadyCount(state)+(open ? kitchenReadyCount(state)+wardrobeReadyCount(state) : 0);
-  return ready ? `<span class="top-sup-badge dossier-mono" data-game-number="house:count" data-game-value="${ready}" data-game-pad="2" data-d3-track="house" data-d3-kind="roll" data-d3-value="${ready}" aria-label="안채에서 마무리할 일 ${ready}개"><span data-number-visual>${String(ready).padStart(2,'0')}</span></span>` : '';
-}
 
 const chip = (text,tone='')=>dsStatusChip(text,tone);
 const tabBadge = (text,tone='')=>`<span class="ds-badge ds-badge--count yard-chip" data-tone="${tone === 'point' ? 'accent' : (tone || 'neutral')}">${h(text)}</span>`;

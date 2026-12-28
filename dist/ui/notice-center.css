@@ -169,7 +169,7 @@ html[data-skin="field"][data-visual-theme="d3"] .notice-center-popover .popup-he
   font-variant-numeric: tabular-nums;
 }
 .notice-center-popover .nc-filter-caret {
-  font-size: 10px;
+  font-size: 11px;
   opacity: .78;
 }
 .notice-center-popover .nc-filter-menu {

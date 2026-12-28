@@ -46,11 +46,11 @@ import { metMagoHere, metTowerNpcs, npcRoomSign } from '../game/tower-npc.js';
 import { fullNpcPortrait, towerNpcBannerFocus, towerNpcPortrait } from '../game/portraits.js';
 import { deletedAnswerNote, journalArchive, turnAnswerDeleteButton, turnRewindControl } from './scene-archive.js';
 import { playerEditor, playerAnswers } from './player-editor.js';
-import { GAME_SETTINGS_ICON } from './game-settings.js';
+const GAME_SETTINGS_ICON = 'settings';
 import {scenePopupTriggers,scenePopovers} from './scene-popovers.js';
 import {isSceneInlineSystemEntry,noticeCenterPopover,noticeCenterTrigger} from './notice-center.js';
 import {newsBellBanner} from './world-events.js';
-import {guildSceneBanners,guildSceneButton,guildUnifiedActions} from './guild.js';
+import {guildSceneBanners,guildSceneButton,guildUnifiedActions} from './guild-scene.js';
 import { companionProfilePicker, partyControls, partySizeText } from './party-controls.js';
 import { castIdentityKnown, partyPerson, partyRoster, storyIntroduction } from '../game/party.js';
 import { castCareerLabel, cleanSpeechSample } from '../game/cast-library.js';
@@ -434,7 +434,8 @@ function npcRoomSignView(state, discoveries, action) {
   const fullArt = sign.inside ? fullNpcPortrait(sign.npcId) : '';
   const shownArt = fullArt || art;
   const focus = towerNpcBannerFocus(sign.npcId);
-  const artStyle = shownArt ? ' style="--npc-stop-art:url(\''+h(shownArt)+'\');--npc-stop-pos:'+h(focus)+'"' : '';
+  const resolveAssetUrl = p => (p && globalThis.document?.baseURI) ? new URL(p, globalThis.document.baseURI).href : p;
+  const artStyle = shownArt ? ' style="--npc-stop-art:url(\''+h(resolveAssetUrl(shownArt))+'\');--npc-stop-pos:'+h(focus)+'"' : '';
   const classes = 'npc-room-stop side-door-stop'
     +(sign.inside ? ' is-inside' : '')
     +(sign.met ? ' is-met' : ' is-unmet')

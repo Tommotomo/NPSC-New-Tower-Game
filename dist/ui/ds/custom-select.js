@@ -705,6 +705,6 @@ if (typeof document !== 'undefined') {
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => initCustomSelects(document.body), {once: true});
   } else {
-    initCustomSelects(document.body);
+    queueMicrotask(() => initCustomSelects(document.body));
   }
 }

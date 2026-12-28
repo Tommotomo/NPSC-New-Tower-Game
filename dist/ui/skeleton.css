@@ -525,11 +525,11 @@ html[data-skin="field"][data-visual-theme="d3"] .boot-sk-exits {
   color: var(--d3-t3, #A69782);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 960px) {
   .build-version-stamp {
     right: calc(12px + env(safe-area-inset-right, 0px));
     bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    font-size: 10px;
+    font-size: 11px;
   }
 }
 

@@ -54,7 +54,7 @@
 .vx-records small {display:block;color:var(--vx-muted);font-size:.8rem;margin:2px 0}
 .vx-visited li {display:flex;align-items:center;justify-content:space-between;padding:7px 0}.vx-visited small {font-size:.78rem;color:var(--vx-muted);padding:3px 8px;background:var(--vx-sage);border-radius:4px}
 .vx-records li {padding:10px 0 13px;border-bottom:1px solid var(--vx-line)}.vx-records p {margin:6px 0 0;line-height:1.65}
-@media(max-width:760px) {
+@media(max-width:960px) {
  .vx-create {display:flex;flex-direction:column;min-height:0}
  .vx-entry-art {height:clamp(156px,26vh,240px);min-height:0}.vx-entry-art>img {object-position:50% 58%}
  .vx-entry-art:after {background:linear-gradient(60deg,#102c30e0,transparent 74%)}
@@ -68,10 +68,10 @@
  .vx-compose-box {padding:6px 9px}
  .vx-sheet-columns {grid-template-columns:minmax(0,1fr);gap:26px}.vx-sheet {padding:25px 18px 44px}
 }
-@media(max-width:390px) {
+@media(max-width:480px) {
  .vx-entry-form{padding-inline:15px}
 }
-@media(max-height:620px) and (max-width:760px) {
+@media(max-height:620px) and (max-width:960px) {
  .vx-scene:has(#draft:focus) .vx-scene-art{display:none}
 }
 
@@ -86,6 +86,6 @@ html[data-skin="field"] .campaign-entry-art .vx-entry-caption > p { color: #fff2
 html[data-skin="field"] .play-stage .vx-scene-art-bellgate .vx-scene-exits .tower-btn.tower-entry {
   background: #4f2a23eb; border-color: #e9a38c; box-shadow: inset 0 -2px var(--field-accent); font-weight: 700;
 }
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   html[data-skin="field"] .campaign-entry-art .vx-entry-caption h1 { max-width: none; font-size: clamp(1.8rem,6vw,2.6rem); }
 }

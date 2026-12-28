@@ -1,6 +1,6 @@
 // 수첩의 방. 게임의 552×336 맵과 기존 배우·반려동물 모션을 사용한다.
 import {escapeHTML as h} from './shared.js';
-import {catSprite,setAnimalPose} from './cats.js';
+import {catSprite,setAnimalPose} from './animal-sprite.js';
 import {catRoster} from '../game/cats.js';
 import {kitchenIconPath} from '../game/kitchen-data.js';
 

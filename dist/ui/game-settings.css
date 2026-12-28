@@ -468,7 +468,7 @@
   font-size: .84rem;
   line-height: 1.6;
 }
-@media (max-width: 700px), (pointer: coarse) {
+@media (max-width: 960px), (pointer: coarse) {
   .request-history summary { min-height: 44px; }
 }
 
@@ -714,12 +714,12 @@ html[data-visual-theme="d3"] .accent-theme-swatch {
 .accent-custom-row input[type="color"]::-webkit-color-swatch { border: 0; }
 .accent-custom-row code { font-size: 11px; letter-spacing: .03em; }
 
-@media (max-width: 520px) {
+@media (max-width: 480px) {
   .porch-frequency-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .accent-theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 480px) {
   .settings-world-clock { display: grid; grid-template-columns: minmax(0, 1fr); }
   .settings-world-clock :is(input, select, button) { min-height: 40px; }
   .provider-key-row { grid-template-columns: minmax(0, 1fr); }

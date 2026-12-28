@@ -4,7 +4,7 @@
 .app.tower-app .account-page .tower-btn:not(.ds-btn){min-height:44px;height:auto;font-size:.9375rem;padding:10px 16px}
 .app.tower-app .account-form input{font-size:1rem}
 .d3-chapter.account-loading{cursor:wait;animation:none}
-@media(max-width:600px){.account-page{width:calc(100% - 32px);margin-top:28px}.account-heading,.account-toolbar{flex-direction:column;gap:14px}.account-character{gap:12px}.app.tower-app .account-character>button{padding:10px}.account-local-record{align-items:flex-start;flex-direction:column}.account-nav-label{max-width:90px}.account-heading h1{margin-bottom:8px}}
+@media(max-width:480px){.account-page{width:calc(100% - 32px);margin-top:28px}.account-heading,.account-toolbar{flex-direction:column;gap:14px}.account-character{gap:12px}.app.tower-app .account-character>button{padding:10px}.account-local-record{align-items:flex-start;flex-direction:column}.account-nav-label{max-width:90px}.account-heading h1{margin-bottom:8px}}
 
 /* Google brand icon from the official Sign in with Google asset pack. */
 .app.tower-app .account-google{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;padding:12px;background:var(--ds-p-white-warm);color:var(--ds-p-ink-900);border:1px solid var(--ds-border-strong);border-radius:var(--ds-radius-sm);font:500 14px/20px "Google Sans","Paperlogy","페이퍼로지",sans-serif;letter-spacing:.1px;cursor:pointer;box-shadow:none}
@@ -23,7 +23,7 @@ html[data-visual-theme="d3"] .account-resume{border-color:var(--ds-p-parchment-4
 html[data-visual-theme="d3"] .account-resume-heading,html[data-visual-theme="d3"] .account-resume-footer{border-color:var(--ds-p-parchment-400)}
 html[data-visual-theme="d3"] .account-resume .account-kicker{color:var(--ds-accent-on-parchment)}
 html[data-visual-theme="d3"] .account-resume-footer{color:var(--ds-p-ink-500)}
-@media(max-width:600px){.account-resume{width:calc(100% - 24px);margin-top:16px}html[data-skin="field"] #game .account-resume.scene-refined .stage-prose.account-resume-prose{max-height:calc(100dvh - 290px);padding:20px!important}.account-resume-heading{padding:20px}.account-resume-footer{padding:14px 20px 18px}}
+@media(max-width:480px){.account-resume{width:calc(100% - 24px);margin-top:16px}html[data-skin="field"] #game .account-resume.scene-refined .stage-prose.account-resume-prose{max-height:calc(100dvh - 290px);padding:20px!important}.account-resume-heading{padding:20px}.account-resume-footer{padding:14px 20px 18px}}
 
 html[data-skin="field"][data-visual-theme="d3"] #game .account-resume.scene-refined .stage-player-line{background:transparent!important;border:0!important;border-left:2px solid var(--ds-accent-on-parchment)!important;padding:4px 0 4px 14px;color:var(--ds-ink-on-parchment)}
 html[data-skin="field"][data-visual-theme="d3"] #game .account-resume.scene-refined .stage-player-line p{color:var(--ds-ink-on-parchment)!important}

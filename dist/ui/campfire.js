@@ -398,9 +398,9 @@ function townInnRecoveryRowsHTML(info, napPreview = null) {
   const rows = [];
   if (napPreview) {
     if (napPreview.hp.maximum !== null) {
-      rows.push(`<li><span>체력 (HP)</span><strong class="dossier-mono${napPreview.hp.gain > 0 ? ' is-gain' : ''}">${napPreview.hp.gain > 0 ? `${napPreview.hp.current} → ${napPreview.hp.after} (+${napPreview.hp.gain})` : `${napPreview.hp.current}/${napPreview.hp.maximum} · 가득 참`}</strong></li>`);
+      rows.push(`<li class="is-vital-dup"><span>체력 (HP)</span><strong class="dossier-mono${napPreview.hp.gain > 0 ? ' is-gain' : ''}">${napPreview.hp.gain > 0 ? `${napPreview.hp.current} → ${napPreview.hp.after} (+${napPreview.hp.gain})` : `${napPreview.hp.current}/${napPreview.hp.maximum} · 가득 참`}</strong></li>`);
     }
-    rows.push(manaRecoveryRow(napPreview));
+    rows.push(manaRecoveryRow(napPreview).replace('<li>', '<li class="is-vital-dup">'));
     if (napPreview.companions.length) {
       const compText = napPreview.companions.map(c => `${c.name} ${c.current}→${c.after} (+${c.gain})`).join(', ');
       rows.push(`<li><span>동행자 회복</span><strong class="dossier-mono is-gain">${h(compText)}</strong></li>`);
@@ -409,9 +409,9 @@ function townInnRecoveryRowsHTML(info, napPreview = null) {
     return rows.join('');
   }
   if (info.hp.maximum !== null) {
-    rows.push(`<li><span>체력 (HP)</span><strong class="dossier-mono${info.hp.gain > 0 ? ' is-gain' : ''}">${info.hp.gain > 0 ? `${info.hp.current} → ${info.hp.maximum} (+${info.hp.gain})` : `${info.hp.current}/${info.hp.maximum} · 가득 참`}</strong></li>`);
+    rows.push(`<li class="is-vital-dup"><span>체력 (HP)</span><strong class="dossier-mono${info.hp.gain > 0 ? ' is-gain' : ''}">${info.hp.gain > 0 ? `${info.hp.current} → ${info.hp.maximum} (+${info.hp.gain})` : `${info.hp.current}/${info.hp.maximum} · 가득 참`}</strong></li>`);
   }
-  rows.push(manaRecoveryRow(info,{full:true}));
+  rows.push(manaRecoveryRow(info,{full:true}).replace('<li>', '<li class="is-vital-dup">'));
   const exposures = [
     info.exposure.fatigue > 0 && `환경 피로 ${info.exposure.fatigue}`,
     info.exposure.wet > 0 && `젖음 ${info.exposure.wet}`,

@@ -3,7 +3,6 @@ import {renderClimberBook,renderClimberBookPatch,bookTab} from './ui/climber-boo
 import {changeResidenceView,createDiaryWriter,diaryTarget,freshResidence,rememberResidenceInput,syncResidence} from './ui/residence-actions.js';
 import {diaryDraftKey} from './ui/residence-diary.js';
 import {bindHistoryPages,historyPageVersion} from './ui/history-pages.js';
-import {atlasWindowView,bindAtlas,setAtlasDocTab} from './ui/discovery-atlas.js';
 import {bindScenePopovers} from './ui/scene-popovers.js';
 import {initPlannerNote, plannerStripHTML} from './ui/planner-note.js';
 import {bindNoticeCenter, collectNewSystemLogNotices, setNoticeStoreContext} from './ui/notice-center.js';
@@ -13,7 +12,6 @@ import {cityActions} from './game/city-exploration.js';
 import {inSpecialRoom,mapSideRooms,roomTripTarget} from './game/special-rooms.js';
 import {inNpcRoom,mapNpcRooms,npcRoomTripTarget} from './game/tower-npc.js';
 import {districtById,districtGoId,districtTripTarget,inDistrict,mapDistricts} from './game/districts.js';
-import {chooseCampfireTime, chooseInnStay} from './ui/campfire.js';
 import {chooseOuterDungeonEntry, inOuterDungeon, outerDungeonMapPanel} from './ui/outer-dungeon.js';
 import {homeLeaveNotice} from './game/home-city.js';
 import {adventureDay,worldWeekday, correctWorldClock,formatWorldClock,worldWeather} from './game/world-clock.js';
@@ -88,8 +86,7 @@ import {freshInventoryOptions,inventoryControl,bindInventoryScroll,restoreInvent
 import {recordInventoryAcquisitions} from './game/inventory-acquisitions.js';
 import {STONE_FUSE_COUNT, stoneFuseView} from './game/mana-stone-fuse.js';
 import {updateCargoSelection} from './ui/dungeon-supply-controls.js';
-import {gameSettingsView, GAME_SETTINGS_ICON} from './ui/game-settings.js';
-import {rememberRequestHistory} from './ui/request-history.js';
+const GAME_SETTINGS_ICON = 'settings';
 import {bindPlayMotion} from './ui/play-motion.js';
 import {patchNode} from './ui/hud-patch.js';
 import {BRAND_MARK_SVG} from './ui/brand-mark.js';
@@ -114,27 +111,19 @@ import {
 import {createDaylight, daylightHour, daylightPrefs, sunOrbitPrefs, topClockMarkHTML} from './ui/daylight.js';
 import {openingSkeletonMarkup} from './ui/skeleton.js';
 import {extractArtUrl, rememberLastSceneArt, scheduleIdleMapWarmup} from './ui/asset-cache.js';
-import {catNavBadge, catNavVisible, flashNestPetHeart, patchPetRoomSurface, resetPetRoomPreview, startCatNest, syncPageCat} from './ui/cats.js';
+import {catNavBadge, catNavVisible, houseNavBadge, yardNavBadge} from './ui/animal-sprite.js';
 import {addFullSheet, fullSheets, removeFullSheet, renameFullSheet, takeOffLook, wearFullSheet, wearLook} from './game/wardrobe.js';
 import {normalizeLook} from './game/wardrobe-state.js';
-import {onWardrobeBaked, withWardrobeSheet} from './ui/wardrobe-render.js';
 import {dressNpc, undressNpc} from './game/wardrobe-npc.js';
-import {npcOwnView, wardrobeLookFrom, wardrobeWho, wardrobeZone} from './ui/wardrobe.js';
 import {WARDROBE_LOOKBOOK_MAX, applyUniformLookbook, clearLookbook, clearNpcZone, clearPartyUniform, clearZone, dressNpcZone, recordLookbook, renameLookbook, wearZoneFull, wearZoneLook} from './game/wardrobe-zones.js';
 import {buyPattern, cancelSewing, claimSewing, startSewing, wearWardrobeTitle} from './game/wardrobe-sew.js';
 import {applyMannequin, clearMannequin, clearMannequinLook, equipCompanionSlot, reclaimIdleCompanionGear, recordMannequin, renameMannequin} from './game/wardrobe-gear.js';
-import {backyardWindowView, houseNavBadge, houseWindowView, patchYardSurface, resetAnnexPetPreview, resetGardenDutyPreview, startGardenHelpers, yardNavBadge} from './ui/yard.js';
-import {reactRanchActor, resetRanchDutyPreview, startRanchPasture} from './ui/ranch.js';
-import {startYardPeople} from './ui/yard-people.js';
-import {annexVisitPets} from './ui/yard-annex.js';
-import {startPorchPeople} from './ui/porch-people.js';
+import {annexVisitPets, resetAnnexPetPreview} from './ui/yard-annex.js';
 import {worldEventsView} from './game/world-events.js';
 import {worldEventRpDeclaration} from './game/world-event-rp.js';
-import {guildWindowTitle,guildWindowView,resolveSelectedBoardItem,setExpeditionActionsOpen,setRescueActionsOpen} from './ui/guild.js';
+import {setExpeditionActionsOpen, setRescueActionsOpen} from './ui/guild-scene.js';
 import {renderMoney} from './ui/money.js';
-import {exportGuildSnapshotPng,patchGuildSurface,startGuildPeople,triggerGuildDummyDemo} from './ui/guild-people.js';
 import {activeGuildPropIds,effectiveGuildContext,guildLoungeCast,guildMeritView,recordPairBanterSeen} from './game/guild-hall.js';
-import {simulateGuildDummyRound} from './game/guild-dummy-sim.js';
 import {addStove, buyCookbook, buyMissingPantry, buyPantry, cancelCook, cookDish, kitchenMaxServings, takeOutAll, takeOutDish} from './game/kitchen.js';
 import {cancelResearch, claimFetch, compostPlot, harvestAll, harvestPlot, plantSeed, setHousemate, setSoloWalk, startResearch, waterAll, waterPlot, yardCast, yardOpen} from './game/yard.js';
 import {buyYardUpgrade, deliverPantrySub, harvestApiary, togglePantrySubTown} from './game/yard-upgrades.js';
@@ -147,8 +136,7 @@ import {clearPorchTraces,dismissGateReply,doPorchFavor,gateSettlementDue,putGate
 import {porchNotificationsEnabled} from './game/gate-notes-data.js';
 import {addAnnexMemo,saveAnnexDiaryReply,annexRoomLabel,annexViewData,celebrateAnnexFeast,claimAnnexMilestone,claimAnnexNote,doAnnexRoutine,parseAnnexVoiceResponse,placeAnnexProp,prepareAnnexAiVoiceRequest,saveAnnexAiVoice,setAnnexTheme,setAnnexTimeOverride,startAnnexScene} from './game/annex.js';
 import {RANCH_SPECIES} from './game/ranch-data.js';
-import {changeLaboratorySelection, laboratorySelection, laboratoryTarget} from './ui/laboratory.js';
-import {feedAllNestCats, feedNestCat, nestPlay, isInstantCatAction, performInstantCatAction, performPetCare, petCareActionState} from './game/cats.js';
+import {catSceneMood, feedAllNestCats, feedNestCat, nestPlay, isInstantCatAction, performInstantCatAction, performPetCare, petCareActionState} from './game/cats.js';
 import {setPetRoomTheme, togglePetRoomProp} from './game/pet-room.js';
 import {animalEntry, catDisplayName, josa, releaseCat, renameCat, sendAnimalHome, takeCompanion,
   rehomeAnimal, reclaimAnimal, startAnimalBreeding, cancelAnimalBreeding, claimAnimalBirth} from './game/cats.js';
@@ -177,7 +165,6 @@ import {toggleMailKept} from './game/mail.js';
 import {openAllRandomMail, reactToRandomMail, updateRandomMailSettings} from './game/random-mail.js';
 import {bookPageFour, renderMailDispatch} from './ui/climber-book-mail.js';
 import {stationeryPrint} from './ui/mail-stationery.js';
-import {buildMailRequest} from './game/mail-request.js';
 import {validateLetterResponse} from './game/letter-schema.js';
 import {buildChapterSummaryRequest, chronicleState, commitChapterSummary, pendingChapterSpan, updateChronicleSettings} from './game/chapter-memory.js';
 import {validateSummaryResponse} from './game/summary-schema.js';
@@ -468,7 +455,6 @@ let gateUi = {sub:'now',pick:null};
 let annexUi = freshResidence();
 let roomScenePending = false;
 let catSub = 'family', gardenSub = 'seeds', laboratoryUi = {}, ranchSub = 'crew', ranchCodex = 'chicken', ranchPicked = [], ranchFacility = 'coop', ranchSelected = null, ranchMore = null;
-startCatNest();
 // 글꼴은 쓰이는 굵기만 그때그때 받는다. 그런데 창을 열어 둔 채 새 판이 배포되면 그 뒤에 처음 쓰이는 굵기(굵은 글씨 등)는
 // 옛 파일이 사라져 받지 못하고, 그 글자만 기기 기본 고딕으로 보인다. 시작할 때 모든 굵기를 미리 받아 둔다.
 function preloadTypefaces() {
@@ -478,32 +464,92 @@ function preloadTypefaces() {
   for (const [font,sample] of faces) document.fonts.load(font,sample).catch(() => {});
 }
 if (document.readyState === 'complete') preloadTypefaces(); else addEventListener('load',preloadTypefaces,{once:true});
-startRanchPasture();
-startYardPeople(document,place=>withWardrobeSheet(state,yardCast(state),place));
-// 의상실 거울 시트를 다 구우면 한 프레임에 한 번씩만 모아 의상실·길드 회관 창을 갱신한다.
-let wardrobeBakeSeq = 0, wardrobeBakeRaf = 0;
-onWardrobeBaked(()=>{
-  wardrobeBakeSeq++;
-  if (wardrobeBakeRaf) return;
-  wardrobeBakeRaf = requestAnimationFrame(() => {
-    wardrobeBakeRaf = 0;
-    if (houseTab === 'wardrobe') { const host = playWindows.get('house'); if (host) renderInfoWindow('house',host); }
-    const gHost = playWindows.get('guild');
-    if (gHost) renderInfoWindow('guild', gHost);
+// 비초기 모달·창 번들 지연 로더: 첫 열기 전까지 코드 다운로드·파싱 및 백그라운드 관찰자 시작을 미룬다.
+let wardrobeBakeSeq = 0, wardrobeBakeRaf = 0, wardrobeBakeBound = false;
+function bindWardrobeBakeOnce(onWardrobeBaked) {
+  if (wardrobeBakeBound) return;
+  wardrobeBakeBound = true;
+  onWardrobeBaked(()=>{
+    wardrobeBakeSeq++;
+    if (wardrobeBakeRaf) return;
+    wardrobeBakeRaf = requestAnimationFrame(() => {
+      wardrobeBakeRaf = 0;
+      if (houseTab === 'wardrobe') { const host = playWindows.get('house'); if (host) renderInfoWindow('house',host); }
+      const gHost = playWindows.get('guild');
+      if (gHost) renderInfoWindow('guild', gHost);
+    });
   });
-});
-startPorchPeople(document);
-startGuildPeople(document, () => ({
-  state,
-  bakeVersion:wardrobeBakeSeq,
-  resolveBoardItem:() => state ? resolveSelectedBoardItem(state, guildWindowOptions()) : null,
-  onPairBanter:pairId => {
-    if (state && recordPairBanterSeen(state, pairId)) {
-      void update(next => { recordPairBanterSeen(next, pairId); });
-    }
-  },
-}));
-startGardenHelpers();
+}
+let yardUi = null, yardUiPromise = null;
+function ensureYardUi() {
+  if (yardUi) return Promise.resolve(yardUi);
+  if (!yardUiPromise) {
+    yardUiPromise = import('./ui/yard-bundle.js').then(mod => {
+      yardUi = mod;
+      mod.startCatNest();
+      mod.startRanchPasture();
+      mod.startYardPeople(document, place => mod.withWardrobeSheet(state, yardCast(state), place));
+      bindWardrobeBakeOnce(mod.onWardrobeBaked);
+      mod.startPorchPeople(document);
+      mod.startGardenHelpers();
+      return mod;
+    }).catch(err => { yardUiPromise = null; throw err; });
+  }
+  return yardUiPromise;
+}
+function syncPageCatLazy(st) {
+  if (!st || !catSceneMood(st)) {
+    if (yardUi) yardUi.syncPageCat(null);
+    return;
+  }
+  if (yardUi) { yardUi.syncPageCat(st); return; }
+  void ensureYardUi().then(mod => { mod.syncPageCat(playing() ? state : null); });
+}
+let guildUiMod = null, guildUiPromise = null;
+function ensureGuildUi() {
+  if (guildUiMod) return Promise.resolve(guildUiMod);
+  if (!guildUiPromise) {
+    guildUiPromise = import('./ui/guild-bundle.js').then(mod => {
+      guildUiMod = mod;
+      bindWardrobeBakeOnce(mod.onWardrobeBaked);
+      mod.startGuildPeople(document, () => ({
+        state,
+        bakeVersion: wardrobeBakeSeq,
+        resolveBoardItem: () => state ? mod.resolveSelectedBoardItem(state, guildWindowOptions()) : null,
+        onPairBanter: pairId => {
+          if (state && recordPairBanterSeen(state, pairId)) {
+            void update(next => { recordPairBanterSeen(next, pairId); });
+          }
+        },
+      }));
+      return mod;
+    }).catch(err => { guildUiPromise = null; throw err; });
+  }
+  return guildUiPromise;
+}
+let atlasUi = null, atlasUiPromise = null;
+function ensureAtlasUi() {
+  if (atlasUi) return Promise.resolve(atlasUi);
+  if (!atlasUiPromise) {
+    atlasUiPromise = import('./ui/discovery-atlas.js').then(mod => {
+      atlasUi = mod;
+      mod.bindAtlas(() => playing() ? state : null);
+      return mod;
+    }).catch(err => { atlasUiPromise = null; throw err; });
+  }
+  return atlasUiPromise;
+}
+let settingsUi = null, settingsUiPromise = null;
+function ensureSettingsUi() {
+  if (settingsUi) return Promise.resolve(settingsUi);
+  if (!settingsUiPromise) {
+    settingsUiPromise = import('./ui/settings-bundle.js').then(mod => {
+      settingsUi = mod;
+      return mod;
+    }).catch(err => { settingsUiPromise = null; throw err; });
+  }
+  return settingsUiPromise;
+}
 let journalTab = 'log';
 let fieldTab = 'quests', fieldFeedback = '', fieldCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}, fieldBagItem = null, fieldShopItem = null;
 // 마력석 합성대에 담아 둔 돌(식별자 셋까지). 화면 상태라 저장하지 않는다.
@@ -540,14 +586,23 @@ bindMapPanning(document);
 let shownPlace = null;
 const sidebarMode = () => playing() && !compact.matches;
 const mapUI = () => playing() ? state.ui : preview;
-bindAtlas(()=>playing() ? state : null);
 // 일지 창 갈피. 「자료·도감 ↗」「세계지도 ↗」처럼 다른 곳에서 특정 갈피로 열 때는 창이 열리기 전에 갈피를 먼저 정한다.
 document.addEventListener('click',event=>{
   const docOpener=event.target.closest?.('[data-atlas-open-doc]');
   if (docOpener && playing()) {
-    setAtlasDocTab(state, docOpener.dataset.atlasOpenDoc);
-    const atlasHost=playWindows.get('atlas');
-    if (atlasHost) renderInfoWindow('atlas',atlasHost);
+    const docTab = docOpener.dataset.atlasOpenDoc;
+    if (atlasUi) {
+      atlasUi.setAtlasDocTab(state, docTab);
+      const atlasHost=playWindows.get('atlas');
+      if (atlasHost) renderInfoWindow('atlas',atlasHost);
+    } else {
+      void ensureAtlasUi().then(mod => {
+        if (!playing()) return;
+        mod.setAtlasDocTab(state, docTab);
+        const atlasHost=playWindows.get('atlas');
+        if (atlasHost) renderInfoWindow('atlas',atlasHost);
+      });
+    }
   }
   const opener=event.target.closest?.('[data-journal-open]');
   if (opener) { journalTab=opener.dataset.journalOpen; const host=playWindows.get('journal'); if (host) renderInfoWindow('journal',host); }
@@ -1344,6 +1399,8 @@ async function handleMailUnseal(id, mode) {
   try {
     if (diaryWriter.pending) await diaryWriter.pending;
     if (controller.signal.aborted || state?.id!==slot) return;
+    const {buildMailRequest} = await import('./game/mail-request.js');
+    if (controller.signal.aborted || state?.id!==slot) return;
     const req = buildMailRequest(state, id);
     const result = await modelClient.letter({
       system: req.system,
@@ -1463,6 +1520,8 @@ async function handleMailRewrite(id, trigger) {
   };
   try {
     if (diaryWriter.pending) await diaryWriter.pending;
+    if (controller.signal.aborted || state?.id!==slot) return;
+    const {buildMailRequest} = await import('./game/mail-request.js');
     if (controller.signal.aborted || state?.id!==slot) return;
     const req = buildMailRequest(state, id, {extraGuidance});
     const result = await modelClient.letter({
@@ -2354,7 +2413,7 @@ function renderGame() {
     if (!(content.firstElementChild?.matches('.d3-chapter.account-loading') && markup.startsWith('<section class="d3-chapter is-town account-loading"'))) {
       content.innerHTML=markup;
     }
-    syncPageCat(null);syncMusicPlace(null);
+    syncPageCatLazy(null);syncMusicPlace(null);
     return;
   }
   if (fault) {
@@ -2362,7 +2421,7 @@ function renderGame() {
     return;
   }
   if (!playing()) {
-    syncPageCat(null);
+    syncPageCatLazy(null);
     syncMusicPlace(null);
     if (campaignPrompt && !creating) content.innerHTML = campaignStartView(state,{legacy:campaignPrompt.legacy});
     else content.innerHTML = createView({form:creationDraft,modelStatus:modelClient.status}) +
@@ -2374,7 +2433,7 @@ function renderGame() {
   syncMusicPlace(state.place);
   noticeMailArrivals();
   noticePorchArrivals();
-  syncPageCat(state);
+  syncPageCatLazy(state);
   if (sidebarMode()) renderRightHud();
   else $('play-tool')?.replaceChildren();
   if (dialog.open) renderPanel(peek);
@@ -2521,7 +2580,7 @@ function mapContent(wide = false) {
   const place = byId.get(ui.mapPick) || byId.get(current);
   const target = playing() ? objectiveTargetRoom(state) : 'redforge';
   const map = renderMap({places:knownPlaces,current,visited,selected:place.id,target,
-    view:renewalWindows() ? 'map' : ui.mapView,readonly:!playing(),zoom:(wide ? ui.wideZoom : ui.peekZoom)||(!wide && wideMap() ? 1.5 : 1),minZoom:!wide && wideMap() ? 0.5 : 0,state:record,search:mapSearch,searchOpen:mapSearchOpen,roomPick:mapRoomPick === place.id,
+    view:(renewalWindows() && wideMap()) ? 'map' : ui.mapView,readonly:!playing(),zoom:(wide ? ui.wideZoom : ui.peekZoom)||(!wide && wideMap() ? 1.5 : 1),minZoom:!wide && wideMap() ? 0.5 : 0,state:record,search:mapSearch,searchOpen:mapSearchOpen,roomPick:mapRoomPick === place.id,
     npcRoomPick:mapNpcRoomPick === place.id,districtPick:mapDistrictPick});
   const here = place.id === current;
   const plan = mapTravelPlan(record,knownPlaces,place.id);
@@ -2732,10 +2791,11 @@ function renderRightHudNow({reveal = true} = {}) {
 // 선물 대상·물품마다 다시 돌아 기록이 긴 저장에서는 창 하나 여는 데 2초 넘게 걸렸다.
 // 길드 창구 창의 제목줄: 지점에 있으면 지점 이름과 도장 칸(시안 GW-B). 창 틀은 play-windows가 한 번 만들므로 여기서 고친다.
 function syncGuildTitle(host) {
+  if (!guildUiMod) return;
   const bar = host?.querySelector('.window-titlebar');
   const title = bar?.querySelector('h2');
   if (!title) return;
-  const next = guildWindowTitle(state);
+  const next = guildUiMod.guildWindowTitle(state);
   const markup = `<span class="window-code dossier-mono" aria-hidden="true">${h(next.kicker)}</span>${h(next.title)}`;
   if (title.innerHTML !== markup) title.innerHTML = markup;
   bar.classList.toggle('is-guild-branch', Boolean(next.extra));
@@ -2774,7 +2834,15 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
       if (journalTab !== 'log' && journalTab !== 'atlas') journalTab = 'log';
       const tabBar = tabbed ? `<div class="ds-tabs ds-tabs--panel scene-tabs journal-tabs" data-layout="fixed" role="tablist" aria-label="일지 분류">${[['log','지난 장면'],['atlas','자료·도감']].map(([key,label]) =>
         `<button type="button" class="ds-tab" role="tab" data-journal-tab="${key}" aria-selected="${journalTab === key}" tabindex="${journalTab === key ? 0 : -1}"><span class="ds-tab__label">${label}</span></button>`).join('')}</div>` : '';
-      if (tabbed && journalTab === 'atlas') { body = tabBar + `<div class="journal-atlas">${atlasWindowView(state)}</div>`; break; }
+      if (tabbed && journalTab === 'atlas') {
+        if (!atlasUi) {
+          void ensureAtlasUi().then(() => { const h = playWindows.get('journal'); if (h && journalTab === 'atlas') renderInfoWindow('journal', h); });
+          body = tabBar + '<div class="journal-atlas"><p class="ds-hint" role="status">자료·도감을 불러오는 중…</p></div>';
+          break;
+        }
+        body = tabBar + `<div class="journal-atlas">${atlasUi.atlasWindowView(state)}</div>`;
+        break;
+      }
       // The journal lists the whole chronicle. Reuse it while the record and search are unchanged.
       const summaryBusy = Boolean(summaryBusySlot && summaryBusySlot === state?.id);
       const modelReady = modelClient.status?.phase === 'ready';
@@ -2801,10 +2869,34 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
       }) + (editingHere ? '' : campaignEntryButton());
       break;
     }
-    case 'atlas': body = atlasWindowView(state); break;
-    case 'house': body = houseWindowView(state,{tab:houseTab,laboratory:laboratoryUi,kitchen:kitchenUi,wardrobe:wardrobeUi}); break;
-    case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore,ranchMore,catSub,gardenSub,ranchSub,ranchCodex,ranchPicked,ranchFacility,ranchSelected,gate:gateUi}); break;
-    case 'guild': body = guildWindowView(state, guildWindowOptions()); syncGuildTitle(host); break;
+    case 'atlas':
+      if (!atlasUi) {
+        void ensureAtlasUi().then(() => { const h = playWindows.get('atlas'); if (h) renderInfoWindow('atlas', h); });
+        body = '<p class="ds-hint" role="status">자료·도감을 불러오는 중…</p>';
+        break;
+      }
+      body = atlasUi.atlasWindowView(state); break;
+    case 'house':
+      if (!yardUi) {
+        void ensureYardUi().then(() => { const h = playWindows.get('house'); if (h) renderInfoWindow('house', h); });
+        body = '<p class="ds-hint" role="status">안채를 불러오는 중…</p>';
+        break;
+      }
+      body = yardUi.houseWindowView(state,{tab:houseTab,laboratory:laboratoryUi,kitchen:kitchenUi,wardrobe:wardrobeUi}); break;
+    case 'cat':
+      if (!yardUi) {
+        void ensureYardUi().then(() => { const h = playWindows.get('cat'); if (h) renderInfoWindow('cat', h); });
+        body = '<p class="ds-hint" role="status">뒤뜰을 불러오는 중…</p>';
+        break;
+      }
+      body = yardUi.backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore,ranchMore,catSub,gardenSub,ranchSub,ranchCodex,ranchPicked,ranchFacility,ranchSelected,gate:gateUi}); break;
+    case 'guild':
+      if (!guildUiMod) {
+        void ensureGuildUi().then(() => { const h = playWindows.get('guild'); if (h) renderInfoWindow('guild', h); });
+        body = '<p class="ds-hint" role="status">길드 창구를 불러오는 중…</p>';
+        break;
+      }
+      body = guildUiMod.guildWindowView(state, guildWindowOptions()); syncGuildTitle(host); break;
     default: return;
   }
   body = renewalCopy(body);
@@ -2816,6 +2908,9 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
   const porchWasOpen = id === 'cat' && Boolean(surface.querySelector('.yard-gate'));
   const refocusProfile = id === 'companion' && host.contains(document.activeElement) &&
     document.activeElement.matches('[data-act="select-companion"]');
+  const patchPetRoomSurface = (s, b) => Boolean(yardUi?.patchPetRoomSurface(s, b));
+  const patchYardSurface = (s, b) => Boolean(yardUi?.patchYardSurface(s, b));
+  const patchGuildSurface = (s, b) => Boolean(guildUiMod?.patchGuildSurface(s, b));
   let patched = (id === 'cat' && (patchPetRoomSurface(surface, body) || patchYardSurface(surface, body)))
     || (id === 'house' && patchYardSurface(surface, body))
     || (id === 'guild' && patchGuildSurface(surface, body));
@@ -2879,7 +2974,12 @@ function renderPanel(host = dialog.open ? peek : $('play-tool'), options = {}) {
         if (submit) submit.disabled = !canEditPlayer();
         return;
       }
-      body = gameSettingsView({state,loadMetrics:store?.loadMetrics,records:store?.list() || [],account:accounts?.user ? {user:accounts.user,status:store?.status,rememberLogin:accounts.rememberLogin} : null,requestHistory:requestHistory.list(),modelOpen,editDraft:editingHere ? editDraft : null,activeTab:settingsTab,busy:Boolean(switching || activeReplyKind || sending || savingProfile || changingParty || accounts?.busy),summaryBusy:Boolean(summaryBusySlot && summaryBusySlot === state?.id),modelStatus:modelClient.status});
+      if (!settingsUi) {
+        void ensureSettingsUi().then(() => { if (dialog.open && activePanel === 'settings') renderPanel(peek); });
+        body = '<p class="ds-hint" role="status">설정을 불러오는 중…</p>';
+        break;
+      }
+      body = settingsUi.gameSettingsView({state,loadMetrics:store?.loadMetrics,records:store?.list() || [],account:accounts?.user ? {user:accounts.user,status:store?.status,rememberLogin:accounts.rememberLogin} : null,requestHistory:requestHistory.list(),modelOpen,editDraft:editingHere ? editDraft : null,activeTab:settingsTab,busy:Boolean(switching || activeReplyKind || sending || savingProfile || changingParty || accounts?.busy),summaryBusy:Boolean(summaryBusySlot && summaryBusySlot === state?.id),modelStatus:modelClient.status});
       break;
     }
     default: return;
@@ -2896,7 +2996,7 @@ function renderPanel(host = dialog.open ? peek : $('play-tool'), options = {}) {
     const oldClock = host.querySelector('#world-clock-form');
     const focused = document.activeElement;
     const openSettingsDetails = new Set([...host.querySelectorAll('details[open][data-settings-detail]')].map(node => node.dataset.settingsDetail));
-    const restoreHistory = rememberRequestHistory(host);
+    const restoreHistory = settingsUi ? settingsUi.rememberRequestHistory(host) : () => {};
     host.innerHTML = markup;
     restoreHistory();
     if (openSettingsDetails.size) {
@@ -3466,9 +3566,9 @@ function openPanel(id,trigger=null,fromHistory=false) {
         else if (!['kitchen','lab','wardrobe'].includes(houseTab)) houseTab='kitchen';
       }
       if (id === 'cat' && !playWindows.get(id)) {
-        resetPetRoomPreview();
-        resetRanchDutyPreview();
-        resetGardenDutyPreview();
+        yardUi?.resetPetRoomPreview();
+        yardUi?.resetRanchDutyPreview();
+        yardUi?.resetGardenDutyPreview();
         ranchFacility = 'coop';
         ranchSelected = null;
         ranchMore = null;
@@ -4753,7 +4853,7 @@ document.addEventListener('click',async event => {
     if (id === 'cat' && button.dataset.yardTab) {
       const allowed = ['cats','dogs','garden','ranch','gate'];
       const nextTab = allowed.includes(button.dataset.yardTab) ? button.dataset.yardTab : 'cats';
-      if ((nextTab === 'cats' || nextTab === 'dogs') && nextTab !== yardTab) resetPetRoomPreview(nextTab === 'dogs' ? 'dog' : 'cat');
+      if ((nextTab === 'cats' || nextTab === 'dogs') && nextTab !== yardTab) yardUi?.resetPetRoomPreview(nextTab === 'dogs' ? 'dog' : 'cat');
       if (nextTab === 'ranch' && yardTab !== 'ranch') {
         ranchFacility = 'coop';
         ranchSelected = null;
@@ -4896,6 +4996,7 @@ document.addEventListener('click',async event => {
   if (action === 'campfire-open') {
     if (!canAct()) return;
     const turn=Number(button.dataset.turn), slot=state.id;
+    const {chooseCampfireTime} = await import('./ui/campfire.js');
     const command=await chooseCampfireTime(button,state);
     if (command && state?.id===slot) return chooseScene(command.kind,command,turn);
     return;
@@ -4913,6 +5014,7 @@ document.addEventListener('click',async event => {
   if (action === 'inn-open') {
     if (!canAct()) return;
     const turn=Number(button.dataset.turn), slot=state.id;
+    const {chooseInnStay} = await import('./ui/campfire.js');
     const command=await chooseInnStay(button,state);
     if (command?.kind === 'edit-home' && state?.id===slot && canEditPlayer()) {
       sfx.play('click');
@@ -5775,6 +5877,8 @@ document.addEventListener('click',async event => {
       kitchenUi={...kitchenUi,sub:'cook',pick:id,kind:'all',filter:'known',continent:'전체',qty:1};
       houseTab='kitchen';openPanel('house',button);sfx.play('click');return;
     }
+    const y = yardUi || await ensureYardUi();
+    if (!playing()) return;
     let patch={};
     if (action==='lab-bench') patch={bench:id};
     else if (action==='lab-mode') patch={mode:id};
@@ -5784,16 +5888,16 @@ document.addEventListener('click',async event => {
     else if (action==='lab-tier') patch={tier:id};
     else if (action==='lab-page') patch={page:Math.max(0,Number(id)||0),pick:null};
     else if (action==='lab-recipe' || action==='lab-enhance' || action==='lab-fuse') {
-      patch=laboratoryTarget(state,action==='lab-enhance' ? 'enhance' : action==='lab-fuse' ? 'fuse' : 'craft',id);
+      patch=y.laboratoryTarget(state,action==='lab-enhance' ? 'enhance' : action==='lab-fuse' ? 'fuse' : 'craft',id);
     } else if (action==='lab-fuse-add' || action==='lab-fuse-fill' || action==='lab-fuse-remove' || action==='lab-fuse-clear') {
-      const cur=laboratorySelection({...laboratoryUi,bench:'other',mode:'fuse'}).tray || [];
+      const cur=y.laboratorySelection({...laboratoryUi,bench:'other',mode:'fuse'}).tray || [];
       const next=action==='lab-fuse-clear' ? []
         : action==='lab-fuse-remove' ? cur.filter((_,index)=>index!==Number(id))
         : action==='lab-fuse-fill' ? [...cur,...Array(Math.max(0,STONE_FUSE_COUNT-cur.length)).fill(id)]
         : [...cur,id];
       patch={bench:'other',mode:'fuse',tray:stoneFuseView(state,next,{source:'lab'}).trayIds};
     }
-    laboratoryUi=changeLaboratorySelection(laboratoryUi,patch);
+    laboratoryUi=y.changeLaboratorySelection(laboratoryUi,patch);
     houseTab='lab';
     const host=playWindows.get('house');
     if (host && !['lab-open','lab-enhance','lab-fuse'].includes(action)) renderInfoWindow('house',host);
@@ -5887,8 +5991,9 @@ document.addEventListener('click',async event => {
     if (host) {
       renderInfoWindow('guild',host);
       if (runDummyNow && state) {
-        const sim = simulateGuildDummyRound(state);
-        triggerGuildDummyDemo(document, sim);
+        const g = guildUiMod || await ensureGuildUi();
+        const sim = g.simulateGuildDummyRound(state);
+        g.triggerGuildDummyDemo(document, sim);
         showToast('훈련장 모의전', `1라운드 예상 합산 화력 ${sim.totalDamage}${sim.activeCombos.length ? ` · 합동 「${sim.activeCombos[0].name}」 발동` : ''}`);
       }
       const qtyLabel = action === 'guild-qty' ? button.getAttribute('aria-label') : '';
@@ -5936,8 +6041,9 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'guild-dummy-demo') {
-    const sim = simulateGuildDummyRound(state);
-    triggerGuildDummyDemo(document, sim);
+    const g = guildUiMod || await ensureGuildUi();
+    const sim = g.simulateGuildDummyRound(state);
+    g.triggerGuildDummyDemo(document, sim);
     sfx.play('click');
     showToast('훈련장 모의전', `1라운드 예상 합산 화력 ${sim.totalDamage}${sim.activeCombos.length ? ` · 합동 「${sim.activeCombos[0].name}」 발동` : ''}`);
     return;
@@ -5967,7 +6073,8 @@ document.addEventListener('click',async event => {
     if (action === 'guild-photo-export') {
       sfx.play('click');
       try {
-        await exportGuildSnapshotPng(document, state, photo);
+        const g = guildUiMod || await ensureGuildUi();
+        await g.exportGuildSnapshotPng(document, state, photo);
         showToast('길드 사진관', '552×336 도트 스냅샷 이미지를 저장했습니다.');
       } catch (err) {
         notice(err?.message || '스냅샷 저장에 실패했습니다.');
@@ -6024,7 +6131,8 @@ document.addEventListener('click',async event => {
   }
   if (action === 'wd-zone-clear') {
     // 그곳에 따로 정한 차림을 지우고 「그 외」를 따른다.
-    const who = wardrobeWho(state,wardrobeUi), zone = wardrobeZone(state,wardrobeUi);
+    const y = yardUi || await ensureYardUi();
+    const who = y.wardrobeWho(state,wardrobeUi), zone = y.wardrobeZone(state,wardrobeUi);
     let line = '';
     const ok = await update(next => { line = who ? clearNpcZone(next,who,zone) : clearZone(next,zone); });
     if (ok) wardrobeUi = {...wardrobeUi, look:null, npcLook:undefined, profile:undefined, fullPick:undefined};
@@ -6037,7 +6145,8 @@ document.addEventListener('click',async event => {
     // 통짜 그림 보관함: 그 그림으로 다니기 · 칸 비우기.
     const index = Number(id) || 0;
     let line = '';
-    const zone = wardrobeZone(state,wardrobeUi);
+    const y = yardUi || await ensureYardUi();
+    const zone = y.wardrobeZone(state,wardrobeUi);
     const ok = await update(next => { line = action === 'wd-full-remove' ? removeFullSheet(next,index) : zone !== 'other' ? wearZoneFull(next,zone,index) : wearFullSheet(next,index); });
     if (ok && action === 'wd-full-remove') wardrobeUi = {...wardrobeUi, fullPick:undefined, profile:fullSheets(state).length ? wardrobeUi.profile : false};
     show();
@@ -6048,8 +6157,9 @@ document.addEventListener('click',async event => {
   if (['wd-dir','wd-anim','wd-set','wd-piece','wd-piece-set','wd-scope','wd-swatch','wd-hatoff','wd-dye-reset','wd-sheet-clear','wd-own','wd-copy','wd-profile'].includes(action)) {
     // 의상실 거울 · 옷장. 거울의 차림은 화면 상태라 게임 상태를 바꾸지 않는다.
     // 고정 인물을 거울 앞에 세웠으면 고른 차림은 내 것(look)이 아니라 그 인물 것(npcLook)으로 간다.
-    const who = wardrobeWho(state,wardrobeUi), mine = wardrobeUi.look;
-    const look = wardrobeLookFrom(state,wardrobeUi);
+    const y = yardUi || await ensureYardUi();
+    const who = y.wardrobeWho(state,wardrobeUi), mine = wardrobeUi.look;
+    const look = y.wardrobeLookFrom(state,wardrobeUi);
     const whole = outfit => normalizeLook({...look, own:false, copy:'', top:outfit, bottom:outfit, hat:outfit, dye:{hat:null,top:null,bottom:null}});
     // 방향 · 동작 말고 무엇이든 고르면 거울은 프로필 그림에서 고른 차림으로 넘어간다.
     if (action === 'wd-profile') wardrobeUi = {...wardrobeUi, profile:true, scope:'set'};
@@ -6140,10 +6250,11 @@ document.addEventListener('click',async event => {
   }
   if (action === 'wd-wear' || action === 'wd-off' || action === 'wd-npc-off') {
     // 거울의 차림을 입거나 벗는다(고정 인물을 세웠으면 그 인물에게 입히거나 원래 옷으로 돌린다). 턴과 게임 시간을 쓰지 않는다.
-    const look = wardrobeLookFrom(state,wardrobeUi);
-    const who = wardrobeWho(state,wardrobeUi);
-    const zone = wardrobeZone(state,wardrobeUi);      // 안채 · 뒤뜰이면 그곳의 차림만 바꾼다(나와 동거인)
-    const own = who && (action === 'wd-npc-off' || npcOwnView(state,wardrobeUi,who));
+    const y = yardUi || await ensureYardUi();
+    const look = y.wardrobeLookFrom(state,wardrobeUi);
+    const who = y.wardrobeWho(state,wardrobeUi);
+    const zone = y.wardrobeZone(state,wardrobeUi);      // 안채 · 뒤뜰이면 그곳의 차림만 바꾼다(나와 동거인)
+    const own = who && (action === 'wd-npc-off' || y.npcOwnView(state,wardrobeUi,who));
     let line = '';
     const ok = await update(next => {
       if (zone !== 'other') line = who ? dressNpcZone(next,who,zone,own ? null : look) : wearZoneLook(next,zone,look);
@@ -6187,7 +6298,7 @@ document.addEventListener('click',async event => {
   }
   if (action === 'ranch-pet' || action === 'ranch-select' || action === 'ranch-facility') {
     // 가축은 쓰다듬거나 고르고, 시설 탭은 지도와 그곳의 가축을 함께 바꾼다.
-    if (action === 'ranch-pet') reactRanchActor(button);
+    if (action === 'ranch-pet') yardUi?.reactRanchActor(button);
     if (action === 'ranch-facility') {
       ranchFacility = ['coop','coop2','barn','barn2','stable'].includes(id) ? id : 'coop';
       ranchSelected = null;
@@ -6457,7 +6568,7 @@ document.addEventListener('click',async event => {
         }
       }
       sfx.play(dog ? 'bark' : 'meow');
-      flashNestPetHeart(playWindows.get('cat'), id);
+      yardUi?.flashNestPetHeart(playWindows.get('cat'), id);
       return;
     }
     catMore = null;
@@ -6467,7 +6578,7 @@ document.addEventListener('click',async event => {
     else if (action === 'yard-tab') {
       const allowed = ['cats','dogs','garden','ranch','gate'];
       const nextTab = allowed.includes(id) ? id : 'cats';
-      if ((nextTab === 'cats' || nextTab === 'dogs') && nextTab !== yardTab) resetPetRoomPreview(nextTab === 'dogs' ? 'dog' : 'cat');
+      if ((nextTab === 'cats' || nextTab === 'dogs') && nextTab !== yardTab) yardUi?.resetPetRoomPreview(nextTab === 'dogs' ? 'dog' : 'cat');
       if (nextTab === 'ranch' && yardTab !== 'ranch') {
         ranchFacility = 'coop';
         ranchSelected = null;
@@ -6611,7 +6722,7 @@ document.addEventListener('click',async event => {
       : action === 'pet-room-prop' ? String(id).startsWith('dog-')
       : action === 'pet-room-theme' ? (button.dataset.species === 'dog' || yardTab === 'dogs')
       : action === 'cat-nest-play' && animalEntry(state,state?.tower?.cats?.active?.id)?.species === 'dog';
-    if (ok && action === 'cat-care') flashNestPetHeart(playWindows.get('cat'), id);
+    if (ok && action === 'cat-care') yardUi?.flashNestPetHeart(playWindows.get('cat'), id);
     if (ok && line) {
       if (action.startsWith('gate-')) announce(line);
       else showToast(action.startsWith('cat-') || action.startsWith('pet-room-') ? (dogAct ? '강아지 방' : '고양이 방') : action.startsWith('annex-') ? annexRoomLabel(state) : action.startsWith('kitchen-') ? '주방' : action.startsWith('yard-research') ? '연구실' : '뒤뜰', line);
@@ -6862,8 +6973,9 @@ document.addEventListener('input',event => {
     if (!event.isComposing && mailBodyComposing !== event.target) syncMailCharCountUI(event.target);
   }
   if (event.target.matches?.('[data-lab-search]') && !event.isComposing) {
+    if (!yardUi) return;
     const val=event.target.value,pos=event.target.selectionStart ?? val.length;
-    laboratoryUi=changeLaboratorySelection(laboratoryUi,{search:val,pick:null,page:0});
+    laboratoryUi=yardUi.changeLaboratorySelection(laboratoryUi,{search:val,pick:null,page:0});
     const host=playWindows.get('house');
     if (host) {
       renderInfoWindow('house',host);
@@ -6888,8 +7000,8 @@ document.addEventListener('input',event => {
     const pos = event.target.selectionStart ?? val.length;
     mapSearch = val;
     const inModal = dialog.open && activePanel === 'map';
-    if (renewalWindows() || mapUI().mapView !== 'list') scheduleMapSearch(event.target);
-    if (!renewalWindows() && mapUI().mapView === 'list') {
+    if ((renewalWindows() && wideMap()) || mapUI().mapView !== 'list') scheduleMapSearch(event.target);
+    if (!(renewalWindows() && wideMap()) && mapUI().mapView === 'list') {
       if (inModal) renderPanel(peek);
       else renderRightHud();
       const host = inModal ? peek : $('play-tool');
@@ -7008,9 +7120,10 @@ document.addEventListener('change',async event => {
   }
   if (event.target.matches?.('[data-wd-dye],[data-wd-hex],[data-wd-sheet]')) {
     // 의상실 옷장: 원하는 색(색 고르기 창 · 색 코드) · 머리 시트. 거울의 차림만 바꾼다.
+    const y = yardUi || await ensureYardUi();
     const field = event.target;
-    const look = wardrobeLookFrom(state,wardrobeUi);
-    const rerender = next => { wardrobeUi = wardrobeWho(state,wardrobeUi) ? {...wardrobeUi, npcLook:normalizeLook(next)} : {...wardrobeUi, profile:false, look:normalizeLook(next)}; const host = playWindows.get('house'); if (host) renderInfoWindow('house',host); };
+    const look = y.wardrobeLookFrom(state,wardrobeUi);
+    const rerender = next => { wardrobeUi = y.wardrobeWho(state,wardrobeUi) ? {...wardrobeUi, npcLook:normalizeLook(next)} : {...wardrobeUi, profile:false, look:normalizeLook(next)}; const host = playWindows.get('house'); if (host) renderInfoWindow('house',host); };
     if (field.matches('[data-wd-dye],[data-wd-hex]')) {
       const part = field.dataset.wdDye || field.dataset.wdHex;
       let value = String(field.value || '').trim().toLowerCase();
@@ -7069,9 +7182,10 @@ document.addEventListener('change',async event => {
     return;
   }
   if (event.target.matches?.('[data-lab-control]')) {
+    if (!yardUi) return;
     const key=event.target.dataset.labControl;
     const value=key==='qty' ? Math.max(1,Math.min(20,Math.floor(Number(event.target.value)||1))) : event.target.value;
-    laboratoryUi=changeLaboratorySelection(laboratoryUi,{[key]:value,...(key==='qty' ? {} : {pick:null,page:0})});
+    laboratoryUi=yardUi.changeLaboratorySelection(laboratoryUi,{[key]:value,...(key==='qty' ? {} : {pick:null,page:0})});
     const host=playWindows.get('house');
     if (host) {
       renderInfoWindow('house',host);

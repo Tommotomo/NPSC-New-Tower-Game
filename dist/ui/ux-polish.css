@@ -93,6 +93,51 @@ html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-stage > .
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-stage > .stage-reading > .scene-jump-bottom .sjb-dot {
   color: var(--d3-em);
 }
+html #game .play-stage:has(.rp-command-menu:not([hidden])) .scene-jump-bottom {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+@media (max-width: 960px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-stage > .stage-reading > .scene-jump-bottom {
+    height: 28px;
+    padding: 0 10px 0 8px;
+    margin: 0 12px 8px 0;
+    font-size: 11px;
+  }
+}
+
+/* ── P2 모바일 터치 히트 영역 확장 · iOS 16px 입력 확대 방지 ── */
+@media (pointer: coarse), (max-width: 960px) {
+  #game :is(.ds-btn--icon.ds-btn--sm, .ds-btn--icon.ds-btn--xs, .log-edit-trigger),
+  dialog :is(.ds-btn--icon.ds-btn--sm, .ds-btn--icon.ds-btn--xs) {
+    position: relative;
+  }
+  #game :is(.ds-btn--icon.ds-btn--sm, .ds-btn--icon.ds-btn--xs)::after,
+  dialog :is(.ds-btn--icon.ds-btn--sm, .ds-btn--icon.ds-btn--xs)::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+  #game .log-edit-trigger::after {
+    content: "";
+    position: absolute;
+    inset: -10px;
+  }
+  #game .player-choice-set label {
+    min-height: 40px;
+  }
+  #game .player-choice-set input[type="radio"],
+  #game .player-choice-set input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+  }
+}
+@media (pointer: coarse), (max-width: 480px) {
+  #game :is(input[type="text"], input[type="search"], input[type="number"], input[type="email"], input[type="password"], input:not([type]), textarea, select),
+  dialog :is(input[type="text"], input[type="search"], input[type="number"], input[type="email"], input[type="password"], input:not([type]), textarea, select) {
+    font-size: 16px;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .scene-jump-bottom.has-unread .sjb-dot {
     animation: ux-diamond-pulse 1.5s ease-in-out infinite;

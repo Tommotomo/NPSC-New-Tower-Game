@@ -66,6 +66,17 @@
   outline: 1px solid var(--console-secondary, var(--sub));
   border-radius: 6px;
 }
+@media (pointer: coarse) {
+  .floating-scroll-track {
+    pointer-events: none;
+    touch-action: auto;
+  }
+}
+@media (pointer: coarse) and (hover: none) {
+  .floating-scroll-layer {
+    display: none !important;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .floating-scroll-track,
   .floating-scroll-thumb {

@@ -256,7 +256,7 @@ html[data-skin="field"] .app.tower-app :is(
 .dossier-stamp {
   font-family: var(--dossier-font);
   font-variant-numeric: tabular-nums;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -353,7 +353,7 @@ html[data-skin="field"] .stage-prose::-webkit-scrollbar-thumb:hover {
    Auto-dismiss with a top progress line; hover/focus pauses; × always available. */
 .dossier-toast-container {
   position: fixed;
-  top: calc(var(--game-header-height, 46px) + 10px);
+  top: calc(var(--game-header-height, 46px) + max(10px, env(safe-area-inset-top, 0px)));
   left: 50%;
   transform: translateX(-50%);
   z-index: var(--ds-z-toast);
@@ -417,7 +417,7 @@ html[data-skin="field"] .stage-prose::-webkit-scrollbar-thumb:hover {
   color: var(--sub);
   font-family: var(--dossier-font);
   font-variant-numeric: tabular-nums;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.06em;
 }
@@ -597,7 +597,7 @@ html[data-skin="field"] .mastmark .brand-title {
   color: var(--ink-muted);
 }
 html[data-skin="field"] .dossier-brand-sub {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
   color: var(--sub);
@@ -642,7 +642,7 @@ html[data-skin="field"] .top-obj-diamond {
   border: 1.5px solid var(--sub);
 }
 html[data-skin="field"] .top-obj-k {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
   color: var(--sub);
@@ -656,7 +656,7 @@ html[data-skin="field"] .top-obj-v {
   font-weight: 600;
 }
 html[data-skin="field"] .top-obj-link {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--ink-muted);
   flex: none;
@@ -701,7 +701,7 @@ html[data-skin="field"] .tower-app .globalnav.dossier-top-nav .topbutton.top-dra
   color: var(--ink-primary);
 }
 html[data-skin="field"] .top-btn-code {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--ink-muted);
 }
@@ -709,7 +709,7 @@ html[data-skin="field"] .top-sup-badge {
   padding: 1px 4px;
   background: var(--point);
   color: #ffffff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 1.2;
 }
@@ -905,7 +905,7 @@ html[data-skin="field"] .status-notebook .sb-cover::after {
   padding: 1px 4px;
   background: var(--point);
   color: #ffffff;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 1.25;
 }
@@ -936,7 +936,7 @@ html[data-skin="field"] .tower-app .status-notebook .sb-profile-link {
   height: 20px;
   min-height: 20px;
   padding: 0 6px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   background: var(--bg-elevated);
   border: 1px solid var(--border-hair);
@@ -953,7 +953,7 @@ html[data-skin="field"] .tower-app .status-notebook .sb-profile-link:hover {
   margin-top: 6px;
 }
 .sb-trait-tags .split-tag {
-  font-size: 10px;
+  font-size: 11px;
 }
 .sb-trait-tags .split-tag-k { padding: 3px 5px; }
 .sb-trait-tags .split-tag-v { padding: 3px 6px; max-width: 118px; }
@@ -1406,7 +1406,7 @@ html[data-skin="field"] .tower-app .sb-growth .sb-stat-invest:disabled {
 }
 .sb-damage-profile dt {
   color: var(--ink-muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1417,7 +1417,7 @@ html[data-skin="field"] .tower-app .sb-growth .sb-stat-invest:disabled {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-@media (max-width: 700px), (pointer: coarse) {
+@media (max-width: 960px), (pointer: coarse) {
   html[data-skin="field"] .tower-app .sb-growth .sb-stat-invest {
     width: 30px;
     min-width: 30px;
@@ -1428,7 +1428,7 @@ html[data-skin="field"] .tower-app .sb-growth .sb-stat-invest:disabled {
 }
 
 .sb-block-label {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--ink-muted);
@@ -1455,7 +1455,7 @@ html[data-skin="field"] .tower-app .sb-growth .sb-stat-invest:disabled {
 }
 .sb-sub-k {
   display: block;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   margin-bottom: 4px;
 }
@@ -1543,7 +1543,7 @@ html[data-skin="field"] .status-notebook .sb-facts > div {
   padding: 1px 5px;
   background: var(--sub-soft);
   color: var(--sub);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 .sb-quest-done-chev {
@@ -1570,7 +1570,7 @@ html[data-skin="field"] .status-notebook .sb-facts > div {
   line-height: 1.5;
 }
 .sb-quest-done-kind {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--sub);
 }
@@ -1585,7 +1585,7 @@ html[data-skin="field"] .status-notebook .sb-facts > div {
   gap: 6px;
 }
 .sb-quest-kind {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   padding: 2px 6px;
   background: var(--point-soft);
@@ -1596,7 +1596,7 @@ html[data-skin="field"] .status-notebook .sb-facts > div {
   color: var(--sub);
 }
 .sb-quest-state {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--ink-secondary);
 }
@@ -1637,7 +1637,7 @@ html[data-skin="field"] .status-notebook .sb-facts > div {
   border: 1px solid var(--border-strong);
   background: var(--bg-panel);
   color: var(--ink-primary);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   cursor: pointer;
 }
@@ -1674,7 +1674,7 @@ html[data-skin="field"] .status-notebook .sb-facts > div {
   background: transparent;
   padding: 0;
   color: var(--sub);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -1703,7 +1703,7 @@ html[data-skin="field"] .status-notebook .sb-page[data-sb-page="bag"] {
   border: 1px solid var(--border-hair);
   background: var(--bg-elevated);
   color: var(--ink-secondary);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1.4;
   cursor: pointer;
@@ -1736,7 +1736,7 @@ html[data-skin="field"] .status-notebook .sb-page[data-sb-page="bag"] {
   color: var(--ink-primary);
 }
 .sb-bag-chip b {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--ink-muted);
 }
@@ -1919,7 +1919,7 @@ html[data-skin="field"] .status-notebook .sb-page[data-sb-page="bag"] {
 }
 .sb-dock-meta {
   min-width: 0;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.35;
   color: var(--ink-muted);
   overflow-wrap: anywhere;
@@ -1930,7 +1930,7 @@ html[data-skin="field"] .status-notebook .sb-page[data-sb-page="bag"] {
   background: var(--point);
   border: 0;
   color: #ffffff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.03em;
   cursor: pointer;
@@ -1973,7 +1973,7 @@ html[data-skin="field"] .status-notebook .sb-page[data-sb-page="bag"] {
   flex-wrap: wrap;
   min-width: 0;
   gap: 6px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
   color: var(--ink-muted);
@@ -2072,14 +2072,14 @@ img.px {
   min-width: 0;
   gap: 4px 5px;
   flex-wrap: wrap;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   color: var(--ink-muted);
 }
 .equip-slot-kicker h5.slot-code {
   margin: 0;
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 1.3;
   white-space: nowrap;
@@ -2091,7 +2091,7 @@ img.px {
   align-items: center;
   max-width: 100%;
   padding: 0 5px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1.45;
   white-space: normal;
@@ -2117,7 +2117,7 @@ img.px {
   display: inline-flex;
   align-items: center;
   padding: 0 5px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   font-style: normal;
   line-height: 1.45;
@@ -2127,7 +2127,7 @@ img.px {
 }
 .equip-stat-pills {
   margin-top: 2px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--sub);
   line-height: 1.35;
@@ -2223,7 +2223,7 @@ html[data-skin="field"] .tower-app .eq-mini-btn.is-primary:enabled:hover {
 .equip-drawer-summary::-webkit-details-marker { display: none; }
 .equip-drawer-summary::after {
   content: "▾";
-  font-size: 10px;
+  font-size: 11px;
   color: var(--ink-muted);
   transition: transform 130ms ease;
 }
@@ -2292,7 +2292,7 @@ html[data-skin="field"] .tower-app .eq-mini-btn.is-primary:enabled:hover {
 }
 .equip-cand-meta small {
   display: block;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.35;
   color: var(--ink-muted);
   white-space: normal;
@@ -2346,12 +2346,12 @@ html[data-skin="field"] .tower-app .eq-mini-btn.is-primary:enabled:hover {
 .equip-combat-chip {
   padding: 1px 6px;
   border: 1px solid var(--border-hair);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--ink-primary);
 }
 .equip-cand-row.is-occupied { opacity: .6; }
-.equip-holder-tag { font-style: normal; font-size: 10px; color: var(--ink-secondary); }
-.equip-no-spare { font-size: 10px; color: var(--ink-secondary); white-space: nowrap; }
+.equip-holder-tag { font-style: normal; font-size: 11px; color: var(--ink-secondary); }
+.equip-no-spare { font-size: 11px; color: var(--ink-secondary); white-space: nowrap; }
 .sb-rel-gear-hold {
   margin-top: 8px;
   padding-top: 6px;
@@ -2379,8 +2379,8 @@ html[data-skin="field"] .tower-app .eq-mini-btn.is-primary:enabled:hover {
   gap: 3px 6px;
   min-width: 0;
 }
-.sb-rel-gear-info > em { font-style: normal; color: var(--ink-secondary); font-size: 10px; }
-.sb-rel-gear-info > small { color: var(--sub); font-size: 10px; }
+.sb-rel-gear-info > em { font-style: normal; color: var(--ink-secondary); font-size: 11px; }
+.sb-rel-gear-info > small { color: var(--sub); font-size: 11px; }
 .bag-equipment > span, .equipment-options small { font-size: 11px; }
 .rain-options .equipment-button { text-align: start; width: 100%; }
 .equipment-button:focus-visible, .equipment-options summary:focus-visible, [data-equipment-heading]:focus-visible {
@@ -2512,7 +2512,7 @@ html[data-skin="field"] .tower-app .eq-mini-btn.is-primary:enabled:hover {
   bottom: 0;
   right: 0;
   padding: 0 3px;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 1.3;
   background: var(--bg-panel);
@@ -2528,13 +2528,13 @@ html[data-skin="field"] .tower-app .eq-mini-btn.is-primary:enabled:hover {
   gap: 6px;
 }
 .job-hero-kicker small {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   color: var(--sub);
   letter-spacing: 0.04em;
 }
 .job-xp-pill {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--ink-muted);
 }
@@ -2557,7 +2557,7 @@ html[data-skin="field"] .tower-app .eq-mini-btn.is-primary:enabled:hover {
 }
 .job-crumb .stat-chip {
   padding: 1px 5px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   background: var(--sub-soft);
   border: 1px solid var(--sub-border);
@@ -2582,7 +2582,7 @@ html[data-skin="field"] .tower-app .eq-mini-btn.is-primary:enabled:hover {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--ink-muted);
 }
@@ -2641,7 +2641,7 @@ html[data-skin="field"] .tower-app .eq-mini-btn.is-primary:enabled:hover {
   border-color: var(--point);
   box-shadow: 0 0 0 3px var(--point-soft);
 }
-.ms-lv { font-size: 10px; font-weight: 700; line-height: 1; }
+.ms-lv { font-size: 11px; font-weight: 700; line-height: 1; }
 .ms-node.is-done .ms-lv { color: var(--sub); }
 .ms-node.is-current .ms-lv, .ms-node.is-ready .ms-lv { color: var(--point-text); font-weight: 800; }
 
@@ -2664,7 +2664,7 @@ html[data-skin="field"] .tower-app .eq-mini-btn.is-primary:enabled:hover {
 .job-info-summary > span { text-align: start !important; }
 .job-info-summary::after {
   content: "▾";
-  font-size: 10px;
+  font-size: 11px;
   color: var(--ink-muted);
   transition: transform 130ms ease;
 }
@@ -2747,7 +2747,7 @@ button.weapon-stance-btn:disabled { opacity: 0.5; cursor: default; }
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   color: var(--ink-muted);
 }
@@ -2762,7 +2762,7 @@ button.weapon-stance-btn:disabled { opacity: 0.5; cursor: default; }
   white-space: nowrap;
 }
 .weapon-stance-buff {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--ink-muted);
   white-space: nowrap;
@@ -2848,7 +2848,7 @@ html[data-skin="field"] .tower-app .sb-job-button.job-rest-btn:enabled:hover {
 .advance-head strong, .advance-summary strong { font-size: 12px; font-weight: 800; color: var(--ink-primary); }
 .advance-badge {
   padding: 2px 6px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   background: var(--point);
   color: #ffffff;
@@ -2906,7 +2906,7 @@ html[data-skin="field"] .tower-app .sb-job-button.job-rest-btn:enabled:hover {
 }
 .cand-chip-stat {
   display: block;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--ink-muted);
 }
@@ -2930,7 +2930,7 @@ html[data-skin="field"] .tower-app .sb-job-button.job-rest-btn:enabled:hover {
   border: 1px solid var(--border-hair);
 }
 .job-story-box > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; }
-.job-story-box > summary .dossier-mono { font-size: 10px; color: var(--ink-muted); }
+.job-story-box > summary .dossier-mono { font-size: 11px; color: var(--ink-muted); }
 .job-story-note { margin: 6px 0 0; font-size: 11px; color: var(--ink-muted); line-height: 1.45; }
 .job-story-list { list-style: none; margin: 6px 0 4px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .job-story-row {
@@ -2942,20 +2942,20 @@ html[data-skin="field"] .tower-app .sb-job-button.job-rest-btn:enabled:hover {
   background: var(--bg-elevated);
   border: 1px solid var(--border-hair);
 }
-.job-story-part { font-size: 10px; font-weight: 800; color: var(--sub); padding-top: 1px; }
+.job-story-part { font-size: 11px; font-weight: 800; color: var(--sub); padding-top: 1px; }
 .job-story-copy { min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 11px; color: var(--ink-primary); line-height: 1.4; }
 .job-story-copy small { font-size: 11px; color: var(--ink-muted); }
 .job-story-copy b small { font-weight: 600; }
-.job-story-state { font-size: 10px; font-weight: 800; color: var(--ink-muted); white-space: nowrap; padding-top: 1px; }
+.job-story-state { font-size: 11px; font-weight: 800; color: var(--ink-muted); white-space: nowrap; padding-top: 1px; }
 .job-story-row[data-status="active"] .job-story-state,
 .job-story-row[data-status="offered"] .job-story-state { color: var(--sub); }
 .job-story-row[data-status="ready"] .job-story-state { color: var(--point-text, var(--sub)); }
 .job-story-row[data-status="claimed"] { opacity: .78; }
 .job-story-row[data-status="locked"] { opacity: .6; }
-.job-story-help { display: block; font-size: 10px; color: var(--ink-muted); line-height: 1.45; }
+.job-story-help { display: block; font-size: 11px; color: var(--ink-muted); line-height: 1.45; }
 .cand-skill-preview { display: flex; flex-direction: column; gap: 3px; }
 .cand-skill-preview p { font-size: 11px; color: var(--ink-secondary); line-height: 1.45; }
-.cand-sub-k { display: block; font-size: 10px; font-weight: 800; color: var(--sub); margin-bottom: 3px; }
+.cand-sub-k { display: block; font-size: 11px; font-weight: 800; color: var(--sub); margin-bottom: 3px; }
 .sb-job-branches { padding-inline-start: 15px; font-size: 11px; color: var(--ink-secondary); line-height: 1.48; }
 .sb-job-branches strong { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
 .sb-job-branches li + li { margin-top: 3px; }
@@ -2964,7 +2964,7 @@ html[data-skin="field"] .tower-app .sb-job-button.job-rest-btn:enabled:hover {
   align-items: center;
   gap: 3px;
   padding: 2px 6px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   background: var(--bg-elevated);
   border: 1px solid var(--border-hair);
@@ -3037,7 +3037,7 @@ html[data-skin="field"] .tower-app .sb-job-button.cand-confirm-btn:disabled {
   bottom: -1px;
   right: -1px;
   padding: 0 3px;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 1.25;
   background: var(--bg-panel);
@@ -3059,7 +3059,7 @@ html[data-skin="field"] .tower-app .sb-job-button.cand-confirm-btn:disabled {
 .skill-leds { display: inline-flex; align-items: center; gap: 3px; flex: none; }
 .syn-led {
   padding: 1px 4px;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   border: 1px solid var(--border-hair);
   color: var(--ink-muted);
@@ -3116,7 +3116,7 @@ html[data-skin="field"] .tower-app .sb-job-button.cast-btn {
   color: var(--ink-primary);
 }
 .sb-job-button.cast-btn span { font-size: 11px; font-weight: 800; line-height: 1.2; }
-.sb-job-button.cast-btn small { font-size: 10px; color: var(--ink-muted); font-weight: 700; line-height: 1.2; }
+.sb-job-button.cast-btn small { font-size: 11px; color: var(--ink-muted); font-weight: 700; line-height: 1.2; }
 html[data-skin="field"] .tower-app .sb-job-button.cast-btn:enabled:hover {
   border-color: var(--point);
   background: var(--point-soft);
@@ -3175,7 +3175,7 @@ html[data-skin="field"] .tower-app .sb-job-button.cast-btn:disabled { opacity: 0
   background: var(--bg-panel);
   border: 1px solid var(--point-border);
   color: var(--point-text);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
 }
 .sb-shop-btn:hover {
@@ -3739,7 +3739,7 @@ html[data-skin="field"] .play-stage .is-compact-banner .vx-turn-count {
   border-color: #68b684;
   background: rgba(104, 182, 132, 0.14);
 }
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   html[data-skin="field"] .play-stage .vx-scene-art.is-compact-banner {
     height: auto;
     min-height: 116px;
@@ -3763,7 +3763,7 @@ html[data-skin="field"] .play-stage .is-compact-banner .vx-scene-caption {
 }
 .sector-kicker {
   display: block !important;
-  font-size: 10px !important;
+  font-size: 11px !important;
   font-weight: 700 !important;
   letter-spacing: 0.14em !important;
   color: #8cc2dd !important;
@@ -3816,7 +3816,7 @@ html[data-skin="field"] .play-stage .is-compact-banner .vx-scene-caption :is(h1,
 /* Adjacent Sectors & Action Bar (LINKED //) */
 
 .linked-k {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--ink-muted);
   flex: none;
@@ -3826,10 +3826,10 @@ html[data-skin="field"] .play-stage .is-compact-banner .vx-scene-caption :is(h1,
   align-items: center;
   gap: 6px;
 }
-.linked-arrow { font-size: 10px; display: inline-flex; }
+.linked-arrow { font-size: 11px; display: inline-flex; }
 /* v2.4: 아래층 길은 같은 LAICON 화살표를 세로로 뒤집어 쓴다(평문 ↘ 대신). */
 .linked-arrow .ds-icon.is-down { transform: scaleY(-1); }
-.linked-target-tag { font-size: 10px; font-weight: 800; }
+.linked-target-tag { font-size: 11px; font-weight: 800; }
 
 .linked-actions {
   display: inline-flex;
@@ -3864,7 +3864,7 @@ html[data-skin="field"] .play-desk.is-reading-layout .stage-reading {
   background: var(--point-soft);
   border: 1px solid var(--point-border);
   color: var(--point-text);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
   line-height: 1.2;
@@ -3979,7 +3979,7 @@ html[data-skin="field"] .stage-prose .scene-result {
   padding: 2px 6px;
   background: var(--sub);
   color: var(--sub-ink);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
 }
 
@@ -4012,7 +4012,7 @@ html[data-skin="field"] .stage-history > summary:hover {
 html[data-skin="field"] .stage-history section { margin: 0 0 10px; }
 html[data-skin="field"] .stage-history h3 {
   margin: 0 0 4px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--sub);
 }
@@ -4068,7 +4068,7 @@ html[data-skin="field"] .stage-companion-entry blockquote {
   border-radius: 0;
   background: transparent;
   color: var(--ink-muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.02em;
   line-height: 1;
@@ -4093,7 +4093,7 @@ html[data-skin="field"] .stage-companion-entry blockquote {
   padding: 1px 4px 1px 6px;
   border: 1px solid var(--point-border);
   background: var(--bg-panel);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1;
 }
 .turn-rewind-scope {
@@ -4109,7 +4109,7 @@ html[data-skin="field"] .stage-companion-entry blockquote {
   min-height: 20px;
   padding: 0 7px;
   border-radius: 0;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 1;
   cursor: pointer;
@@ -4162,7 +4162,7 @@ html[data-skin="field"] .stage-companion-entry blockquote {
   border: 1px solid var(--sub-border);
   background: var(--sub-soft);
   color: var(--sub);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.03em;
   line-height: 1;
@@ -4255,7 +4255,7 @@ html[data-skin="field"] .stage-player-line.is-editing .log-edit-form {
 }
 .log-edit-hint {
   color: var(--ink-muted);
-  font-size: 10px;
+  font-size: 11px;
 }
 .log-edit-input {
   box-sizing: border-box;
@@ -4355,7 +4355,7 @@ html[data-skin="field"] .log-edit-actions .tower-btn {
 .npc-room-stop.has-npc-art.is-unmet .npc-room-stop-art { opacity:.58; }
 .npc-room-stop.has-npc-art.is-inside { --npc-stop-right:178px; }
 .npc-room-stop.has-npc-art.has-wide-actions { --npc-stop-right:276px; }
-@media (max-width:720px) {
+@media (max-width:960px) {
   .npc-room-stop.has-npc-art > div:not(.side-door-actions) { max-width:none; }
   .npc-room-stop.has-npc-art .npc-room-stop-art {
     right:0; width:150px; opacity:.38;
@@ -4446,7 +4446,7 @@ html[data-skin="field"] .scene-choices .choice-marker {
   gap: 6px;
 }
 .choice-cat {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   padding: 1px 5px;
   background: var(--bg-panel);
@@ -4454,7 +4454,7 @@ html[data-skin="field"] .scene-choices .choice-marker {
   color: var(--sub);
 }
 .choice-key {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--ink-muted);
 }
 .choice-text {
@@ -4670,7 +4670,7 @@ html[data-skin="field"] .play-stage .reply-telemetry[hidden] {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 .rt-step.is-done {
@@ -4688,7 +4688,7 @@ html[data-skin="field"] .play-stage .reply-telemetry[hidden] {
   background: var(--bg-input);
   border: 1px solid var(--border-hair);
   color: var(--ink-primary);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -4740,7 +4740,7 @@ html[data-skin="field"] .play-stage .reply-telemetry[hidden] {
   100% { transform: rotate(360deg); }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 480px) {
   .rt-inner { padding: 5px 10px; gap: 4px 8px; }
   .rt-model { display: none; }
 }
@@ -4817,7 +4817,7 @@ html[data-skin="field"] .tower-app .floor-map__tabs > button[role="tab"] {
   min-height: 20px;
   min-width: 36px;
   padding: 2px 7px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--ink-muted);
   background: transparent;
@@ -4956,7 +4956,7 @@ html[data-skin="field"] .floor-map__pin:hover .floor-map__node-plate {
   place-items: center;
   background: #eef0f3;
   color: #101215;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   line-height: 1;
 }
@@ -4971,7 +4971,7 @@ html[data-skin="field"] .floor-map__bottom {
 }
 html[data-skin="field"] .floor-map__key {
   gap: 10px;
-  font-size: 10px;
+  font-size: 11px;
   color: #c7d1d8;
 }
 html[data-skin="field"] .floor-map__key span {
@@ -4984,7 +4984,7 @@ html[data-skin="field"] .floor-map__key span {
 .key-dot.is-target { background: #eef0f3; }
 .key-dot.is-visited { background: #7ea8be; }
 html[data-skin="field"] .tower-app .floor-map__zoom {
-  font-size: 10px;
+  font-size: 11px;
   color: #98a8b5;
 }
 html[data-skin="field"] .tower-app .floor-map__zoom button {
@@ -5017,10 +5017,10 @@ html[data-skin="field"] .floor-map__row[aria-pressed="true"] {
   border-color: var(--point-border);
 }
 html[data-skin="field"] .floor-map__row-body strong { font-size: 12px; color: var(--ink-primary); }
-html[data-skin="field"] .floor-map__row-body small { font-size: 10px; color: var(--ink-muted); }
-html[data-skin="field"] .floor-map__status { font-size: 10px; font-weight: 700; color: var(--sub); }
-.floor-map__here-tag { font-size: 10px; color: var(--point-text); }
-.floor-map__target-tag { font-size: 10px; color: var(--sub); }
+html[data-skin="field"] .floor-map__row-body small { font-size: 11px; color: var(--ink-muted); }
+html[data-skin="field"] .floor-map__status { font-size: 11px; font-weight: 700; color: var(--sub); }
+.floor-map__here-tag { font-size: 11px; color: var(--point-text); }
+.floor-map__target-tag { font-size: 11px; color: var(--sub); }
 
 /* Selected Sector Compact Card */
 html[data-skin="field"] .pathway-panel .explore-dest,
@@ -5055,7 +5055,7 @@ html[data-skin="field"] :is(.pathway-panel, #peek) .loc-detail h3 {
   padding: 1px 5px;
   background: var(--bg-elevated);
   color: var(--ink-muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 html[data-skin="field"] :is(.pathway-panel, #peek) .loc-detail p {
@@ -5069,7 +5069,7 @@ html[data-skin="field"] :is(.pathway-panel, #peek) .loc-detail p {
 }
 html[data-skin="field"] :is(.pathway-panel, #peek) .loc-detail .transition-note {
   color: var(--sub);
-  font-size: 10px;
+  font-size: 11px;
 }
 .dest-side-actions {
   display: flex;
@@ -5138,7 +5138,7 @@ html[data-skin="field"] .tower-app .dest-move-btn {
   background: var(--bg-elevated);
   border: 1px solid var(--border-hair);
   color: var(--ink-muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -5156,7 +5156,7 @@ html[data-skin="field"] .tower-app .dest-move-btn {
   gap: 8px;
 }
 .presence-count {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--ink-muted);
 }
@@ -5166,7 +5166,7 @@ html[data-skin="field"] .tower-app .dest-move-btn {
   background: var(--bg-elevated);
   border: 1px solid var(--border-hair);
   color: var(--ink-muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 .presence-manage-btn:hover {
@@ -5452,7 +5452,7 @@ html[data-skin="field"] .tower-app .dest-move-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1.2;
   color: var(--ink-muted);
@@ -5496,7 +5496,7 @@ html[data-skin="field"] .tower-app .dest-move-btn {
   min-width: 0;
 }
 .presence-exp-bracket {
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1;
   color: var(--border-strong);
   flex: none;
@@ -5594,7 +5594,7 @@ html[data-skin="field"] .tower-app .dest-move-btn {
 }
 .affinity-perk-chip {
   padding: 1px 5px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   border: 1px solid var(--sub-border);
   background: var(--sub-soft);
@@ -5638,13 +5638,13 @@ html[data-skin="field"] .tower-app .dest-move-btn {
   font-size: 11px;
 }
 .affinity-roadmap-req {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--ink-muted);
 }
 .affinity-roadmap-state {
   margin-inline-start: auto;
   padding: 1px 5px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   border: 1px solid var(--border-hair);
   color: var(--ink-secondary);
@@ -5666,7 +5666,7 @@ html[data-skin="field"] .tower-app .dest-move-btn {
 .inn-discount-tag {
   margin-inline-start: 4px;
   padding: 1px 5px;
-  font-size: 10px;
+  font-size: 11px;
   font-style: normal;
   border: 1px solid var(--sub-border);
   background: var(--sub-soft);
@@ -5848,7 +5848,7 @@ html[data-skin="field"] .tower-app .dest-move-btn {
   border: 1px solid var(--border-hair);
   background: var(--bg-input);
   color: var(--ink-secondary);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1.25;
 }
@@ -5918,7 +5918,7 @@ html[data-skin="field"] .tower-app .dest-move-btn {
 }
 .sb-rel-target {
   flex: none;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--ink-muted);
   min-width: 28px;
   text-align: right;
@@ -6193,7 +6193,7 @@ html[data-skin="field"] .vx-create .vx-entry-art {
 html[data-skin="field"] .vx-create .vx-entry-art > img {
   image-rendering: auto;
 }
-@media (min-width: 761px) {
+@media (min-width: 961px) {
   html[data-skin="field"] .vx-create .campaign-entry-art {
     position: sticky;
     top: var(--game-header-height, 0px);
@@ -6260,7 +6260,7 @@ html[data-skin="field"] .campaign-start {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   html[data-skin="field"] .tower-app > .topbar {
     height: auto;
     min-height: 46px;
@@ -6305,7 +6305,7 @@ html[data-skin="field"] .campaign-start {
 }
 
 /* Give the five game launchers a full row on narrow screens. */
-@media (max-width: 560px) {
+@media (max-width: 480px) {
   html[data-skin="field"] .dossier-topinner:has(.notebook-toggle) .top-left {
     margin-inline-end: auto;
   }
@@ -6383,7 +6383,7 @@ html[data-skin="field"] .campaign-start {
   border-top: 1px dashed var(--border-hair);
 }
 .sb-gift-quota {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--sub);
 }
@@ -6399,14 +6399,14 @@ html[data-skin="field"] .campaign-start {
   display: inline-flex;
   align-items: center;
   padding: 2px 6px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   border: 1px solid rgba(235, 118, 146, 0.42);
   background: rgba(235, 118, 146, 0.12);
   color: #f095aa;
 }
 .sb-taste-head {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.04em;
   color: var(--ink-muted);
@@ -6420,7 +6420,7 @@ html[data-skin="field"] .campaign-start {
   display: inline-flex;
   align-items: center;
   padding: 1px 6px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 650;
   border: 1px solid var(--border-hair);
   background: var(--bg-panel);
@@ -6508,7 +6508,7 @@ html[data-skin="field"] .campaign-start {
 .job-roster-bar { display: block; height: 3px; background: var(--border-hair); }
 .job-roster-bar > span { display: block; height: 100%; background: var(--sub); }
 .job-roster-cell.is-active .job-roster-bar > span { background: var(--point); }
-.job-roster-now { font-size: 10px; font-weight: 800; color: var(--point); white-space: nowrap; }
+.job-roster-now { font-size: 11px; font-weight: 800; color: var(--point); white-space: nowrap; }
 .job-roster-switch { padding: 3px 8px; font-size: 11px; }
 .job-mastery-line { display: flex; flex-direction: column; gap: 3px; margin: 2px 0 6px; font-size: 11px; color: var(--ink-muted); }
 .job-learn-box, .job-cross-box {
@@ -6517,7 +6517,7 @@ html[data-skin="field"] .campaign-start {
   border: 1px solid var(--border-hair);
 }
 .job-learn-box > summary, .job-cross-box > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; }
-.job-learn-box > summary .dossier-mono, .job-cross-box > summary .dossier-mono { font-size: 10px; color: var(--ink-muted); }
+.job-learn-box > summary .dossier-mono, .job-cross-box > summary .dossier-mono { font-size: 11px; color: var(--ink-muted); }
 .job-learn-note { margin: 6px 0; font-size: 11px; color: var(--ink-muted); line-height: 1.45; }
 .job-learn-list, .job-cross-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .job-learn-list > li {

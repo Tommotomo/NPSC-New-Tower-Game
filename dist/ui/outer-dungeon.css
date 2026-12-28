@@ -365,10 +365,10 @@ dialog.od-gate .od-gate-foot { display: flex; align-items: center; justify-conte
 dialog.od-gate .od-gate-party { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--ds-text-label); line-height: 1.5; color: var(--ds-ink-muted); }
 dialog.od-gate .od-gate-party .ds-icon { flex: none; }
 
-@media (max-width: 540px) {
+@media (max-width: 480px) {
   #game .od-end-record { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 }
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   #game .od-end-figure > img { height: clamp(96px, 18.4vw, 139px); }
   dialog.od-gate .od-gate-body { grid-template-columns: minmax(0, 1fr); }
   dialog.od-gate .od-gate-cut { border-right: 0; border-bottom: 1px solid var(--ds-border-subtle); }

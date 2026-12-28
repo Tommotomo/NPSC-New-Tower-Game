@@ -52,7 +52,7 @@ html[data-skin="field"] .tower-app .floor-map__here-btn {
   border-radius: 0;
   background: transparent;
   color: var(--ink-secondary, var(--field-muted));
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.02em;
@@ -344,7 +344,7 @@ html[data-skin="field"] .floor-map__directions {
 .sb-stat-bulk {
   min-width: 28px;
   padding-inline: 5px !important;
-  font-size: 10px !important;
+  font-size: 11px !important;
 }
 
 /* #4 Header keyboard shortcut help button & mini-popup */

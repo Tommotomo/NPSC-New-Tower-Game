@@ -174,7 +174,7 @@
 .cat-act-group[data-group="nest"] { --group: var(--border-strong, rgba(24, 30, 36, .3)); }
 .cat-act-group h4 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 6px; font-size: 12px; font-weight: 800; color: var(--ink-primary, var(--ds-ink-primary)); }
 .cat-act-group h4 i { align-self: center; width: 7px; height: 7px; background: var(--group); }
-.cat-act-group h4 span { font-size: 10px; color: var(--ink-muted, var(--ds-ink-muted)); }
+.cat-act-group h4 span { font-size: 11px; color: var(--ink-muted, var(--ds-ink-muted)); }
 .cat-act-group h4 small { flex-basis: 100%; font-size: 11px; font-weight: 500; color: var(--ink-muted, var(--ds-ink-muted)); }
 .cat-btn.is-accent { border-color: var(--point-border, var(--point, var(--ds-accent-default))); background: var(--point-soft, rgba(214, 63, 36, .1)); }
 .cat-btn.is-accent > span { color: var(--point-text, var(--point, var(--ds-accent-default))); }
@@ -187,7 +187,7 @@
 .cat-recruit:first-child { border-top: 0; padding-top: 0; }
 .cat-recruit-name { display: flex; flex-direction: column; min-width: 0; }
 .cat-recruit-name b { font-size: 12px; }
-.cat-recruit-name small { font-size: 10px; line-height: 1.35; color: var(--ink-muted, var(--ds-ink-muted)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-recruit-name small { font-size: 11px; line-height: 1.35; color: var(--ink-muted, var(--ds-ink-muted)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cat-recruit-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; min-width: 0; }
 .cat-recruit-actions .cat-btn { padding: 4px 8px; flex-direction: column; align-items: flex-start; gap: 0; }
 .cat-recruit-actions .cat-btn small { margin-left: 0; max-width: 100%; }
@@ -262,7 +262,7 @@
 
 /* ---------------------------------------------------------------- 페이지 고양이 (화면 아래 바깥 바닥) */
 #page-cat {
-  position: fixed; bottom: 0; left: 0; z-index: 55; width: 32px; height: 32px;
+  position: fixed; bottom: env(safe-area-inset-bottom, 0px); left: 0; z-index: 55; width: 32px; height: 32px;
   pointer-events: none; opacity: 1; image-rendering: pixelated;
 }
 #page-cat[hidden], #page-cat.is-off,
@@ -290,7 +290,7 @@ body:has(#game .play-desk.notebook-open) #page-cat-menu { opacity: 0; pointer-ev
   padding: 1px 6px 1px 5px; border: 1px solid var(--border-strong, rgba(232, 236, 240, .2)); border-left: 3px solid var(--point, var(--ds-accent-default));
   background: var(--bg-panel, var(--ds-bg-surface)); color: var(--point-text, var(--ds-accent-ink)); font: 800 11px/16px var(--ds-font-ui); letter-spacing: .06em;
 }
-#page-cat[data-bubble="b"] .page-cat-bubble::before { content: 'CAT '; color: var(--ink-muted, var(--ds-ink-muted)); font-size: 9px; }
+#page-cat[data-bubble="b"] .page-cat-bubble::before { content: 'CAT '; color: var(--ink-muted, var(--ds-ink-muted)); font-size: 11px; }
 #page-cat[data-bubble="b"] .page-cat-bubble::after {
   content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 6px; background: var(--point, var(--ds-accent-default));
 }
@@ -384,7 +384,7 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat
 #page-cat-menu button > span:not(.ds-icon) { flex: 1 1 auto; white-space: nowrap; }
 #page-cat-menu button:hover, #page-cat-menu button:focus-visible { background: #f0dcb4; outline: none; }
 #page-cat-menu button[aria-checked="true"] { background: #ead2a4; }
-#page-cat-menu button i { flex: none; margin-left: auto; padding: 0 4px; border: 1px solid #b39a6e; font: 700 9px/14px var(--dossier-font, inherit); font-style: normal; color: #7a6446; white-space: nowrap; }
+#page-cat-menu button i { flex: none; margin-left: auto; padding: 0 4px; border: 1px solid #b39a6e; font: 700 11px/15px var(--dossier-font, inherit); font-style: normal; color: #7a6446; white-space: nowrap; }
 #page-cat-menu button.is-home { color: #a92a14; }
 #page-cat-menu hr { height: 2px; margin: 3px 4px; border: 0; background: repeating-linear-gradient(90deg, #c7ae82 0 2px, transparent 2px 4px); }
 @keyframes page-cat-menu-in { from { opacity: 0; transform: translateY(4px); } }

@@ -46,22 +46,22 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 .scene-popover .wsched-grid { border:1px solid var(--border-strong, var(--sub-border)); overflow-x:auto; }
 .scene-popover .wsched-head,
 .scene-popover .wsched-row { display:grid; grid-template-columns:46px repeat(7, minmax(56px, 1fr)); }
-.scene-popover .wsched-corner { display:grid; place-items:center; font-size:10px; color:var(--ink-secondary); }
+.scene-popover .wsched-corner { display:grid; place-items:center; font-size:11px; color:var(--ink-secondary); }
 .scene-popover .wsched-day-hd { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:5px 2px; border-left:1px solid var(--border-hair); font-size:11px; color:var(--ink-secondary); line-height:1.25; }
-.scene-popover .wsched-day-hd small { font-size:10px; }
+.scene-popover .wsched-day-hd small { font-size:11px; }
 .scene-popover .wsched-day-hd.is-today { background:var(--point-soft, var(--sub-soft)); color:var(--point-text, var(--sub)); font-weight:700; }
 
 .scene-popover .wsched-row { border-top:1px solid var(--border-hair); }
 .scene-popover .wsched-period { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:6px 2px; border-right:1px solid var(--border-hair); text-align:center; background:rgba(0,0,0,.04); }
 .scene-popover .wsched-period b { font-size:11px; }
-.scene-popover .wsched-period small { font-size:10px; color:var(--ink-secondary); }
+.scene-popover .wsched-period small { font-size:11px; color:var(--ink-secondary); }
 .scene-popover .wsched-period.is-now { background:var(--point-soft, var(--sub-soft)); color:var(--point-text, var(--sub)); }
 
 .scene-popover .wsched-cell { display:flex; flex-direction:column; gap:3px; min-height:56px; padding:4px 3px; border-left:1px solid var(--border-hair); min-width:0; }
 .scene-popover .wsched-cell.is-today { background:color-mix(in srgb, var(--point, var(--sub)) 5%, transparent); }
 .scene-popover .wsched-cell.is-now { box-shadow:inset 0 0 0 1.5px var(--point, var(--sub)); background:var(--point-soft, var(--sub-soft)); }
-.scene-popover .wsched-now-tag { font-size:10px; font-weight:700; color:var(--point-text, var(--sub)); line-height:1.1; }
-.scene-popover .wsched-cell-clash { display:inline-flex; align-items:center; gap:2px; font-size:10px; font-weight:600; color:var(--point-text, var(--sub)); line-height:1.1; }
+.scene-popover .wsched-now-tag { font-size:11px; font-weight:700; color:var(--point-text, var(--sub)); line-height:1.1; }
+.scene-popover .wsched-cell-clash { display:inline-flex; align-items:center; gap:2px; font-size:11px; font-weight:600; color:var(--point-text, var(--sub)); line-height:1.1; }
 .scene-popover .wsched-cell-clash .icon { width:10px; height:10px; }
 .scene-popover .wsched-cell-clash[hidden] { display:none; }
 
@@ -71,7 +71,7 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 }
 /* 위의 display:flex 규칙이 #game으로 더 세서, 같은 세기로 적지 않으면 거르기 · 반복 체크로 접은 칩이 화면에 그대로 남는다. */
 #game .scene-popover .wsched-chip[hidden] { display:none; }
-.scene-popover .wsched-chip-time { font-size:9px; opacity:.82; line-height:1.1; }
+.scene-popover .wsched-chip-time { font-size:11px; opacity:.82; line-height:1.1; }
 .scene-popover .wsched-chip-name { font-size:11px; font-weight:600; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .scene-popover .wsched-chip.is-selected { box-shadow:0 0 0 1.5px var(--point, var(--sub)); }
 
@@ -127,7 +127,7 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 .scene-popover .news-week-thumb { width:28px; height:28px; object-fit:cover; flex:none; border:1px solid rgba(255,255,255,.25); }
 .scene-popover .news-week-avatar { width:28px; height:28px; border-radius:50%; object-fit:cover; object-position:50% 18%; flex:none; border:1px solid rgba(255,255,255,.35); }
 .scene-popover .news-week-text { display:flex; flex-direction:column; min-width:0; }
-.scene-popover .news-week-text small { font-size:10px; opacity:.85; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.scene-popover .news-week-text small { font-size:11px; opacity:.85; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .scene-popover .news-week-text b { font-size:11px; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
 .scene-popover .news-group { display:flex; flex-direction:column; gap:8px; min-width:0; }
@@ -203,7 +203,7 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 .scene-popover .news-pal-body { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
 .scene-popover .news-pal-head { display:flex; align-items:center; gap:6px; font-size:11px; }
 .scene-popover .news-pal-head b { color:var(--point-text, var(--sub)); }
-.scene-popover .news-pal-head span { font-size:10px; padding:1px 5px; background:rgba(0,0,0,.08); color:var(--ink-secondary); }
+.scene-popover .news-pal-head span { font-size:11px; padding:1px 5px; background:rgba(0,0,0,.08); color:var(--ink-secondary); }
 .scene-popover .news-pal-body p { font-size:11px; color:var(--ink-secondary); line-height:1.4; word-break:keep-all; }
 
 /* 근거 인장 스탬프 보드 */
@@ -220,7 +220,7 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-hub-popover .hub-head-clo
 .scene-popover .news-stamp.is-done .news-stamp-ic { background:var(--point, var(--sub)); color:var(--d3-on-em, var(--bg-canvas, #fff)); }
 .scene-popover .news-stamp b { font-size:11px; font-weight:700; }
 .scene-popover .news-stamp b span { color:var(--point-text, var(--sub)); }
-.scene-popover .news-stamp small { font-size:10px; color:var(--ink-secondary); }
+.scene-popover .news-stamp small { font-size:11px; color:var(--ink-secondary); }
 .scene-popover .news-seal-unlock { display:flex; align-items:center; gap:6px; padding:6px 9px; border:1px solid var(--point, var(--sub)); background:var(--point-soft, var(--sub-soft)); font-size:11px; font-weight:700; color:var(--point-text, var(--sub)); }
 
 .scene-popover :is(.news-notice, .news-omen, .news-follows, .news-role, .news-goal) { font-size:12px; text-wrap:pretty; word-break:keep-all; }
@@ -414,7 +414,7 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-popup-trigger .scene-popu
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .linked-actions .scene-popup-trigger > .scene-popup-label { position:relative; display:inline-flex; align-items:center; gap:5px; }
 html[data-skin="field"][data-visual-theme="d3"] .scene-popup-trigger .scene-popup-label > .scene-popup-dot { position:static; display:inline-block; flex:none; width:6px; height:6px; border-radius:var(--ds-radius-pill, 999px); background:var(--d3-em); transform:none; }
 
-@media (max-width: 520px) {
+@media (max-width: 480px) {
   .scene-hub-popover .hub-head-clock { display:none; }
   .scene-popover .news-week-grid { grid-template-columns:1fr; }
   .scene-popover .news-scales { grid-template-columns:1fr; }

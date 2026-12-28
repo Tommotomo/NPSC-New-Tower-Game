@@ -1155,7 +1155,7 @@ html[data-visual-theme="d3"] #game .scene-dock-dot { position:absolute; right:5p
     & .cb-level-num>b { font-size:78px; }
   }
 }
-@media (max-width:560px) {
+@media (max-width:480px) {
   html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-book {
     --cb-pad:14px;
     & .cb-tabs.ds-tabs { gap:10px; }
@@ -1350,7 +1350,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
     border-inline:1px solid var(--env-band-edge); box-shadow:3px 0 7px rgba(26,18,10,.24); }
   & .cb-env-band::before { content:""; position:absolute; top:0; bottom:0; left:calc(50% - 1.5px); width:3px; z-index:0;
     background:repeating-linear-gradient(180deg,var(--env-cord-hi) 0 3.5px,var(--env-cord) 3.5px 7px); box-shadow:1.5px 0 1.5px rgba(28,18,8,.28); }
-  & .cb-env-band-no, & .cb-env-band-foot { position:relative; z-index:1; padding:3px 0; background:var(--env-band); color:var(--env-band-ink); opacity:.78; font-size:10px; letter-spacing:.2em; line-height:1; }
+  & .cb-env-band-no, & .cb-env-band-foot { position:relative; z-index:1; padding:3px 0; background:var(--env-band); color:var(--env-band-ink); opacity:.78; font-size:11px; letter-spacing:.2em; line-height:1; }
   & .cb-env-band-no { writing-mode:vertical-rl; font-family:var(--num) !important; }
   & .cb-env-band-foot { letter-spacing:.24em; padding-left:.24em; }
   & .cb-env-wax { position:absolute; z-index:2; left:50%; top:50%; width:106%; aspect-ratio:1; transform:translate(-50%,-50%); background:center/contain no-repeat;
@@ -1527,7 +1527,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-env-stamp-mark .d3-mark-point { fill:#C9A255; }
   & .cb-env-stamp-foot { display:flex; align-items:baseline; justify-content:space-between; gap:4px; line-height:1; }
   & .cb-env-stamp-foot>i { font-style:normal; font-size:8px; letter-spacing:.08em; color:#594C3B; white-space:nowrap; }
-  & .cb-env-stamp-foot>b { font-family:var(--num) !important; font-size:10px; font-weight:700; color:#3B3025; }
+  & .cb-env-stamp-foot>b { font-family:var(--num) !important; font-size:11px; font-weight:700; color:#3B3025; }
   /* 우표 왼쪽 아래 모서리에 겹쳐 찍은 물결 소인(테마 잉크) */
   & .cb-env-postmark { position:absolute; z-index:2; left:-86%; top:62%; width:155%; height:auto; transform:rotate(-7deg); overflow:visible; pointer-events:none; opacity:.84; }
   & .cb-env-ink { stroke:var(--rust); fill:var(--rust); }
@@ -1541,7 +1541,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-env-tag { display:inline-flex; align-items:center; gap:5px; height:20px; padding:0 8px; border:1px solid var(--env-ink3); background:rgba(36,28,23,.04); font-size:11px; color:var(--env-ink2); }
   & .cb-env-tag.is-em { border-color:var(--rust); color:var(--rust); font-weight:600; }
   & .cb-env-registered { font-size:11px; color:var(--env-ink3); }
-  & .cb-env-dispatch { margin-left:auto; font-size:10px; letter-spacing:.18em; color:var(--env-ink3); white-space:nowrap; }
+  & .cb-env-dispatch { margin-left:auto; font-size:11px; letter-spacing:.18em; color:var(--env-ink3); white-space:nowrap; }
 
   /* 뜯기 직전: 뜯어 읽기에 손을 대면 봉투가 살짝 들리고 밀랍이 부푼다 */
   & .cb-env-stage:has(.cb-env-dock .is-primary:is(:hover,:focus-visible):not(:disabled)) .cb-env-card { transform:translateY(-4px) rotate(-.35deg); }
@@ -1836,7 +1836,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
     & .cb-mail-rows { max-height:240px; overflow-y:auto; }
   }
 }
-@media (max-width:560px) {
+@media (max-width:480px) {
   html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-book {
     & .cb-tabs { gap:12px; }
     & .cb-tabs>button { font-size:12px; gap:5px; }
@@ -2036,10 +2036,20 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   border:1px solid var(--border-strong, var(--d3-ln, rgb(106 88 71))); background:var(--bg-panel, var(--d3-g1, rgb(36 28 23)));
   color:var(--ink-primary, var(--d3-t1, rgb(239 230 214)));
 }
-.cb-patron-souvenir em { font-style:normal; font-size:10px; color:var(--d3-em, var(--point)); }
+.cb-patron-souvenir em { font-style:normal; font-size:11px; color:var(--d3-em, var(--point)); }
 .cb-patron-souvenir small { font-size:11px; color:var(--ink-muted, var(--d3-t3, rgb(166 151 130))); }
 
 /* 작은 화면에서도 거처와 편지함까지 한 줄에 보이도록 숫자를 이름 위로 올린다. */
+@media (max-width:960px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-book {
+    & .cb-top { padding-top:env(safe-area-inset-top, 0px); }
+    & .cb-page { padding-bottom:max(40px, calc(24px + env(safe-area-inset-bottom, 0px))); }
+    & .cb-quest-acts > button:not(.ds-btn),
+    & .cb-quest-acts > .cb-link { min-height:36px; padding:6px 10px; display:inline-flex; align-items:center; }
+    & .cb-chips > button:not(.ds-btn),
+    & .cb-mail-filters .cb-chips > button { min-height:34px; padding:0 10px; }
+  }
+}
 @media (max-width:480px) {
   html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-book {
     & .cb-tabs.ds-tabs { gap:0; }

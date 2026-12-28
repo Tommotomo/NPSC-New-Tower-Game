@@ -38,7 +38,7 @@
   line-height: 1.3;
 }
 .expedition-pad-count {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--ink-muted);
   white-space: nowrap;
@@ -49,7 +49,7 @@
   justify-content: space-between;
   gap: 8px;
   margin-top: 2px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
   color: var(--ink-muted);
@@ -139,7 +139,7 @@
   flex-wrap: wrap;
 }
 .expedition-route-label small {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 1.25;
   color: var(--sub);
@@ -152,7 +152,7 @@
 
 .exp-route-badge {
   padding: 0 5px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 1.45;
   background: var(--exp-ok-soft);
@@ -232,7 +232,7 @@
   background: var(--bg-input);
   border: 1px solid var(--border-hair);
   color: var(--ink-secondary);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 1.3;
 }
@@ -267,7 +267,7 @@
   background: var(--expedition-accent);
   border-color: var(--expedition-accent);
   color: var(--ds-ink-on-accent);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.04em;
   white-space: nowrap;
@@ -397,7 +397,7 @@
 .exp-guard-pill,
 .exp-retreat-pill {
   padding: 1px 6px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -558,7 +558,7 @@
   background: var(--sub-soft);
   color: var(--sub);
 }
-@media (max-width: 600px) {
+@media (max-width: 960px) {
   .expedition-action-pad [data-act="combat-directive"] { min-height: 44px; }
 }
 
@@ -577,9 +577,9 @@
 }
 .exp-intent-card.is-preemptive { border-left-color: var(--expedition-accent); }
 .exp-intent-card.is-passive { border-color: var(--exp-ok-border); border-left-color: var(--exp-ok); background: var(--exp-ok-soft); }
-.exp-intent-kicker { font-size: 10px; font-weight: 700; color: var(--ink-muted); letter-spacing: 0.06em; }
+.exp-intent-kicker { font-size: 11px; font-weight: 700; color: var(--ink-muted); letter-spacing: 0.06em; }
 .exp-intent-card strong { font-size: 14px; }
-.exp-intent-card strong small { font-size: 10px; color: var(--expedition-accent); margin-left: 4px; }
+.exp-intent-card strong small { font-size: 11px; color: var(--expedition-accent); margin-left: 4px; }
 .exp-intent-hint, .exp-intent-extra { font-size: 12px; color: var(--ink-secondary, var(--ink-muted)); }
 .exp-intent-status { display: flex; flex-wrap: wrap; gap: 4px; }
 .exp-round-panel { container-type: inline-size; }
@@ -608,7 +608,7 @@
 .prc-hp-bar i { position: absolute; inset: 0 auto 0 0; background: var(--exp-ok); }
 .prc-hp.is-mid .prc-hp-bar i { background: var(--exp-warn); }
 .prc-hp.is-low .prc-hp-bar i { background: var(--expedition-accent); }
-.prc-hp small { font-size: 10px; color: var(--ink-primary); font-variant-numeric: tabular-nums; }
+.prc-hp small { font-size: 11px; color: var(--ink-primary); font-variant-numeric: tabular-nums; }
 .prc-hp small span { color: var(--ink-muted); }
 
 
@@ -617,7 +617,7 @@
   border: 1px solid var(--border-hair); background: var(--bg-input, transparent); color: var(--ink-primary); cursor: pointer; font: inherit; }
 .prc-slot .prc-glyph { color: var(--ink-muted); }
 .prc-slot-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
-.prc-slot-text small { font-size: 9px; letter-spacing: .06em; color: var(--ink-muted); }
+.prc-slot-text small { font-size: 11px; letter-spacing: .06em; color: var(--ink-muted); }
 .prc-slot-text span { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .prc-slot:hover:not(:disabled) { border-color: var(--border-strong); }
 .prc-slot.is-auto { border-style: dashed; border-color: var(--exp-ok-border, var(--border-strong)); }
@@ -625,17 +625,17 @@
 .prc-slot[aria-pressed="true"] { border-color: var(--expedition-accent); box-shadow: inset 3px 0 0 var(--expedition-accent); }
 .prc-slot[aria-pressed="true"] .prc-glyph, .prc-slot[aria-pressed="true"] .prc-slot-text span { color: var(--expedition-accent); }
 .prc-slot:disabled { opacity: .42; cursor: not-allowed; }
-.prc-cool { position: absolute; top: -6px; right: -4px; padding: 0 4px; font-size: 9px; font-style: normal; background: var(--ink-primary); color: var(--bg-panel, var(--ds-bg-canvas)); }
+.prc-cool { position: absolute; top: -6px; right: -4px; padding: 0 4px; font-size: 11px; font-style: normal; background: var(--ink-primary); color: var(--bg-panel, var(--ds-bg-canvas)); }
 
 .prc-targets { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.prc-targets > small { font-size: 9px; color: var(--ink-muted); margin-right: 2px; }
+.prc-targets > small { font-size: 11px; color: var(--ink-muted); margin-right: 2px; }
 .prc-target { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 2px; border: 1px solid var(--border-hair); border-radius: 999px;
   background: transparent; color: var(--ink-secondary); font: inherit; font-size: 11px; cursor: pointer; }
 .prc-target .prc-avatar { --prc-size: 22px; }
 .prc-target[aria-pressed="true"] { border-color: var(--expedition-accent); color: var(--expedition-accent); background: color-mix(in srgb, var(--expedition-accent) 10%, transparent); }
 .prc-target[aria-pressed="true"] .prc-avatar { border-color: var(--expedition-accent); }
 
-.prc-role { font-size: 9px; letter-spacing: .08em; color: var(--ds-ink-on-accent); background: var(--prc-role); padding: 1px 6px; }
+.prc-role { font-size: 11px; letter-spacing: .08em; color: var(--ds-ink-on-accent); background: var(--prc-role); padding: 1px 6px; }
 
 /* Roster: one card per companion. The slot grid marks the chosen action
    (dashed = auto pick, accent = order), so the card has no separate action line. */
@@ -654,12 +654,12 @@
 .prc-rbody { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 9px; min-width: 0; }
 .prc-rhead { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
 .prc-rhead b { font-size: 15px; letter-spacing: -.01em; color: var(--ink-primary); }
-.prc-speed { margin-left: auto; font-size: 9px; color: var(--ink-muted); letter-spacing: .06em; }
-.prc-gear { display: inline-flex; align-items: center; padding: 1px 5px; border: 1px solid var(--expedition-accent); color: var(--expedition-accent); font-size: 10px; white-space: nowrap; }
+.prc-speed { margin-left: auto; font-size: 11px; color: var(--ink-muted); letter-spacing: .06em; }
+.prc-gear { display: inline-flex; align-items: center; padding: 1px 5px; border: 1px solid var(--expedition-accent); color: var(--expedition-accent); font-size: 11px; white-space: nowrap; }
 .prc-rhead { justify-content: flex-start; align-items: center; }
 .prc-creset { flex: none; width: 20px; height: 20px; padding: 0; border: 1px solid var(--border-hair); background: transparent; color: var(--ink-muted); cursor: pointer; font-size: 12px; line-height: 1; }
 .prc-creset:hover { color: var(--ink-primary); border-color: var(--border-strong); }
-.prc-rtag { display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-size: 10px; padding: 1px 6px; border: 1px solid var(--border-hair); color: var(--ink-muted); }
+.prc-rtag { display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-size: 11px; padding: 1px 6px; border: 1px solid var(--border-hair); color: var(--ink-muted); }
 .prc-rtag .prc-glyph { width: 11px; height: 11px; }
 .prc-rtag.is-combo { border-color: var(--expedition-accent); color: var(--expedition-accent); font-weight: 700; }
 .prc-rtag.is-down { color: var(--expedition-accent); border-color: color-mix(in srgb, var(--expedition-accent) 50%, transparent); }
@@ -670,7 +670,7 @@
 .prc-rcard { container-type: inline-size; }
 .prc-rcard .prc-targets { flex-wrap: nowrap; gap: 2px; min-width: 0; margin-top: -1px; }
 .prc-rcard .prc-targets > small { display: none; }
-.prc-rcard .prc-target { flex: none; height: 18px; gap: 3px; padding: 0 5px 0 1px; font-size: 10px; line-height: 1; white-space: nowrap; }
+.prc-rcard .prc-target { flex: none; height: 18px; gap: 3px; padding: 0 5px 0 1px; font-size: 11px; line-height: 1; white-space: nowrap; }
 .prc-rcard .prc-target .prc-avatar { --prc-size: 15px; border-width: 1px; }
 .prc-rcard .prc-target .prc-avatar b { font-size: 8px; }
 @container (max-width: 330px) {
@@ -685,12 +685,12 @@
 .prc-ring { --prc-fill: 0; position: relative; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; flex: none;
   background: conic-gradient(var(--expedition-accent) calc(var(--prc-fill) * 1%), color-mix(in srgb, var(--ink-muted) 22%, transparent) 0); }
 .prc-ring::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--bg-elevated); }
-.prc-ring b { position: relative; font-size: 10px; color: var(--ink-primary); }
+.prc-ring b { position: relative; font-size: 11px; color: var(--ink-primary); }
 .prc-qcombos { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .prc-qcombo { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px 0 3px; border: 1px solid var(--border-hair); border-radius: 999px;
   background: var(--bg-panel, transparent); color: var(--ink-primary); font: inherit; cursor: pointer; white-space: nowrap; }
 .prc-qcombo b { font-size: 12px; }
-.prc-qcombo small { font-size: 10px; color: var(--ink-muted); }
+.prc-qcombo small { font-size: 11px; color: var(--ink-muted); }
 .prc-qcombo:disabled { cursor: not-allowed; }
 .prc-qcombo:disabled > * { opacity: .5; }
 .prc-qcombo.is-ready { border-color: var(--expedition-accent); }
@@ -701,7 +701,7 @@
 .prc-pair.is-mini .prc-avatar { --prc-size: 20px; }
 .prc-pair.is-chain .prc-avatar { --prc-size: 22px; }
 .prc-pair.is-chain .prc-avatar + .prc-avatar { margin-left: -6px; }
-.prc-qshield { font-size: 10px; padding: 2px 6px; border: 1px solid var(--border-hair); color: var(--ink-secondary); }
+.prc-qshield { font-size: 11px; padding: 2px 6px; border: 1px solid var(--border-hair); color: var(--ink-secondary); }
 .prc-qtactics { display: inline-flex; margin-left: auto; border: 1px solid var(--border-hair); }
 .prc-qtactic { height: 26px; padding: 0 10px; border: 0; background: transparent; color: var(--ink-muted); font: inherit; font-size: 11px; cursor: pointer; }
 .prc-qtactic + .prc-qtactic { border-left: 1px solid var(--border-hair); }
@@ -711,14 +711,14 @@
 .prc-qrow { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0; padding: 0; list-style: none; }
 .prc-qstage { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 0 6px; border-left: 1px solid var(--border-hair); }
 .prc-qstage:first-child { padding-left: 0; border-left: 0; }
-.prc-qstage-name { font-size: 10px; color: var(--ink-muted); white-space: nowrap; }
+.prc-qstage-name { font-size: 11px; color: var(--ink-muted); white-space: nowrap; }
 .prc-qstage.is-enemy .prc-qstage-name { color: var(--expedition-accent); font-weight: 700; }
 .prc-qstage > ol { display: flex; gap: 3px; margin: 0; padding: 0; list-style: none; }
 .prc-qtoken { display: flex; align-items: center; gap: 5px; height: 32px; max-width: 132px; padding: 0 7px 0 3px; background: var(--bg-panel, transparent); border: 1px solid var(--border-hair); }
 .prc-qtoken .prc-avatar { --prc-size: 24px; }
 .prc-qtoken > span:last-child { display: flex; flex-direction: column; min-width: 0; line-height: 1.12; }
 .prc-qtoken b { font-size: 11px; color: var(--ink-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.prc-qtoken small { font-size: 10px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prc-qtoken small { font-size: 11px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .prc-qtoken.is-player { border-color: var(--ink-primary); }
 .prc-qtoken.is-auto .prc-avatar { border-style: dashed; }
 .prc-qtoken.is-enemy { border-color: var(--expedition-accent); background: color-mix(in srgb, var(--expedition-accent) 12%, var(--bg-panel, transparent)); }
@@ -871,7 +871,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-ac
   padding: 0 5px;
   border: 1px solid var(--border-hair, var(--ds-border-subtle));
   background: var(--bg-input, var(--ds-bg-surface));
-  font-size: 10px;
+  font-size: 11px;
   line-height: 16px;
   color: var(--ink-secondary);
   white-space: nowrap;
@@ -900,7 +900,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-ac
   justify-content: center;
   background: var(--bg-elevated, var(--ds-bg-elevated));
 }
-@media (max-width: 600px) {
+@media (max-width: 960px) {
   .prc-pet-bar { flex-wrap: wrap; }
   .prc-pet-auto { margin-left: auto; }
 }

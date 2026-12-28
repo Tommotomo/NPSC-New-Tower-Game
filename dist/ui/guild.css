@@ -210,7 +210,7 @@
 .guild-open svg { flex:none; }
 .guild-pin-badge { display:inline-flex; color:var(--ds-status-danger); margin-left:2px; }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .guild-board, .guild-ledger { grid-template-columns:1fr; }
   .guild-detail, .guild-ledger-right { position:static; }
   .guild-detail > .guild-parch-in, .guild-ledger-right > .guild-parch-in { min-height:0; }
@@ -372,10 +372,10 @@
   .guild-gaz-ear { display:none; }
   .guild-paper-cols.guild-gaz-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .guild-gazette-read { grid-template-columns:1fr; }
 }
-@media (max-width: 640px) {
+@media (max-width: 480px) {
   .window-titlebar .guild-title-extra { display:none; }
   .guild-paper-head.guild-gaz-mast { flex-direction:column; align-items:flex-start; }
   .guild-paper-cols.guild-gaz-grid { grid-template-columns:1fr; }
@@ -654,7 +654,7 @@ button.guild-radar-who:hover b { color:var(--ds-accent-default); }
   .guild-window.is-hall .guild-stamps { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 
-@media (max-width: 899px) {
+@media (max-width: 960px) {
   .guild-hall-grid { grid-template-columns:minmax(0,1fr); }
   .guild-left-col { position:static; width:100%; align-items:center; }
   .guild-stage-roster { width:100%; max-width:554px; box-sizing:border-box; }
@@ -851,7 +851,7 @@ button.guild-radar-who:hover b { color:var(--ds-accent-default); }
   .guild-window.is-hall .guild-stamps { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 
-@media (max-width: 899px) {
+@media (max-width: 960px) {
   .guild-hall-grid { grid-template-columns:minmax(0,1fr); }
   .guild-left-col { position:static; width:100%; align-items:center; }
   .guild-stage-roster { width:100%; max-width:554px; box-sizing:border-box; }
@@ -889,3 +889,8 @@ button.guild-radar-who:hover b { color:var(--ds-accent-default); }
 .guild-window.is-hall .guild-stamp { max-width:64px; }
 .guild-window.is-hall .guild-ledger-right { border-top:1px solid var(--ds-border-subtle); }
 .guild-window.is-hall .guild-ledger-right > .guild-parch-in { padding:var(--ds-space-3) 0 0; }
+@media (max-width: 480px) {
+  .guild-stage-wrap > .cat-nest-scroll { height:auto; justify-content:center; }
+  .guild-stage, .guild-photo-preview { zoom:0.54; }
+  .guild-window.is-hall .guild-party-slots { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

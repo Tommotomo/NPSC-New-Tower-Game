@@ -17,7 +17,7 @@ html[data-skin="field"] :is(.topbar > .topinner, .play-desk.is-reading-layout) {
   padding-inline: 0;
 }
 
-@media (min-width: 761px) {
+@media (min-width: 961px) {
   html[data-skin="field"] .topbar .topinner:has(.globalnav) {
     min-height: 46px;
     padding-block: 2px;
@@ -94,7 +94,7 @@ html[data-skin="field"] .stage-prose .city-discoveries {
   .is-reading-layout .kit-launch[data-has-news="false"] small,
   .is-reading-layout .kit-launch[data-has-news="true"] strong { display: none; }
 }
-@media (max-width: 840px) and (max-height: 620px) {
+@media (max-width: 960px) and (max-height: 620px) {
   html[data-skin="field"] .play-desk.is-reading-layout:has(#draft:focus) .play-stage {
     grid-template-rows: auto minmax(55px, 1fr) auto auto;
   }

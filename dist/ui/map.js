@@ -592,6 +592,17 @@ export function restoreMapPosition(viewport, previous, {reveal = true} = {}) {
 
 export function bindMapPanning(doc) {
   let drag = null, draggedViewport = null;
+  const touches = new Map();
+  let pinch = null;
+  const pinchDistance = () => {
+    const pts = [...touches.values()];
+    return pts.length === 2 ? Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) : 0;
+  };
+  const stepPinchZoom = (viewport, direction) => {
+    const label = direction > 0 ? '지도 확대' : '지도 축소';
+    const btn = viewport.closest?.('.floor-map')?.querySelector?.(`.floor-map__zoom button[data-act="zoom"][aria-label="${label}"]:not(:disabled)`);
+    if (btn) btn.click();
+  };
   // 마우스로 지도 안 지점이나 여백을 누를 때 브라우저 기본 포커스 스크롤이 뷰포트나 사이드바를 튕기지 않게 막는다.
   doc.addEventListener('mousedown', event => {
     if (event.button !== 0) return;
@@ -599,6 +610,18 @@ export function bindMapPanning(doc) {
     event.preventDefault();
   });
   doc.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'touch') {
+      const viewport = event.target.closest?.('.floor-map__viewport');
+      if (!viewport) return;
+      touches.set(event.pointerId, {x: event.clientX, y: event.clientY, viewport});
+      if (touches.size === 2) {
+        const pts = [...touches.values()];
+        if (pts[0].viewport === pts[1].viewport) {
+          pinch = {viewport, dist: pinchDistance()};
+        }
+      }
+      return;
+    }
     if (!event.isPrimary || event.button !== 0) return;
     draggedViewport = null;
     if (event.pointerType !== 'mouse') return;
@@ -607,6 +630,25 @@ export function bindMapPanning(doc) {
     drag = {viewport,id:event.pointerId,x:event.clientX,y:event.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};
   });
   doc.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch' && touches.has(event.pointerId)) {
+      const entry = touches.get(event.pointerId);
+      entry.x = event.clientX;
+      entry.y = event.clientY;
+      if (pinch && touches.size === 2 && pinch.viewport.isConnected) {
+        const nextDist = pinchDistance();
+        if (pinch.dist > 12 && nextDist > 12) {
+          const ratio = nextDist / pinch.dist;
+          if (ratio >= 1.18) {
+            pinch.dist = nextDist;
+            stepPinchZoom(pinch.viewport, 1);
+          } else if (ratio <= 0.85) {
+            pinch.dist = nextDist;
+            stepPinchZoom(pinch.viewport, -1);
+          }
+        }
+      }
+      return;
+    }
     if (drag?.id !== event.pointerId) return;
     const {viewport,x,y,left,top} = drag;
     if (event.buttons !== 1 || !viewport.isConnected) { endDrag(); return; }
@@ -625,9 +667,16 @@ export function bindMapPanning(doc) {
     drag = null;
   }
   for (const name of ['pointerup','pointercancel','lostpointercapture']) {
-    doc.addEventListener(name,event => { if (event.pointerId === drag?.id) endDrag(); });
+    doc.addEventListener(name,event => {
+      if (touches.delete(event.pointerId) && touches.size < 2) pinch = null;
+      if (event.pointerId === drag?.id) endDrag();
+    });
   }
-  doc.defaultView.addEventListener('blur',endDrag);
+  doc.defaultView.addEventListener('blur',() => {
+    touches.clear();
+    pinch = null;
+    endDrag();
+  });
   doc.addEventListener('click',event => {
     if (!event.detail || !draggedViewport?.contains(event.target)) return;
     event.preventDefault();

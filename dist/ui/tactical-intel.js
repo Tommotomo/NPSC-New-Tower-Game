@@ -210,7 +210,8 @@ export function showToast(badge, text, options = {}) {
   }
 
   container.appendChild(item);
-  while (container.children.length > 3) {
+  const maxToasts = window.matchMedia?.('(max-width: 480px)')?.matches ? 2 : 3;
+  while (container.children.length > maxToasts) {
     const victim = [...container.children].find(node => node !== item && !node.dataset.stickyAction) || container.firstElementChild;
     if (!victim || victim === item) break;
     victim.remove();

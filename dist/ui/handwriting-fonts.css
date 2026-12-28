@@ -63,7 +63,7 @@
   --reply-family:var(--reply-face), "GangwonEduHyeonokSam", "Segoe UI Symbol", "Apple Symbols", sans-serif;
   --reply-size:var(--reply-large);
 }
-@media(max-width:670px) { :root { --reply-size:var(--reply-small); } }
+@media(max-width:480px) { :root { --reply-size:var(--reply-small); } }
 
 /* --hand-shift-y는 줄 간격을 바꾸지 않고 글자만 움직인다. 줄노트의 --rule은 화면이 결정한다. */
 [data-hand="crisp"] {

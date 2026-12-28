@@ -314,6 +314,13 @@ export function initCustomTooltips(doc = globalThis.document) {
   // 방금 누른 단추의 도움말은 포인터가 그 단추를 떠날 때까지 다시 띄우지 않는다
   // (누르자마자 뜬 창을 도움말이 가리던 문제).
   let pressedTrigger = null, pressedAt = 0;
+  let longPressTimer = 0, longPressOrigin = null, suppressClickTrigger = null;
+
+  function cancelLongPress() {
+    clearTimeout(longPressTimer);
+    longPressTimer = 0;
+    longPressOrigin = null;
+  }
 
   function processPointerMove() {
     moveFrame = 0;
@@ -328,7 +335,12 @@ export function initCustomTooltips(doc = globalThis.document) {
   }
 
   doc.addEventListener('pointermove', e => {
-    if (e.pointerType === 'touch') return;
+    if (e.pointerType === 'touch') {
+      if (longPressTimer && longPressOrigin && Math.hypot(e.clientX - longPressOrigin.x, e.clientY - longPressOrigin.y) > 10) {
+        cancelLongPress();
+      }
+      return;
+    }
     keyboardMode = false;
     lastPointerEvent = e;
     if (!moveFrame) moveFrame = requestAnimationFrame(processPointerMove);
@@ -337,17 +349,48 @@ export function initCustomTooltips(doc = globalThis.document) {
   doc.addEventListener('pointerleave', hide);
   doc.documentElement.addEventListener?.('pointerleave', hide);
   doc.addEventListener('pointerdown', e => {
+    cancelLongPress();
+    suppressClickTrigger = null;
     if (e.pointerType === 'touch') {
       const hit = findTriggerAtEvent(e);
       if (hit && (hit.disabled || hit.getAttribute('aria-disabled') === 'true')) {
-        scheduleShow(hit, true);
+        if (activeTrigger === hit && portal.classList.contains('is-open')) hide();
+        else scheduleShow(hit, true);
         return;
       }
+      if (activeTrigger && activeTrigger !== hit) hide();
+      if (hit) {
+        longPressOrigin = {x: e.clientX, y: e.clientY};
+        longPressTimer = setTimeout(() => {
+          longPressTimer = 0;
+          longPressOrigin = null;
+          if (!hit.isConnected) return;
+          renderAndOpen(hit);
+          suppressClickTrigger = hit;
+        }, 400);
+        pressedTrigger = hit;
+        pressedAt = Date.now();
+        return;
+      }
+      hide();
+      return;
     }
     pressedTrigger = findTriggerAtEvent(e);
     pressedAt = Date.now();
     hide();
   }, {capture: true, passive: true});
+
+  doc.addEventListener('pointerup', cancelLongPress, {capture: true, passive: true});
+  doc.addEventListener('pointercancel', cancelLongPress, {capture: true, passive: true});
+  doc.addEventListener('click', e => {
+    if (!suppressClickTrigger) return;
+    const target = suppressClickTrigger;
+    suppressClickTrigger = null;
+    if (e.target === target || target.contains?.(e.target)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }, {capture: true});
 
   doc.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
@@ -375,6 +418,7 @@ export function initCustomTooltips(doc = globalThis.document) {
   });
 
   doc.addEventListener('scroll', () => {
+    cancelLongPress();
     if (activeTrigger) hide();
   }, {capture: true, passive: true});
 
@@ -382,7 +426,10 @@ export function initCustomTooltips(doc = globalThis.document) {
     if (activeTrigger) positionPortal(activeTrigger);
   }, {passive: true});
 
-  win?.addEventListener('blur', hide);
+  win?.addEventListener('blur', () => {
+    cancelLongPress();
+    hide();
+  });
 
   const observer = typeof MutationObserver === 'function'
     ? new MutationObserver(mutations => {

@@ -537,7 +537,7 @@ html[data-design-guide] body {
 
 .guide-token-val {
   font-family: var(--ds-font-code);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--ds-ink-muted);
 }
 
@@ -604,7 +604,7 @@ html[data-design-guide] body {
 
 .guide-icon-tile__name {
   font-family: var(--ds-font-code);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--ds-ink-muted);
   text-align: center;
   word-break: break-all;
@@ -633,7 +633,7 @@ html[data-design-guide] body {
 
 .guide-state-cell > small {
   color: var(--ds-ink-muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: var(--ds-weight-semibold);
 }
 
@@ -927,7 +927,7 @@ html[data-design-guide] body {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 960px) {
   .guide-grid-2,
   .guide-grid-3,
   .guide-grid-4,

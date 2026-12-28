@@ -4,7 +4,7 @@
 import {combatRoundView} from '../game/combat-round.js';
 import {COMBO_SKILLS,companionKit} from '../game/companion-kits.js';
 import {localNpcPortrait,npcPortraitUrl} from '../game/portraits.js';
-import {animalIcon} from './cats.js';
+import {animalIcon} from './animal-sprite.js';
 import {escapeHTML as h, dsIcon, dsBadge} from './shared.js';
 
 const STAGES=['즉발','선제 의도','준비','공격','일반 의도','회복·종료'];
@@ -124,6 +124,10 @@ function syncSquad() {
 globalThis.document?.addEventListener?.('click',event=>{
   // 「자세히」·기술·물품 목록은 바깥을 누르면 닫는다.
   for (const pop of document.querySelectorAll('details[name="d3-combat-pop"][open]')) if (!pop.contains(event.target)) pop.open=false;
+  if (event.target.closest?.('[data-squad-close]')) {
+    if (squadOpen) { squadOpen=false; syncSquad(); }
+    return;
+  }
   const next=event.target.closest?.('[data-squad-toggle]') ? !squadOpen : squadOpen && Boolean(event.target.closest?.('[data-squad]'));
   if (next===squadOpen) return;
   squadOpen=next;
@@ -281,7 +285,7 @@ export function partyRoundDock(state) {
   return {
     chip: squadChip(view),
     panel: `<div class="d3-squad${squadOpen ? ' is-open' : ''}${view.members.length ? '' : ' is-solo'}" id="d3-squad" data-squad role="group" aria-label="${h(label)}">
-      <header class="ds-section-head d3-squad-top"><h3 class="ds-section-head__title">${h(label)}</h3><span class="ds-section-head__meta">${view.members.length ? '동료 행동 · 진형 · 협동 기술 · 이번 공방 순서' : '이번 공방 순서'}</span><span class="ds-section-head__trail d3-squad-esc"><kbd class="ds-kbd ds-kbd--outline">Esc</kbd>닫기</span></header>
+      <header class="ds-section-head d3-squad-top"><h3 class="ds-section-head__title">${h(label)}</h3><span class="ds-section-head__meta">${view.members.length ? '동료 행동 · 진형 · 협동 기술 · 이번 공방 순서' : '이번 공방 순서'}</span><button type="button" class="ds-btn ds-btn--ghost ds-btn--xs ds-section-head__trail d3-squad-esc d3-squad-close" data-squad-close aria-label="${h(label)} 닫기"><kbd class="ds-kbd ds-kbd--outline">Esc</kbd><span>닫기</span></button></header>
       ${roundPanel(view, state)}
     </div>`,
   };

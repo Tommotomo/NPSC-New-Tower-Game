@@ -82,11 +82,8 @@ const ROLE_TAG_LABEL = Object.freeze({
   ready:'수련 준비',
 });
 
-export function guildFace(name, className = 'guild-face') {
-  const src = npcPortraitUrl(name);
-  const local = src ? localNpcPortrait(src, {size:'s'}) || src : extraNpcPortrait('s');
-  return `<img class="${className}" src="${h(local)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
-}
+import {guildFace} from './guild-scene.js';
+export {guildFace};
 const face = guildFace;
 
 function resolveOctantSprite(state, who = '', {dir = 0, anim = 'idle'} = {}) {

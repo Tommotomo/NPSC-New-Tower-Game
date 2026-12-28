@@ -382,32 +382,35 @@ const observer = new MutationObserver(records => {
   }
   schedule(changed.length ? changed : false);
 });
-root.classList.add('scene-floating-scrollbars');
-observer.observe(document.body, {
-  subtree: true,
-  childList: true,
-  characterData: true,
-  attributes: true,
-  attributeOldValue: true,
-  attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-expanded', 'data-panel', 'data-theme', 'data-folded'],
-});
-document.addEventListener('scroll', e => { pulseScrollReveal(e.target); schedule(); }, {capture: true, passive: true});
-document.addEventListener('pointermove', e => {
-  pointerX = e.clientX;
-  pointerY = e.clientY;
-  pointerTarget = e.target;
-  schedule(false, false);
-}, {passive: true});
-document.addEventListener('pointerleave', () => {
-  pointerX = -1;
-  pointerY = -1;
-  pointerTarget = null;
-  schedule(false, false);
-}, {passive: true});
-document.addEventListener('input', () => schedule(), true);
-document.fonts?.addEventListener('loadingdone', () => schedule());
-window.addEventListener('resize', () => schedule(true));
-window.addEventListener('pageshow', () => schedule(true));
-window.visualViewport?.addEventListener('resize', () => schedule(true));
-window.visualViewport?.addEventListener('scroll', () => schedule());
-schedule(true);
+const isTouchPrimary = Boolean(window.matchMedia?.('(pointer: coarse) and (hover: none)')?.matches);
+if (!isTouchPrimary) {
+  root.classList.add('scene-floating-scrollbars');
+  observer.observe(document.body, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+    attributeOldValue: true,
+    attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-expanded', 'data-panel', 'data-theme', 'data-folded'],
+  });
+  document.addEventListener('scroll', e => { pulseScrollReveal(e.target); schedule(); }, {capture: true, passive: true});
+  document.addEventListener('pointermove', e => {
+    pointerX = e.clientX;
+    pointerY = e.clientY;
+    pointerTarget = e.target;
+    schedule(false, false);
+  }, {passive: true});
+  document.addEventListener('pointerleave', () => {
+    pointerX = -1;
+    pointerY = -1;
+    pointerTarget = null;
+    schedule(false, false);
+  }, {passive: true});
+  document.addEventListener('input', () => schedule(), true);
+  document.fonts?.addEventListener('loadingdone', () => schedule());
+  window.addEventListener('resize', () => schedule(true));
+  window.addEventListener('pageshow', () => schedule(true));
+  window.visualViewport?.addEventListener('resize', () => schedule(true));
+  window.visualViewport?.addEventListener('scroll', () => schedule());
+  schedule(true);
+}

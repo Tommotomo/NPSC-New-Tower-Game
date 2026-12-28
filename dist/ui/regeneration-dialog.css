@@ -22,7 +22,7 @@ html[data-skin="field"] .regeneration-dialog {
 .regeneration-dialog .regeneration-body { display: grid; gap: var(--ds-space-4); padding: var(--ds-space-4) var(--ds-space-5) var(--ds-space-5); }
 .diary-regeneration form, .diary-regeneration .regeneration-body { grid-template-columns: minmax(0,1fr); }
 .diary-regeneration .regeneration-field, .diary-regeneration textarea { min-width: 0; }
-@media (max-width: 360px) {
+@media (max-width: 480px) {
   .diary-regeneration #regeneration-title { font-size: 16px !important; white-space: normal; }
 }
 .regeneration-dialog #regeneration-description { margin: 0; color: var(--ds-ink-secondary); font-size: var(--ds-text-body); line-height: var(--ds-leading-body); }
@@ -30,7 +30,7 @@ html[data-skin="field"] .regeneration-dialog {
 html[data-skin="field"] .regeneration-dialog textarea { min-height: 132px; max-height: 40vh; }
 .regeneration-dialog .regeneration-counter { margin: 0; text-align: right; color: var(--ds-ink-muted); font-size: var(--ds-text-meta); font-variant-numeric: tabular-nums; }
 .regeneration-dialog .regeneration-actions { padding-top: var(--ds-space-3); border-top: 1px solid var(--ds-border-subtle); }
-@media (max-width: 420px) {
+@media (max-width: 480px) {
   .regeneration-dialog .regeneration-body { gap: var(--ds-space-3); padding: var(--ds-space-4); }
 }
 @media (max-height: 440px) {

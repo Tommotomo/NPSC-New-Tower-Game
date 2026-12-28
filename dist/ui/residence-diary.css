@@ -324,10 +324,10 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
    .paper h2{font-size:25px}
    .together{gap:8px}.count{font-size:36px}.count i{font-size:15px;margin-right:2px}
    .history{gap:8px}.history span:first-child{font-size:16px}.history i{font-size:13px}
-   .next small{font-size:10px}
+   .next small{font-size:11px}
    .under{gap:12px}.under button .diary-glyph{display:none}
    .keepsakes{gap:7px}.keepsakes button>span{aspect-ratio:1}.keepsakes img{width:36px;height:36px}
-   .choices{gap:9px}.choice{font-size:12px;padding:7px}.choice .diary-glyph{width:16px;height:16px}.choice small{font-size:10px}
+   .choices{gap:9px}.choice{font-size:12px;padding:7px}.choice .diary-glyph{width:16px;height:16px}.choice small{font-size:11px}
    .entry-bottom{gap:8px}.entry-bottom .ink{padding:0 10px;gap:8px;font-size:12px}
    .outline{padding:0 10px}.talk-row{gap:8px}
    .keepsakes button{white-space:normal;text-align:center;justify-content:flex-start}
@@ -345,15 +345,15 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
    .companion{padding:0 10px}.together{margin:12px 0}.history{padding:12px 0}
    .paper{padding:5px 2px}.paper h2{font-size:23px}
    &{--diary-base:20px;--rule:33px}
-   .under>span{font-size:10px}.under{gap:8px}
-   .keepsakes button{font-size:10px}.keepsakes img{width:32px;height:32px}
-   .time{gap:8px}.time button{font-size:10px}.time button .diary-glyph{display:none}
+   .under>span{font-size:11px}.under{gap:8px}
+   .keepsakes button{font-size:11px}.keepsakes img{width:32px;height:32px}
+   .time{gap:8px}.time button{font-size:11px}.time button .diary-glyph{display:none}
    .record{gap:7px}.record i{min-width:40px;font-size:14px}.record em{display:none}
    .places{gap:4px}.places button{padding:6px}.filter button{padding:7px}
    .stamps i{font-size:12px}.stamps span{font-size:11px}
    .diary-dialog{padding:17px}
    .choice .diary-glyph{display:none}
-   .under .quiet{font-size:10px}
+   .under .quiet{font-size:11px}
    .entry-bottom .ink{padding:0 9px}
    .paper .section i{font-size:13px}
    .paper .section h3{font-size:18px}
@@ -506,7 +506,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
     .story{font-size:13px;padding:0 10px}
     .talk-row button{height:40px;width:40px}
   }
-  @media(max-width:385px){
+  @media(max-width:480px){
     .paper .section i,.entry-bottom .ink .diary-glyph{display:none}
     .paging{gap:0}
     .paging button{width:18px}

@@ -1192,10 +1192,10 @@ export function bookPageFour(state, {mailUI = null, modelReady = false} = {}) {
     center = renderCompose(state, mail, ctx, ui, fields);
   } else if (ui.box === 'outbox') {
     center = o ? renderOutboxLetter(state, mail, ctx, o)
-      : `<div class="cb-env-stage"><p class="cb-empty">${mail.outbox.length ? '조건에 맞는 보낸 편지가 없다.' : '아직 보낸 편지가 없다. 왼쪽 위 「+ 새 편지」로 소식을 전할 수 있다.'}</p></div>`;
+      : `<div class="cb-env-stage"><p class="cb-empty">${mail.outbox.length ? '조건에 맞는 보낸 편지가 없다.' : '아직 보낸 편지가 없다. 위쪽 「+ 새 편지」로 소식을 전할 수 있다.'}</p></div>`;
   } else {
     center = !m
-      ? `<div class="cb-env-stage"><p class="cb-empty">${inboxAll.length ? '현재 조건에 맞는 편지가 없다.' : waitingAtGuildCount(state) ? `도착한 편지 ${waitingAtGuildCount(state)}통이 0층 길드 우편함에서 기다리고 있다.` : '아직 도착한 편지가 없다. 왼쪽 위 「+ 새 편지」로 먼저 안부를 보내 보자.'}</p></div>`
+      ? `<div class="cb-env-stage"><p class="cb-empty">${inboxAll.length ? '현재 조건에 맞는 편지가 없다.' : waitingAtGuildCount(state) ? `도착한 편지 ${waitingAtGuildCount(state)}통이 0층 길드 우편함에서 기다리고 있다.` : '아직 도착한 편지가 없다. 위쪽 「+ 새 편지」로 먼저 안부를 보내 보자.'}</p></div>`
       : m.openedAt != null ? renderOpenedLetter(state, mail, m, ui, itemLookup)
       : renderEnvelope(state, mail, m, ui, {modelReady});
   }
